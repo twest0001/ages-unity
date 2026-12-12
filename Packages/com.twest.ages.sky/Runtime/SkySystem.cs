@@ -118,6 +118,8 @@ namespace Ages.Sky
             var n = new AgesSkyAtmosphere { size = (uint)sizeof(AgesSkyAtmosphere), version = AgesSkyH.AGES_SKY_ATMOSPHERE_VERSION };
             AgesCore.Check(b.api.default_atmosphere(b.ctx, &n), "default_atmosphere");
             NativeMap.FromNative(n, settings);
+            // The library's physical values read pale under a tonemapper; a new atmosphere starts a little bluer (see SkyColor).
+            SkyColor.ApplyDefaults(settings);
             return true;
         }
 

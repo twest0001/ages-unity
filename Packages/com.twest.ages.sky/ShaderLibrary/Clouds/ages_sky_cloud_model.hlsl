@@ -113,6 +113,17 @@ void AgesSkyCloudSampleBody(float3 positionCR, float heightFraction, AgesSkyClou
     float2 coverageUv = float2(dot(samplePos, axisA), dot(samplePos, axisB)) * params.coverageTiles;
     float coverageTexel =
         AGES_SKY_SAMPLE_LEVEL(AgesSkyCloudCoverageMap, AgesSkyLinearRepeatSampler, coverageUv, 0.0).r;
+    // A second, larger octave turned by 33 degrees: the first map repeats every 1/coverageTiles km, and at a grazing
+    // angle dozens of copies are in view as an obvious pattern. The two octaves share no common period.
+    float2 coverageUvB = float2(coverageUv.x * 0.8387 - coverageUv.y * 0.5446, coverageUv.x * 0.5446 + coverageUv.y * 0.8387) * 0.37 + 0.31;
+    float coverageTexelB =
+        AGES_SKY_SAMPLE_LEVEL(AgesSkyCloudCoverageMap, AgesSkyLinearRepeatSampler, coverageUvB, 0.0).r;
+    // Blend, then restore the contrast the blend loses.
+    float coverageMix = lerp(coverageTexel, coverageTexelB, 0.4);
+    coverageTexel = saturate((coverageMix - 0.5) * 1.25 + 0.5);
+    // The same two texels bend the shape and detail lookups by a fraction of a tile, so the small cloud cells do not
+    // sit on a regular lattice either. It costs no extra texture fetch.
+    float3 warp = float3(coverageTexel - 0.5, 0.5 - coverageTexelB, (coverageTexel - coverageTexelB) * 0.5) * 0.5;
 
     float coverage = saturate(params.coverage * coverageTexel * 1.5);
     // Anvils: raise the coverage near the top of the layer.
@@ -128,13 +139,13 @@ void AgesSkyCloudSampleBody(float3 positionCR, float heightFraction, AgesSkyClou
         return;
 
     float shape = AGES_SKY_SAMPLE_LEVEL(AgesSkyCloudShapeNoise, AgesSkyLinearRepeatSampler,
-                                        samplePos * params.shapeTiles, 0.0).r;
+                                        samplePos * params.shapeTiles + warp, 0.0).r;
     float density = AgesSkyCloudRemap(shape * profile, 1.0 - coverage, 1.0);
     if (density <= 0.0)
         return;
 
     float detail = AGES_SKY_SAMPLE_LEVEL(AgesSkyCloudDetailNoise, AgesSkyLinearRepeatSampler,
-                                         samplePos * params.detailTiles, 0.0).r;
+                                         samplePos * params.detailTiles + warp * 2.0, 0.0).r;
     // Wisps near the base, billows higher up.
     float detailShape = lerp(detail, 1.0 - detail, saturate(heightFraction * 4.0));
     density = AgesSkyCloudRemap(density, params.erosion * detailShape, 1.0);

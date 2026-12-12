@@ -55,6 +55,12 @@ color.rgb = AgesSkyApplyFog(color.rgb, input.positionWS);
 In Shader Graph, add a **Custom Function** node in *File* mode with this file, name `AgesSkyFog`, inputs `PositionWS`
 (Vector3, world) and `Color` (Vector3), output `Out` (Vector3).
 
+## Sky color and the cloud horizon
+
+A new atmosphere starts with a bluer Rayleigh color and more ozone than the library's physical Earth values. Under a tonemapper the physical values read as a pale, washed blue-grey; the new defaults give a deeper blue overhead that fades to a pale band at the horizon, and a warm pink-orange sunset. Only an atmosphere created from the defaults changes: a scene that already holds its own values (including a hand-tuned haze) is not touched. The values are in `SkyColor`; to get the old look, set **Rayleigh Scattering** to (0.175, 0.41, 1.0) and the ozone **Absorption Scale Per Km** to 0.00188.
+
+The clouds use two coverage maps of different size, turned against each other, and bend the shape lookup with them, so the cloud cells no longer line up in rows that converge on the horizon. This costs one more 2D texture read per cloud sample and no extra 3D reads: 0.46 ms before and 0.55 ms after for a broken-cloud horizon view at 1600x900 on an integrated Radeon 8060S.
+
 ## Quality
 
 Pick a preset on the environment (Desktop, Low-end, LUT only, Cinematic) or create a **Sky Quality** asset
