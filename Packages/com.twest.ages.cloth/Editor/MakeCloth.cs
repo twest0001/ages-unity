@@ -273,9 +273,7 @@ namespace Ages.Cloth.EditorTools
             var cloth = Undo.AddComponent<AgesCloth>(go);
             cloth.asset = asset;
             cloth.worldCollision = 0;
-            // Simulation stays on while no camera sees the cloth: pausing and resuming it (updateWhenOffscreen off) currently
-            // throws cloth that comes into view apart, which looks like torn fabric passing through walls.
-            cloth.updateWhenOffscreen = true;
+            cloth.updateWhenOffscreen = false; // no camera sees it: no simulation (it picks up where it was)
             if (options.autoColliders && geometry != null && geometry.Colliders != null)
             {
                 // Colliders reach as far as the cloth can move from its rest shape, not just around where it hangs.

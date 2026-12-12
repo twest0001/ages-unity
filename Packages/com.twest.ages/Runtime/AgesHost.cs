@@ -76,10 +76,14 @@ namespace Ages
         /// <summary>Times ages_loader_init ran in this domain (tests).</summary>
         internal static int InitCount;
 
-        /// <summary>Asks the native loader if it is initialised: clearing the parallel callbacks answers STATE only when it is not.</summary>
+        /// <summary>
+        /// Asks the native loader if it is initialised without changing it: ages_loader_find answers STATE only
+        /// when it is not (and INVALID_ARG for the null name otherwise). The probe runs on every EnsureInitialized,
+        /// so it must never touch the registered parallel callbacks.
+        /// </summary>
         internal static Func<bool> LoaderReadyProbe = DefaultProbe;
         static bool ProbeSafe() { try { return LoaderReadyProbe(); } catch (Exception) { return false; } }
-        static bool DefaultProbe() => AgesLoaderNative.ages_loader_set_parallel(null) >= 0;
+        static bool DefaultProbe() => AgesLoaderNative.ages_loader_find(null, null) != AgesAbiH.AGES_ERR_STATE;
 
         static void InitializeLoader()
         {

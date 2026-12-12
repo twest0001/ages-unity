@@ -95,7 +95,9 @@ namespace Ages.Cloth
 
 #if UNITY_EDITOR
         // A domain reload never calls OnDestroy, so the owning world cannot free the
-        // Persistent arrays itself: free every live scheduler before the reload.
+        // Persistent arrays itself: free every live scheduler before the reload. The list
+        // must survive entering Play mode, or schedulers made before it are never freed.
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         static readonly List<ClothScheduler> s_Live = new List<ClothScheduler>();
 
         [UnityEditor.InitializeOnLoadMethod]

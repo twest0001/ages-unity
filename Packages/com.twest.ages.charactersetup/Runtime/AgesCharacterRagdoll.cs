@@ -567,12 +567,4 @@ namespace Ages.CharacterSetup
             }
         }
     }
-
-    /// <summary>Forwards bone collisions to the character ragdoll.</summary>
-    [AddComponentMenu("")]
-    internal sealed class RagdollBoneRelay : MonoBehaviour
-    {
-        public AgesCharacterRagdoll owner;
-        void OnCollisionEnter(Collision collision) { if (owner != null) owner.OnBoneCollision(collision); }
-    }
 }

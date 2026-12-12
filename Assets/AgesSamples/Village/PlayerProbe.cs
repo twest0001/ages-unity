@@ -40,7 +40,23 @@ namespace Ages.Samples
             {
                 Debug.Log("AGES-PLAYER-FAIL " + e);
             }
-            Application.Quit(code);
+            // Unity 6000.7's Linux HID input thread (started when the new Input System is active) crashes
+            // the player if it quits while that thread is still making its first device scan, about one
+            // to two seconds after launch. The probe finishes inside that window, so it quits on a later
+            // frame once the player has been up for a few seconds.
+            var quitter = new GameObject("AGES Player Probe Quit") { hideFlags = HideFlags.HideAndDontSave };
+            UnityEngine.Object.DontDestroyOnLoad(quitter);
+            quitter.AddComponent<QuitWhenSettled>().Code = code;
+        }
+
+        sealed class QuitWhenSettled : MonoBehaviour
+        {
+            const float SettleSeconds = 5f;
+            public int Code;
+            void Update()
+            {
+                if (Time.realtimeSinceStartup >= SettleSeconds) Application.Quit(Code);
+            }
         }
     }
 }

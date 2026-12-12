@@ -16,7 +16,8 @@ namespace Ages.Tests
         [SetUp] public void SetUp() { _probe = AgesHost.LoaderReadyProbe; }
         [TearDown] public void TearDown() { AgesHost.LoaderReadyProbe = _probe; AgesHost.EnsureInitialized(); }
 
-        static int SetParallelResult() => AgesLoaderNative.ages_loader_set_parallel(null);
+        // Answers like set_parallel would (STATE on a loader that is not ready) without clearing the callbacks.
+        static int SetParallelResult() => AgesLoaderNative.ages_loader_find(null, null) == AgesAbiH.AGES_ERR_STATE ? AgesAbiH.AGES_ERR_STATE : 0;
 
         [Test]
         public void EnsureInitializedMakesSetParallelSucceed()
