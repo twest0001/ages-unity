@@ -1,0 +1,20 @@
+{
+  "name": "com.twest.ages.storm",
+  "version": "0.1.0",
+  "displayName": "AGES Storm Director",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. A timeline of weather phases (calm, build-up, peak, eye, back wall, aftermath) that drives the AGES sky and clouds, wind, rain, hail and ice, lightning and flood water over time, with a seeded gust schedule, countdown events, storm type presets and live preview scrubbing.",
+  "unity": "6000.7",
+  "license": "MIT (C# code); Unreal Engine EULA applies to the AGES packages it drives",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.twest.ages.sky": "0.1.0",
+    "com.twest.ages.wind": "0.1.0",
+    "com.twest.ages.water": "0.1.0",
+    "com.unity.render-pipelines.universal": "17.7.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

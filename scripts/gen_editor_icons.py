@@ -115,6 +115,30 @@ def music(d):
     d.ellipse((24, 128, 116, 204), fill=fill, outline=line, width=10)         # note head
 
 
+def storm(d):
+    fill, line = hexc("#5b7fd1"), hexc("#1d2f66")
+    d.ellipse((14, 56, 112, 154), fill=fill, outline=line, width=10)             # cloud
+    d.ellipse((66, 18, 190, 142), fill=fill, outline=line, width=10)
+    d.ellipse((150, 62, 246, 158), fill=fill, outline=line, width=10)
+    d.rounded_rectangle((40, 100, 222, 160), radius=28, fill=fill)
+    d.rounded_rectangle((26, 96, 236, 158), radius=30, outline=line, width=10)
+    d.rounded_rectangle((44, 100, 218, 150), radius=24, fill=fill)
+    d.polygon([(132, 150), (92, 220), (122, 220), (104, 256), (170, 186), (138, 186), (160, 150)],
+              fill=hexc("#ffd43b"), outline=line, width=6)                       # bolt
+
+
+def looks(d):
+    fill, line = hexc("#f08c1a"), hexc("#7a3d05")
+    d.pieslice((40, 70, 216, 246), 180, 360, fill=fill, outline=line, width=10)  # low sun
+    for a in range(6):
+        import math
+        t = math.radians(200 + a * 28)
+        d.line([(128 + math.cos(t) * 108, 160 + math.sin(t) * 108), (128 + math.cos(t) * 138, 160 + math.sin(t) * 138)], fill=line, width=12)
+    d.line([(8, 160), (248, 160)], fill=line, width=12)                          # horizon
+    d.rectangle((8, 164, 248, 190), fill=hexc("#3b3b4f"))
+
+
+
 # ---- kind glyphs (bottom-right quarter) ----------------------------------------
 
 def input_pad(d):
@@ -174,6 +198,18 @@ def face_rig(d):
 
 # (package, icon name, silhouette, glyph)
 ICONS = [
+    ("com.twest.ages.storm", "StormTimeline", storm, "asset"),
+    ("com.twest.ages.storm", "StormDirector", storm, "component"),
+    ("com.twest.ages.storm", "StormSkyDriver", storm, "component"),
+    ("com.twest.ages.storm", "StormWindDriver", storm, "component"),
+    ("com.twest.ages.storm", "StormPrecipitationDriver", storm, "component"),
+    ("com.twest.ages.storm", "StormLightningDriver", storm, "component"),
+    ("com.twest.ages.storm", "StormWaterDriver", storm, "component"),
+    ("com.twest.ages.looks", "LookPreset", looks, "asset"),
+    ("com.twest.ages.looks", "LookSet", looks, "asset"),
+    ("com.twest.ages.looks", "LookBlender", looks, "component"),
+    ("com.twest.ages.looks", "StormHouseLight", looks, "component"),
+    ("com.twest.ages.looks", "StormLightsRestore", looks, "component"),
     ("com.twest.ages.facerig", "FaceRigAsset", face_rig, "asset"),
     ("com.twest.ages.facerig", "AgesFaceRig", face_rig, "component"),
     ("com.twest.ages.music", "AgesSong", music, "asset"),

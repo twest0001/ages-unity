@@ -66,6 +66,8 @@ Every system is its own Unity package (`com.twest.ages.<name>` unless noted) wit
 | Terrain | `com.twest.ages.terrain` | Heightfield terrain with continuous LOD, painted layers, grass and foliage. |
 | Water | `com.twest.ages.water` | Oceans, lakes and rivers with Gerstner waves, water queries and buoyancy. |
 | Wind and vegetation | `com.twest.ages.wind` | Wind sources, bone wind for instanced foliage, a foliage ecosystem. |
+| Storm director | `com.twest.ages.storm` | A timeline of weather phases (calm, build-up, peak, eye, back wall, aftermath) driving sky, clouds, wind, rain, lightning and flood water, with seeded gusts, countdown events, storm presets and editor preview. |
+| Storm looks | `com.twest.ages.looks` | Lighting, sky, fog and post looks per storm phase blended by the director, and a lights-come-back-on wave for house lights. |
 | Strand hair | `com.twest.ages.hair` | Groom cooking, guide simulation and strand rendering. |
 | Particle effects | `com.twest.ages.vfx` | CPU and GPU particle simulation with sprite and mesh rendering. |
 | Deformers | `com.twest.ages.deform` | Mesh deformer graphs compiled to GPU kernels. |

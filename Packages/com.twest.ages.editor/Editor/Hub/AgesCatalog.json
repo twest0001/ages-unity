@@ -417,6 +417,24 @@
       "sampleMenu": ""
     },
     {
+      "name": "com.twest.ages.looks",
+      "displayName": "AGES Storm Looks",
+      "description": "Lighting, sky, fog and post-processing looks for each phase of a storm, blended by the storm director",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor",
+        "com.twest.ages.sky",
+        "com.twest.ages.storm"
+      ],
+      "gettingStarted": "1. GameObject > AGES > Storm Looks > Storm looks (or Hub > Storm Looks > Set up). It adds a Look Blender with a default look for each phase and a Lights Restore. 2. Open Window > AGES > Storm Looks > Storm Looks to preview a look, edit it or swap it. 3. Mark your house lights: GameObject > AGES > Storm Looks > Mark lights as house lights.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.looks/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
+    },
+    {
       "name": "com.twest.ages.manylight",
       "displayName": "AGES Many Lights",
       "description": "Many shadowed lights by stochastic sampling for URP deferred",
@@ -784,6 +802,25 @@
       "gettingStarted": "Screen-space ambient occlusion, reflections, shadows and subsurface scattering for URP. To start, add its components from GameObject > AGES > Screen Space Lighting or Add Component > AGES > Screen Space Lighting; create its assets from Assets > Create > AGES > Screen Space Lighting.",
       "docsPath": "README.md",
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.sslight/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
+    },
+    {
+      "name": "com.twest.ages.storm",
+      "displayName": "AGES Storm Director",
+      "description": "A timeline of weather phases (calm, build-up, peak, eye, back wall, aftermath) that drives the AGES sky and clouds, wind, rain, hail and ice",
+      "category": "World",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor",
+        "com.twest.ages.sky",
+        "com.twest.ages.water",
+        "com.twest.ages.wind"
+      ],
+      "gettingStarted": "1. GameObject > AGES > Storm Director > Thunderstorm (or Hub > Storm Director > Set up). It adds a Storm Director, a saved Storm Timeline and the drivers that fit your scene. 2. Open Window > AGES > Storm Director > Storm Director, drag the timeline to scrub the storm, press Play to watch it. 3. Press Play in the editor: the storm runs from the start (turn off Play on start to start it from code with Play()).",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.storm/Documentation~/index.md",
       "hasSamples": false,
       "sampleMenu": ""
     },

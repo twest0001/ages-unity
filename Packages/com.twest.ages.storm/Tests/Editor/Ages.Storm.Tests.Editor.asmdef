@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Storm.Tests.Editor",
+    "rootNamespace": "Ages.Storm.Tests",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Ages.Storm", "Ages.Storm.Editor",
+                   "Ages.Sky.Runtime", "Ages.Wind.Runtime", "Ages.Water.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

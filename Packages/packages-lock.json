@@ -309,6 +309,18 @@
         "com.unity.mathematics": "1.4.0"
       }
     },
+    "com.twest.ages.looks": {
+      "version": "file:com.twest.ages.looks",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.storm": "0.1.0",
+        "com.twest.ages.sky": "0.1.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
     "com.twest.ages.input": {
       "version": "file:com.twest.ages.input",
       "depth": 0,
@@ -1071,6 +1083,19 @@
       "depth": 1,
       "source": "builtin",
       "dependencies": {}
+    },
+    "com.twest.ages.storm": {
+      "version": "file:com.twest.ages.storm",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.sky": "0.1.0",
+        "com.twest.ages.wind": "0.1.0",
+        "com.twest.ages.water": "0.1.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
     }
   }
 }

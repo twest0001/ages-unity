@@ -34,6 +34,8 @@
     "com.twest.ages.sdf",
     "com.twest.ages.sockets",
     "com.twest.ages.props",
-    "com.twest.ages.neighborhood"
+    "com.twest.ages.neighborhood",
+    "com.twest.ages.storm",
+    "com.twest.ages.looks"
   ]
 }

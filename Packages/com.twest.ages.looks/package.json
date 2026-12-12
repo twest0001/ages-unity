@@ -1,0 +1,19 @@
+{
+  "name": "com.twest.ages.looks",
+  "version": "0.1.0",
+  "displayName": "AGES Storm Looks",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Lighting, sky, fog and post-processing looks for each phase of a storm, blended by the storm director, plus a lights-come-back-on helper that restores house lights street by street in a wave.",
+  "unity": "6000.7",
+  "license": "MIT (C# code); Unreal Engine EULA applies to the AGES packages it drives",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.twest.ages.storm": "0.1.0",
+    "com.twest.ages.sky": "0.1.0",
+    "com.unity.render-pipelines.universal": "17.7.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

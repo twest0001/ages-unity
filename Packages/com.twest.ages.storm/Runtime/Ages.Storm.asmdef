@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Storm",
+    "rootNamespace": "Ages.Storm",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Ages.Sky.Runtime", "Ages.Wind.Runtime", "Ages.Water.Runtime"],
+    "autoReferenced": true
+}
