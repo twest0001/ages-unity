@@ -41,13 +41,13 @@ namespace Ages.Looks
                 case StormPhaseKind.BuildUp: // sun fades behind a grey-green sky
                     v.sunIntensity = 0.6f; v.sunTint = C(0.92f, 0.94f, 1f);
                     v.skyTint = C(0.82f, 0.88f, 0.95f); v.cloudTint = C(0.78f, 0.82f, 0.88f);
-                    v.fogDensity = 1.7f; v.fogTint = C(0.82f, 0.9f, 0.9f);
+                    v.fogDensity = 1.25f; v.fogTint = C(0.88f, 0.93f, 0.93f);
                     v.exposure = -0.3f; v.saturation = -10f; v.contrast = 8f; v.temperature = -5f; v.vignette = 0.22f; v.bloom = 0.25f;
                     break;
-                case StormPhaseKind.Peak: // dark, cold, thick with spray
+                case StormPhaseKind.Peak: // dark, cold, thick with spray (fog up to 1.5x: more flattens a street into grey)
                     v.sunIntensity = 0.38f; v.sunTint = C(0.74f, 0.82f, 1f);
                     v.skyTint = C(0.62f, 0.68f, 0.8f); v.cloudTint = C(0.58f, 0.62f, 0.7f);
-                    v.fogDensity = 2.4f; v.fogTint = C(0.55f, 0.62f, 0.7f);
+                    v.fogDensity = 1.5f; v.fogTint = C(0.72f, 0.78f, 0.85f);
                     v.exposure = -0.2f; v.saturation = -28f; v.contrast = 16f; v.temperature = -16f; v.vignette = 0.38f; v.bloom = 0.35f;
                     break;
                 case StormPhaseKind.Eye: // calm blue hole in the cloud wall
@@ -60,7 +60,7 @@ namespace Ages.Looks
                 case StormPhaseKind.BackWall: // darker again, greener
                     v.sunIntensity = 0.4f; v.sunTint = C(0.78f, 0.86f, 0.97f);
                     v.skyTint = C(0.52f, 0.6f, 0.62f); v.cloudTint = C(0.48f, 0.52f, 0.54f);
-                    v.fogDensity = 2.7f; v.fogTint = C(0.58f, 0.66f, 0.66f);
+                    v.fogDensity = 1.6f; v.fogTint = C(0.74f, 0.82f, 0.82f);
                     v.exposure = -0.2f; v.saturation = -22f; v.contrast = 14f; v.temperature = -10f; v.vignette = 0.34f; v.bloom = 0.3f;
                     break;
                 default: // clearing storm at dusk: low warm sun, thin broken clouds, deep blue overhead, windows glowing

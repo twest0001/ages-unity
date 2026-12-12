@@ -251,7 +251,7 @@ namespace Ages.Cloth.EditorTools
                 }
             }
 
-            string path = AgesPaths.Unique(AgesPaths.ForObject(source, "Cloth"), source.name + "Cloth");
+            string path = ReusablePath(AgesPaths.ForObject(source, "Cloth"), source.name + "Cloth", go);
             asset.name = Path.GetFileNameWithoutExtension(path);
             var settings = ClothPresets.Create(preset);
             settings.collisionThickness = Mathf.Max(settings.collisionThickness, thickness);
@@ -292,6 +292,24 @@ namespace Ages.Cloth.EditorTools
             result.cloth = cloth;
             if (PrefabUtility.IsPartOfPrefabInstance(mr)) PrefabUtility.RecordPrefabInstancePropertyModifications(mr);
             return result;
+        }
+
+        /// <summary>
+        /// The asset path for a piece's cloth data. Making the same piece again (rebuilding a scene) replaces the data
+        /// of the last run instead of piling up "Name 1.asset", "Name 2.asset" copies; data some other cloth in a loaded
+        /// scene still uses is never replaced, that piece gets a new numbered file.
+        /// </summary>
+        static string ReusablePath(string folder, string name, GameObject made)
+        {
+            AgesPaths.Ensure(folder);
+            string path = AgesPaths.Unique(folder, name);
+            string plain = $"{folder}/{name}.asset";
+            if (path == plain) return path;
+            var old = AssetDatabase.LoadAssetAtPath<AgesClothAsset>(plain);
+            if (!old) return path;
+            foreach (var user in Object.FindObjectsByType<AgesCloth>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (user.asset == old && user.gameObject != made) return path;
+            return AssetDatabase.DeleteAsset(plain) ? plain : path;
         }
 
         static readonly Dictionary<Material, Material> s_TwoSided = new Dictionary<Material, Material>();

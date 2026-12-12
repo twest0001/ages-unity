@@ -80,11 +80,11 @@ namespace Ages.Wind.Editor
         const string VgTypeName = "VirtualGeometry.VirtualGeometryRenderer, VirtualGeometry.Runtime";
         const string ClothWindTypeName = "Ages.Cloth.AgesClothWind, Ages.Cloth";
 
-        static readonly Regex s_PlantName = new Regex("plant|leaf|leaves|leafy|ivy|flower|foliage|bush|shrub|fern|vine|creeper|moss|blossom|petal|palm|herb|hedge|weed|sapling|bouquet",
+        static readonly Regex s_PlantName = new Regex("plant|leaf|leaves|leafy|ivy|flower|foliage|bush|shrub|fern|vine|creeper|moss|blossom|petal|palm|herb|hedge|weed|sapling|bouquet|crown|canopy|treetop|twig|conifer|spruce",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
         static readonly Regex s_IvyName = new Regex("ivy|vine|creeper|climber|moss", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         // Cut-out two-sided things that are not plants.
-        static readonly Regex s_NotPlant = new Regex("chain|rope|fence|grate|grille|net\\b|mesh\\b|cloth|curtain|banner|flag|fabric|lattice|window|glass|railing",
+        static readonly Regex s_NotPlant = new Regex("chain|rope|fence|grate|grille|net\\b|mesh\\b|cloth|curtain|banner|flag|fabric|lattice|window|glass|railing|molding|moulding",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         // ------------------------------------------------------------------ finding plants
@@ -114,14 +114,46 @@ namespace Ages.Wind.Editor
         /// together with a cut-out or two-sided material; so does a cut-out two-sided material with leaf-like geometry
         /// (<paramref name="thinGeometry"/>).
         /// </summary>
-        public static bool IsLeafMaterial(Material m, string objectName, bool thinGeometry)
+        public static bool IsLeafMaterial(Material m, string objectName, bool thinGeometry, bool crownGeometry = false)
         {
             if (!IsLit(m) || IsTransparent(m)) return false;
             bool cutout = IsCutout(m), twoSided = IsTwoSided(m);
             if (s_PlantName.IsMatch(m.name)) return cutout || twoSided || !s_NotPlant.IsMatch(m.name);
-            if (s_PlantName.IsMatch(objectName)) return cutout || twoSided;
+            if (s_PlantName.IsMatch(objectName) && (cutout || twoSided)) return true;
             if (s_NotPlant.IsMatch(m.name) || s_NotPlant.IsMatch(objectName)) return false;
-            return cutout && twoSided && thinGeometry;
+            if (cutout && twoSided && thinGeometry) return true;
+            // A tree crown a generator made: a green, lumpy mesh whatever it or its material is called.
+            return crownGeometry && IsGreen(m);
+        }
+
+        /// <summary>A material whose base color is clearly green (a leaf tint).</summary>
+        public static bool IsGreen(Material m)
+        {
+            if (!m) return false;
+            Color c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
+            return c.g > 0.12f && c.g > c.r * 1.15f && c.g > c.b * 1.15f;
+        }
+
+        /// <summary>
+        /// A lumpy organic mesh (a tree crown, a bush): a few dozen vertices at least, a size of 30 cm or more in every
+        /// direction, and most of its surface not facing along an axis. Walls, floors, boxes and cylinders face along axes
+        /// and do not count, so green painted buildings stay still.
+        /// </summary>
+        public static bool LooksLikeCrown(Mesh mesh, Vector3 scale)
+        {
+            if (!mesh || mesh.vertexCount < 30) return false;
+            var size = Vector3.Scale(mesh.bounds.size, new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+            if (size.x < 0.3f || size.y < 0.3f || size.z < 0.3f) return false;
+            var v = mesh.vertices;
+            var t = mesh.triangles;
+            int count = t.Length / 3, organic = 0;
+            if (count < 16) return false;
+            for (int i = 0; i + 2 < t.Length; i += 3)
+            {
+                var n = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]).normalized;
+                if (Mathf.Max(Mathf.Abs(n.x), Mathf.Abs(n.y), Mathf.Abs(n.z)) < 0.93f) organic++;
+            }
+            return organic >= count * 0.7f;
         }
 
         static bool HasSwayableMaterial(MeshRenderer mr, out bool anyLeaf)
@@ -130,18 +162,20 @@ namespace Ages.Wind.Editor
             if (!mr) return false;
             var mats = mr.sharedMaterials;
             string name = mr.name;
-            bool thin = false, thinKnown = false;
+            bool thin = false, crown = false, thinKnown = false;
             foreach (var m in mats)
             {
                 if (!IsLit(m)) continue;
                 if (m.shader.name == ShaderName) continue;
-                bool needGeometry = IsCutout(m) && IsTwoSided(m) && !s_PlantName.IsMatch(m.name) && !s_PlantName.IsMatch(name);
+                bool needGeometry = IsGreen(m) || (IsCutout(m) && IsTwoSided(m) && !s_PlantName.IsMatch(m.name) && !s_PlantName.IsMatch(name));
                 if (needGeometry && !thinKnown)
                 {
-                    thin = LooksLikeLeaves(mr.GetComponent<MeshFilter>().sharedMesh, mr.transform.lossyScale);
+                    var mesh = mr.GetComponent<MeshFilter>().sharedMesh;
+                    thin = LooksLikeLeaves(mesh, mr.transform.lossyScale);
+                    crown = LooksLikeCrown(mesh, mr.transform.lossyScale);
                     thinKnown = true;
                 }
-                if (IsLeafMaterial(m, name, thin)) { anyLeaf = true; return true; }
+                if (IsLeafMaterial(m, name, thin, crown)) { anyLeaf = true; return true; }
             }
             return false;
         }
@@ -255,12 +289,13 @@ namespace Ages.Wind.Editor
 
             var materials = mr.sharedMaterials;
             bool thin = LooksLikeLeaves(mf.sharedMesh, source.transform.lossyScale);
+            bool crown = LooksLikeCrown(mf.sharedMesh, source.transform.lossyScale);
             var replaced = (Material[])materials.Clone();
             int swapped = 0;
             for (int i = 0; i < materials.Length; i++)
             {
                 var m = materials[i];
-                if (!IsLit(m) || m.shader.name == ShaderName || !IsLeafMaterial(m, source.name, thin)) continue;
+                if (!IsLit(m) || m.shader.name == ShaderName || !IsLeafMaterial(m, source.name, thin, crown)) continue;
                 if (!swaps.TryGetValue(m, out var copy) || !copy) swaps[m] = copy = SwayMaterial(m, shader, source);
                 replaced[i] = copy;
                 swapped++;

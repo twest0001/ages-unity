@@ -19,7 +19,9 @@ namespace Ages.Looks.Tests
             var eye = LookDefaults.For(StormPhaseKind.Eye);
             var dusk = LookDefaults.For(StormPhaseKind.Aftermath);
             Assert.Less(peak.sunIntensity, calm.sunIntensity * 0.4f, "the peak is much darker than the calm");
-            Assert.Greater(peak.fogDensity, calm.fogDensity * 2f, "thick spray at the peak");
+            Assert.Greater(peak.fogDensity, calm.fogDensity * 1.3f, "thick spray at the peak");
+            Assert.LessOrEqual(peak.fogDensity, calm.fogDensity * 1.75f, "but not thick enough to flatten a scene into grey");
+            Assert.LessOrEqual(LookDefaults.For(StormPhaseKind.BackWall).fogDensity, calm.fogDensity * 1.75f);
             Assert.Less(peak.saturation, 0f);
             Assert.Greater(eye.sunIntensity, calm.sunIntensity, "bright sun in the eye");
             Assert.Less(eye.fogDensity, calm.fogDensity, "clear air in the eye");

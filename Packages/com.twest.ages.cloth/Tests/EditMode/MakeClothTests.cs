@@ -99,6 +99,27 @@ namespace Ages.Cloth.Tests
         }
 
         [Test]
+        public void MakingTheSamePieceAgainReplacesItsAssetInsteadOfNumberingACopy()
+        {
+            var first = Hanging("ReusedCurtain", Grid(6, 6, 1, 2, false), new Vector3(0, 3, 0));
+            var r1 = Make(first, NoWind());
+            string path = AssetDatabase.GetAssetPath(r1.asset);
+            StringAssert.EndsWith("/ReusedCurtainCloth.asset", path);
+            // A rebuilt scene: the old objects are gone, the same piece is made again.
+            Object.DestroyImmediate(r1.clothObject);
+            Object.DestroyImmediate(first);
+            var second = Hanging("ReusedCurtain", Grid(6, 6, 1, 2, false), new Vector3(0, 3, 0));
+            var r2 = Make(second, NoWind());
+            Assert.AreEqual(path, AssetDatabase.GetAssetPath(r2.asset), "no \"ReusedCurtainCloth 1.asset\"");
+            Assert.AreEqual(1, AssetDatabase.FindAssets("ReusedCurtainCloth t:AgesClothAsset").Length);
+            // While another cloth in the scene still uses it, the new piece gets its own file.
+            var third = Hanging("ReusedCurtain", Grid(6, 6, 1, 2, false), new Vector3(0, 3, 0));
+            var r3 = Make(third, NoWind());
+            Assert.AreNotEqual(path, AssetDatabase.GetAssetPath(r3.asset));
+            Assert.IsNotNull(r2.cloth.asset, "the first one keeps its data");
+        }
+
+        [Test]
         public void HangingGridPinsTopRowAndFreesTheRest()
         {
             var go = Hanging("Curtain", Grid(12, 20, 2, 3, false), new Vector3(0, 3, 0));
@@ -106,6 +127,7 @@ namespace Ages.Cloth.Tests
             var lod = r.asset.lods[0];
             Assert.AreEqual(13 * 21, lod.positions.Length);
             var max = lod.GetOrAddMap(AgesClothConfigH.AGES_CLOTH_MAP_MAX_DISTANCE, 0).values;
+            Assert.AreEqual(ClothMaps.MaxDistance, AgesClothConfigH.AGES_CLOTH_MAP_MAX_DISTANCE);
             for (int i = 0; i < max.Length; i++)
             {
                 bool top = lod.positions[i].y > -0.2f;

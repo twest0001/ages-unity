@@ -77,6 +77,35 @@ namespace Ages.Wind.Tests
             }
         }
 
+        GameObject Primitive(string name, PrimitiveType type, Color color, float scale)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.name = name;
+            go.transform.localScale = Vector3.one * scale;
+            var m = LeafMaterial("Neighborhood a1b2c3", cutout: false, twoSided: false);
+            m.SetColor("_BaseColor", color);
+            go.GetComponent<MeshRenderer>().sharedMaterial = m;
+            _objects.Add(go);
+            return go;
+        }
+
+        [Test]
+        public void ALumpyGreenMeshIsACrownWhateverItsNamesAreButGreenWallsAndOtherColorsAreNot()
+        {
+            var green = new Color(0.2f, 0.5f, 0.15f);
+            var named = Primitive("Crown", PrimitiveType.Sphere, green, 2f);
+            var unnamed = Primitive("Blob 3", PrimitiveType.Sphere, green, 2f);
+            var wall = Primitive("Blob 4", PrimitiveType.Cube, green, 2f);
+            var rock = Primitive("Blob 5", PrimitiveType.Sphere, new Color(0.5f, 0.5f, 0.5f), 2f);
+            var tiny = Primitive("Blob 6", PrimitiveType.Sphere, green, 0.1f);
+            Assert.IsTrue(MakeFoliageSway.CanMake(named), "a generated tree crown named Crown");
+            Assert.IsTrue(MakeFoliageSway.CanMake(unnamed), "a green sphere-like mesh");
+            Assert.IsFalse(MakeFoliageSway.CanMake(wall), "a green box faces along axes");
+            Assert.IsFalse(MakeFoliageSway.CanMake(rock), "a grey lump is a rock");
+            Assert.IsFalse(MakeFoliageSway.CanMake(tiny), "too small to be a crown");
+        }
+
         [Test]
         public void PlantsAreFoundByLeafMaterialNameAndGeometryButFencesAndOpaqueMeshesAreNot()
         {
