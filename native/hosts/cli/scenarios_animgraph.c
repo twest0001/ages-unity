@@ -395,6 +395,9 @@ static void teardown(ages_cli_env* env, void* state)
     free(s->graph.data);
 }
 
+/* ages_anim cooks the skeleton and clips (assets): load it beside animgraph. */
+static const char* const companions[] = {"anim", 0};
+
 const ages_cli_scenario ages_cli_scenario_animgraph = {
-    "animgraph", 0, sizeof(animgraph_state), assets, setup, frame, teardown,
+    "animgraph", companions, sizeof(animgraph_state), assets, setup, frame, teardown,
 };

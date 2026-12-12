@@ -547,6 +547,20 @@ namespace Ages.AssetFetch.Tests
         }
 
         [Test]
+        public void TallStreetPropsKeepTheirSize()
+        {
+            Assert.AreEqual(1f, SetupRules.FitScale(3.87f, 0f, AssetCategory.Environment, new[] { "Street Lamp 01" }).Factor, "a 3.87 m street lamp");
+            Assert.AreEqual(1f, SetupRules.FitScale(3.87f, 0f, AssetCategory.Prop, new[] { "street_lamp_01" }).Factor, "two words, whatever the category");
+            Assert.AreEqual(1f, SetupRules.FitScale(11f, 0f, AssetCategory.Environment, new[] { "modular_electricity_poles" }).Factor, "an 11 m pole");
+            Assert.AreEqual(1f, SetupRules.FitScale(9f, 0f, AssetCategory.Prop, new[] { "Wooden Pole" }).Factor);
+            Assert.AreEqual(1f, SetupRules.FitScale(3.87f, 0f, AssetCategory.Environment, new[] { "Old Lamp" }).Factor, "an outdoor lamp is not a desk lamp");
+            Assert.AreEqual(0.01f, SetupRules.FitScale(387f, 0f, AssetCategory.Prop, new[] { "Street Lamp" }).Factor, 1e-6f, "a street lamp in centimeters is still fixed");
+            Assert.AreEqual(0.01f, SetupRules.FitScale(50f, 0f, AssetCategory.Prop, new[] { "Desk Lamp" }).Factor, 1e-6f);
+            Assert.AreEqual(0.01f, SetupRules.FitScale(150f, 0f, AssetCategory.Prop, new[] { "Lamp" }).Factor, 1e-6f, "an indoor lamp keeps its range");
+            Assert.AreEqual("street lamp", SetupRules.NameSizeRange(new[] { "StreetLamps" })?.word);
+        }
+
+        [Test]
         public void MassComesFromSizeAndMaterial()
         {
             var wood = SetupRules.EstimateMass(0.1f, new Vector3(1, 1, 1), new[] { "wooden", "crate" }, AssetCategory.Prop);
@@ -816,6 +830,78 @@ namespace Ages.AssetFetch.Tests
             Assert.IsNull(prefab.GetComponent<Collider>());
             Assert.IsNull(prefab.GetComponent<Rigidbody>());
             Assert.IsNull(prefab.GetComponentInChildren<Renderer>().sharedMaterial.GetTexture("_MetallicGlossMap"));
+        }
+
+        [Test]
+        public void AnExplicitSizeWinsAndIsKept()
+        {
+            var o = new AssetSetupOptions { sizeOverrideMeters = 3.87f };
+            var res = Run("Lamp", Box(0.3f, 1f, 0.3f, Vector3.zero), 1f, o, default, "lamp");
+            Assert.IsTrue(res.Ok, res.Error);
+            Assert.AreEqual(3.87f, res.SizeMeters.y, 0.02f, "the size set wins over the lamp range");
+            var info = AssetDatabase.LoadAssetAtPath<GameObject>(res.MainAssetPath).GetComponent<AgesAssetInfo>();
+            Assert.AreEqual(3.87f, info.statedSizeMeters, 1e-4f, "kept on Asset Info");
+            var again = AssetAutoSetup.Rescale(res.MainAssetPath, info, 0f);
+            Assert.IsTrue(again.Ok, again.Error);
+            Assert.AreEqual(0f, AssetDatabase.LoadAssetAtPath<GameObject>(res.MainAssetPath).GetComponent<AgesAssetInfo>().statedSizeMeters, "Automatic clears it");
+        }
+
+        SetupResult RunLodFiles(string name, AssetSetupOptions o, float modelScale)
+        {
+            string folder = Root + "/Library/" + name;
+            WriteObj(folder + "/Source/" + name + "_LOD0.obj", MeshMathTests.Sphere(40, 30), modelScale);
+            WriteObj(folder + "/Source/" + name + "_LOD1.obj", MeshMathTests.Sphere(16, 12), modelScale);
+            WriteObj(folder + "/Source/" + name + "_LOD2.obj", MeshMathTests.Sphere(8, 6), modelScale);
+            WritePng(folder + "/Source/" + name + "_diff_1k.png", 200, 120, 60);
+            AssetDatabase.Refresh();
+            return AssetAutoSetup.Run(new SetupRequest { Folder = folder, Name = name, Options = o, Words = new List<string> { "stone" }, SourceName = "Test" });
+        }
+
+        [Test]
+        public void SeparateLodFilesBecomeOneLodGroup()
+        {
+            CollectionAssert.AreEqual(new[] { "a/rock_LOD0.fbx", "a/rock_LOD1.glb", "a/rock-lod2.obj" },
+                AssetAutoSetup.LodFiles(new[] { "a/rock-lod2.obj", "a/rock_LOD1.glb", "a/rock_LOD0.glb", "a/rock_LOD0.fbx", "a/other.fbx" }));
+            Assert.IsNull(AssetAutoSetup.LodFiles(new[] { "a/rock_LOD0.fbx", "a/tree.fbx" }), "one level is no LOD set");
+
+            var res = RunLodFiles("Boulder", new AssetSetupOptions { autoCategory = false, category = AssetCategory.Prop }, 100f);
+            Assert.IsTrue(res.Ok, res.Error);
+            Assert.AreEqual(3, res.LodCount);
+            Assert.AreEqual(40 * 30 * 2, res.Triangles, 40 * 2 + 1, "facts from LOD0 alone");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(res.MainAssetPath);
+            var lods = prefab.GetComponent<LODGroup>().GetLODs();
+            Assert.AreEqual(3, lods.Length);
+            int Tris(Renderer[] rs) => rs.Sum(r => (int)(r.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0) / 3));
+            Assert.Greater(Tris(lods[0].renderers), Tris(lods[1].renderers));
+            Assert.Greater(Tris(lods[1].renderers), Tris(lods[2].renderers));
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            try
+            {
+                Bounds BoundsOf(Renderer[] rs) { var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds); return b; }
+                var levels = inst.GetComponent<LODGroup>().GetLODs();
+                var b0 = BoundsOf(levels[0].renderers);
+                Assert.Less(b0.size.y, 5f, "100 units scaled down");
+                Assert.AreEqual(0f, b0.min.y, 0.01f, "pivot at the bottom");
+                for (int k = 1; k < levels.Length; k++)
+                {
+                    var bk = BoundsOf(levels[k].renderers);
+                    Assert.AreEqual(b0.size.y, bk.size.y, b0.size.y * 0.05f, $"LOD{k} has LOD0's scale");
+                    Assert.AreEqual(b0.center.y, bk.center.y, b0.size.y * 0.05f, $"LOD{k} sits where LOD0 sits");
+                    Assert.AreEqual("Universal Render Pipeline/Lit", levels[k].renderers[0].sharedMaterial.shader.name);
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(inst); }
+        }
+
+        [Test]
+        public void VirtualGeometryAutoKeepsAuthoredLods()
+        {
+            var o = new AssetSetupOptions { autoCategory = false, category = AssetCategory.Environment, virtualGeometry = VirtualGeometryMode.Auto, virtualGeometryMinTriangles = 1000 };
+            var res = RunLodFiles("Cliff", o, 1f);
+            Assert.IsTrue(res.Ok, res.Error);
+            Assert.IsFalse(res.VirtualGeometry, "the model's own LODs win in Auto");
+            Assert.AreEqual(3, res.LodCount);
+            Assert.IsTrue(res.Notes.Any(n => n.Contains("own LODs")), string.Join("\n", res.Notes));
         }
 
         [Test]

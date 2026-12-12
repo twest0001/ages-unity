@@ -33,6 +33,18 @@ namespace Ages.AssetFetch.EditorTools
             }
             row.Add(new Button(() => Apply(info, 0f)) { text = "Automatic", tooltip = "Work the scale out again from the unit hints and the plausible size for this kind of thing." });
             section.Add(row);
+            // An explicit size wins over every check: for things whose name or category suggests another size (a 3.9 m street lamp).
+            var sizeRow = new VisualElement();
+            sizeRow.style.flexDirection = FlexDirection.Row;
+            var size = new FloatField("Largest side (m)")
+            {
+                value = info.statedSizeMeters > 0f ? info.statedSizeMeters : Mathf.Max(info.sizeMeters.x, info.sizeMeters.y, info.sizeMeters.z),
+                tooltip = "The real size of the asset's largest side. Set makes the asset up again at exactly this size.",
+            };
+            size.style.flexGrow = 1f;
+            sizeRow.Add(size);
+            sizeRow.Add(new Button(() => { if (size.value > 0f) Apply(info, size.value); }) { text = "Set", tooltip = "Set the asset up again with this largest side." });
+            section.Add(sizeRow);
             body.Add(section);
         }
 

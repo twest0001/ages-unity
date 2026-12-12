@@ -171,6 +171,33 @@ namespace Ages.Destruct
             if (nodes.Count > 0) ForceRelease(nodes.ToArray(), impulse);
         }
 
+        AgesDestructPose[] _poses;
+
+        /// <summary>
+        /// Debris sync, host side: where each body of this object is (one pose per
+        /// body, keyed by node, so it means the same on every peer). Send them with the
+        /// released bits; clients call <see cref="ApplyPoses"/>.
+        /// </summary>
+        public ReadOnlySpan<AgesDestructPose> Poses()
+        {
+            if (World == null) return default;
+            int n = World.Poses(this, ref _poses);
+            return new ReadOnlySpan<AgesDestructPose>(_poses, 0, n);
+        }
+
+        /// <summary>
+        /// Debris sync, client side: moves this object's bodies to the host's poses
+        /// (after <see cref="ApplyReleasedBits"/>). A body whose pose is unchanged is
+        /// left alone; a static pose freezes a moving body. Returns the poses applied.
+        /// </summary>
+        public int ApplyPoses(ReadOnlySpan<AgesDestructPose> poses)
+        {
+            if (World == null) return 0;
+            int applied = World.ApplyPoses(this, poses);
+            EndStep();
+            return applied;
+        }
+
         /// <summary>Words needed for a node bitmask of this object: (node count + 31) / 32.</summary>
         public int BitWords => collection != null ? (collection.nodeCount + 31) / 32 : 0;
 

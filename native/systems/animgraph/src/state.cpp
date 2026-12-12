@@ -59,6 +59,7 @@ bool valid_montages(const Context& c, const MontageSet& set, uint64_t skeleton_h
     for (uint32_t i = 0; i < set.count; ++i) {
         const Montage& m = set.items[i];
         ages_montage_info info = {};
+        info.size = sizeof info; // montage_query refuses an unsized struct
         const anim::Asset* a = c.registry.find(m.montage);
         if (!a || a->magic != AGES_ASSET_MONTAGE ||
             asset_skeleton_hash(c.registry, m.montage) != skeleton_hash ||

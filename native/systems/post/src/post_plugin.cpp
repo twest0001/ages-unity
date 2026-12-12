@@ -177,6 +177,15 @@ ages_result AGES_CALL build_frame(ages_plugin_ctx* ctx, ages_post_view view, con
     const post_core_frame_args args = {input, settings, &ctx->quality, ctx->host.space().meters_per_unit, 0u};
     ages_post_frame_output result = {};
     post_core_frame(&args, &v->core, &result, out_constants);
+    // After a state load: rebuild each prepared resource once, when its pass next runs.
+    if ((v->reprepare & AGES_POST_DIRTY_BOKEH_LUT) && (result.passes & AGES_POST_PASS_DEPTH_OF_FIELD)) {
+        result.dirty |= AGES_POST_DIRTY_BOKEH_LUT;
+        v->reprepare &= ~AGES_POST_DIRTY_BOKEH_LUT;
+    }
+    if ((v->reprepare & AGES_POST_DIRTY_BLOOM_KERNEL) && (result.passes & AGES_POST_PASS_BLOOM)) {
+        result.dirty |= AGES_POST_DIRTY_BLOOM_KERNEL;
+        v->reprepare &= ~AGES_POST_DIRTY_BLOOM_KERNEL;
+    }
     return write_block(out, &result, sizeof(result), AGES_POST_FRAME_OUTPUT_VERSION);
 }
 

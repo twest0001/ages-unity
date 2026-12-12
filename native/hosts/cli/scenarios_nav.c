@@ -1,14 +1,9 @@
 /* Copyright (c) Tanner West. SPDX-License-Identifier: MIT */
 /* nav: 32 agents cross a square of ground, back and forth, while the host moves
  * them with the velocities the library asks for.
- *
- * The body is behind AGES_NAV_SCENARIOS because nav has no library yet and
- * ages_nav.h has never been compiled; every scenarios_*.c is built into
- * ages_host_cli. Remove the guard once check_nav_headers.sh passes. */
+ */
 #include <stddef.h>
 #include "scenarios.h"
-
-#ifdef AGES_NAV_SCENARIOS
 
 #include <string.h>
 
@@ -211,28 +206,6 @@ static ages_result frame(ages_cli_env* env, void* state)
     for (uint32_t k = 0; k < r.events_written; ++k) ages_cli_trace(env, &events[k].type, sizeof events[k].type);
     return AGES_OK;
 }
-
-#else /* !AGES_NAV_SCENARIOS */
-
-typedef struct nav_host {
-    uint32_t unused;
-} nav_host;
-
-static ages_result setup(ages_cli_env* env, void* state)
-{
-    (void)env;
-    (void)state;
-    return AGES_ERR_UNSUPPORTED;
-}
-
-static ages_result frame(ages_cli_env* env, void* state)
-{
-    (void)env;
-    (void)state;
-    return AGES_ERR_UNSUPPORTED;
-}
-
-#endif
 
 const ages_cli_scenario ages_cli_scenario_nav = {
     "nav", NULL, sizeof(nav_host), NULL, setup, frame, NULL,

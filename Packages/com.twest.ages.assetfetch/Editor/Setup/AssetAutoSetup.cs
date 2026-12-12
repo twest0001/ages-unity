@@ -161,8 +161,8 @@ namespace Ages.AssetFetch.EditorTools
             public bool HasSkinned;
         }
 
-        /// <summary>All mesh triangles of a hierarchy in the root's space (the root is at the origin with no rotation).</summary>
-        static Geometry Collect(GameObject root)
+        /// <summary>All mesh triangles of a hierarchy in the root's space (the root is at the origin with no rotation), but those of <paramref name="skip"/>.</summary>
+        static Geometry Collect(GameObject root, HashSet<Renderer> skip = null)
         {
             var g = new Geometry();
             var v = new List<Vector3>();
@@ -170,7 +170,8 @@ namespace Ages.AssetFetch.EditorTools
             foreach (var mf in root.GetComponentsInChildren<MeshFilter>())
             {
                 var m = mf.sharedMesh;
-                if (m == null || mf.GetComponent<Renderer>() == null) continue;
+                var renderer = mf.GetComponent<Renderer>();
+                if (m == null || renderer == null || (skip != null && skip.Contains(renderer))) continue;
                 var local = root.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
                 int offset = v.Count;
                 foreach (var p in m.vertices) v.Add(local.MultiplyPoint3x4(p));
@@ -224,8 +225,24 @@ namespace Ages.AssetFetch.EditorTools
             string name = AssetSources.SafeName(req.Name);
             string matFolder = req.Folder + "/Materials", meshFolder = req.Folder + "/Meshes", gen = req.Folder + "/" + GeneratedDir;
 
-            // 1. Import settings of the primary model: prefer FBX, then GLB, then the rest; the largest file of that kind.
-            string modelPath = models.OrderBy(m => Array.IndexOf(s_modelExt, Path.GetExtension(m).ToLowerInvariant())).ThenByDescending(m => new FileInfo(Abs(m)).Length).First();
+            // 1. Import settings of the primary model: prefer FBX, then GLB, then the rest; the largest file of that kind. Separate files
+            // per LOD (name_LOD0.glb, name_LOD1.glb, ...) are one model: LOD0 is the primary, the others become its LOD levels.
+            var lodFiles = LodFiles(models);
+            string modelPath = lodFiles != null ? lodFiles[0]
+                : models.OrderBy(m => Array.IndexOf(s_modelExt, Path.GetExtension(m).ToLowerInvariant())).ThenByDescending(m => new FileInfo(Abs(m)).Length).First();
+            if (lodFiles != null)
+            {
+                res.Notes.Add($"{lodFiles.Count} LOD files ({string.Join(", ", lodFiles.Select(Path.GetFileName))}) set up as one model.");
+                foreach (string lodFile in lodFiles.Skip(1))
+                    if (AssetImporter.GetAtPath(lodFile) is ModelImporter li &&
+                        (li.materialImportMode != ModelImporterMaterialImportMode.None || li.importCameras || li.importLights))
+                    {
+                        li.materialImportMode = ModelImporterMaterialImportMode.None;
+                        li.importCameras = false;
+                        li.importLights = false;
+                        li.SaveAndReimport();
+                    }
+            }
             var importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
             bool readableBefore = false;
             if (importer != null)
@@ -289,6 +306,23 @@ namespace Ages.AssetFetch.EditorTools
                 }
                 res.SizeMeters = b.size;
 
+                // The other LOD files sit where LOD0 sits, at the same scale (they share the file's origin and unit).
+                List<GameObject> lodInstances = null;
+                if (lodFiles != null)
+                {
+                    lodInstances = new List<GameObject>();
+                    float factor = o.realWorldScale ? res.ScaleFactor : 1f;
+                    foreach (string lodFile in lodFiles.Skip(1))
+                    {
+                        var lodModel = AssetDatabase.LoadAssetAtPath<GameObject>(lodFile);
+                        if (lodModel == null) { res.Warnings.Add("Unity could not import " + lodFile + "; that LOD level is left out."); continue; }
+                        var li = (GameObject)PrefabUtility.InstantiatePrefab(lodModel, root.transform);
+                        li.transform.localPosition = inst.transform.localPosition;
+                        li.transform.localScale = li.transform.localScale * factor;
+                        lodInstances.Add(li);
+                    }
+                }
+
                 // 4. Category, material words.
                 var matNames = root.GetComponentsInChildren<Renderer>().SelectMany(r => r.sharedMaterials).Where(m => m != null).Select(m => m.name);
                 var words = Words(req).Concat(matNames).Concat(modelNames).ToList();
@@ -298,19 +332,42 @@ namespace Ages.AssetFetch.EditorTools
                 // 5. Materials.
                 AssignMaterials(root, sets, req, o, words, matFolder, gen, res);
 
-                // 6. Geometry facts.
-                var geo = Collect(root);
+                // 6. Geometry facts, from LOD0 only.
+                var inFileLods = InFileLods(root);
+                var higherLods = new HashSet<Renderer>(inFileLods.Count >= 2 ? inFileLods.Values.Skip(1).SelectMany(l => l) : Enumerable.Empty<Renderer>());
+                if (lodInstances != null)
+                    foreach (var li in lodInstances) higherLods.UnionWith(li.GetComponentsInChildren<Renderer>());
+                var geo = Collect(root, higherLods);
                 res.Triangles = geo.Triangles.Length / 3;
                 bool closed = !geo.HasSkinned && MeshMath.IsClosed(geo.Vertices, geo.Triangles);
                 float volume = closed ? (float)MeshMath.Volume(geo.Vertices, geo.Triangles) : 0f;
 
-                // 7. Virtual geometry or LODs.
+                // 7. Virtual geometry or LODs. Auto keeps a model's own LODs (LOD files, or _LOD1 objects in the file); Always uses
+                // virtual geometry anyway.
                 bool staticKind = res.Category == AssetCategory.Environment;
-                bool vg = !geo.HasSkinned && (o.virtualGeometry == VirtualGeometryMode.Always ||
-                          (o.virtualGeometry == VirtualGeometryMode.Auto && staticKind && res.Triangles >= o.virtualGeometryMinTriangles));
+                bool authoredLods = (lodInstances != null && lodInstances.Count > 0) || inFileLods.Count >= 2;
+                bool vgAuto = o.virtualGeometry == VirtualGeometryMode.Auto && staticKind && res.Triangles >= o.virtualGeometryMinTriangles;
+                bool vg = !geo.HasSkinned && (o.virtualGeometry == VirtualGeometryMode.Always || (vgAuto && !authoredLods));
+                if (vgAuto && authoredLods && !geo.HasSkinned)
+                    res.Notes.Add("Virtual geometry (Auto) not used: the model has its own LODs, which are kept. Set Virtual geometry to Always to use it.");
                 if (vg) vg = EnableVirtualGeometry(modelPath, res);
                 res.VirtualGeometry = vg;
-                if (!vg && o.lods && !geo.HasSkinned && res.Triangles >= o.lodMinTriangles) BuildLods(root, res.Category, name, meshFolder, res);
+                if (lodInstances != null && lodInstances.Count > 0)
+                {
+                    if (!vg && o.lods)
+                    {
+                        var levels = new List<Renderer[]> { inst.GetComponentsInChildren<Renderer>() };
+                        levels.AddRange(lodInstances.Select(li => li.GetComponentsInChildren<Renderer>()));
+                        LodGroupFrom(root, levels, res.Category, res, $"LOD group from the {levels.Count} LOD files.");
+                    }
+                    else
+                    {
+                        foreach (var li in lodInstances) UnityEngine.Object.DestroyImmediate(li);
+                        res.Notes.Add(vg ? "The LOD1+ files are not used: virtual geometry makes its own detail levels." : "The LOD1+ files are not used: LODs are off.");
+                    }
+                }
+                else if (!vg && o.lods && !geo.HasSkinned && (res.Triangles >= o.lodMinTriangles || inFileLods.Count >= 2))
+                    BuildLods(root, res.Category, name, meshFolder, res); // a model's own LODs are grouped whatever its size
 
                 // 8. Colliders and mass.
                 if (o.colliders != ColliderMode.None) AddColliders(root, geo, volume, res.Category, o, name, meshFolder, res);
@@ -336,6 +393,7 @@ namespace Ages.AssetFetch.EditorTools
                 info.fileSizeMeters = res.FileSizeMeters;
                 info.importScale = res.ScaleFactor;
                 info.scaleNote = res.ScaleNote;
+                info.statedSizeMeters = o.realWorldScale ? o.sizeOverrideMeters : 0f;
                 info.massKg = res.MassKg;
                 CategoryTags.Ensure();
                 root.tag = res.Category.ToString();
@@ -403,24 +461,10 @@ namespace Ages.AssetFetch.EditorTools
             var lod0 = root.GetComponentsInChildren<MeshRenderer>().ToArray();
 
             // Models that already carry LODs (names ending _LOD0, _LOD1, ...) are used as they are.
-            var byIndex = new SortedDictionary<int, List<Renderer>>();
-            foreach (var r in lod0)
-            {
-                var m = Regex.Match(r.name, @"(?i)lod[_ ]?(\d)$");
-                if (!m.Success) continue;
-                int i = int.Parse(m.Groups[1].Value);
-                if (!byIndex.TryGetValue(i, out var l)) byIndex[i] = l = new List<Renderer>();
-                l.Add(r);
-            }
+            var byIndex = InFileLods(root);
             if (byIndex.Count >= 2)
             {
-                float[] ths = { t0, t1, t2, 0.03f, 0.02f };
-                var lg0 = root.AddComponent<LODGroup>();
-                var lods0 = byIndex.Values.Select((l, k) => new LOD(ths[Mathf.Min(k, ths.Length - 1)], l.ToArray())).ToArray();
-                lg0.SetLODs(lods0);
-                lg0.RecalculateBounds();
-                res.LodCount = lods0.Length;
-                res.Notes.Add($"LOD group from the model's own {lods0.Length} LODs.");
+                LodGroupFrom(root, byIndex.Values.Select(l => l.ToArray()).ToList(), category, res, $"LOD group from the model's own {byIndex.Count} LODs.");
                 return;
             }
 
@@ -461,6 +505,55 @@ namespace Ages.AssetFetch.EditorTools
             lg.RecalculateBounds();
             res.LodCount = lodRenderers.Count;
             res.Notes.Add($"LOD group with {res.LodCount} levels (clustered simplification).");
+        }
+
+        /// <summary>Mesh renderers whose names end in an LOD number (_LOD0, LOD1, lod 2), by that number.</summary>
+        static SortedDictionary<int, List<Renderer>> InFileLods(GameObject root)
+        {
+            var byIndex = new SortedDictionary<int, List<Renderer>>();
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
+            {
+                var m = Regex.Match(r.name, @"(?i)lod[_ ]?(\d)$");
+                if (!m.Success) continue;
+                int i = int.Parse(m.Groups[1].Value);
+                if (!byIndex.TryGetValue(i, out var l)) byIndex[i] = l = new List<Renderer>();
+                l.Add(r);
+            }
+            return byIndex;
+        }
+
+        static void LodGroupFrom(GameObject root, List<Renderer[]> levels, AssetCategory category, SetupResult res, string note)
+        {
+            var (t0, t1, t2) = Thresholds(category);
+            float[] ths = { t0, t1, t2, 0.03f, 0.02f };
+            var lg = root.AddComponent<LODGroup>();
+            var lods = levels.Select((l, k) => new LOD(ths[Mathf.Min(k, ths.Length - 1)], l)).ToArray();
+            lg.SetLODs(lods);
+            lg.RecalculateBounds();
+            res.LodCount = lods.Length;
+            res.Notes.Add(note);
+        }
+
+        /// <summary>
+        /// Separate model files that are the LOD levels of one model (name_LOD0.glb, name_LOD1.glb, name-lod2.fbx...), LOD0 first, or null
+        /// when there are fewer than two. With several such sets the one with the most levels is used; a level found in two formats keeps
+        /// the preferred format (FBX, then GLB, ...).
+        /// </summary>
+        public static List<string> LodFiles(IEnumerable<string> models)
+        {
+            var sets = new Dictionary<string, SortedDictionary<int, string>>();
+            foreach (string m in models)
+            {
+                var match = Regex.Match(Path.GetFileNameWithoutExtension(m), @"^(.*?)[ _\-\.]?lod[ _\-]?(\d+)$", RegexOptions.IgnoreCase);
+                if (!match.Success) continue;
+                string key = (Path.GetDirectoryName(m) + "/" + match.Groups[1].Value).ToLowerInvariant();
+                int level = int.Parse(match.Groups[2].Value);
+                if (!sets.TryGetValue(key, out var levels)) sets[key] = levels = new SortedDictionary<int, string>();
+                int Rank(string f) => Array.IndexOf(s_modelExt, Path.GetExtension(f).ToLowerInvariant());
+                if (!levels.TryGetValue(level, out string had) || Rank(m) < Rank(had)) levels[level] = m;
+            }
+            var best = sets.Values.Where(l => l.Count >= 2).OrderByDescending(l => l.Count).ThenBy(l => l.Keys.First()).FirstOrDefault();
+            return best?.Values.ToList();
         }
 
         static bool EnableVirtualGeometry(string modelPath, SetupResult res)

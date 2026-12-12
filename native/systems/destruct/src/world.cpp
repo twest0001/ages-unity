@@ -1116,6 +1116,100 @@ ages_result node_damage(const World& w, ages_destruct_object object, float* out,
     return capacity < n ? AGES_ERR_BUFFER_TOO_SMALL : AGES_OK;
 }
 
+namespace {
+// The node a pose names its body by. Bodies split off by connectivity alone keep
+// their parent's cluster node, so they go by their first member instead.
+uint32_t pose_node(const Object& o, const Body& b, uint32_t slot)
+{
+    if (o.owner[b.cluster_node] == slot + 1 || b.members.empty()) return b.cluster_node;
+    return b.members[0];
+}
+} // namespace
+
+ages_result object_poses(const World& w, ages_destruct_object object, ages_destruct_pose* out, uint32_t capacity,
+                         uint32_t* out_count)
+{
+    const Object* o = w.object(object.id);
+    if (!o) return AGES_ERR_INVALID_HANDLE;
+    uint32_t count = 0;
+    for (uint32_t slot = 0; slot < w.bodies.size(); ++slot) {
+        const Body* b = w.bodies[slot];
+        if (!b || b->object != o->id) continue;
+        if (count < capacity) {
+            ages_destruct_pose& p = out[count];
+            p = ages_destruct_pose{};
+            p.node = pose_node(*o, *b, slot);
+            p.type = b->type;
+            p.position = to_world(b->transform, rest_of(*o, p.node));
+            p.flags = b->state_flags;
+            p.rotation = b->transform.rot;
+            p.linear_velocity = b->linear_velocity;
+            p.angular_velocity = b->angular_velocity;
+        }
+        ++count;
+    }
+    *out_count = count;
+    return capacity < count ? AGES_ERR_BUFFER_TOO_SMALL : AGES_OK;
+}
+
+namespace {
+bool moved(const ages_vec3& a, const ages_vec3& b, float tolerance)
+{
+    return dmath::length(dmath::sub(a, b)) > tolerance;
+}
+} // namespace
+
+ages_result set_poses(World& w, ages_destruct_object object, const ages_destruct_pose* poses, uint32_t count,
+                      uint32_t* out_applied)
+{
+    Object* o = w.object(object.id);
+    if (!o) return AGES_ERR_INVALID_HANDLE;
+    const uint32_t n = o->asset->view.node_count;
+    ages_result result = AGES_OK;
+    uint32_t applied = 0;
+    for (uint32_t i = 0; i < count; ++i) {
+        const ages_destruct_pose& p = poses[i];
+        const ages_quat& q = p.rotation;
+        const float norm = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w; // AGES-AXIS-OK: quaternion norm
+        if (p.node >= n || !finite3(p.position) || !finite3(p.linear_velocity) || !finite3(p.angular_velocity) ||
+            !finite(norm) || !(norm > 1e-12f) ||
+            (p.type != AGES_DESTRUCT_BODY_STATIC && p.type != AGES_DESTRUCT_BODY_KINEMATIC && p.type != AGES_DESTRUCT_BODY_DYNAMIC)) {
+            result = AGES_ERR_INVALID_ARG;
+            continue;
+        }
+        const uint32_t slot = o->owner[p.node];
+        Body* b = slot ? w.bodies[slot - 1] : nullptr;
+        // Only the body the pose names: one that still holds the node inside a
+        // bigger piece (its break not replicated yet) stays where it is.
+        if (!b || !b->object || pose_node(*o, *b, slot - 1) != p.node) continue;
+        ++applied;
+        if (p.type != b->type) {
+            b->frozen = p.type == AGES_DESTRUCT_BODY_STATIC && b->type == AGES_DESTRUCT_BODY_DYNAMIC;
+            b->type = p.type;
+            b->asleep_time = 0.0f;
+            if (!w.ops.push(make_op(w, *o, *b, AGES_DESTRUCT_OP_BODY_SET_TYPE))) return AGES_ERR_OUT_OF_MEMORY;
+        }
+        ages_transform t = b->transform;
+        t.rot = dmath::quat_normalize(p.rotation);
+        t.pos = dmath::sub(p.position, dmath::quat_rotate(t.rot, rest_of(*o, p.node)));
+        t.scale = ages_vec3{1.0f, 1.0f, 1.0f};
+        const ages_vec3 linear = b->type == AGES_DESTRUCT_BODY_STATIC ? ages_vec3{0.0f, 0.0f, 0.0f} : p.linear_velocity;
+        const ages_vec3 angular = b->type == AGES_DESTRUCT_BODY_STATIC ? ages_vec3{0.0f, 0.0f, 0.0f} : p.angular_velocity;
+        const ages_quat& r0 = b->transform.rot;
+        const float dot = r0.x * t.rot.x + r0.y * t.rot.y + r0.z * t.rot.z + r0.w * t.rot.w; // AGES-AXIS-OK: quaternion dot
+        const bool change = moved(t.pos, b->transform.pos, 1e-5f) || __builtin_fabsf(dot) < 1.0f - 1e-7f ||
+                            moved(linear, b->linear_velocity, 1e-5f) || moved(angular, b->angular_velocity, 1e-5f);
+        b->state_flags = p.flags & AGES_DESTRUCT_STATE_SLEEPING;
+        if (!change) continue;
+        b->transform = t;
+        b->linear_velocity = linear;
+        b->angular_velocity = angular;
+        if (!w.ops.push(make_op(w, *o, *b, AGES_DESTRUCT_OP_BODY_SET_TRANSFORM))) return AGES_ERR_OUT_OF_MEMORY;
+    }
+    if (out_applied) *out_applied = applied;
+    return result;
+}
+
 ages_result world_stats(const World& w, ages_destruct_world_stats* out)
 {
     *out = ages_destruct_world_stats{};

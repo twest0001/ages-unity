@@ -325,6 +325,20 @@ ages_result AGES_CALL object_node_damage_fn(ages_plugin_ctx* ctx, ages_destruct_
     return count && (out || !capacity) ? node_damage(*w, object, out, capacity, count) : AGES_ERR_INVALID_ARG;
 }
 
+ages_result AGES_CALL object_poses_fn(ages_plugin_ctx* ctx, ages_destruct_world world, ages_destruct_object object,
+                                      ages_destruct_pose* out, uint32_t capacity, uint32_t* count)
+{
+    AGES_WORLD(w);
+    return count && (out || !capacity) ? object_poses(*w, object, out, capacity, count) : AGES_ERR_INVALID_ARG;
+}
+
+ages_result AGES_CALL object_set_poses_fn(ages_plugin_ctx* ctx, ages_destruct_world world, ages_destruct_object object,
+                                          const ages_destruct_pose* poses, uint32_t count, uint32_t* applied)
+{
+    AGES_WORLD(w);
+    return poses || !count ? set_poses(*w, object, poses, count, applied) : AGES_ERR_INVALID_ARG;
+}
+
 const ages_destruct_api kApi = {
     sizeof(ages_destruct_api),
     AGES_DESTRUCT_API_MINOR,
@@ -373,6 +387,8 @@ const ages_destruct_api kApi = {
     world_stats_fn,
     asset_hull_part_fn,
     object_node_damage_fn,
+    object_poses_fn,
+    object_set_poses_fn,
 };
 
 void AGES_CALL shutdown(ages_plugin_ctx* ctx)

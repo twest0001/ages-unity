@@ -15,6 +15,8 @@ namespace Ages.Destruct
         void DestroyBody(ulong body);
         void SetType(ulong body, int type);
         void SetVelocity(ulong body, AgesVec3 linear, AgesVec3 angular);
+        /// <summary>Teleports a body (a synced pose from the host) and sets its velocity.</summary>
+        void SetTransform(ulong body, AgesTransform transform, AgesVec3 linear, AgesVec3 angular);
         void AddImpulse(ulong body, AgesVec3 impulse);
         /// <summary>The state of every body, after the physics step.</summary>
         void ReadStates(List<AgesDestructBodyState> into);
@@ -74,6 +76,11 @@ namespace Ages.Destruct
 
         /// <summary>Frozen destruction bodies now packed into shared static bodies.</summary>
         public int MergedBodies => _merged.Count;
+        /// <summary>True while the body is packed into a shared static body.</summary>
+        public bool IsMerged(ulong body) => _merged.ContainsKey(body);
+        /// <summary>Shapes the body has, merged or not (0 if unknown).</summary>
+        public int ShapeCount(ulong body) =>
+            _merged.TryGetValue(body, out var m) ? m.shapes.Length : _shapeCounts.TryGetValue(body, out uint n) ? (int)n : 0;
         /// <summary>Shared static bodies holding them.</summary>
         public int MergeGroups => _groupOfPhys.Count;
         readonly AgesPhysicsWorld _world;
@@ -311,6 +318,27 @@ namespace Ages.Destruct
             if (!_toPhys.TryGetValue(id, out var body)) return;
             Apply(new AgesPhysBodyCmd { body = body, kind = AgesPhysH.AGES_PHYS_CMD_SET_LINEAR_VELOCITY, v = linear });
             Apply(new AgesPhysBodyCmd { body = body, kind = AgesPhysH.AGES_PHYS_CMD_SET_ANGULAR_VELOCITY, v = angular });
+        }
+
+        public void SetTransform(ulong id, AgesTransform transform, AgesVec3 linear, AgesVec3 angular)
+        {
+            if (_merged.TryGetValue(id, out var m))
+            {
+                // Out of its group at the new place; merged again at the end of the step.
+                m.transform = transform;
+                Unmerge(id, AgesPhysH.AGES_PHYS_BODY_STATIC);
+                if (mergeFrozen) _pendingMerge.Add(id);
+                return;
+            }
+            if (!_toPhys.TryGetValue(id, out var body)) return;
+            Apply(new AgesPhysBodyCmd
+            {
+                body = body,
+                kind = AgesPhysH.AGES_PHYS_CMD_SET_TRANSFORM,
+                p = transform.pos,
+                q = transform.rot,
+            });
+            SetVelocity(id, linear, angular);
         }
 
         public void AddImpulse(ulong id, AgesVec3 impulse)

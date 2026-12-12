@@ -147,6 +147,8 @@ The host reports each agent's real position and velocity in; the library returns
 
 **Hot-swap.** State chunks: `NVWD` (worlds, filters, links), `NVTL` (dynamic tiles and the list of asset tiles as asset id + coordinate), `NVAG` (agents, follow state, paths). The binding re-registers assets before commit (ARCHITECTURE §3 step 4). A build in flight defers the swap (`SystemHandle.BeginWork`/`EndWork`).
 
+*Known gap (2026-12-12):* the plugin writes `NVWD` and `NVAG` only. Tiles built at run time are not saved (`NVTL` is not written), and neither is the Detour crowd's state: corridors, local boundaries and sliced path queries in flight inside `dtCrowd`. After a swap the host builds the navmesh again and the agents plan again, so they resume close to where they were (`tests/swap_state.cpp` allows 1 m), not bit-exact. The CLI swaptest (`scenarios_nav.c`) therefore fails with MISMATCH. A bit-exact swap needs `NVTL` save and load with every tile validated, plus saving and restoring the crowd, which means changing the vendored Recast/Detour.
+
 ---
 
 ## 5. Unity binding (`com.twest.ages.nav`)

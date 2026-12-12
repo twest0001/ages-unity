@@ -107,10 +107,17 @@ break on the server only and send what broke:
   `ApplyCrackedBits(words)` on the client.
 - Debris positions, when gameplay needs them the same everywhere: `ReleasedPieces(list, minVolume)` gives each
   broken-off piece above a size with its pose; `PieceTransforms(array)` gives every node's transform.
+- Syncing debris poses: on the server, `Poses()` gives one `AgesDestructPose` per body of the object (a node that
+  names the body on every peer, its position, rotation, velocities, type and sleep flag). On the client, after
+  `ApplyReleasedBits`, `ApplyPoses(poses)` moves each named body there, physics body included, and sets its velocity;
+  a static pose freezes a moving body. Unchanged bodies are left alone, and a pose whose body has not broken off on
+  the client yet is skipped, so send poses with the bits, at whatever rate the game needs. Frozen debris packed
+  into shared static bodies comes out of its group to move and is packed again after the step. Native:
+  `object_poses` and `object_set_poses` (API minor 3).
 
 Determinism: fracturing and cooking give the same bytes for the same input. Breaking gives the same releases for
 the same inputs in the same order on the same build. Physics is not deterministic, so debris positions are not:
-send releases, not positions, and let each client simulate its own debris.
+send releases, and send poses (above) only where the debris must match.
 
 ## Debris budget
 

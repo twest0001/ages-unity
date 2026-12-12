@@ -14,6 +14,9 @@ namespace post {
 struct View {
     ages_post_view_desc desc;
     post_core_view core;
+    // Not saved: AGES_POST_DIRTY_BOKEH_LUT / BLOOM_KERNEL still to report after a
+    // state load, each on the first frame that runs its pass.
+    uint32_t reprepare = 0;
 };
 
 }  // namespace post

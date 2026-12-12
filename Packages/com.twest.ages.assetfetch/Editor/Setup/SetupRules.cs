@@ -73,34 +73,75 @@ namespace Ages.AssetFetch.EditorTools
             public bool Has => Factor > 0f && Text != null;
         }
 
-        /// <summary>Typical largest dimension, in meters, of everyday things by name. Matched on the asset's own name only, never on tags (a chair is often tagged "house").</summary>
-        static readonly (string[] words, float min, float max)[] s_nameSizes =
+        /// <summary>Two-word names checked before single words: "street lamp" is not a lamp, "electricity poles" are tall.</summary>
+        static readonly (string phrase, float min, float max)[] s_namePhrases =
         {
-            (new[] { "lantern" }, 0.15f, 0.8f), (new[] { "lamp" }, 0.2f, 2.5f), (new[] { "streetlight", "lamppost" }, 3f, 12f),
-            (new[] { "chair", "armchair" }, 0.5f, 1.4f), (new[] { "stool" }, 0.3f, 0.9f), (new[] { "table" }, 0.5f, 3f), (new[] { "desk" }, 0.8f, 2.2f),
-            (new[] { "sofa", "couch" }, 1.2f, 2.8f), (new[] { "bed" }, 1.6f, 2.4f), (new[] { "bench" }, 1f, 2.5f),
-            (new[] { "shelf", "bookcase", "cabinet", "wardrobe", "cupboard" }, 0.5f, 2.5f),
-            (new[] { "door" }, 1.6f, 2.8f), (new[] { "window" }, 0.4f, 2.5f), (new[] { "ladder" }, 1f, 6f),
-            (new[] { "barrel" }, 0.5f, 1.4f), (new[] { "crate" }, 0.2f, 1.6f), (new[] { "bucket" }, 0.2f, 0.6f), (new[] { "bottle" }, 0.08f, 0.4f),
-            (new[] { "cup", "mug" }, 0.06f, 0.2f), (new[] { "sandbag" }, 0.3f, 0.8f), (new[] { "generator" }, 0.4f, 1.5f),
-            (new[] { "hydrant" }, 0.5f, 1.2f), (new[] { "mailbox" }, 0.3f, 1.8f), (new[] { "sign" }, 0.3f, 3.5f),
-            (new[] { "hammer", "mallet" }, 0.2f, 0.6f), (new[] { "wrench" }, 0.15f, 0.7f), (new[] { "axe" }, 0.5f, 1f), (new[] { "chainsaw" }, 0.3f, 0.9f),
-            (new[] { "shovel", "spade", "rake", "broom" }, 0.9f, 2f), (new[] { "flashlight" }, 0.1f, 0.4f), (new[] { "radio" }, 0.1f, 0.6f),
-            (new[] { "bicycle", "bike" }, 1.4f, 2.1f), (new[] { "motorcycle" }, 1.7f, 2.5f), (new[] { "car", "sedan", "suv", "pickup", "jeep", "ambulance" }, 3f, 6.2f),
-            (new[] { "van" }, 4f, 7f), (new[] { "truck", "lorry" }, 4f, 12f), (new[] { "bus" }, 7f, 15f),
-            (new[] { "tree" }, 2f, 45f), (new[] { "bush", "shrub" }, 0.4f, 4f), (new[] { "house", "cabin" }, 4f, 30f), (new[] { "barn" }, 8f, 40f),
-            (new[] { "shed", "garage" }, 2f, 9f), (new[] { "building" }, 6f, 150f),
-            (new[] { "person", "man", "woman", "character", "human" }, 1.4f, 2.1f), (new[] { "dog" }, 0.4f, 1.2f),
+            ("street lamp", 2.5f, 14f), ("street light", 2.5f, 14f), ("lamp post", 2.5f, 14f), ("light post", 2.5f, 14f), ("light pole", 2.5f, 20f),
+            ("utility pole", 4f, 25f), ("electricity pole", 4f, 25f), ("electric pole", 4f, 25f), ("power pole", 4f, 25f),
+            ("telegraph pole", 4f, 25f), ("telephone pole", 4f, 25f), ("flag pole", 3f, 20f), ("traffic light", 2f, 8f),
+            ("road sign", 0.4f, 5f), ("street sign", 0.4f, 5f), ("floor lamp", 1f, 2.2f), ("desk lamp", 0.2f, 0.9f), ("table lamp", 0.2f, 1f),
         };
 
-        /// <summary>The plausible largest dimension for the asset's name (the first table entry any name word matches), or null.</summary>
-        public static (float min, float max, string word)? NameSizeRange(IEnumerable<string> nameWords)
+        /// <summary>
+        /// Typical largest dimension, in meters, of everyday things by name. Matched on the asset's own name only, never on tags (a chair is
+        /// often tagged "house"). <c>indoor</c> entries are skipped for environment and vehicle assets: a "lamp" outdoors is a street lamp.
+        /// </summary>
+        static readonly (string[] words, float min, float max, bool indoor)[] s_nameSizes =
+        {
+            (new[] { "streetlight", "streetlamp", "lamppost", "lightpole" }, 2.5f, 14f, false), (new[] { "flagpole" }, 3f, 20f, false),
+            (new[] { "pole" }, 1.5f, 25f, false),
+            (new[] { "lantern" }, 0.15f, 0.8f, false), (new[] { "lamp" }, 0.2f, 2.5f, true),
+            (new[] { "chair", "armchair" }, 0.5f, 1.4f, false), (new[] { "stool" }, 0.3f, 0.9f, false), (new[] { "table" }, 0.5f, 3f, false), (new[] { "desk" }, 0.8f, 2.2f, false),
+            (new[] { "sofa", "couch" }, 1.2f, 2.8f, false), (new[] { "bed" }, 1.6f, 2.4f, false), (new[] { "bench" }, 1f, 2.5f, false),
+            (new[] { "shelf", "bookcase", "cabinet", "wardrobe", "cupboard" }, 0.5f, 2.5f, false),
+            (new[] { "door" }, 1.6f, 2.8f, false), (new[] { "window" }, 0.4f, 2.5f, false), (new[] { "ladder" }, 1f, 6f, false),
+            (new[] { "barrel" }, 0.5f, 1.4f, false), (new[] { "crate" }, 0.2f, 1.6f, false), (new[] { "bucket" }, 0.2f, 0.6f, false), (new[] { "bottle" }, 0.08f, 0.4f, false),
+            (new[] { "cup", "mug" }, 0.06f, 0.2f, false), (new[] { "sandbag" }, 0.3f, 0.8f, false), (new[] { "generator" }, 0.4f, 1.5f, false),
+            (new[] { "hydrant" }, 0.5f, 1.2f, false), (new[] { "mailbox" }, 0.3f, 1.8f, false), (new[] { "sign" }, 0.3f, 3.5f, false),
+            (new[] { "hammer", "mallet" }, 0.2f, 0.6f, false), (new[] { "wrench" }, 0.15f, 0.7f, false), (new[] { "axe" }, 0.5f, 1f, false), (new[] { "chainsaw" }, 0.3f, 0.9f, false),
+            (new[] { "shovel", "spade", "rake", "broom" }, 0.9f, 2f, false), (new[] { "flashlight" }, 0.1f, 0.4f, false), (new[] { "radio" }, 0.1f, 0.6f, false),
+            (new[] { "bicycle", "bike" }, 1.4f, 2.1f, false), (new[] { "motorcycle" }, 1.7f, 2.5f, false), (new[] { "car", "sedan", "suv", "pickup", "jeep", "ambulance" }, 3f, 6.2f, false),
+            (new[] { "van" }, 4f, 7f, false), (new[] { "truck", "lorry" }, 4f, 12f, false), (new[] { "bus" }, 7f, 15f, false),
+            (new[] { "tree" }, 2f, 45f, false), (new[] { "bush", "shrub" }, 0.4f, 4f, false), (new[] { "house", "cabin" }, 4f, 30f, false), (new[] { "barn" }, 8f, 40f, false),
+            (new[] { "shed", "garage" }, 2f, 9f, false), (new[] { "building" }, 6f, 150f, false),
+            (new[] { "person", "man", "woman", "character", "human" }, 1.4f, 2.1f, false), (new[] { "dog" }, 0.4f, 1.2f, false),
+        };
+
+        // The words of each name in order, lower case, a plural "s" dropped ("Modular_ElectricityPoles" -> modular electricity pole).
+        static IEnumerable<string[]> WordRuns(IEnumerable<string> texts)
+        {
+            foreach (string t in texts)
+            {
+                if (string.IsNullOrEmpty(t)) continue;
+                string spaced = Regex.Replace(t, "([a-z])([A-Z])", "$1 $2").ToLowerInvariant();
+                yield return Regex.Split(spaced, "[^a-z]+").Where(w => w.Length > 0)
+                    .Select(w => w.Length > 3 && w.EndsWith("s") && !w.EndsWith("ss") ? w.Substring(0, w.Length - 1) : w).ToArray();
+            }
+        }
+
+        /// <summary>
+        /// The plausible largest dimension for the asset's name, or null: a two-word name first ("street lamp"), then the first table entry
+        /// any name word matches. With a <paramref name="category"/>, indoor things (a lamp) are not matched for environment and vehicle assets.
+        /// </summary>
+        public static (float min, float max, string word)? NameSizeRange(IEnumerable<string> nameWords, AssetCategory? category = null)
         {
             if (nameWords == null) return null;
-            var tokens = new HashSet<string>(Tokens(nameWords));
+            var list = nameWords.ToList();
+            foreach (var run in WordRuns(list))
+                for (int i = 0; i + 1 < run.Length; i++)
+                {
+                    string pair = run[i] + " " + run[i + 1];
+                    foreach (var p in s_namePhrases)
+                        if (p.phrase == pair) return (p.min, p.max, p.phrase);
+                }
+            bool outdoor = category == AssetCategory.Environment || category == AssetCategory.Vehicle;
+            var tokens = new HashSet<string>(Tokens(list));
             foreach (var e in s_nameSizes)
+            {
+                if (e.indoor && outdoor) continue;
                 foreach (string w in e.words)
                     if (tokens.Contains(w)) return (e.min, e.max, w);
+            }
             return null;
         }
 
@@ -119,7 +160,7 @@ namespace Ages.AssetFetch.EditorTools
                 return new ScaleResult { Factor = f, Plausible = true, Note = $"Scaled ×{f:0.####} to the source's real size ({statedMax:0.##} m)." };
             }
 
-            var named = NameSizeRange(nameWords);
+            var named = NameSizeRange(nameWords, category);
             float min, max; string what; bool strict;
             if (named != null) { min = named.Value.min; max = named.Value.max; what = $"a {named.Value.word} ({named.Value.min:0.##} to {named.Value.max:0.##} m)"; strict = false; }
             else { (min, max) = SizeRange(category); what = $"a {category} ({min:0.##} to {max:0.##} m)"; strict = true; }

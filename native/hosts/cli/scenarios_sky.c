@@ -15,9 +15,10 @@
 #include "ages/ages_sky.h"
 #include "scenarios.h"
 
-/* Updated in the sky merge: the cloud shadow maps now carry the temporal weight and
- * the history cut cosine in their w channels (sky clouds e722989). */
-#define SKY_GOLDEN 0xd1ad47fb1b11ab2dull
+/* Updated for the cloud noise index: accumulating cloud modes pass the whole 64-step
+ * index in render.z (db69f618, 22ce7bb4); with the old index the hash is still
+ * d1ad47fb1b11ab2d, the value before. */
+#define SKY_GOLDEN 0x531cb76070ac3c1dull
 #define SKY_GOLDEN_FRAME 599u
 #define SKY_VOLUMES 40
 #define SKY_PI 3.14159265358979323846

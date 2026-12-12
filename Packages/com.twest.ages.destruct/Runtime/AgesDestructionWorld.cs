@@ -189,6 +189,48 @@ namespace Ages.Destruct
             return (int)count;
         }
 
+        /// <summary>
+        /// Debris sync, host side: one pose per body of `d` (where it is, how it moves,
+        /// whether it is static). Returns the count; `into` grows to fit.
+        /// </summary>
+        public int Poses(AgesDestructible d, ref AgesDestructPose[] into)
+        {
+            if (!IsBuilt || d.Handle.id == 0) return 0;
+            uint count = 0;
+            into ??= new AgesDestructPose[16];
+            for (;;)
+            {
+                int r;
+                fixed (AgesDestructPose* p = into)
+                    r = Api.object_poses(Ctx, _world, d.Handle, p, (uint)into.Length, &count);
+                if (r != AgesAbiH.AGES_ERR_BUFFER_TOO_SMALL)
+                {
+                    AgesCore.Check(r, "object_poses");
+                    return (int)count;
+                }
+                into = new AgesDestructPose[System.Math.Max((int)count, into.Length * 2)];
+            }
+        }
+
+        /// <summary>
+        /// Debris sync, client side: moves each body of `d` named by a host pose (apply
+        /// the host's released bits first; a pose whose body is not split off here yet
+        /// is skipped). Returns the poses that found a body.
+        /// </summary>
+        public int ApplyPoses(AgesDestructible d, ReadOnlySpan<AgesDestructPose> poses)
+        {
+            if (!IsBuilt || d.Handle.id == 0 || poses.Length == 0) return 0;
+            uint applied = 0;
+            fixed (AgesDestructPose* p = poses)
+                AgesCore.Check(Api.object_set_poses(Ctx, _world, d.Handle, p, (uint)poses.Length, &applied), "object_set_poses");
+            Flush();
+            return (int)applied;
+        }
+
+        // The contacts the last step fed the library (for checks).
+        internal IReadOnlyList<AgesDestructContact> LastContacts => _contacts;
+        internal PhysBridge Bridge => _bridge as PhysBridge;
+
         /// <summary>Frozen debris bodies packed into shared static bodies, and how many of those there are.</summary>
         public (int merged, int groups) MergeStats() =>
             _bridge is PhysBridge pb ? (pb.MergedBodies, pb.MergeGroups) : (0, 0);
@@ -473,6 +515,9 @@ namespace Ages.Destruct
                 case AgesDestructH.AGES_DESTRUCT_OP_BODY_SET_TYPE: _bridge.SetType(op.body.id, op.type); break;
                 case AgesDestructH.AGES_DESTRUCT_OP_BODY_SET_VELOCITY:
                     _bridge.SetVelocity(op.body.id, op.linear_velocity, op.angular_velocity);
+                    break;
+                case AgesDestructH.AGES_DESTRUCT_OP_BODY_SET_TRANSFORM:
+                    _bridge.SetTransform(op.body.id, op.transform, op.linear_velocity, op.angular_velocity);
                     break;
                 case AgesDestructH.AGES_DESTRUCT_OP_BODY_IMPULSE: _bridge.AddImpulse(op.body.id, op.linear_velocity); break;
                 case AgesDestructH.AGES_DESTRUCT_OP_OTHER_SET_VELOCITY:

@@ -108,6 +108,10 @@ ages_result node_bits(const World& w, ages_destruct_object object, int32_t kind,
                       uint32_t* out_count);
 ages_result world_stats(const World& w, ages_destruct_world_stats* out);
 ages_result node_damage(const World& w, ages_destruct_object object, float* out, uint32_t capacity, uint32_t* out_count);
+ages_result object_poses(const World& w, ages_destruct_object object, ages_destruct_pose* out, uint32_t capacity,
+                         uint32_t* out_count);
+ages_result set_poses(World& w, ages_destruct_object object, const ages_destruct_pose* poses, uint32_t count,
+                      uint32_t* out_applied);
 // After members change or a world is loaded. False on OOM.
 bool refresh_shapes(const World& w, const Object& o, Body& b);
 // RANGE: no world, no allocation.

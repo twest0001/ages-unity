@@ -32,6 +32,8 @@ namespace Ages.AssetFetch
         public float importScale = 1f;
         [Tooltip("Why that scale was chosen.")]
         public string scaleNote = "";
+        [Tooltip("The largest side you set for this asset, in meters (Scale > Set); 0 when the size was worked out automatically.")]
+        [Min(0f)] public float statedSizeMeters;
         [Tooltip("Mass in kilograms worked out from the size and the material.")]
         [Min(0f)] public float massKg;
         [Tooltip("What the asset is made of, from its name and tags (wood, metal, fabric, ...).")]

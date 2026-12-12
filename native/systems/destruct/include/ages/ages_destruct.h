@@ -65,7 +65,7 @@
 AGES_BEGIN_C
 
 #define AGES_DESTRUCT_API_MAJOR 1u
-#define AGES_DESTRUCT_API_MINOR 2u
+#define AGES_DESTRUCT_API_MINOR 3u
 #define AGES_DESTRUCT_STATE_SCHEMA 3u /* 1 and 2 still load */
 
 /* Limits (also answered by desc->query, keys "max_worlds" etc.). */
@@ -510,7 +510,9 @@ AGES_ASSERT_SIZE(ages_destruct_step_desc, 16);
  *   OTHER_SET_VELOCITY   user = the contact's other_user; linear_velocity = its
  *                        velocity before the impact. The host sets that body's
  *                        velocity to lerp(current, linear_velocity,
- *                        breaking_momentum_keep). Not sent when keep is 0. */
+ *                        breaking_momentum_keep). Not sent when keep is 0.
+ *   BODY_SET_TRANSFORM   body, transform, linear and angular velocity: object_set_poses
+ *                        moved it; the host teleports its body there. */
 #define AGES_DESTRUCT_OP_BODY_CREATE        1
 #define AGES_DESTRUCT_OP_BODY_SET_SHAPES    2
 #define AGES_DESTRUCT_OP_BODY_DESTROY       3
@@ -518,6 +520,7 @@ AGES_ASSERT_SIZE(ages_destruct_step_desc, 16);
 #define AGES_DESTRUCT_OP_BODY_SET_VELOCITY  5
 #define AGES_DESTRUCT_OP_BODY_IMPULSE       6
 #define AGES_DESTRUCT_OP_OTHER_SET_VELOCITY 7
+#define AGES_DESTRUCT_OP_BODY_SET_TRANSFORM 8
 
 typedef struct ages_destruct_op {
     int32_t kind;                    /* AGES_DESTRUCT_OP_* */
@@ -555,6 +558,24 @@ typedef struct ages_destruct_event {
     ages_vec3 velocity; float mass;
 } ages_destruct_event;
 AGES_ASSERT_SIZE(ages_destruct_event, 64);
+
+/* Where one body of an object is, keyed by a node so it travels between
+ * worlds whose body handles differ (a host and its clients). object_poses
+ * writes one per body; node is the body's cluster node, or its first member for
+ * a body split off by connectivity (it shares its parent's cluster node).
+ * object_set_poses moves the receiving world's body named by the same node. */
+typedef struct ages_destruct_pose {
+    uint32_t node;
+    int32_t type;                    /* AGES_DESTRUCT_BODY_* */
+    ages_vec3 position;              /* world point of the node's rest centre */
+    uint32_t flags;                  /* AGES_DESTRUCT_STATE_* */
+    ages_quat rotation;              /* the body's rotation */
+    ages_vec3 linear_velocity;       /* of the body's centre of mass */
+    float _pad0;
+    ages_vec3 angular_velocity;
+    float _pad1;
+} ages_destruct_pose;
+AGES_ASSERT_SIZE(ages_destruct_pose, 72);
 
 /* RANGE over objects [begin, end): object i writes node_count transforms to
  * out[first_slot[i] + node], from the last fed body states (or the cache time).
@@ -791,6 +812,19 @@ typedef struct ages_destruct_api {
      * removed nodes read 1. */
     ages_result (AGES_CALL *object_node_damage)(ages_plugin_ctx* ctx, ages_destruct_world world, ages_destruct_object object,
                                                 float* out_damage, uint32_t capacity, uint32_t* out_count);
+
+    /* ---- minor 3 ---- */
+    /* READ: one pose per live body of the object, in body slot order (the host side
+     * of debris sync). *out_count = the number of bodies. */
+    ages_result (AGES_CALL *object_poses)(ages_plugin_ctx* ctx, ages_destruct_world world, ages_destruct_object object,
+                                          ages_destruct_pose* out_poses, uint32_t capacity, uint32_t* out_count);
+    /* MAIN: the client side. Each pose moves the body it names (skipped when no
+     * body goes by pose.node yet: replicate node bits first) and sets its velocity,
+     * sleep flag and type. A body that moves queues BODY_SET_TRANSFORM; one whose
+     * type changes queues BODY_SET_TYPE (static from a dynamic body = frozen).
+     * *out_applied (may be null) = poses that found a body. */
+    ages_result (AGES_CALL *object_set_poses)(ages_plugin_ctx* ctx, ages_destruct_world world, ages_destruct_object object,
+                                              const ages_destruct_pose* poses, uint32_t count, uint32_t* out_applied);
 } ages_destruct_api;
 
 AGES_END_C

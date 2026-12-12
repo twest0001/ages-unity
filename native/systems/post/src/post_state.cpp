@@ -1,7 +1,9 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
 // State blob: POSQ (quality) then POSV (views). All records are explicit
-// fields. The blob is untrusted. The kernel and bokeh keys are cleared on load
-// so a newer library prepares those resources again. Not compiled or tested yet.
+// fields. The blob is untrusted. After a load a newer library prepares the bokeh
+// LUT and bloom kernel again (DESIGN section 6): View::reprepare, which is not
+// saved, so the loaded state equals the saved one and a swap to the same library
+// changes nothing.
 #include "post_internal.hpp"
 
 namespace ages {
@@ -37,8 +39,7 @@ ages_result load_views(BlobReader& r, ages_plugin_ctx* ctx)
             v.desc._pad0 != 0 || v.core.history_valid > 1 || v.core._pad0 != 0 || !finite(v.core.exposure) ||
             v.core.exposure < 0.0f || !finite(v.core.exposure_ev100))
             return AGES_ERR_CORRUPT_DATA;
-        v.core.kernel_key = 0;
-        v.core.bokeh_key = 0;
+        v.reprepare = AGES_POST_DIRTY_BOKEH_LUT | AGES_POST_DIRTY_BLOOM_KERNEL;
     }
     return r.remaining() == 0 ? AGES_OK : AGES_ERR_CORRUPT_DATA;
 }

@@ -120,6 +120,12 @@ for name in $("$rel/ages_host_cli" list 2>/dev/null | sort -u); do
     item "swaptest $name (5000 frames, swap every 50)" \
         "$rel/ages_host_cli" swaptest "$name" "$rel/libages_$name.so" "$rel/libages_$name.so" --frames 5000 --every 50
 done
+# Known gap, still counted as a failure: nav saves neither the tiles built at run
+# time (NVTL) nor the Detour crowd state, so a swap is not bit-exact yet
+# (docs/systems/nav/DESIGN.md, Hot-swap).
+if grep -q MISMATCH "$logs"/swaptest_nav_*.log 2>/dev/null; then
+    echo "    known gap: nav swap needs the NVTL tile chunk and the Detour crowd state (nav DESIGN.md, Hot-swap)"
+fi
 # A system's further scenarios are reached by file stem.
 item "swaptest hero_arena (ability_abilities, 5000 frames, swap every 50)" \
     "$rel/ages_host_cli" swaptest ability_abilities "$rel/libages_ability.so" "$rel/libages_ability.so" --frames 5000 --every 50

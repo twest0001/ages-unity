@@ -20,6 +20,7 @@ namespace Ages.Destruct.Editor
             Section("convex-parts", ConvexParts);
             Section("merge-snapshot-drawing", MergeSnapshotDrawing);
             Section("preview", Preview);
+            Sync();
         }
 
         static Mesh CubeMesh()
