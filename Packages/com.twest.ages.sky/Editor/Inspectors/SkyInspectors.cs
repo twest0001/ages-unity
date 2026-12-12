@@ -70,6 +70,7 @@ namespace Ages.Sky.Editor
         /// <summary>The fields of a nested settings object, flat.</summary>
         protected void Settings(VisualElement body, string path)
         {
+            SkyLabels.Hook(body);
             var root = serializedObject.FindProperty(path);
             var end = root.GetEndProperty();
             var it = root.Copy();
@@ -180,14 +181,23 @@ namespace Ages.Sky.Editor
     [CustomEditor(typeof(AgesVolumetricClouds)), CanEditMultipleObjects]
     sealed class AgesVolumetricCloudsInspector : SkyComponentInspector
     {
-        protected override void BuildBody(VisualElement body) => Settings(body, "settings");
+        protected override void BuildBody(VisualElement body)
+        {
+            var note = new Label("Drawn in the Game and Scene views. They are not part of the ambient light and reflection capture.");
+            note.AddToClassList("ages-muted");
+            note.style.whiteSpace = WhiteSpace.Normal;
+            body.Add(note);
+            Settings(body, "settings");
+        }
 
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var c = (AgesVolumetricClouds)target;
             foreach (var i in SkyIssues.NeedsEnvironment(c)) yield return i;
             foreach (var i in SkyIssues.OnlyOne(c)) yield return i;
-            yield return AgesIssue.Info("This version of the renderer does not draw volumetric clouds yet.", c);
+            var env = AgesSkyEnvironment.Active;
+            if (env != null && env.IsReady && (env.QualityBlock.features & AgesSkyH.AGES_SKY_FEATURE_CLOUDS) == 0)
+                yield return AgesIssue.Warning("The quality settings turn clouds off, so none are drawn. Turn on Clouds in the quality asset's features.", c);
         }
     }
 
@@ -315,6 +325,7 @@ namespace Ages.Sky.Editor
     {
         protected override void BuildBody(VisualElement body)
         {
+            SkyLabels.Hook(body);
             body.Add(Field("preset"));
             body.Add(Field("customise", "Customise"));
             var values = new VisualElement();
@@ -375,6 +386,7 @@ namespace Ages.Sky.Editor
 
         protected override void BuildBody(VisualElement body)
         {
+            SkyLabels.Hook(body);
             body.Add(Field("basedOn"));
             body.Add(SkyIssues.Button("Fill from built-in", "Replace the values with the built-in look above", () =>
             {

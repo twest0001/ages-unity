@@ -45,6 +45,10 @@ namespace Ages.ManyLight.Editor
             if (!found)
                 issues.Add(AgesIssue.Warning("No active AGES Many Lights feature on the URP renderers. Add it with Add Renderer Feature.", urp)
                     .WithFix("Add to default renderer", () => AgesFixes.AddRendererFeature(AgesFixes.DefaultRendererData(), typeof(AgesManyLightRendererFeature))));
+            int unconverted = AgesLightConverter.Convertible().Count;
+            if (unconverted > 0)
+                issues.Add(AgesIssue.Info($"{unconverted} Unity point, spot or rectangle light{(unconverted == 1 ? "" : "s")} in the open scenes {(unconverted == 1 ? "is" : "are")} still lit the old way.")
+                    .WithFix("Convert them", () => AgesLightConverter.ConvertOpenScenes()));
             if (!SystemInfo.supportsComputeShaders)
                 issues.Add(AgesIssue.Error("This device has no compute shader support: use a graphics API with compute shaders (Vulkan, Direct3D 12 or Metal) in Player Settings."));
             if (!SystemInfo.supportsInlineRayTracing)

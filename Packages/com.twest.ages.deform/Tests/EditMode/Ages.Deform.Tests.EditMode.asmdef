@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Deform.Tests.EditMode",
+    "rootNamespace": "Ages.Deform.Tests",
+    "references": ["Ages.Runtime", "Ages.Deform", "Ages.Deform.Editor", "Ages.EditorKit", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

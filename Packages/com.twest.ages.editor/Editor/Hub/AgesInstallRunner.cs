@@ -57,7 +57,7 @@ namespace Ages.EditorKit
             {
                 s_Progress = Progress.Start("AGES systems", job.Description, Progress.Options.Indefinite);
                 SessionState.SetInt(ProgressKey, s_Progress);
-                SessionState.SetString(ResultKey, "Done: " + job.Description.Replace("Installing", "installed").Replace("Removing", "removed") + ".");
+                SessionState.SetString(ResultKey, "Done: " + job.Description.Replace("Installing", "installed").Replace("Updating", "updated").Replace("Removing", "removed") + ".");
                 EditorApplication.update -= Poll;
                 EditorApplication.update += Poll;
             }

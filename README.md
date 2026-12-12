@@ -6,9 +6,35 @@
 > ## EXPERIMENTAL: 0.1.0-experimental
 > This is an early public release. APIs, asset formats and native ABIs can change without notice. Almost all testing is on **Linux**. Most systems have also been tested on Windows 11 (Direct3D 12) ([`docs/STATUS.md`](docs/STATUS.md)). Do not ship a product on it without your own testing. Read the [licence section](#licence) before you build anything with it.
 
-![The AGES hub window](docs/editor-shots/hub-dark.png)
-
 AGES takes large engine systems that Unity does not have (virtual geometry, a second physics world, sky and atmosphere, animation retargeting and motion matching, ability and movement prediction, procedural generation and more) and ships them as **hot-swappable native libraries behind a plain C ABI**, with Unity (URP) packages on top. The same libraries are meant to be bound to other engines later. Systems derived from Unreal Engine source are licensed under the Unreal Engine EULA; AGES's own code is MIT.
+
+## Install
+
+Install the two core packages, then add every other system from inside Unity.
+
+**1. Add the two core packages** (**Window > Package Manager > + > Install package from git URL**, one URL at a time):
+
+```
+https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages
+https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.editor
+```
+
+**2. Open Window > AGES > Hub** and use **Available systems**. Search or filter by category (Physics, Rendering, Animation, Audio, Gameplay, World, Netcode, Tools), then press **Install**. The Hub adds the system's AGES dependencies first, in order, from the same source as the core packages: if you added core from a tag or commit (`...com.twest.ages#v0.1.0`), every system uses that same `#v0.1.0`, so versions match. A system shows **Installed**, **Not installed** or **Update** (when the catalog has a newer version), and **Install all** adds a whole category. **Remove** warns when other installed systems need that one and offers to remove them too. Unity needs Git installed for git URLs; the Hub says so if it is missing or the network fails.
+
+**Manual alternative.** Unity does not resolve git dependencies between these packages for you, so you can also add **each package you need and the AGES packages it depends on** by URL, one per package, in the same dialog or in `Packages/manifest.json`:
+
+```
+https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.hsm
+https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.sky
+https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.physics
+https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.virtualgeometry
+```
+
+For example `"com.twest.ages.sky": "https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.sky"` in the manifest.
+
+Dependencies between AGES packages are listed in each `package.json`. The ones to remember: nearly every system needs `com.twest.ages` and `com.twest.ages.editor`; `physanim` needs `physics` and `anim`; `destruct` needs `physics`; `retarget`, `motion`, `rigvm` and `animgraph` need `anim`; `ability.netcode` needs `ability` and `netcode`; `move.netcode` needs `move` and `netcode`. The prebuilt native libraries ship inside the packages (`Plugins/<OS>/x86_64/`).
+
+To work on the repository itself, clone it and open the root as a Unity 6000.7.0f1 project (the first import is slow). Contributor notes are in [`docs/dev/README.md`](docs/dev/README.md).
 
 ## Systems
 
@@ -99,34 +125,6 @@ Not built: an ML deformer. Out of scope: anything Unity already covers well (ups
 - **Unity 6000.7.0f1** with **URP 17.7**.
 - **Windows x64** or **Linux x64**. There is no macOS build. Linux (Vulkan) is the main tested platform; Windows status is in [`docs/STATUS.md`](docs/STATUS.md).
 - Netcode for GameObjects 3.x for the netcode packages, the Input System package for input mapping and UI flow.
-
-## Install
-
-Install the two core packages, then add every other system from inside Unity.
-
-**1. Add the two core packages** (**Window > Package Manager > + > Install package from git URL**, one URL at a time):
-
-```
-https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages
-https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.editor
-```
-
-**2. Open Window > AGES > Hub** and use **Available systems**. Search or filter by category (Physics, Rendering, Animation, Audio, Gameplay, World, Netcode, Tools), then press **Install**. The Hub adds the system's AGES dependencies first, in order, from the same source as the core packages: if you added core from a tag or commit (`...com.twest.ages#v0.1.0`), every system uses that same `#v0.1.0`, so versions match. A system shows **Installed**, **Not installed** or **Update** (when the catalog has a newer version), and **Install all** adds a whole category. **Remove** warns when other installed systems need that one and offers to remove them too. Unity needs Git installed for git URLs; the Hub says so if it is missing or the network fails.
-
-**Manual alternative.** Unity does not resolve git dependencies between these packages for you, so you can also add **each package you need and the AGES packages it depends on** by URL, one per package, in the same dialog or in `Packages/manifest.json`:
-
-```
-https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.hsm
-https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.sky
-https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.physics
-https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.virtualgeometry
-```
-
-For example `"com.twest.ages.sky": "https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.sky"` in the manifest.
-
-Dependencies between AGES packages are listed in each `package.json`. The ones to remember: nearly every system needs `com.twest.ages` and `com.twest.ages.editor`; `physanim` needs `physics` and `anim`; `destruct` needs `physics`; `retarget`, `motion`, `rigvm` and `animgraph` need `anim`; `ability.netcode` needs `ability` and `netcode`; `move.netcode` needs `move` and `netcode`. The prebuilt native libraries ship inside the packages (`Plugins/<OS>/x86_64/`).
-
-To work on the repository itself, clone it and open the root as a Unity 6000.7.0f1 project (the first import is slow). Contributor notes are in [`docs/dev/README.md`](docs/dev/README.md).
 
 ## Quick start
 

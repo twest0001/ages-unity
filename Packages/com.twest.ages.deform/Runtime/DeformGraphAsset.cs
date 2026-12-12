@@ -122,6 +122,10 @@ namespace Ages.Deform
             public float[] value = new float[1];
         }
 
+        /// <summary>Cook the graph again whenever it is saved or imported (editor only; the program lands in a Generated folder beside it).</summary>
+        [Tooltip("Cook the graph again whenever it is saved or imported. The cooked program is written to a Generated folder beside the graph.")]
+        public bool cookOnImport = true;
+
         [Tooltip("Graphs in this asset, run by their type.")]
         public List<Graph> graphs = new List<Graph> { new Graph() };
         [Tooltip("Buffers the graphs can read and write.")]

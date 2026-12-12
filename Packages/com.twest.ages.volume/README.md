@@ -22,10 +22,9 @@ optional 3x3 soften of the composite (`softenComposite`, off). Streaming keeps a
 
 ## Use
 
-1. Add **Ages Volumetrics Feature** to the URP renderer.
-2. Cook a volume: **Window > AGES > Volumetrics > Volume Importer**.
-3. **GameObject > AGES > Volumetrics > Sparse Volume**, then assign the asset.
-4. **Window > AGES > Volumetrics > Volume Debugger** shows streaming and the last frame.
+1. Cook a volume: **Window > AGES > Volumetrics > Volume Importer**.
+2. **GameObject > AGES > Volumetrics > Sparse Volume**, then assign the asset. The Ages Volumetrics Feature is added to the URP renderer on its own.
+3. **Window > AGES > Volumetrics > Volume Debugger** shows streaming and the last frame.
 
 ## Not done
 

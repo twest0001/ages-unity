@@ -29,7 +29,7 @@ namespace Ages.Sky
         [Tooltip("Where the planet sits relative to the scene.")]
         public PlanetPlacement placement;
         [Tooltip("Atmosphere options: render as a holdout, or only in the main view.")]
-        public AtmosphereFlags flags;
+        [AgesFlags] public AtmosphereFlags flags;
         [Header("Planet"), AgesUnit("km"), Tooltip("Planet radius at ground level.")]
         public float groundRadiusKm;
         [AgesUnit("km"), Tooltip("Thickness of the atmosphere above the ground.")]
@@ -101,6 +101,7 @@ namespace Ages.Sky
         Holdout = (int)AgesSkyH.AGES_SKY_FOG_HOLDOUT,
         RenderInMainView = (int)AgesSkyH.AGES_SKY_FOG_RENDER_IN_MAIN,
         VisibleInReflections = (int)AgesSkyH.AGES_SKY_FOG_VISIBLE_IN_REFLECTIONS,
+        [Tooltip("Kept for the library: the ambient and reflection capture of this renderer does not include clouds, so this has no effect here.")]
         VisibleInSkyCapture = (int)AgesSkyH.AGES_SKY_FOG_VISIBLE_IN_SKY_CAPTURE,
         InscatteringCubemap = (int)AgesSkyH.AGES_SKY_FOG_INSCATTERING_TEXTURE,
         OverrideLightColors = (int)AgesSkyH.AGES_SKY_FOG_OVERRIDE_LIGHT_COLORS,
@@ -111,7 +112,7 @@ namespace Ages.Sky
     public sealed class SkyHeightFogSettings
     {
         [Tooltip("Height fog options: volumetric fog, holdout, main view only, visibility in reflections and sky captures, and light overrides.")]
-        public HeightFogFlags flags;
+        [AgesFlags] public HeightFogFlags flags;
         [Header("First layer")]
         [AgesUnit("1/m"), Tooltip("Fog density at the fog's height (UE-style FogDensity is this × 10).")]
         public float densityPerM;
@@ -197,9 +198,13 @@ namespace Ages.Sky
     [Flags]
     public enum CloudFlags
     {
+        [Tooltip("Compute the light reaching each sample through the cloud itself; sharper self-shadowing, slower.")]
         PerSampleLightTransmittance = (int)AgesSkyH.AGES_SKY_CLOUDS_PER_SAMPLE_LIGHT_TRANSMITTANCE,
+        [Tooltip("Leave the clouds out of the color and keep them as a matte, to composite them elsewhere.")]
         Holdout = (int)AgesSkyH.AGES_SKY_CLOUDS_HOLDOUT,
+        [Tooltip("Draw the clouds in the main (game and scene) view.")]
         RenderInMainView = (int)AgesSkyH.AGES_SKY_CLOUDS_RENDER_IN_MAIN,
+        [Tooltip("Kept for the library: the ambient and reflection capture of this renderer does not include clouds, so this has no effect here.")]
         VisibleInSkyCapture = (int)AgesSkyH.AGES_SKY_CLOUDS_VISIBLE_IN_SKY_CAPTURE,
     }
 
@@ -254,7 +259,7 @@ namespace Ages.Sky
     public sealed class SkyCloudSettings
     {
         [Tooltip("Cloud options: per-sample light transmittance, holdout, main view only, and visibility in sky captures.")]
-        public CloudFlags flags;
+        [AgesFlags] public CloudFlags flags;
         [Header("Layer")]
         [AgesUnit("km")]
         [Tooltip("Altitude in kilometres of the bottom of the cloud layer.")]
@@ -297,16 +302,16 @@ namespace Ages.Sky
         public float stopTracingTransmittanceThreshold;
         [Header("Aerial perspective on clouds")]
         [AgesUnit("km")]
-        [Tooltip("Distance in kilometres where Rayleigh aerial perspective starts on the clouds.")]
+        [Tooltip("Distance in kilometres where Rayleigh aerial perspective starts on the clouds. 0 (the default, as in the original) starts it at the camera.")]
         public float apRayleighStartDistanceKm;
         [AgesUnit("km")]
-        [Tooltip("Distance in kilometres over which Rayleigh aerial perspective fades in on the clouds.")]
+        [Tooltip("Distance in kilometres over which Rayleigh aerial perspective fades in on the clouds. 0 (the default, as in the original) applies it fully at once.")]
         public float apRayleighFadeDistanceKm;
         [AgesUnit("km")]
-        [Tooltip("Distance in kilometres where haze aerial perspective starts on the clouds.")]
+        [Tooltip("Distance in kilometres where haze aerial perspective starts on the clouds. 0 (the default, as in the original) starts it at the camera.")]
         public float apMieStartDistanceKm;
         [AgesUnit("km")]
-        [Tooltip("Distance in kilometres over which haze aerial perspective fades in on the clouds.")]
+        [Tooltip("Distance in kilometres over which haze aerial perspective fades in on the clouds. 0 (the default, as in the original) applies it fully at once.")]
         public float apMieFadeDistanceKm;
     }
 
@@ -324,7 +329,7 @@ namespace Ages.Sky
     public sealed class SkyLightSettings
     {
         [Tooltip("Sky light options: enabled, cloud shadows, per-pixel transmittance, cloud shadow map and fog in-scattering.")]
-        public SkyLightFlags flags;
+        [AgesFlags] public SkyLightFlags flags;
         [AgesUnit("lx"), Tooltip("Illuminance above the atmosphere. 10 matches the default URP exposure; a physical sun is about 120 000.")]
         public float illuminanceLux;
         [Tooltip("Color of the light outside the atmosphere.")]

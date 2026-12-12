@@ -14,10 +14,9 @@ Status: built and tested on Linux (native tests and the Unity validator); the Wi
 
 ## Use
 
-1. Add **AGES Virtual Texturing** to the URP renderer.
-2. Create a virtual texture asset (*Create > AGES > Virtual Texturing*) and an empty GameObject with
-   *AgesVirtualTextureVolume*. The box is centred on the object; its scale is the size in metres.
-3. Put *AgesVirtualTextureWriter* on the renderers that paint into it, with a material using
+1. Create a virtual texture asset (*Create > AGES > Virtual Texturing*) and an empty GameObject with
+   *AgesVirtualTextureVolume*. The box is centred on the object; its scale is the size in metres. The AGES Virtual Texturing renderer feature is added to the URP renderer on its own.
+2. Put *AgesVirtualTextureWriter* on the renderers that paint into it, with a material using
    `AGES/Virtual Texture/Mesh Writer`.
-4. Draw the surfaces that read it with `AGES/Virtual Texture/Lit`.
-5. Optional: a quality asset (*Create > AGES > Virtual Texturing Quality*) on the renderer feature sets the per-frame budgets.
+3. Draw the surfaces that read it with `AGES/Virtual Texture/Lit`.
+4. Optional: a quality asset (*Create > AGES > Virtual Texturing Quality*) on the renderer feature sets the per-frame budgets.

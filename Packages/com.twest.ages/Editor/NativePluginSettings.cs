@@ -12,6 +12,29 @@ namespace Ages.EditorTools
     /// </summary>
     public static class NativePluginSettings
     {
+        /// <summary>How many packaged binaries have import settings that Configure would change.</summary>
+        public static int Pending()
+        {
+            int pending = 0;
+            foreach (var importer in PluginImporter.GetAllImporters())
+            {
+                string path = importer.assetPath;
+                if (path.StartsWith("Packages/com.twest.ages") && path.Contains("/Plugins/") && !IsConfigured(importer, path)) pending++;
+            }
+            return pending;
+        }
+
+        static bool IsConfigured(PluginImporter importer, string path)
+        {
+            bool windows = path.EndsWith(".dll");
+            bool loader = Path.GetFileNameWithoutExtension(path).EndsWith("ages_loader");
+            var mine = windows ? BuildTarget.StandaloneWindows64 : BuildTarget.StandaloneLinux64;
+            var other = windows ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64;
+            return !importer.GetCompatibleWithAnyPlatform() && importer.GetCompatibleWithEditor() == loader &&
+                   importer.GetCompatibleWithPlatform(mine) && !importer.GetCompatibleWithPlatform(other) &&
+                   importer.GetPlatformData(mine, "CPU") == "x86_64";
+        }
+
         [MenuItem("Tools/AGES/Configure Native Plugins")]
         public static int Configure()
         {
@@ -24,10 +47,7 @@ namespace Ages.EditorTools
                 bool loader = Path.GetFileNameWithoutExtension(path).EndsWith("ages_loader");
                 var mine = windows ? BuildTarget.StandaloneWindows64 : BuildTarget.StandaloneLinux64;
                 var other = windows ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64;
-                bool same = !importer.GetCompatibleWithAnyPlatform() && importer.GetCompatibleWithEditor() == loader &&
-                            importer.GetCompatibleWithPlatform(mine) && !importer.GetCompatibleWithPlatform(other) &&
-                            importer.GetPlatformData(mine, "CPU") == "x86_64";
-                if (same) continue;
+                if (IsConfigured(importer, path)) continue;
                 importer.SetCompatibleWithAnyPlatform(false);
                 importer.SetCompatibleWithEditor(loader);
                 if (loader)

@@ -71,21 +71,32 @@ namespace Ages.EditorKit
             scroll.AddToClassList("ages-grow");
             content.Add(scroll);
 
-            // Graphics: a new Linux project starts on OpenGL Core, where the AGES GPU features stay off.
-            if (Application.platform == RuntimePlatform.LinuxEditor && (AgesGraphicsSetup.LinuxNeedsVulkan || AgesGraphics.IsOpenGL))
+            // Project setup: what a new project still needs, in one click.
+            var steps = AgesProjectSetup.Pending();
+            if (steps.Count > 0)
             {
-                var gfx = new AgesCard("Graphics");
-                var text = new Label(AgesGraphics.IsOpenGL
-                    ? $"This editor runs {SystemInfo.graphicsDeviceType}. The AGES GPU features (sky, GI, shadows and others) need Vulkan on Linux, so they stay off."
-                    : "Linux player builds of this project do not use Vulkan first, so the AGES GPU features would stay off in them.");
-                text.AddToClassList("ages-hub__notice");
-                gfx.Add(text);
-                gfx.Add(new Button(AgesGraphicsSetup.UseVulkanOnLinux)
+                var setup = new AgesCard("Project setup");
+                foreach (var step in steps)
                 {
-                    text = AgesGraphics.IsOpenGL ? "Use Vulkan (restarts the editor)" : "Use Vulkan",
-                    tooltip = "Sets Vulkan as the first Linux graphics API in Player Settings (OpenGL Core stays as a fallback).",
-                });
-                scroll.Add(gfx);
+                    var line = new Label($"{step.Name}: {step.Detail}");
+                    line.AddToClassList("ages-hub__notice");
+                    setup.Add(line);
+                }
+                Button go = null;
+                go = new Button(() =>
+                {
+                    bool vulkan = AgesGraphics.IsOpenGL && Application.platform == RuntimePlatform.LinuxEditor;
+                    AgesProjectSetup.Run();
+                    if (vulkan) AgesGraphicsSetup.UseVulkanOnLinux();
+                    go.text = "Done";
+                    go.SetEnabled(false);
+                })
+                {
+                    text = "Set up project",
+                    tooltip = "Applies every step above in one go (one Undo step). Renderer features are also added on their own when a scene needs them.",
+                };
+                setup.Add(go);
+                scroll.Add(setup);
             }
 
             // Licence:the EULA acceptance step of ARCHITECTURE section 1a.

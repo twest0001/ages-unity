@@ -13,3 +13,11 @@
 Settings: Preferences > AGES (per user) and Project Settings > AGES (per project).
 
 For package authors, see `controls.md` and the repository's `docs/EDITOR-UX.md`.
+
+## Updates from GitHub
+
+The Hub's **Updates from GitHub** card checks the newest commit on `main` of `twest0001/ages-unity` and compares it with the commit each installed AGES git package is locked to. Behind systems show **Update available**; **Update all** updates them in one Package Manager call, and **What changed** lists the new commit subjects.
+
+- **Automatically update AGES** (off by default, stored per user) updates when the editor starts (or once a day, your choice), never in Play mode or while compiling, and logs one line. With it off, the Hub shows a notice and the console gets one line per day.
+- Packages from a local folder, embedded in `Packages/`, from a registry, or pinned to a tag or commit in `Packages/manifest.json` are skipped with a note. To follow `main`, end the git URL with `#main` or leave the `#` part off.
+- Offline or rate-limited checks are quiet: the card says so and nothing else happens.

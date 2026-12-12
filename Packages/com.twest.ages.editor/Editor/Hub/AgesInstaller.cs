@@ -14,6 +14,8 @@ namespace Ages.EditorKit
     {
         public string Name, Version;
         public PackageSourceKind Source;
+        /// <summary>Git packages: the commit the package is locked to (packages-lock.json), and the address as written in manifest.json.</summary>
+        public string GitHash, ManifestValue, RepositoryUrl;
     }
 
     /// <summary>The Package Manager calls the installer needs, behind an interface so tests can mock them.</summary>
@@ -56,6 +58,8 @@ namespace Ages.EditorKit
         public readonly List<string> RemoveNames = new List<string>();
         /// <summary>Why the plan cannot run; null when it can.</summary>
         public string Error;
+        /// <summary>The packages are added again to move to newer commits (shown as "Updating").</summary>
+        public bool Update;
 
         public bool IsEmpty => AddNames.Count == 0 && RemoveNames.Count == 0;
         public bool Ok => Error == null;
@@ -64,7 +68,7 @@ namespace Ages.EditorKit
         {
             string N(string n) => catalog?.Find(n)?.displayName ?? n;
             var parts = new List<string>();
-            if (AddNames.Count > 0) parts.Add("Installing " + string.Join(", ", AddNames.Select(N)));
+            if (AddNames.Count > 0) parts.Add((Update ? "Updating " : "Installing ") + string.Join(", ", AddNames.Select(N)));
             if (RemoveNames.Count > 0) parts.Add("Removing " + string.Join(", ", RemoveNames.Select(N)));
             return string.Join("; ", parts);
         }
@@ -216,10 +220,17 @@ namespace Ages.EditorKit
         public static Dictionary<string, InstalledPackage> ReadInstalled()
         {
             var d = new Dictionary<string, InstalledPackage>();
+            string manifest = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(UnityEngine.Application.dataPath) ?? ".", "Packages", "manifest.json");
             foreach (var p in UpmPackageInfo.GetAllRegisteredPackages())
             {
                 if (!p.name.StartsWith("com.twest.ages") && p.name != "com.twest.virtualgeometry") continue;
-                d[p.name] = new InstalledPackage { Name = p.name, Version = p.version, Source = Kind(p.source) };
+                d[p.name] = new InstalledPackage
+                {
+                    Name = p.name, Version = p.version, Source = Kind(p.source),
+                    GitHash = p.git?.hash,
+                    ManifestValue = p.source == PackageSource.Git ? AgesPackageSource.ManifestValue(manifest, p.name) : null,
+                    RepositoryUrl = p.source == PackageSource.Git ? p.packageId : null,
+                };
             }
             return d;
         }

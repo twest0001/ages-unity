@@ -47,6 +47,39 @@ namespace Ages.EditorKit
             EditorApplication.Exit(code);
         }
 
+        /// <summary>
+        /// Runs the live GitHub check and then Update all, as the Hub buttons do, and logs the locked hash of each AGES git package before and after.
+        ///   Unity -batchmode -projectPath P -executeMethod Ages.EditorKit.AgesHubBatch.UpdateAll
+        /// </summary>
+        public static void UpdateAll()
+        {
+            EditorApplication.delayCall += () => RunUpdateAll();
+        }
+
+        static async void RunUpdateAll()
+        {
+            int code = 1;
+            try
+            {
+                string Locks() => string.Join(", ", AgesInstaller.ReadInstalled().Values.OrderBy(p => p.Name).Select(p => $"{p.Name}={UpdateReport.Short(p.GitHash)}({p.Source})"));
+                Debug.Log("AGES-HUB locked before: " + Locks());
+                var report = await AgesUpdates.CheckNow();
+                Debug.Log($"AGES-HUB check: status {report.Status} head {UpdateReport.Short(report.Head)} available {report.AvailableCount} notes {report.Notes.Count}{(report.NotesTruncated ? "+" : "")}");
+                foreach (var u in report.Packages) Debug.Log($"AGES-HUB   {u.Name}: {u.State} {UpdateReport.Short(u.LockedHash)} {u.Note}");
+                if (!report.Reached) throw new Exception("GitHub check did not work: " + report.Status + " " + report.Message);
+                var catalog = AgesCatalog.LoadShipped();
+                var plan = AgesUpdateChecker.PlanUpdateAll(report);
+                Debug.Log("AGES-HUB update plan: " + string.Join(" | ", plan.AddIds));
+                var job = AgesInstallRunner.RunBlocking(catalog, plan);
+                if (job.Status != InstallJob.State.Succeeded) throw new Exception(job.Error + " | " + job.RawError);
+                Debug.Log("AGES-HUB locked after: " + Locks());
+                Debug.Log("AGES-PASS hub.updateAll: " + job.Description);
+                code = 0;
+            }
+            catch (Exception e) { Debug.LogError("AGES-FAIL hub.updateAll: " + e); }
+            EditorApplication.Exit(code);
+        }
+
         /// <summary>Removes the packages named after -agesRemove, and every installed system that needs them (what "Remove all" does).</summary>
         public static void Remove()
         {

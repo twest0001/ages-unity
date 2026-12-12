@@ -77,8 +77,13 @@ namespace Ages.Wind
         [Tooltip("Instances that can move on their own at once. 0 = the library default.")]
         [Min(0)] public int maxActiveTracks;
 
+        [Tooltip("Cook again when this species or its source mesh is saved or imported (editor only).")]
+        public bool cookOnImport = true;
+
         [Header("Cooked (read only)")]
         [HideInInspector] public byte[] skeletonBlob;
+        /// <summary>Hash of the inputs of the last cook; the editor cooks again when it changes.</summary>
+        [HideInInspector] public string sourceHash;
         [Tooltip("Mesh drawn for each instance; set by cooking.")]
         public Mesh renderMesh;
         [Tooltip("Identifier of the cooked species; set by cooking.")]

@@ -9,7 +9,7 @@ namespace Ages.Geometry.EditorTools
     /// <summary>Commands that need no window.</summary>
     internal static class GeometryMenus
     {
-        const string MeshFolder = "Assets/AgesGeometry/Meshes";
+        static string MeshFolder => AgesPaths.Shared("Geometry") + "/Meshes";
 
         [MenuItem("Tools/AGES/Geometry Processing/Lightmap UVs")]
         static void LightmapUvsCommand() => ApplyToSelection(new UnwrapStep { uvChannel = 1, resolution = 1024, padding = 3 },

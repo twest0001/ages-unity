@@ -34,6 +34,31 @@ namespace Ages.Wind.Editor
             }
         }
 
+        /// <summary>Hash of everything a cook reads: the settings and the source mesh asset.</summary>
+        public static string SourceHash(WindSpecies species)
+        {
+            var settings = JsonUtility.ToJson(new HashInput
+            {
+                groups = species.groups, bones = species.grassBones, wood = species.woodDensity,
+                leaf = species.leafArealDensity, tracks = species.maxActiveTracks,
+            });
+            string source = "";
+            foreach (var asset in new UnityEngine.Object[] { species.skinnedPrefab, species.grassMesh })
+            {
+                string path = asset != null ? AssetDatabase.GetAssetPath(asset) : null;
+                source += string.IsNullOrEmpty(path) ? "|" + (asset != null ? asset.name + ((asset as Mesh)?.vertexCount ?? 0) : "")
+                    : "|" + path + AssetDatabase.GetAssetDependencyHash(path);
+            }
+            return Hash128.Compute(settings + source).ToString();
+        }
+
+        [Serializable]
+        struct HashInput { public WindGroup[] groups; public int bones, tracks; public float wood, leaf; }
+
+        /// <summary>True when the species has a source and its cook is missing or made from other inputs.</summary>
+        public static bool IsStale(WindSpecies species) =>
+            (species.skinnedPrefab != null || species.grassMesh != null) && (!species.IsCooked || species.sourceHash != SourceHash(species));
+
         public static bool Cook(WindSpecies species)
         {
             try
@@ -58,6 +83,7 @@ namespace Ages.Wind.Editor
                 species.skeletonBlob = blob;
                 species.renderMesh = mesh;
                 species.assetId = id;
+                species.sourceHash = SourceHash(species);
                 species.boneCount = bones;
                 species.boundsRadius = radius;
                 species.cookStatus = $"Cooked: {bones} bones, {blob.Length} bytes";

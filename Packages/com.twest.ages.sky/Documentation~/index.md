@@ -90,6 +90,7 @@ windows.
 - Cloud shadows reach lit surfaces through the sun's light cookie, taken at ground level: surfaces high above
   the ground are shadowed as the ground below them is, and a cookie of your own turns them off.
 - Clouds are not part of the captured ambient light and reflections.
+- Option sets (cloud, quality and similar flags) show as one named toggle per option. Long setting names are shortened in the inspector; hover a label for its full name. All four cloud aerial perspective distances default to 0, as in the original.
 - Point and spot lights do not scatter in the volumetric fog yet (the clouds have them).
 - Unmodified URP transparent shaders get only URP's own fog.
 - The sky is drawn after opaque geometry, before transparents; camera stacks draw it per camera.

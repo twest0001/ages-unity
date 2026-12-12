@@ -31,7 +31,7 @@ namespace Ages.Materials.Editor
 
             ulong size;
             r = api.topology_hlsl(ctx, info.topology_hash, null, 0, &size);
-            if (r == AgesAbiH.AGES_ERR_UNSUPPORTED) return "This library has no HLSL generator yet.";
+            if (r == AgesAbiH.AGES_ERR_UNSUPPORTED) return "This library version has no HLSL generator: update the AGES Materials library.";
             if (r < 0) return "HLSL generation failed: " + Describe(r);
             var bytes = new byte[size];
             fixed (byte* p = bytes)

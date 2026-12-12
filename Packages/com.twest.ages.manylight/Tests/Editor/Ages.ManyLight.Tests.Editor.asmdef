@@ -1,7 +1,7 @@
 {
     "name": "Ages.ManyLight.Tests.Editor",
     "rootNamespace": "Ages.ManyLight.Tests",
-    "references": ["Ages.Runtime", "Ages.ManyLight.Runtime", "Unity.Mathematics", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Ages.Runtime", "Ages.ManyLight.Runtime", "Ages.ManyLight.Editor", "Unity.Mathematics", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "allowUnsafeCode": true,
     "overrideReferences": true,

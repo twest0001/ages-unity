@@ -13,8 +13,8 @@ Status: built and tested on Linux with the native tests and the Unity validator;
 ## Use
 
 1. Add a **Wind World** (`GameObject > AGES > Wind > Wind World`). Its forward axis is the wind direction.
-2. Create a **Wind Species** (`Assets > Create > AGES > Wind > Wind Species`), give it a skinned mesh prefab (or a
-   static grass mesh) and press **Cook**.
+2. Create a **Wind Species** (`Assets > Create > AGES > Wind > Wind Species`) and give it a skinned mesh prefab (or a
+   static grass mesh). It cooks itself when it or its mesh is saved or imported (*Cook On Import*); **Cook** forces it.
 3. Add a **Wind Foliage Renderer** with the species, a material using `AGES/Wind/Foliage Lit` and some instances.
 4. Add **Wind Source**, **Wind Force**, **Wind Capsule** or **Wind Velocity Volume** components as needed.
 

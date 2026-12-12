@@ -10,7 +10,7 @@ namespace Ages.Move.EditorTools
     public static class ConvertCharacterController
     {
         const string ToolMenu = "Tools/AGES/Movement/Convert CharacterController";
-        const string SetFolder = "Assets/AgesMovement";
+        static string SetFolder => AgesPaths.Shared("Movement");
 
         [MenuItem(ToolMenu)]
         static void ConvertSelected()
@@ -36,7 +36,7 @@ namespace Ages.Move.EditorTools
         /// <summary>
         /// Adds a CapsuleCollider, a kinematic Rigidbody and a motor, then disables
         /// the controller. Without a chosen set, one is made from stepOffset and
-        /// slopeLimit (saved under Assets/AgesMovement unless saveAsset is false).
+        /// slopeLimit (saved under Assets/AGES/Movement unless saveAsset is false).
         /// </summary>
         public static AgesCharacterMotor Convert(CharacterController controller, AgesMovementSet set = null, bool saveAsset = true)
         {
@@ -79,9 +79,7 @@ namespace Ages.Move.EditorTools
             }
             if (saveAsset)
             {
-                if (!AssetDatabase.IsValidFolder(SetFolder)) Directory.CreateDirectory(SetFolder);
-                AssetDatabase.Refresh();
-                string path = AssetDatabase.GenerateUniqueAssetPath($"{SetFolder}/{set.name}.asset");
+                string path = AgesPaths.Unique(SetFolder, set.name);
                 AssetDatabase.CreateAsset(set, path);
                 Undo.RegisterCreatedObjectUndo(set, "Create Movement Set");
             }

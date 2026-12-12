@@ -146,6 +146,24 @@ namespace Ages.Deform.Editor
             throw new InvalidOperationException($"No {what} named '{name}'.");
         }
 
+        /// <summary>Hash of the graph's data, stored on the program it was cooked into.</summary>
+        public static string SourceHash(DeformGraphAsset graph) =>
+            Hash128.Compute(JsonUtility.ToJson(graph)).ToString();
+
+        /// <summary>Where the cooked program of a graph lives.</summary>
+        public static string ProgramPath(DeformGraphAsset graph)
+        {
+            string graphPath = AssetDatabase.GetAssetPath(graph);
+            return $"{Path.GetDirectoryName(graphPath).Replace('\\', '/')}/Generated/{graph.name}.asset";
+        }
+
+        /// <summary>True when the graph has no cooked program yet, or its data changed since the last cook.</summary>
+        public static bool IsStale(DeformGraphAsset graph)
+        {
+            var program = AssetDatabase.LoadAssetAtPath<DeformerProgramAsset>(ProgramPath(graph));
+            return program == null || program.sourceHash != SourceHash(graph);
+        }
+
         /// <summary>Cooks the graph. Returns null, with the diagnostics logged, if it has errors.</summary>
         public static DeformerProgramAsset Cook(DeformGraphAsset graph)
         {
@@ -293,6 +311,7 @@ namespace Ages.Deform.Editor
             if (created) program = ScriptableObject.CreateInstance<DeformerProgramAsset>();
             program.programId = id;
             program.blob = blob;
+            program.sourceHash = SourceHash(graph);
             program.kernels = shaders;
             if (created) AssetDatabase.CreateAsset(program, assetPath);
             else EditorUtility.SetDirty(program);

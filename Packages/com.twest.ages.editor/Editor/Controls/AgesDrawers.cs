@@ -1,4 +1,6 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+using System;
+using System.Collections.Generic;
 using System.Reflection;
 using UnityEditor;
 using UnityEditor.UIElements;
@@ -102,5 +104,107 @@ namespace Ages.EditorKit
             else
                 EditorGUI.PropertyField(position, property, label);
         }
+    }
+
+    /// <summary>[AgesFlags] on a [Flags] enum field: a titled set of toggles, one per named flag.</summary>
+    [CustomPropertyDrawer(typeof(AgesFlagsAttribute))]
+    public sealed class AgesFlagsDrawer : PropertyDrawer
+    {
+        /// <summary>One toggle row of a flags enum: the bit, its label and its tooltip.</summary>
+        public readonly struct Entry
+        {
+            public readonly long Bit;
+            public readonly string Label, Tooltip;
+            public Entry(long bit, string label, string tooltip) { Bit = bit; Label = label; Tooltip = tooltip; }
+        }
+
+        /// <summary>The single-bit named members of an enum (combined masks and zero are skipped).</summary>
+        public static List<Entry> Entries(Type enumType)
+        {
+            var list = new List<Entry>();
+            foreach (var f in enumType.GetFields(BindingFlags.Static | BindingFlags.Public))
+            {
+                long v = Convert.ToInt64(f.GetRawConstantValue());
+                if (v == 0 || (v & (v - 1)) != 0) continue;
+                var name = f.GetCustomAttribute<InspectorNameAttribute>()?.displayName ?? ObjectNames.NicifyVariableName(f.Name);
+                list.Add(new Entry(v, name, f.GetCustomAttribute<TooltipAttribute>()?.tooltip ?? ""));
+            }
+            return list;
+        }
+
+        public override VisualElement CreatePropertyGUI(SerializedProperty property)
+        {
+            if (property.propertyType != SerializedPropertyType.Enum || fieldInfo == null || !fieldInfo.FieldType.IsEnum)
+                return new HelpBox($"{property.displayName}: [AgesFlags] works only on enum fields.", HelpBoxMessageType.Warning);
+            var entries = Entries(fieldInfo.FieldType);
+            var path = property.propertyPath;
+            var so = property.serializedObject;
+
+            var root = new VisualElement { tooltip = property.tooltip };
+            root.AddToClassList("ages-flags");
+            var head = new VisualElement();
+            head.style.flexDirection = FlexDirection.Row;
+            var title = new Label(property.displayName) { tooltip = property.tooltip };
+            title.style.flexGrow = 1;
+            title.style.unityFontStyleAndWeight = FontStyle.Bold;
+            head.Add(title);
+            var all = new Button { text = "All", tooltip = "Turn every option on" };
+            var none = new Button { text = "None", tooltip = "Turn every option off" };
+            head.Add(all);
+            head.Add(none);
+            root.Add(head);
+
+            var toggles = new List<(Entry entry, Toggle toggle)>();
+            foreach (var e in entries)
+            {
+                var entry = e;
+                var t = new Toggle(entry.Label) { tooltip = entry.Tooltip };
+                t.style.marginLeft = 12;
+                t.RegisterValueChangedCallback(ev => Write(so, path, p => p.intValue = ev.newValue ? p.intValue | (int)entry.Bit : p.intValue & ~(int)entry.Bit));
+                toggles.Add((entry, t));
+                root.Add(t);
+            }
+            int mask = 0;
+            foreach (var e in entries) mask |= (int)e.Bit;
+            all.clicked += () => Write(so, path, p => p.intValue |= mask);
+            none.clicked += () => Write(so, path, p => p.intValue &= ~mask);
+
+            void Pull()
+            {
+                foreach (var (entry, toggle) in toggles)
+                {
+                    int on = 0, off = 0;
+                    foreach (var target in so.targetObjects)
+                    {
+                        using var other = new SerializedObject(target);
+                        var p = other.FindProperty(path);
+                        if (p == null) continue;
+                        if ((p.intValue & (int)entry.Bit) != 0) on++; else off++;
+                    }
+                    toggle.showMixedValue = on > 0 && off > 0;
+                    toggle.SetValueWithoutNotify(on > 0 && off == 0);
+                }
+            }
+            Pull();
+            root.TrackPropertyValue(property, _ => Pull());
+            return root;
+        }
+
+        static void Write(SerializedObject so, string path, Action<SerializedProperty> change)
+        {
+            foreach (var target in so.targetObjects)
+            {
+                using var other = new SerializedObject(target);
+                var p = other.FindProperty(path);
+                if (p == null) continue;
+                change(p);
+                other.ApplyModifiedProperties();
+            }
+            so.Update();
+        }
+
+        // IMGUI inspectors (rare in 6000.x): Unity's own flags popup.
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label) =>
+            EditorGUI.PropertyField(position, property, label);
     }
 }

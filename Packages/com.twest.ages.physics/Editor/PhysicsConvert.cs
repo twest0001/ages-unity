@@ -28,6 +28,23 @@ namespace Ages.Physics.EditorTools
         [MenuItem("Tools/AGES/Physics/Convert Selection from PhysX (keep PhysX enabled)", false, 2)]
         static void ConvertSelectionKeep() => Run(Selection.gameObjects, false);
 
+        /// <summary>Converts every object of the open scenes. One Undo step.</summary>
+        [MenuItem("Tools/AGES/Physics/Convert Open Scenes from PhysX", false, 3)]
+        static void ConvertOpenScenes() => RunOpenScenes(true);
+
+        public static Report RunOpenScenes(bool disablePhysX)
+        {
+            var roots = new List<GameObject>();
+            for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++)
+            {
+                var scene = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+                if (scene.isLoaded) roots.AddRange(scene.GetRootGameObjects());
+            }
+            int progress = Progress.Start("AGES: converting scenes to AGES Physics");
+            try { return Run(roots, disablePhysX); }
+            finally { Progress.Finish(progress); }
+        }
+
         [MenuItem("Tools/AGES/Physics/Convert Selection from PhysX", true)]
         [MenuItem("Tools/AGES/Physics/Convert Selection from PhysX (keep PhysX enabled)", true)]
         static bool HasSelection() => Selection.gameObjects.Length > 0;

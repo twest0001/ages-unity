@@ -39,6 +39,8 @@ namespace Ages.EditorKit
         /// <summary>For tests and screenshots: a job that stands in for the running one.</summary>
         public InstallJob JobOverride;
 
+        readonly AgesUpdatesView _updates;
+
         public AgesSystemsView(AgesCatalog catalog, Func<Dictionary<string, InstalledPackage>> readInstalled, AgesPackageSource source,
             string packagesDir, Func<InstallPlan, InstallJob> run = null)
         {
@@ -48,6 +50,8 @@ namespace Ages.EditorKit
             _packagesDir = packagesDir;
             _run = run ?? (plan => AgesInstallRunner.Start(catalog, plan));
 
+            _updates = new AgesUpdatesView(catalog, plan => { Run(plan); return null; }, () => Busy);
+            Add(_updates);
             var toolbar = new VisualElement();
             toolbar.AddToClassList("ages-sys__toolbar");
             var search = new ToolbarSearchField { tooltip = "Search systems by name, package id or description." };
@@ -74,7 +78,8 @@ namespace Ages.EditorKit
             Add(_list);
 
             AgesInstallRunner.Changed += OnJobChanged;
-            RegisterCallback<DetachFromPanelEvent>(_ => AgesInstallRunner.Changed -= OnJobChanged);
+            AgesUpdates.Changed += OnJobChanged;
+            RegisterCallback<DetachFromPanelEvent>(_ => { AgesInstallRunner.Changed -= OnJobChanged; AgesUpdates.Changed -= OnJobChanged; });
             _message = AgesInstallRunner.TakeLastResult();
             Rebuild(true);
         }
@@ -104,7 +109,7 @@ namespace Ages.EditorKit
 
             var entries = _catalog.Entries.Where(e => !e.IsCore).ToList();
             int installedCount = entries.Count(e => _installed.ContainsKey(e.name));
-            int updates = entries.Count(e => _installed.TryGetValue(e.name, out var i) && AgesInstaller.UpdateAvailable(i.Version, e.version));
+            int updates = entries.Count(e => _installed.TryGetValue(e.name, out var i) && (AgesInstaller.UpdateAvailable(i.Version, e.version) || GitUpdate(e.name)));
             _summary.text = $"{installedCount} of {entries.Count} systems installed" + (updates > 0 ? $", {updates} update{(updates == 1 ? "" : "s")} available" : "")
                 + $" · new systems are added from: {_source.Describe()}";
 
@@ -130,7 +135,7 @@ namespace Ages.EditorKit
         bool Matches(CatalogEntry e)
         {
             _installed.TryGetValue(e.name, out var inst);
-            bool update = inst != null && AgesInstaller.UpdateAvailable(inst.Version, e.version);
+            bool update = inst != null && (AgesInstaller.UpdateAvailable(inst.Version, e.version) || GitUpdate(e.name));
             if (_show == "Not installed" && inst != null) return false;
             if (_show == "Installed" && inst == null) return false;
             if (_show == "Updates available" && !update) return false;
@@ -169,7 +174,7 @@ namespace Ages.EditorKit
                 _banner.Add(row);
             }
             else if (job.Status == InstallJob.State.Succeeded && job == _lastJob)
-                _banner.Add(Banner(AgesStatus.Ok, job.Description.Replace("Installing", "Installed").Replace("Removing", "Removed") + ".", null));
+                _banner.Add(Banner(AgesStatus.Ok, job.Description.Replace("Installing", "Installed").Replace("Updating", "Updated").Replace("Removing", "Removed") + ".", null));
             _lastJob = job;
         }
 
@@ -214,7 +219,8 @@ namespace Ages.EditorKit
         VisualElement Row(CatalogEntry e)
         {
             _installed.TryGetValue(e.name, out var inst);
-            bool update = inst != null && AgesInstaller.UpdateAvailable(inst.Version, e.version);
+            bool catalogUpdate = inst != null && AgesInstaller.UpdateAvailable(inst.Version, e.version);
+            bool update = catalogUpdate || (inst != null && GitUpdate(e.name));
 
             var card = new AgesCard();
             card.name = "system-" + e.name;
@@ -265,6 +271,7 @@ namespace Ages.EditorKit
             actions.AddToClassList("ages-sys__actions");
             var chip = new StatusChip();
             if (inst == null) chip.Set(AgesStatus.Off, "Not installed");
+            else if (update && !catalogUpdate) chip.Set(AgesStatus.Warn, "Update available", "A newer commit of main is on GitHub: " + UpdateReport.Short(AgesUpdates.Report?.Head) + ". Use Update all in the Updates card.");
             else if (update) chip.Set(AgesStatus.Warn, $"Update {inst.Version} → {e.version}", $"Installed {inst.Version}; this project's catalog has {e.version}.");
             else chip.Set(AgesStatus.Ok, "Installed " + inst.Version);
             chip.style.minWidth = 96;
@@ -287,7 +294,7 @@ namespace Ages.EditorKit
                     s.SetEnabled(!Busy);
                     actions.Add(s);
                 }
-                if (update)
+                if (catalogUpdate)
                 {
                     var u = new Button(() => Run(AgesInstaller.PlanInstall(_catalog, new[] { e.name }, _installed, _source, _packagesDir, reinstall: true)))
                     { text = "Update", tooltip = $"Install {e.version} from the same source as core." };
@@ -339,6 +346,8 @@ namespace Ages.EditorKit
             box.Add(buttons);
             return box;
         }
+
+        bool GitUpdate(string package) => AgesUpdates.Report?.Find(package)?.State == UpdateState.Available;
 
         void Run(InstallPlan plan)
         {

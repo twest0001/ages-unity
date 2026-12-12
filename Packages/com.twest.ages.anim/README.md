@@ -13,9 +13,8 @@ Unreal Engine EULA.
 
 ## Use
 
-1. `Assets > Create > AGES > Animation Core > Skeleton`, drag the model onto **Source**, then **Cook**.
-2. Create a **Clip** per `AnimationClip` the native side should play.
-3. Add **AGES Animator** to the character and call `Play(clip, blendTime)`.
+1. Select the model in the Project window and run `Assets > AGES > Animation Core > Set Up From Model`: it makes and cooks the skeleton and a clip for every animation clip in the file (run it again after adding clips).
+2. Add **AGES Animator** to the character and call `Play(clip, blendTime)`.
 
 Windows are under `Window > AGES > Animation Core`. Components are under `Add Component > AGES > Animation Core`.
 Native libraries are built with `scripts/build.sh all release --install`.

@@ -46,7 +46,9 @@ namespace Ages.Sky
         Jitter = (int)AgesSkyH.AGES_SKY_VFOG_JITTER,
         Emissive = (int)AgesSkyH.AGES_SKY_VFOG_EMISSIVE,
         ConservativeDepth = (int)AgesSkyH.AGES_SKY_VFOG_CONSERVATIVE_DEPTH,
+        [Tooltip("Point and spot lights scatter in the volumetric fog. The Unity renderer does not draw this yet; the clouds use Cloud Local Lights instead.")]
         LocalLights = (int)AgesSkyH.AGES_SKY_VFOG_LOCAL_LIGHTS,
+        [Tooltip("Shadows for those lights. Has no effect until the fog uses point and spot lights.")]
         LocalLightShadows = (int)AgesSkyH.AGES_SKY_VFOG_LOCAL_LIGHT_SHADOWS,
     }
 
@@ -79,9 +81,9 @@ namespace Ages.Sky
     public sealed class SkyQualitySettings
     {
         [Tooltip("Sky features that are turned on, such as atmosphere, fog, clouds and cloud shadows.")]
-        public SkyFeatures features;
+        [AgesFlags] public SkyFeatures features;
         [Tooltip("Atmosphere quality options, such as the fast sky lookup, high quality multiple scattering and per-pixel noise.")]
-        public AtmosphereQualityFlags atmosphereFlags;
+        [AgesFlags] public AtmosphereQualityFlags atmosphereFlags;
         [Header("Atmosphere look-up tables")]
         [Tooltip("Width in texels of the transmittance lookup table; larger is more accurate and costs more memory.")]
         public uint transmittanceLutWidth;
@@ -123,7 +125,7 @@ namespace Ages.Sky
         [AgesUnit("km")] public float distantSkyLightAltitudeKm;
         [Header("Volumetric fog")]
         [Tooltip("Volumetric fog quality options, such as temporal reprojection, jitter, emissive light and local lights.")]
-        public FogQualityFlags fogFlags;
+        [AgesFlags] public FogQualityFlags fogFlags;
         [Tooltip("Size in pixels of one cell of the volumetric fog grid; smaller is sharper but slower.")]
         [AgesUnit("px")] public uint fogGridPixelSize;
         [Tooltip("Number of depth slices in the volumetric fog grid.")]
@@ -144,7 +146,7 @@ namespace Ages.Sky
         public float fogOffsetThresholdToAcceptDepthBufferOffset;
         [Header("Clouds")]
         [Tooltip("Cloud quality options, such as aerial perspective, local lights, empty space skipping and reprojection.")]
-        public CloudQualityFlags cloudFlags;
+        [AgesFlags] public CloudQualityFlags cloudFlags;
         [Tooltip("Ray tracing mode used for clouds.")]
         public uint cloudRtMode;
         [Tooltip("Mode used to upsample the cloud image to full resolution.")]
@@ -197,7 +199,7 @@ namespace Ages.Sky
         public float cloudLocalLightsShadowSampleCount;
         [Header("Local fog volumes")]
         [Tooltip("Local fog volume quality options: add into volumetric fog, draw on translucent surfaces, half resolution.")]
-        public LocalFogQualityFlags localFogFlags;
+        [AgesFlags] public LocalFogQualityFlags localFogFlags;
         [Tooltip("Size in pixels of one screen tile used to sort local fog volumes.")]
         [AgesUnit("px")] public uint localFogTilePixelSize;
         [Tooltip("Most local fog volumes that can touch one screen tile.")]

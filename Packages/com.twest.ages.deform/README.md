@@ -10,7 +10,7 @@ GPU mesh deformer graphs. Design: `docs/systems/deform/DESIGN.md`.
 Status: built and tested on Linux (native tests and the Unity validator); the Windows library is cross-built (Windows status: `docs/STATUS.md`). The generated bindings are committed; after a change to a public header run `python3 -I scripts/gen_bindings.py`. No editor windows yet. Known gaps: `docs/STATUS.md`.
 
 1. Create a graph: *Assets > Create > AGES > Deform > Graph*, and fill in nodes and links, or start from *Linear Blend Skinning Graph* in the same menu.
-2. Cook it: select the graph and run *Assets > AGES > Deform > Cook Graph*. This writes the compute shaders and a program asset under `Generated/`.
+2. It cooks itself when saved or imported (the graph's *Cook On Import* switch), writing the compute shaders and a program asset under `Generated/`. *Assets > AGES > Deform > Cook Graph* cooks by hand.
 3. Add *AGES/Mesh Deformer* to a `SkinnedMeshRenderer` or `MeshFilter` object and assign the program.
 
 See `NOTICE.md` for what is under which licence.

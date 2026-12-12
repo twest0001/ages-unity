@@ -26,6 +26,7 @@
     "com.twest.ages.flesh",
     "com.twest.ages.texgraph",
     "com.twest.ages.post",
+    "com.twest.ages.sky",
     "com.twest.virtualgeometry"
   ]
 }

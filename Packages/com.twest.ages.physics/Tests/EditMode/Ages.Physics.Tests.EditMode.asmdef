@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Physics.Tests.EditMode",
+    "rootNamespace": "Ages.Physics.Tests",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.Physics", "Ages.Physics.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

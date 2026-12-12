@@ -80,6 +80,15 @@ namespace Ages.EditorKit
                     tooltip = "On: GI cards, bakes and caches go to <scene folder>/<SceneName>/AGES/<System>/. Off: <root>/Scenes/<SceneName>/<System>/." };
                 next.RegisterValueChangedCallback(e => AgesPaths.SceneDataNextToScene = e.newValue);
                 root.Add(next);
+
+                var setup = new Label("Setup");
+                setup.AddToClassList("ages-header__title");
+                setup.style.marginTop = 10;
+                root.Add(setup);
+                var features = new Toggle("Add renderer features automatically") { value = AgesRendererFeatures.Automatic,
+                    tooltip = "On: when a scene uses a component that needs an AGES renderer feature, the feature is added to the default URP renderer. Off: the Hub lists what is missing." };
+                features.RegisterValueChangedCallback(e => AgesRendererFeatures.Automatic = e.newValue);
+                root.Add(features);
             },
         };
 

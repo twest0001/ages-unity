@@ -11,7 +11,8 @@ namespace Ages.Physics.EditorTools
     /// <summary>Creates and refreshes cooked geometry assets.</summary>
     public static class PhysicsCooking
     {
-        public const string Folder = "Assets/AgesPhysicsCooked";
+        /// <summary>Where new cooked geometry goes: Assets/AGES/Physics (the shared root is a project setting).</summary>
+        public static string Folder => AgesPaths.Shared("Physics");
 
         public static bool TryInfo(AgesGeometryAsset asset, out AgesPhysGeometryInfo info)
         {
@@ -58,8 +59,7 @@ namespace Ages.Physics.EditorTools
                 default: return null;
             }
             if (source == null) return null;
-            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets", "AgesPhysicsCooked");
-            string path = AssetDatabase.GenerateUniqueAssetPath($"{Folder}/{Sanitize(source)}_{asset.kind}.asset");
+            string path = AgesPaths.Unique(Folder, $"{Sanitize(source)}_{asset.kind}");
             AssetDatabase.CreateAsset(asset, path);
             asset.Cook();
             AssetDatabase.SaveAssetIfDirty(asset);

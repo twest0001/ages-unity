@@ -79,6 +79,7 @@ namespace Ages.Post.Editor
             AssetDatabase.SaveAssets();
             volume.sharedProfile = profile;
             Undo.RegisterCreatedObjectUndo(go, "Create AGES Post Volume");
+            InstallFeature();
             Selection.activeGameObject = go;
         }
     }

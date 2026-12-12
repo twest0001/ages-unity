@@ -13,6 +13,8 @@ namespace Ages.Deform
         [Tooltip("The id the program is registered under. Stable across swaps.")]
         public ulong programId;
         [HideInInspector] public byte[] blob;
+        /// <summary>Hash of the graph this program was cooked from; the editor re-cooks when it changes.</summary>
+        [HideInInspector] public string sourceHash;
         [Tooltip("Compute shaders that run the cooked deformer, one per kernel.")]
         public ComputeShader[] kernels;
     }

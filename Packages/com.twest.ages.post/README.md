@@ -15,7 +15,7 @@ and the flare shader, and the demo image checks (`Assets/AgesPostDemo`: exposure
 exposure changes the image, flares add light). Lens flares are gentle by default (threshold 8, scaled
 intensity). Depth of field and bloom have GPU checks on synthetic images (also as EditMode tests in `Tests/Editor`). Not checked: GPU against the CPU reference, XR.
 
-Use: **Tools > AGES > Post > Add Renderer Feature**, then **GameObject > AGES > Post > Post Volume**;
+Use: **GameObject > AGES > Post > Post Volume** (it adds the renderer feature too; **Tools > AGES > Post > Add Renderer Feature** does only that);
 **Tools > AGES > Post > Run Validators** checks the setup.
 
 ## Licence

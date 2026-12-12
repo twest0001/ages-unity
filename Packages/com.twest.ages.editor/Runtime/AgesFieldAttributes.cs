@@ -43,4 +43,14 @@ namespace Ages.EditorKit
         public readonly string System;
         public AgesDefaultAssetAttribute(string system) => System = system;
     }
+
+    /// <summary>
+    /// On a field of a [Flags] enum type: the inspector shows one named toggle per flag
+    /// (with "All" and "None" buttons) instead of a dropdown that reads "Mixed...".
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Field)]
+    public sealed class AgesFlagsAttribute : PropertyAttribute
+    {
+        public AgesFlagsAttribute() => order = -1;
+    }
 }

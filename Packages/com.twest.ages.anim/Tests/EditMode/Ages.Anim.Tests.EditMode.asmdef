@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Anim.Tests.EditMode",
+    "rootNamespace": "Ages.Anim.Tests",
+    "references": ["Ages.Runtime", "Ages.Anim", "Ages.Anim.Editor", "Ages.EditorKit", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}
