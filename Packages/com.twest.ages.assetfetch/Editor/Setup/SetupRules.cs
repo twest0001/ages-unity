@@ -65,11 +65,51 @@ namespace Ages.AssetFetch.EditorTools
             public string Note;
         }
 
+        /// <summary>What the file says about its own unit, as a factor that turns its numbers into meters (0.01 for centimeters). Factor 1 with a text means "meters, or already converted".</summary>
+        public struct UnitHint
+        {
+            public float Factor;
+            public string Text;
+            public bool Has => Factor > 0f && Text != null;
+        }
+
+        /// <summary>Typical largest dimension, in meters, of everyday things by name. Matched on the asset's own name only, never on tags (a chair is often tagged "house").</summary>
+        static readonly (string[] words, float min, float max)[] s_nameSizes =
+        {
+            (new[] { "lantern" }, 0.15f, 0.8f), (new[] { "lamp" }, 0.2f, 2.5f), (new[] { "streetlight", "lamppost" }, 3f, 12f),
+            (new[] { "chair", "armchair" }, 0.5f, 1.4f), (new[] { "stool" }, 0.3f, 0.9f), (new[] { "table" }, 0.5f, 3f), (new[] { "desk" }, 0.8f, 2.2f),
+            (new[] { "sofa", "couch" }, 1.2f, 2.8f), (new[] { "bed" }, 1.6f, 2.4f), (new[] { "bench" }, 1f, 2.5f),
+            (new[] { "shelf", "bookcase", "cabinet", "wardrobe", "cupboard" }, 0.5f, 2.5f),
+            (new[] { "door" }, 1.6f, 2.8f), (new[] { "window" }, 0.4f, 2.5f), (new[] { "ladder" }, 1f, 6f),
+            (new[] { "barrel" }, 0.5f, 1.4f), (new[] { "crate" }, 0.2f, 1.6f), (new[] { "bucket" }, 0.2f, 0.6f), (new[] { "bottle" }, 0.08f, 0.4f),
+            (new[] { "cup", "mug" }, 0.06f, 0.2f), (new[] { "sandbag" }, 0.3f, 0.8f), (new[] { "generator" }, 0.4f, 1.5f),
+            (new[] { "hydrant" }, 0.5f, 1.2f), (new[] { "mailbox" }, 0.3f, 1.8f), (new[] { "sign" }, 0.3f, 3.5f),
+            (new[] { "hammer", "mallet" }, 0.2f, 0.6f), (new[] { "wrench" }, 0.15f, 0.7f), (new[] { "axe" }, 0.5f, 1f), (new[] { "chainsaw" }, 0.3f, 0.9f),
+            (new[] { "shovel", "spade", "rake", "broom" }, 0.9f, 2f), (new[] { "flashlight" }, 0.1f, 0.4f), (new[] { "radio" }, 0.1f, 0.6f),
+            (new[] { "bicycle", "bike" }, 1.4f, 2.1f), (new[] { "motorcycle" }, 1.7f, 2.5f), (new[] { "car", "sedan", "suv", "pickup", "jeep", "ambulance" }, 3f, 6.2f),
+            (new[] { "van" }, 4f, 7f), (new[] { "truck", "lorry" }, 4f, 12f), (new[] { "bus" }, 7f, 15f),
+            (new[] { "tree" }, 2f, 45f), (new[] { "bush", "shrub" }, 0.4f, 4f), (new[] { "house", "cabin" }, 4f, 30f), (new[] { "barn" }, 8f, 40f),
+            (new[] { "shed", "garage" }, 2f, 9f), (new[] { "building" }, 6f, 150f),
+            (new[] { "person", "man", "woman", "character", "human" }, 1.4f, 2.1f), (new[] { "dog" }, 0.4f, 1.2f),
+        };
+
+        /// <summary>The plausible largest dimension for the asset's name (the first table entry any name word matches), or null.</summary>
+        public static (float min, float max, string word)? NameSizeRange(IEnumerable<string> nameWords)
+        {
+            if (nameWords == null) return null;
+            var tokens = new HashSet<string>(Tokens(nameWords));
+            foreach (var e in s_nameSizes)
+                foreach (string w in e.words)
+                    if (tokens.Contains(w)) return (e.min, e.max, w);
+            return null;
+        }
+
         /// <summary>
-        /// How much to scale a model that measures <paramref name="measured"/> (largest side, importer units taken as metres).
-        /// A stated real size wins. Otherwise the powers of ten that exporters mix up (mm, cm, inches, km) are tried.
+        /// The scale that makes a model real-world size. In order: the size the source states; the size the name implies (a lantern, a chair, a
+        /// car) or the category's range; powers of ten (and inches) when the measured size is clearly outside it, preferring the factor the
+        /// file's own unit hint gives. A model whose size is already plausible is left alone.
         /// </summary>
-        public static ScaleResult FitScale(float measuredMax, float statedMax, AssetCategory category)
+        public static ScaleResult FitScale(float measuredMax, float statedMax, AssetCategory category, IEnumerable<string> nameWords = null, UnitHint hint = default)
         {
             if (measuredMax <= 1e-6f) return new ScaleResult { Factor = 1f, Plausible = false, Note = "The model has no size." };
             if (statedMax > 1e-4f)
@@ -78,20 +118,36 @@ namespace Ages.AssetFetch.EditorTools
                 if (Mathf.Abs(f - 1f) < 0.02f) return new ScaleResult { Factor = 1f, Plausible = true, Note = "Size already matches the source's real size." };
                 return new ScaleResult { Factor = f, Plausible = true, Note = $"Scaled ×{f:0.####} to the source's real size ({statedMax:0.##} m)." };
             }
-            var (min, max) = SizeRange(category);
-            if (measuredMax >= min && measuredMax <= max) return new ScaleResult { Factor = 1f, Plausible = true, Note = "Size looks right." };
+
+            var named = NameSizeRange(nameWords);
+            float min, max; string what; bool strict;
+            if (named != null) { min = named.Value.min; max = named.Value.max; what = $"a {named.Value.word} ({named.Value.min:0.##} to {named.Value.max:0.##} m)"; strict = false; }
+            else { (min, max) = SizeRange(category); what = $"a {category} ({min:0.##} to {max:0.##} m)"; strict = true; }
+
+            // Name ranges give some slack (a big chair, a small car); only a clear miss is corrected.
+            float lo = strict ? min : min / 1.5f, hi = strict ? max : max * 1.5f;
+            string unit = hint.Has ? " The file says: " + hint.Text + "." : "";
+            if (measuredMax >= lo && measuredMax <= hi)
+                return new ScaleResult { Factor = 1f, Plausible = true, Note = "Size looks right." + (hint.Has && Mathf.Abs(hint.Factor - 1f) > 1e-4f ? unit + " It is already in meters." : "") };
+
             float centre = Mathf.Sqrt(min * max);
+            if (hint.Has && Mathf.Abs(hint.Factor - 1f) > 1e-4f)
+            {
+                float size = measuredMax * hint.Factor;
+                if (size >= min && size <= max)
+                    return new ScaleResult { Factor = hint.Factor, Plausible = true, Note = $"Scaled ×{hint.Factor:0.####}: {measuredMax:0.###} m is not plausible for {what}, and the file says: {hint.Text}." };
+            }
             float bestF = 1f, bestScore = float.MaxValue;
             foreach (float f in new[] { 0.01f, 0.1f, 0.0254f, 0.001f, 10f, 100f, 1000f, 39.37f })
             {
                 float size = measuredMax * f;
                 if (size < min || size > max) continue;
-                float score = Mathf.Abs(Mathf.Log(size / centre));
+                float score = Mathf.Abs(Mathf.Log(size / centre)) + (f == 0.0254f || f == 39.37f ? 0.4f : 0f); // inches are rarer than centimeters
                 if (score < bestScore) { bestScore = score; bestF = f; }
             }
             if (bestScore == float.MaxValue)
-                return new ScaleResult { Factor = 1f, Plausible = false, Note = $"Size {measuredMax:0.###} m looks wrong for a {category} but no unit fix fits. Left as it is." };
-            return new ScaleResult { Factor = bestF, Plausible = true, Note = $"Scaled ×{bestF:0.####}: {measuredMax:0.###} m was not plausible for a {category}." };
+                return new ScaleResult { Factor = 1f, Plausible = false, Note = $"Size {measuredMax:0.###} m looks wrong for {what} but no unit fix fits. Left as it is." + unit };
+            return new ScaleResult { Factor = bestF, Plausible = true, Note = $"Scaled ×{bestF:0.####}: {measuredMax:0.###} m is not plausible for {what}; {measuredMax * bestF:0.###} m is." + unit };
         }
 
         static readonly (string[] words, float density, float hollow, string name)[] s_materials =

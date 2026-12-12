@@ -115,7 +115,7 @@ namespace Ages.AssetFetch.EditorTools
                     AgesHttp.Current.Download($"https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/{model}/glTF-Binary/{model}.glb", dest, null, null, CancellationToken.None).GetAwaiter().GetResult();
                     var o = AssetImportService.Finish(null, asset, folder, new FetchResult { Ok = true, Asset = asset }, opts);
                     Check("glb import " + model, o.Ok, o.Message);
-                    if (o.Ok) { foreach (string n in o.Setup.Notes) Debug.Log("    " + n); CheckGltfPrefab("glb " + model, o, Check); }
+                    if (o.Ok) { foreach (string n in o.Setup.Notes) Debug.Log("    " + n); CheckGltfPrefab("glb " + model, o, Check); if (model == "Lantern") Check("glb Lantern scale found automatically", Mathf.Max(o.Setup.SizeMeters.x, o.Setup.SizeMeters.y, o.Setup.SizeMeters.z) < 1f && o.Setup.ScaleFactor < 0.5f, o.Setup.ScaleNote); }
                 }
 
                 // 4. Sketchfab: search works without an account; the download is skipped without a token.

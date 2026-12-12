@@ -170,5 +170,102 @@ namespace Ages.AssetFetch.Tests
             CollectionAssert.AreEquivalent(new[] { "model/b_1k.gltf", "model/b.bin", "model/textures/b_diff_1k.jpg" }, PolyHavenSource.Plan(files, AssetKind.Model, "1k", true).Select(p => p.Path));
             Assert.AreEqual("model/b_1k.fbx", PolyHavenSource.Plan(files, AssetKind.Model, "1k").First().Path, "FBX stays the default");
         }
+
+        // ------------------------------------------------------------------------------------------ automatic scale
+
+        [TestCase("Lantern", 25.66f, 0.01f)]
+        [TestCase("Arm Chair 01", 90f, 0.01f)]
+        [TestCase("Arm Chair 01", 9f, 0.1f)]
+        [TestCase("Door", 200f, 0.01f)]
+        [TestCase("Family Car", 450f, 0.01f)]
+        [TestCase("Old Tree", 1500f, 0.01f)]
+        [TestCase("Cottage House", 0.12f, 100f)]
+        [TestCase("Wooden Stool", 0.45f, 1f)]
+        [TestCase("Lantern", 0.3f, 1f)]
+        [TestCase("Door", 2.1f, 1f)]
+        [TestCase("Family Car", 4.5f, 1f)]
+        public void TheNameDecidesWhatSizeIsPlausible(string name, float measured, float factor)
+        {
+            // The category guess is wrong on purpose: for a named thing the name wins over it.
+            var r = SetupRules.FitScale(measured, 0f, AssetCategory.Environment, new[] { name });
+            Assert.AreEqual(factor, r.Factor, 1e-4f, r.Note);
+            Assert.IsTrue(r.Plausible, r.Note);
+            if (factor != 1f) StringAssert.Contains("not plausible", r.Note);
+        }
+
+        [Test]
+        public void ASlightlyOffSizeIsLeftAlone()
+        {
+            Assert.AreEqual(1f, SetupRules.FitScale(1.9f, 0f, AssetCategory.Prop, new[] { "chair" }).Factor, "a big chair is still a chair");
+        }
+
+        [Test]
+        public void AUnitHintThatFitsWinsAndOneThatDoesNotIsIgnored()
+        {
+            var inches = new SetupRules.UnitHint { Factor = 0.0254f, Text = "The glTF's unit is inches" };
+            Assert.AreEqual(0.01f, SetupRules.FitScale(100f, 0f, AssetCategory.Prop, new[] { "table" }).Factor, "no hint: centimeters is the nearest fit");
+            var withHint = SetupRules.FitScale(100f, 0f, AssetCategory.Prop, new[] { "table" }, inches);
+            Assert.AreEqual(0.0254f, withHint.Factor, 1e-5f);
+            StringAssert.Contains("inches", withHint.Note);
+            Assert.AreEqual(0.01f, SetupRules.FitScale(90f, 0f, AssetCategory.Prop, new[] { "chair" }, inches).Factor, "2.3 m is no chair: the hint is dropped");
+        }
+
+        [Test]
+        public void AStatedSizeStillBeatsEverything()
+        {
+            Assert.AreEqual(0.01f, SetupRules.FitScale(100f, 1f, AssetCategory.Prop, new[] { "car" }).Factor, 1e-5f);
+        }
+
+        [Test]
+        public void UnitWordsAndGltfExtrasAreRead()
+        {
+            Assert.AreEqual(0.01f, UnitHints.FromWord("Centimetres"));
+            Assert.AreEqual(0.0254f, UnitHints.FromWord("in"));
+            Assert.AreEqual(0f, UnitHints.FromWord("parsec"));
+            string dir = Abs(Root);
+            string path = Path.Combine(dir, "u.gltf");
+            File.WriteAllText(path, "{\"asset\":{\"version\":\"2.0\",\"extras\":{\"unit\":\"cm\"}}}");
+            var h = UnitHints.ForGltf(path);
+            Assert.IsTrue(h.Has);
+            Assert.AreEqual(0.01f, h.Factor);
+            StringAssert.Contains("centimeters", h.Text);
+            File.WriteAllText(path, "{\"asset\":{\"version\":\"2.0\"}}");
+            Assert.IsFalse(UnitHints.ForGltf(path).Has);
+        }
+
+        [Test]
+        public void ALanternInCentimetresComesInAtLanternSizeWithTheReasonOnItsInfo()
+        {
+            var res = Run("Lantern", MakeGlb(new Vector3(15.5f, 25.7f, 4.6f)), Vector3.zero);
+            Assert.IsTrue(res.Ok, res.Error);
+            Assert.AreEqual(0.01f, res.ScaleFactor, 1e-5f);
+            Assert.AreEqual(0.257f, res.SizeMeters.y, 0.01f);
+            var info = AssetDatabase.LoadAssetAtPath<GameObject>(res.MainAssetPath).GetComponent<AgesAssetInfo>();
+            Assert.AreEqual(0.01f, info.importScale, 1e-5f);
+            StringAssert.Contains("lantern", info.scaleNote);
+            Assert.AreEqual(25.7f, info.fileSizeMeters.y, 0.1f);
+        }
+
+        [Test]
+        public void AChairInMetresIsLeftAloneAndTheOverrideAndAutomaticButtonsWork()
+        {
+            var res = Run("Chair", MakeGlb(new Vector3(0.5f, 0.9f, 0.5f)), Vector3.zero);
+            Assert.IsTrue(res.Ok, res.Error);
+            Assert.AreEqual(1f, res.ScaleFactor);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(res.MainAssetPath);
+            var info = prefab.GetComponent<AgesAssetInfo>();
+
+            var big = AssetAutoSetup.Rescale(res.MainAssetPath, info, 9f);
+            Assert.IsTrue(big.Ok, big.Error);
+            info = AssetDatabase.LoadAssetAtPath<GameObject>(res.MainAssetPath).GetComponent<AgesAssetInfo>();
+            Assert.AreEqual(9f, info.sizeMeters.y, 0.1f);
+            Assert.AreEqual(AssetCategory.Prop, info.category, "the category is kept");
+            StringAssert.Contains("You set", info.scaleNote);
+
+            var auto = AssetAutoSetup.Rescale(res.MainAssetPath, info, 0f);
+            Assert.IsTrue(auto.Ok, auto.Error);
+            info = AssetDatabase.LoadAssetAtPath<GameObject>(res.MainAssetPath).GetComponent<AgesAssetInfo>();
+            Assert.AreEqual(0.9f, info.sizeMeters.y, 0.02f, "automatic goes back to the file's size");
+        }
     }
 }

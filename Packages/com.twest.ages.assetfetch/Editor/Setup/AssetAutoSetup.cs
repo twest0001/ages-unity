@@ -32,6 +32,10 @@ namespace Ages.AssetFetch.EditorTools
         public string MainAssetPath = "";
         public AssetCategory Category;
         public float ScaleFactor = 1f;
+        /// <summary>Why the scale is what it is, in one sentence.</summary>
+        public string ScaleNote = "";
+        /// <summary>The model's size as the file has it, before scaling.</summary>
+        public Vector3 FileSizeMeters;
         public Vector3 SizeMeters;
         public float MassKg;
         public int Triangles;
@@ -84,6 +88,27 @@ namespace Ages.AssetFetch.EditorTools
                 res.Error = e.GetType().Name + ": " + e.Message;
                 Debug.LogException(e);
             }
+            return res;
+        }
+
+        /// <summary>
+        /// Sets a prefab that Asset Fetch made up again from its source files with another size: the largest side becomes
+        /// <paramref name="largestSideMeters"/>, or 0 for the automatic scale. Category, source and license link are kept; the prefab
+        /// keeps its path and guid.
+        /// </summary>
+        public static SetupResult Rescale(string prefabPath, AgesAssetInfo info, float largestSideMeters)
+        {
+            var options = AssetSetupOptions.Load();
+            options.realWorldScale = true;
+            options.sizeOverrideMeters = Mathf.Max(0f, largestSideMeters);
+            options.autoCategory = false;
+            options.category = info.category;
+            var res = Run(new SetupRequest
+            {
+                Folder = Path.GetDirectoryName(prefabPath).Replace('\\', '/'), Name = Path.GetFileNameWithoutExtension(prefabPath),
+                Options = options, Words = string.IsNullOrEmpty(info.material) ? new List<string>() : new List<string> { info.material },
+                SourceName = info.source, SourceAssetId = info.sourceAssetId, LicenceRecordId = info.licenceRecordId,
+            });
             return res;
         }
 
@@ -240,14 +265,19 @@ namespace Ages.AssetFetch.EditorTools
                 float statedMax = o.sizeOverrideMeters > 0 ? o.sizeOverrideMeters : Mathf.Max(req.StatedSizeMeters.x, req.StatedSizeMeters.y, req.StatedSizeMeters.z);
                 var modelNames = models.Select(Path.GetFileNameWithoutExtension).ToList();
                 var preCategory = o.autoCategory ? SetupRules.Categorize(Words(req).Concat(modelNames), measured) : o.category;
+                res.FileSizeMeters = measured;
                 if (o.realWorldScale)
                 {
-                    var fit = SetupRules.FitScale(measuredMax, statedMax, preCategory);
+                    var hint = importer != null ? UnitHints.ForImporter(importer) : UnitHints.ForGltf(Abs(modelPath));
+                    var nameWords = new[] { req.Name }.Concat(modelNames);
+                    var fit = SetupRules.FitScale(measuredMax, statedMax, preCategory, nameWords, hint);
                     res.ScaleFactor = fit.Factor;
-                    res.Notes.Add(fit.Note);
+                    res.ScaleNote = o.sizeOverrideMeters > 0 ? $"You set the largest side to {o.sizeOverrideMeters:0.###} m (×{fit.Factor:0.####})." : fit.Note;
+                    res.Notes.Add(res.ScaleNote);
                     if (!fit.Plausible) res.Warnings.Add(fit.Note);
                     inst.transform.localScale = inst.transform.localScale * fit.Factor; // keeps the unit scale the model file carries
                 }
+                else res.ScaleNote = "Real-world scale is off: the file's own size is used.";
 
                 // 3. Bottom pivot.
                 var b = RendererBounds(root);
@@ -303,6 +333,9 @@ namespace Ages.AssetFetch.EditorTools
                 info.sourceAssetId = req.SourceAssetId;
                 info.licenceRecordId = req.LicenceRecordId;
                 info.sizeMeters = res.SizeMeters;
+                info.fileSizeMeters = res.FileSizeMeters;
+                info.importScale = res.ScaleFactor;
+                info.scaleNote = res.ScaleNote;
                 info.massKg = res.MassKg;
                 CategoryTags.Ensure();
                 root.tag = res.Category.ToString();

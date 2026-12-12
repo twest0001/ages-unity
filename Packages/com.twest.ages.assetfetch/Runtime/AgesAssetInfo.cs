@@ -26,6 +26,12 @@ namespace Ages.AssetFetch
         public string licenceRecordId = "";
         [Tooltip("Real-world size in meters (width, height, depth) after setup.")]
         public Vector3 sizeMeters;
+        [Tooltip("The model's size in the source file, before the scale was fixed.")]
+        public Vector3 fileSizeMeters;
+        [Tooltip("The scale Asset Fetch applied to the model to reach its real-world size.")]
+        public float importScale = 1f;
+        [Tooltip("Why that scale was chosen.")]
+        public string scaleNote = "";
         [Tooltip("Mass in kilograms worked out from the size and the material.")]
         [Min(0f)] public float massKg;
         [Tooltip("What the asset is made of, from its name and tags (wood, metal, fabric, ...).")]
