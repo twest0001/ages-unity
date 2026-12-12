@@ -60,6 +60,8 @@ namespace Ages.Shadows.Editor.Tests
         public static int Execute()
         {
             s_Report = new AgesReport();
+            var startPipelines = new AgesPipelineSnapshot();
+            string startDisk = PipelineLinesOnDisk();
             Section("spike.c0", () => VsmSpikeC0.Execute(s_Report));
             Section("compile", Compile);
             Section("layouts", Layouts);
@@ -68,8 +70,57 @@ namespace Ages.Shadows.Editor.Tests
             Section("editor", EditorTools);
             Section("build", BuildVariants);
             Section("gamecamera", () => VsmGameCameraCheck.Execute(s_Report));
+            Section("rig", RigRestoresPipelines);
+            Section("rig", () =>
+            {
+                string diff = startPipelines.Differences();
+                string disk = PipelineLinesOnDisk();
+                s_Report.Check("rig.settings-intact", diff == null && disk == startDisk,
+                    diff ?? (disk == startDisk ? "every quality level and the Graphics default keep their pipeline through the run"
+                                               : $"settings files changed: {disk} (was {startDisk})"));
+            });
             Debug.Log($"[ages] VSM validator: {s_Report.Failures} failures");
             return s_Report.Failures;
+        }
+
+        // The pipeline references as the settings files hold them.
+        static string PipelineLinesOnDisk()
+        {
+            var lines = new List<string>();
+            foreach (var path in new[] { "ProjectSettings/QualitySettings.asset", "ProjectSettings/GraphicsSettings.asset" })
+                if (File.Exists(path))
+                    foreach (var line in File.ReadAllLines(path))
+                        if (line.Contains("ustomRenderPipeline:")) lines.Add(line.Trim());
+            return string.Join(" | ", lines);
+        }
+
+        // A test pipeline that is saved into the settings (on the current level and on another one)
+        // must leave every level and the Graphics default as they were, in memory and on disk.
+        static void RigRestoresPipelines()
+        {
+            AssetDatabase.SaveAssets();
+            var before = new AgesPipelineSnapshot();
+            string disk = PipelineLinesOnDisk();
+            using (var pipeline = new AgesTestPipeline())
+            {
+                int other = QualitySettings.count > 1 ? (QualitySettings.GetQualityLevel() + 1) % QualitySettings.count : -1;
+                var quality = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset");
+                if (other >= 0 && quality.Length > 0)
+                {
+                    var so = new SerializedObject(quality[0]);
+                    so.FindProperty("m_QualitySettings").GetArrayElementAtIndex(other)
+                      .FindPropertyRelative("customRenderPipeline").objectReferenceValue = pipeline.Asset;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+                EditorUtility.SetDirty(quality[0]);
+                EditorUtility.SetDirty(GraphicsSettings.GetGraphicsSettings());
+                AssetDatabase.SaveAssets(); // what a build or a scene save does during a test
+            }
+            string diff = before.Differences();
+            string after = PipelineLinesOnDisk();
+            s_Report.Check("rig.restores-pipelines", diff == null && after == disk,
+                diff ?? (after == disk ? $"{QualitySettings.count} quality levels and the Graphics default restored, settings files unchanged"
+                                       : $"settings files changed: {after} (was {disk})"));
         }
 
         static void Section(string name, Action action)
@@ -864,8 +915,7 @@ namespace Ages.Shadows.Editor.Tests
         static void BuildVariants()
         {
             const string folder = "Assets/AgesVsmTest/Temp";
-            var oldDefault = GraphicsSettings.defaultRenderPipeline;
-            var oldQuality = QualitySettings.renderPipeline;
+            var old = new AgesPipelineSnapshot();
             try
             {
                 Directory.CreateDirectory(folder);
@@ -890,8 +940,7 @@ namespace Ages.Shadows.Editor.Tests
             finally
             {
                 AgesShadowsBuildVariants.Disabled = false;
-                GraphicsSettings.defaultRenderPipeline = oldDefault;
-                QualitySettings.renderPipeline = oldQuality;
+                old.Restore(); // before the probe asset is deleted, so no setting points at it
                 AssetDatabase.DeleteAsset(folder);
             }
         }
