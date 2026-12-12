@@ -83,5 +83,9 @@ if out=$(python3 -I scripts/check_asset_roots.py 2>&1); then ok "no AGES code wr
 if out=$(python3 -I scripts/check_menu_paths.py 2>&1); then ok "menu paths follow the AGES menu rules"; else fail "menu path rule broken"; echo "$out" | sed 's/^/        /'; fi
 if out=$(python3 -I scripts/check_ui_spelling.py 2>&1); then ok "UI text uses US spelling"; else fail "British spelling in UI text (python3 -I scripts/check_ui_spelling.py --fix)"; echo "$out" | head -10 | sed 's/^/        /'; fi
 
+# A .meta file whose file or folder is not shipped makes Unity warn on install (git cannot hold empty folders).
+orphans=$(grep -E '^Packages/.*\.meta$' "$list" | while IFS= read -r m; do t=${m%.meta}; [ -e "$t" ] || echo "$m"; done | head -20)
+if [ -z "$orphans" ]; then ok "every package .meta file has its file or folder"; else fail ".meta file without a file or folder"; echo "$orphans" | sed 's/^/        /'; fi
+
 echo
 if [ $fails = 0 ]; then echo "release_check: PASS"; else echo "release_check: $fails check(s) FAILED"; exit 1; fi

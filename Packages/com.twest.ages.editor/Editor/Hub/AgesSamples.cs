@@ -23,7 +23,7 @@ namespace Ages.EditorKit
         {
             if (!Available(entry, installed)) return entry?.displayName + " has no sample.";
             if (!entry.hasSamples)
-                return EditorApplication.ExecuteMenuItem(entry.sampleMenu)
+                return RunMenu(entry.sampleMenu)
                     ? "Created the " + entry.displayName + " sample."
                     : "The command '" + entry.sampleMenu.Replace("/", " > ") + "' is not available yet. Wait for the compile to finish and try again.";
 
@@ -44,13 +44,21 @@ namespace Ages.EditorKit
                 if (string.IsNullOrEmpty(entry.sampleMenu)) return "Imported the " + entry.displayName + " sample into " + where + ". It has no scene: read the README there.";
                 // The sample builds its scene from a menu command that lives in the imported code; it exists once that compiles.
                 string menu = entry.sampleMenu.Replace("/", " > ");
-                return EditorApplication.ExecuteMenuItem(entry.sampleMenu)
+                return RunMenu(entry.sampleMenu)
                     ? "Imported the " + entry.displayName + " sample into " + where + " and built its scene."
                     : "Imported the " + entry.displayName + " sample into " + where + ". When Unity finishes compiling, run " + menu + " to build its scene.";
             }
             if (AnySceneDirty()) return "Imported the " + entry.displayName + " sample. Save your open scene, then open " + scene + ".";
             EditorSceneManager.OpenScene(scene);
             return "Imported the " + entry.displayName + " sample and opened " + Path.GetFileName(scene) + ".";
+        }
+
+        /// <summary>Runs a menu command if its code has compiled; Unity logs an error for a menu that does not exist yet.</summary>
+        static bool RunMenu(string path)
+        {
+            bool exists = TypeCache.GetMethodsWithAttribute<MenuItem>()
+                .Any(m => m.GetCustomAttributes(typeof(MenuItem), false).Cast<MenuItem>().Any(a => !a.validate && a.menuItem == path));
+            return exists && EditorApplication.ExecuteMenuItem(path);
         }
 
         static bool AnySceneDirty()
