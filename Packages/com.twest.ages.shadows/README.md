@@ -63,7 +63,7 @@ calendar quarters in which the product grosses under $10,000.
 
 `-executeMethod Ages.Shadows.Editor.Tests.VsmValidator.Run` (graphics on; prints `AGES-PASS` / `AGES-FAIL` / `AGES-SKIP`).
 Every batch check in one run: `-executeMethod Ages.Shadows.Editor.Tests.VsmAcceptance.Run` (the page pipeline validator `Ages.Shadows.Tests.Gpu.VsmGpuValidator`, the caster validator `Ages.Shadows.Tests.Casters.CasterValidator`, then the acceptance validator; the caster checks need a scene without other VG instances, so they run before the acceptance scene loads).
-`-executeMethod Ages.Shadows.Editor.Tests.VsmGameCameraCheck.RunProject` renders the project's own Main Camera (a Game camera) in every quality level with shadows off and with virtual shadow maps and fails if the picture does not change (add `-agesKeepScene` to use the open scene as it is; `RunPlayMode` does the same through the player loop).
+`-executeMethod Ages.Shadows.Editor.Tests.VsmGameCameraCheck.RunProject` renders the project's own Main Camera (a Game camera) in every quality level with shadows off and with virtual shadow maps and fails if the picture does not change (add `-agesKeepScene` to use the open scene as it is; `RunPlayMode` does the same through the player loop). It also renders the Scene view camera and checks that a scene converted to virtual geometry still casts and receives shadows.
 The test scene is `Assets/AgesVsmTest/VsmTest.unity` (`Tools/AGES/Virtual Shadow Maps/Build Test Scene` rebuilds it).
 
 ---

@@ -47,6 +47,78 @@ namespace Ages.Shadows.Editor.Tests
                 using var pipeline = new AgesTestPipeline(mode);
                 ExecuteWith(report, pipeline, mode.ToString().ToLowerInvariant() + ": ");
             }
+            using (new AgesTestPipeline(RenderingMode.ForwardPlus))
+                VirtualGeometryCaster(report);
+        }
+
+        /// <summary>One cube that exists only as a virtual geometry instance (no MeshRenderer) casts onto a plane.</summary>
+        static void VirtualGeometryCaster(AgesReport report)
+        {
+            if (!AgesGraphics.GpuFeaturesSupported) return;
+            var oldFactory = AgesShadowWorld.BackendFactory;
+            AgesShadowWorld.BackendFactory = null; // the loaded assemblies' backends, as in a project
+            AgesShadowWorld.Shutdown();
+            var scene = OpenScene(out var camera, out var sun, withWall: false);
+            var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { name = "AgesVgCasterCheck" };
+            int handle = -1;
+            VirtualGeometry.VGMeshAsset asset = null;
+            try
+            {
+                sun.shadows = LightShadows.Soft;
+                AgesShadowsSetup.SetUpScene();
+                float none = MaskDark(camera, target, 3);
+                report.Check("virtual geometry caster: no shadow before the instance exists", none < 0.001f, $"{none * 100f:F2}% of the mask is shadow");
+
+                var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+                asset = ClusterAsset(cube);
+                var at = Matrix4x4.TRS(new Vector3(0, 1.5f, 3), Quaternion.identity, new Vector3(3, 3, 0.5f));
+                handle = VirtualGeometry.VGScene.AddInstance(asset, at);
+                float dark = MaskDark(camera, target, 6, "vg-caster-mask");
+                AgesShadowStatus.TryGet(camera, out var status);
+                report.Check("virtual geometry caster: a VG-only object shadows the plane", dark > 0.005f && status.State == AgesShadowCameraState.Applied,
+                    $"{dark * 100f:F2}% of the mask is shadow; {status.State} {status.Reason}");
+                VirtualGeometry.VGScene.RemoveInstance(handle);
+                handle = -1;
+                float gone = MaskDark(camera, target, 6);
+                report.Check("virtual geometry caster: the shadow goes when the instance is removed", gone < dark * 0.25f, $"{gone * 100f:F2}% left");
+            }
+            finally
+            {
+                if (handle >= 0) VirtualGeometry.VGScene.RemoveInstance(handle);
+                if (asset != null) UnityEngine.Object.DestroyImmediate(asset);
+                UnityEngine.Object.DestroyImmediate(target);
+                AgesShadowWorld.Shutdown();
+                AgesShadowWorld.BackendFactory = oldFactory;
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
+        }
+
+        // One cluster covering the whole mesh: all VG needs to draw it and to cast its shadow.
+        static VirtualGeometry.VGMeshAsset ClusterAsset(Mesh mesh)
+        {
+            var asset = ScriptableObject.CreateInstance<VirtualGeometry.VGMeshAsset>();
+            asset.name = "AgesVsmCheckCube";
+            var positions = mesh.vertices;
+            var indices = mesh.triangles;
+            asset.vertices = Array.ConvertAll(positions, v => new VirtualGeometry.VGVertex
+                { position = v, normalOct = VirtualGeometry.VGPacking.EncodeOctNormal(Vector3.up) });
+            asset.triangles = new uint[indices.Length / 3];
+            for (int t = 0; t < asset.triangles.Length; t++)
+                asset.triangles[t] = VirtualGeometry.VGPacking.PackTriangle(indices[t * 3], indices[t * 3 + 1], indices[t * 3 + 2]);
+            asset.bounds = mesh.bounds;
+            var sphere = new Vector4(0, 0, 0, mesh.bounds.extents.magnitude);
+            asset.clusters = new[]
+            {
+                new VirtualGeometry.VGCluster
+                {
+                    boundsExtents = mesh.bounds.extents, lodSphere = sphere, parentLodSphere = sphere,
+                    parentLodError = VirtualGeometry.VGConstants.InfiniteError,
+                    counts = VirtualGeometry.VGCluster.PackCounts(positions.Length, asset.triangles.Length),
+                    groupIndex = VirtualGeometry.VGConstants.InvalidIndex,
+                }
+            };
+            asset.lodLevelCount = 1;
+            return asset;
         }
 
         static void ExecuteWith(AgesReport report, AgesTestPipeline throwaway, string label = "")
@@ -75,6 +147,65 @@ namespace Ages.Shadows.Editor.Tests
                 }
             }
             finally { QualitySettings.SetQualityLevel(original, false); }
+        }
+
+        /// <summary>The share of mask pixels (the debug view of the projected sun shadow) that are shadowed.</summary>
+        static float MaskDark(Camera cam, RenderTexture target, int frames, string save = null)
+        {
+            AgesShadowsRendererFeature.DebugViewOverride = AgesShadowDebugView.ShadowMask;
+            try
+            {
+                var mask = Render(cam, target, frames);
+                var px = mask.GetPixels32();
+                int dark = 0;
+                foreach (var c in px) if (c.r + c.g + c.b < 150) dark++;
+                if (save != null) Save(mask, save);
+                UnityEngine.Object.DestroyImmediate(mask);
+                return dark / (float)px.Length;
+            }
+            finally { AgesShadowsRendererFeature.DebugViewOverride = null; }
+        }
+
+        static void SceneViewShot(AgesReport report, string label, Light sun, RenderTexture target)
+        {
+            SceneView view;
+            try { view = EditorWindow.GetWindow<SceneView>(); }
+            catch (Exception e) { report.Skip(label + "scene view", e.Message); return; }
+            if (view == null || view.camera == null) { report.Skip(label + "scene view", "no Scene view in this run"); return; }
+            var main = Camera.main;
+            var cam = view.camera;
+            cam.transform.SetPositionAndRotation(main.transform.position, main.transform.rotation);
+            cam.fieldOfView = main.fieldOfView;
+            sun.shadows = LightShadows.Soft;
+            float dark = MaskDark(cam, target, 4, Slug(label) + "-scene-view-mask");
+            AgesShadowStatus.TryGet(cam, out var status);
+            report.Check(label + "scene view is shadowed by virtual shadow maps", status.State == AgesShadowCameraState.Applied && dark > 0.005f,
+                $"{status.State} {status.Reason}; {dark * 100f:F2}% of the mask is shadow");
+            view.Close();
+        }
+
+        /// <summary>
+        /// "Use VG for this scene" while the editor runs: every object that has a virtual geometry renderer swaps its
+        /// ordinary renderer for it. Shadows have to survive the switch in both directions.
+        /// </summary>
+        static void HotConversion(AgesReport report, string label, Camera camera, RenderTexture target)
+        {
+            var vgs = UnityEngine.Object.FindObjectsByType<VirtualGeometry.VirtualGeometryRenderer>();
+            if (vgs.Length == 0) return;
+            foreach (var v in vgs)
+            {
+                v.enabled = false;
+                if (v.fallbackRenderer != null) v.fallbackRenderer.enabled = true;
+            }
+            float before = MaskDark(camera, target, 4);
+            foreach (var v in vgs)
+            {
+                v.enabled = true;
+                if (v.fallbackRenderer != null) v.fallbackRenderer.enabled = false;
+            }
+            float after = MaskDark(camera, target, 6, Slug(label) + "-vg-converted-mask");
+            report.Check(label + "virtual geometry objects cast after the scene is converted", after > 0.005f && after > before * 0.5f,
+                $"{vgs.Length} VG renderers; ordinary renderers {before * 100f:F2}%, converted {after * 100f:F2}% of the mask is shadow");
         }
 
         static void ExecuteMode(AgesReport report, AgesTestPipeline throwaway, string label)
@@ -153,6 +284,10 @@ namespace Ages.Shadows.Editor.Tests
                     Save(picture, Slug(label) + "-" + name.Replace(' ', '-'));
                     Save(baseline, Slug(label) + "-" + name.Replace(' ', '-') + "-lit");
                 }
+                // The Scene view camera, which the owner looks through while editing.
+                SceneViewShot(report, label, sun, target);
+                HotConversion(report, label, camera, target);
+
                 // Where it breaks, for the log: the projected mask itself (the shader may still ignore it).
                 AgesShadowsRendererFeature.DebugViewOverride = AgesShadowDebugView.ShadowMask;
                 try
@@ -186,7 +321,7 @@ namespace Ages.Shadows.Editor.Tests
             return i >= 0 && i + 1 < args.Length ? args[i + 1] : "Assets/Scenes/SampleScene.unity";
         }
 
-        static Scene OpenScene(out Camera camera, out Light sun)
+        static Scene OpenScene(out Camera camera, out Light sun, bool withWall = true)
         {
             Scene scene;
             string template = SceneArg();
@@ -216,9 +351,11 @@ namespace Ages.Shadows.Editor.Tests
             ground.GetComponent<Renderer>().sharedMaterial = lit;
             ground.transform.localScale = new Vector3(5, 1, 5);
             var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.name = "Wall";
             wall.GetComponent<Renderer>().sharedMaterial = lit;
             wall.transform.SetPositionAndRotation(new Vector3(0, 1.5f, 3), Quaternion.identity);
             wall.transform.localScale = new Vector3(3, 3, 0.5f);
+            if (!withWall) UnityEngine.Object.DestroyImmediate(wall);
             camera.transform.SetPositionAndRotation(new Vector3(-4, 5, 11), Quaternion.Euler(25, 160, 0));
             return scene;
         }

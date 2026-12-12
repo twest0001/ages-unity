@@ -11,6 +11,7 @@
 /* ---- window anatomy ---- */
 .ages-header {
     flex-direction: row;
+    flex-wrap: wrap; /* a narrow window puts the toolbar on its own row instead of squeezing the buttons */
     align-items: center;
     flex-shrink: 0;
     min-height: 26px;
@@ -23,6 +24,8 @@
     -unity-font-style: bold;
     font-size: 13px;
     margin-right: 8px;
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 .ages-header__icon {
     width: 16px;
@@ -43,8 +46,13 @@
 }
 .ages-toolbar {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     flex-grow: 1;
+}
+.ages-toolbar > * {
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 .ages-content {
     flex-grow: 1;

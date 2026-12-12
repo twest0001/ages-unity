@@ -209,6 +209,19 @@ namespace Ages.Shadows.Editor
                 issues.Add(AgesIssue.Warning($"The page pool needs {StatsPanel.Bytes(settings.PoolBytes)}, over half of this GPU's {SystemInfo.graphicsMemorySize} MiB.", settings)
                     .WithFix($"Lower to {pages} pages", () => AgesUndo.Modify(settings, "Lower Page Pool", () => settings.maxPhysicalPages = pages)));
             }
+            var world = AgesShadowWorld.Active;
+            if (scene && world != null && world.Stats().caster_count == 0 && SystemInfo.supportsComputeShaders)
+            {
+                var vgType = System.Type.GetType("VirtualGeometry.VirtualGeometryRenderer, VirtualGeometry.Runtime");
+                int vgCount = vgType != null ? Object.FindObjectsByType(vgType).Length : 0;
+                bool clusters = world.Backends.Any(b => b.Name.Contains("Virtual geometry"));
+                string why = vgCount > 0 && !clusters
+                    ? $"The scene has {vgCount} virtual geometry objects, but the virtual geometry shadow casters are not loaded (update com.twest.virtualgeometry and com.twest.ages.shadows to the same release)."
+                    : vgCount > 0 ? $"The scene has {vgCount} virtual geometry objects and none of them reached the shadow casters (the cluster data may not be built yet)."
+                    : "No enabled renderer casts shadows (check Cast Shadows on the renderers).";
+                issues.Add(AgesIssue.Warning("Virtual shadow maps have no casters, so nothing is shadowed. " + why)
+                    .WithFix("Rescan casters", () => world.InvalidateAll()));
+            }
             if (scene)
             {
                 foreach (var camera in GameCameras()) issues.AddRange(CameraIssues(camera));
