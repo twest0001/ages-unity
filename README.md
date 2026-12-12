@@ -131,7 +131,7 @@ To work on the repository itself, clone it and open the root as a Unity 6000.7.0
 ## Quick start
 
 1. Install the two core packages, then one system from **Window > AGES > Hub > Available systems**, for example State Machines (`com.twest.ages.hsm`).
-2. Open **Window > AGES > About** (also **Window > AGES > About**), read the disclosure and the Unreal Engine EULA, and record acceptance. Player builds are refused until you accept (switchable there).
+2. Open **Window > AGES > About**, read the disclosure and the Unreal Engine EULA, and record acceptance. Player builds are refused until you accept (switchable there).
 3. Open **Window > AGES > Hub**: it lists every installed system with its native library status and links to its windows.
 4. Try the system. For state machines: **Assets > Create > AGES > State Machines > State Machine**, then **GameObject > AGES > State Machines > State Machine Host**, and open **Window > AGES > State Machines > State Machine Debugger** in Play mode. Most package READMEs have their own quick start; where a package has a `Documentation~/` folder, the manual is there.
 

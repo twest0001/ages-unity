@@ -14,7 +14,7 @@ Status: built and tested on Linux (native tests and the Unity validator); the Wi
 The component needs the `AgesTerrain` shader. Layers are `AgesTerrainLayer` assets (**Create > AGES > Terrain > Terrain Layer**) listed on the terrain asset: albedo, normal, mask (height in blue), tint, tiling in metres, blend type and physics material.
 
 ## Brush
-With a terrain selected, pick **AGES Terrain Brush** in the Scene view tools. It raises, smooths, flattens, adds noise, paints layers and cuts holes (Shift inverts), and stores each finished stroke in the terrain asset. There is no undo.
+With a terrain selected, pick **AGES Terrain Brush** in the Scene view tools. It raises, smooths, flattens, adds noise, paints layers and cuts holes (Shift inverts), and stores each finished stroke in the terrain asset. Ctrl+Z undoes a whole stroke.
 
 ## Grass
 Add `AgesTerrainGrass` next to the terrain and list varieties: a mesh, a material with GPU instancing, the painted layer that sets the density, density per 100 square metres, cull distance and scale range. Cells stream around `Camera.main` in Play mode and the Scene view camera otherwise.
@@ -32,4 +32,4 @@ A terrain is `componentsX × componentsY` components. Each has 1 or 2 subsection
 Run `Ages.Terrain.Tests.Validate.Run` in batch mode .
 
 ## Not built
-Brush undo, inspectors, debugger window, foliage painting and per-instance culling, grass exclusion volumes, sample scene.
+Debugger window, foliage painting and per-instance culling, grass exclusion volumes, sample scene.

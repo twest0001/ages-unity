@@ -95,6 +95,7 @@ namespace Ages.EditorKit
             licence.Add(notice);
             var lrow = new VisualElement();
             lrow.AddToClassList("ages-row");
+            lrow.style.flexWrap = Wrap.Wrap;
             _licence = new StatusChip();
             lrow.Add(_licence);
             _accept = new Button(() => AboutWindow.Open()) { tooltip = "Read the fork notice, royalties, credits and the EULA, and record acceptance for this project." };

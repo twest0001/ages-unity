@@ -8,7 +8,7 @@
 Skinned-mesh cloth for Unity: springs and XPBD, bending, tethers, max distance and backstop, aerodynamics and wind,
 collision with bone shapes and PhysX colliders, self-collision, sim LODs and a hot-swappable native library.
 
-Status: built and tested on Linux (native tests and the Unity validator); the Windows library is cross-built (Windows status: `docs/STATUS.md`). The sample must be imported from the Package Manager and its scene copied into `Assets/` before it runs. Known gaps: `docs/STATUS.md`.
+Status: built and tested on Linux (native tests and the Unity validator); the Windows library is cross-built (Windows status: `docs/STATUS.md`). The sample must be imported from the Package Manager (or the Hub's Samples button); then run **Tools > AGES > Cloth > Create Sample Scene**. Known gaps: `docs/STATUS.md`.
 
 ## Licence
 

@@ -143,11 +143,11 @@ namespace Ages.Pcg
 
         void OnDisable()
         {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.update -= EditorTick; // also when this world never registered
+#endif
             if (!ProceduralRegistry.Worlds.Remove(this)) return;
             PcgSystem.Swapped -= OnSwapped;
-#if UNITY_EDITOR
-            UnityEditor.EditorApplication.update -= EditorTick;
-#endif
             Destroy();
         }
 
@@ -159,6 +159,7 @@ namespace Ages.Pcg
 #if UNITY_EDITOR
         void EditorTick()
         {
+            if (this == null) { UnityEditor.EditorApplication.update -= EditorTick; return; } // destroyed with its scene
             if (!Application.isPlaying && !UnityEditor.EditorApplication.isCompiling && !Application.isBatchMode)
                 Tick(editBudgetMs);
         }

@@ -158,7 +158,7 @@
       "docsPath": "Documentation~/index.md",
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.cloth/Documentation~/index.md",
       "hasSamples": true,
-      "sampleMenu": ""
+      "sampleMenu": "Tools/AGES/Cloth/Create Sample Scene"
     },
     {
       "name": "com.twest.ages.crowd",
@@ -556,7 +556,7 @@
       "docsPath": "README.md",
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.pcg/README.md",
       "hasSamples": true,
-      "sampleMenu": ""
+      "sampleMenu": "Tools/AGES/Procedural Graph/Set Up Forest Sample"
     },
     {
       "name": "com.twest.ages.physanim",
@@ -816,7 +816,7 @@
       "docsPath": "Documentation~/index.md",
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.vehicles/Documentation~/index.md",
       "hasSamples": true,
-      "sampleMenu": ""
+      "sampleMenu": "Tools/AGES/Vehicles/Build Sample Scene"
     },
     {
       "name": "com.twest.ages.vfx",

@@ -38,7 +38,16 @@ namespace Ages.EditorKit
             AssetDatabase.Refresh();
             string folder = ToAssetPath(first);
             string scene = folder == null ? null : AssetDatabase.FindAssets("t:Scene", new[] { folder }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p).FirstOrDefault();
-            if (scene == null) return "Imported the " + entry.displayName + " sample into " + (folder ?? "Assets/Samples") + ".";
+            if (scene == null)
+            {
+                string where = folder ?? "Assets/Samples";
+                if (string.IsNullOrEmpty(entry.sampleMenu)) return "Imported the " + entry.displayName + " sample into " + where + ". It has no scene: read the README there.";
+                // The sample builds its scene from a menu command that lives in the imported code; it exists once that compiles.
+                string menu = entry.sampleMenu.Replace("/", " > ");
+                return EditorApplication.ExecuteMenuItem(entry.sampleMenu)
+                    ? "Imported the " + entry.displayName + " sample into " + where + " and built its scene."
+                    : "Imported the " + entry.displayName + " sample into " + where + ". When Unity finishes compiling, run " + menu + " to build its scene.";
+            }
             if (AnySceneDirty()) return "Imported the " + entry.displayName + " sample. Save your open scene, then open " + scene + ".";
             EditorSceneManager.OpenScene(scene);
             return "Imported the " + entry.displayName + " sample and opened " + Path.GetFileName(scene) + ".";

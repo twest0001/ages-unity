@@ -152,13 +152,14 @@ def menu_hint(pkg_dir, system):
     return ("To start, " + "; ".join(parts) + ".") if parts else ""
 
 
-def sample_menu(pkg_dir):
-    """Menu path of a command that builds the package's sample scene, when it has one."""
+def sample_menu(pkg_dir, in_samples=False):
+    """Menu path of a command that builds the package's sample scene, when it has one.
+    in_samples looks inside the importable Samples~ folder instead of the package code."""
     for dp, _, files in os.walk(pkg_dir):
         if "Tests" in dp.split(os.sep) and "Editor" not in dp.split(os.sep):
             continue
         for f in sorted(files):
-            if f.endswith(".cs") and "Samples~" not in dp:
+            if f.endswith(".cs") and ("Samples~" in dp) == in_samples:
                 for line in open(os.path.join(dp, f), encoding="utf-8", errors="ignore"):
                     m = SAMPLE_MENU.search(line)
                     if m:
@@ -196,7 +197,7 @@ def build():
             "docsPath": docs,
             "docsUrl": PUBLIC_DOCS + j["name"] + "/" + docs,
             "hasSamples": bool(j.get("samples")),
-            "sampleMenu": "" if j.get("samples") else sample_menu(pkg_dir),
+            "sampleMenu": sample_menu(pkg_dir, True) if j.get("samples") else sample_menu(pkg_dir),
         })
     return {"schema": 1, "packages": packages}
 

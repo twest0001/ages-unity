@@ -237,6 +237,8 @@ namespace Ages.Pcg.Samples
                 for (int x = 0; x < Resolution; x++)
                     heights[z, x] = Ground(x * Width / (Resolution - 1), z * Width / (Resolution - 1)) / Height;
             data.SetHeights(0, 0, heights);
+            // Save the asset before layers and alpha maps are assigned: only a TerrainData that is already an asset keeps its alpha map textures.
+            data = Save(folder + "/ForestTerrain.asset", data);
 
             data.terrainLayers = new[]
             {
@@ -254,7 +256,7 @@ namespace Ages.Pcg.Samples
                     maps[z, x, 1] = rock;
                 }
             data.SetAlphamaps(0, 0, maps);
-            data = Save(folder + "/ForestTerrain.asset", data);
+            EditorUtility.SetDirty(data);
             var terrain = Terrain.CreateTerrainGameObject(data).GetComponent<Terrain>();
             terrain.name = "Terrain";
             var pipeline = GraphicsSettings.currentRenderPipeline;

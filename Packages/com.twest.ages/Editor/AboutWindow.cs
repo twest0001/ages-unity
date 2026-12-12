@@ -65,7 +65,10 @@ namespace Ages.EditorTools
             var accept = new Button(() => OnAcceptClicked())
             { name = "accept", text = "I accept the Unreal Engine EULA for products I build with these packages" };
             root.Add(accept);
-            root.Add(new Button(() => { AgesLicense.Revoke(); Refresh(); }) { name = "revoke", text = "Revoke acceptance" });
+            var revoke = new Button(() => { AgesLicense.Revoke(); Refresh(); }) { name = "revoke", text = "Revoke acceptance" };
+            root.Add(revoke);
+            _accept = accept;
+            _revoke = revoke;
             var gate = new Toggle("Block player builds until accepted") { value = AgesLicenseGate.blockBuildsUntilAccepted };
             gate.RegisterValueChangedCallback(e => AgesLicenseGate.blockBuildsUntilAccepted = e.newValue);
             root.Add(gate);
@@ -88,7 +91,15 @@ namespace Ages.EditorTools
         /// <summary>Set by tools that run unattended (the Windows check) so the window does not open over them.</summary>
         public const string SuppressKey = "Ages.AboutSuppress";
 
-        void Refresh() => _status.text = AgesLicense.Accepted ? "Accepted for this project." : "Not accepted for this project.";
+        Button _accept, _revoke;
+
+        void Refresh()
+        {
+            bool accepted = AgesLicense.Accepted;
+            _status.text = accepted ? "Accepted for this project." : "Not accepted for this project.";
+            _accept?.SetEnabled(!accepted);
+            _revoke?.SetEnabled(accepted);
+        }
 
         [InitializeOnLoadMethod]
         static void OpenOnFirstImport()
