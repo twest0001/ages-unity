@@ -21,6 +21,24 @@ namespace Ages.Water.Editor
         }
     }
 
+    [CustomEditor(typeof(AgesWaterSurface))]
+    sealed class AgesWaterSurfaceInspector : AgesInspector
+    {
+        protected override IEnumerable<AgesIssue> Validate(Object target)
+        {
+            foreach (var issue in WaterValidation.Setup(target)) yield return issue;
+            foreach (var issue in WaterValidation.Surface(target)) yield return issue;
+        }
+
+        protected override void BuildHeader(VisualElement header)
+        {
+            header.Add(new Button(() => WaterDebuggerWindow.Open()) { text = "Debugger" });
+        }
+    }
+
+    [CustomEditor(typeof(AgesWaterMaterialProfile)), CanEditMultipleObjects]
+    sealed class AgesWaterMaterialProfileInspector : AgesInspector { }
+
     /// <summary>Ocean, lake and river.</summary>
     [CustomEditor(typeof(AgesWaterVolume), true), CanEditMultipleObjects]
     sealed class AgesWaterVolumeInspector : AgesInspector

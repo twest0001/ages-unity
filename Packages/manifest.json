@@ -23,6 +23,7 @@
     "com.twest.ages.hair",
     "com.twest.ages.water",
     "com.twest.ages.flesh",
-    "com.twest.ages.texgraph"
+    "com.twest.ages.texgraph",
+    "com.twest.ages.post"
   ]
 }

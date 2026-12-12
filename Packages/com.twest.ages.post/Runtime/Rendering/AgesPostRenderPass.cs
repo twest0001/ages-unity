@@ -11,8 +11,8 @@ namespace Ages.Post.Rendering
 {
     /// <summary>
     /// Builds the library's frame for a camera and records the passes that have
-    /// shaders: exposure (histogram or manual), local exposure and lens flares.
-    /// Depth of field and convolution bloom wait for their ported shaders.
+    /// shaders: depth of field, exposure (histogram or manual), local exposure,
+    /// convolution bloom and lens flares, in that order.
     /// </summary>
     internal sealed unsafe class AgesPostRenderPass : ScriptableRenderPass, IDisposable
     {
@@ -41,6 +41,11 @@ namespace Ages.Post.Rendering
             public int width, height;
             public bool expose, histogram, local;
             public int gridCount, blurredWidth, blurredHeight;
+            public TextureHandle depth, gather, background, foreground, background2, foreground2;
+            public int gatherWidth, gatherHeight, tileWidth, tileHeight;
+            public int fftWidth, fftHeight;
+            public bool rebuildKernel;
+            public Texture kernelTexture, dirtTexture;
         }
 
         public AgesPostRenderPass(PostShaderSet shaders)
@@ -155,7 +160,14 @@ namespace Ages.Post.Rendering
             var qualityBlock = new AgesPostQuality { size = (uint)sizeof(AgesPostQuality), version = AgesPostH.AGES_POST_QUALITY_VERSION };
             int preset = quality != null ? (int)quality.preset : AgesPostH.AGES_POST_PRESET_DESKTOP;
             int r = api.quality_preset(ctx, preset, &qualityBlock);
-            if (r >= 0) r = api.set_quality(ctx, &qualityBlock);
+            if (r >= 0)
+            {
+                // The transform buffers hold three complex channels: keep them under about 100 MB.
+                uint wide = (uint)Mathf.Max(cameraData.cameraTargetDescriptor.width, cameraData.cameraTargetDescriptor.height);
+                uint divisor = wide > 2048u ? 4u : wide > 1024u ? 2u : 1u;
+                if (qualityBlock.bloom_resolution_divisor < divisor) qualityBlock.bloom_resolution_divisor = divisor;
+                r = api.set_quality(ctx, &qualityBlock);
+            }
             if (r < 0)
             {
                 Report("set_quality", r);
@@ -178,16 +190,137 @@ namespace Ages.Post.Rendering
                           (settings.features & AgesPostH.AGES_POST_FEATURE_EXPOSURE) != 0u;
             bool flares = _flares != null && (output.passes & AgesPostH.AGES_POST_PASS_LENS_FLARES) != 0u &&
                           output.sizes.flare_width > 0u && output.sizes.flare_height > 0u;
-            if (!expose && !local && !flares) return;
+            bool dof = _shaders.depthOfField != null && (output.passes & AgesPostH.AGES_POST_PASS_DEPTH_OF_FIELD) != 0u &&
+                       output.sizes.dof_gather_width > 0u && resources.cameraDepthTexture.IsValid();
+            bool bloom = _shaders.bloom != null && (output.passes & AgesPostH.AGES_POST_PASS_BLOOM) != 0u &&
+                         output.sizes.bloom_fft_width > 0u && output.sizes.bloom_fft_height > 0u;
+            if (!expose && !local && !flares && !dof && !bloom) return;
             _constants[0] = constants;
             view.constants.SetData(_constants);
 
-            var color = resources.activeColorTexture;
+            var original = resources.activeColorTexture;
+            var color = original;
+            if (dof) color = RecordDepthOfField(renderGraph, color, resources.cameraDepthTexture, view, input, output);
             if (expose || local) color = RecordExposure(renderGraph, color, view, input, output, expose, local);
+            if (bloom) color = RecordBloom(renderGraph, color, view, input, output);
             if (flares)
                 _flares.Record(renderGraph, color, view.constants,
                     (int)output.sizes.flare_width, (int)output.sizes.flare_height);
-            if (expose || local) resources.cameraColor = color;
+            if (!color.Equals(original)) resources.cameraColor = color;
+        }
+
+        static TextureDesc ComputeTexture(RenderGraph renderGraph, TextureHandle like, string name, int width, int height)
+        {
+            var desc = renderGraph.GetTextureDesc(like);
+            desc.name = name;
+            desc.format = GraphicsFormat.R16G16B16A16_SFloat;
+            desc.enableRandomWrite = true;
+            desc.msaaSamples = MSAASamples.None;
+            desc.clearBuffer = false;
+            desc.filterMode = FilterMode.Bilinear;
+            desc.wrapMode = TextureWrapMode.Clamp;
+            if (width > 0)
+            {
+                desc.sizeMode = TextureSizeMode.Explicit;
+                desc.width = width;
+                desc.height = height;
+            }
+            return desc;
+        }
+
+        TextureHandle RecordDepthOfField(RenderGraph renderGraph, TextureHandle source, TextureHandle depth, PostView view,
+            in AgesPostFrameInput input, in AgesPostFrameOutput output)
+        {
+            var sizes = output.sizes;
+            int gw = (int)sizes.dof_gather_width, gh = (int)sizes.dof_gather_height;
+            view.EnsureDepthOfField((int)(sizes.dof_tile_width * sizes.dof_tile_height));
+            var target = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofColor", 0, 0));
+            using (var builder = renderGraph.AddUnsafePass<PassData>("AGES Post Depth Of Field", out var data))
+            {
+                data.pass = this;
+                data.view = view;
+                data.source = source;
+                data.depth = depth;
+                data.target = target;
+                data.width = (int)input.view_width;
+                data.height = (int)input.view_height;
+                data.gatherWidth = gw;
+                data.gatherHeight = gh;
+                data.tileWidth = (int)sizes.dof_tile_width;
+                data.tileHeight = (int)sizes.dof_tile_height;
+                data.gather = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofGather", gw, gh));
+                data.background = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofBackground", gw, gh));
+                data.foreground = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofForeground", gw, gh));
+                data.background2 = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofBackground2", gw, gh));
+                data.foreground2 = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofForeground2", gw, gh));
+                builder.UseTexture(source);
+                builder.UseTexture(depth);
+                builder.UseTexture(target, AccessFlags.Write);
+                builder.UseTexture(data.gather, AccessFlags.ReadWrite);
+                builder.UseTexture(data.background, AccessFlags.ReadWrite);
+                builder.UseTexture(data.foreground, AccessFlags.ReadWrite);
+                builder.UseTexture(data.background2, AccessFlags.ReadWrite);
+                builder.UseTexture(data.foreground2, AccessFlags.ReadWrite);
+                builder.AllowPassCulling(false);
+                builder.SetRenderFunc(static (PassData d, UnsafeGraphContext context) =>
+                    d.pass.ExecuteDepthOfField(d, CommandBufferHelpers.GetNativeCommandBuffer(context.cmd)));
+            }
+            return target;
+        }
+
+        void ExecuteDepthOfField(PassData d, CommandBuffer cmd)
+        {
+            AgesPostCompute.Run(cmd, new AgesPostCompute.DepthOfField
+            {
+                shader = _shaders.depthOfField,
+                constants = d.view.constants, tiles = d.view.tiles, tilesDilated = d.view.tilesDilated,
+                source = d.source, depth = d.depth, gather = d.gather, background = d.background,
+                foreground = d.foreground, background2 = d.background2, foreground2 = d.foreground2, target = d.target,
+                width = d.width, height = d.height, gatherWidth = d.gatherWidth, gatherHeight = d.gatherHeight,
+                tileWidth = d.tileWidth, tileHeight = d.tileHeight,
+            });
+        }
+
+        TextureHandle RecordBloom(RenderGraph renderGraph, TextureHandle source, PostView view,
+            in AgesPostFrameInput input, in AgesPostFrameOutput output)
+        {
+            int fw = (int)output.sizes.bloom_fft_width, fh = (int)output.sizes.bloom_fft_height;
+            view.EnsureBloom(fw, fh);
+            var target = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostBloomColor", 0, 0));
+            using (var builder = renderGraph.AddUnsafePass<PassData>("AGES Post Convolution Bloom", out var data))
+            {
+                data.pass = this;
+                data.view = view;
+                data.source = source;
+                data.target = target;
+                data.width = (int)input.view_width;
+                data.height = (int)input.view_height;
+                data.fftWidth = fw;
+                data.fftHeight = fh;
+                data.rebuildKernel = !view.kernelValid || (output.dirty & (AgesPostH.AGES_POST_DIRTY_BLOOM_KERNEL | AgesPostH.AGES_POST_DIRTY_RESOURCES)) != 0u;
+                data.kernelTexture = PostSettingsBuilder.KernelTexture;
+                data.dirtTexture = PostSettingsBuilder.DirtTexture;
+                view.kernelValid = true;
+                builder.UseTexture(source);
+                builder.UseTexture(target, AccessFlags.Write);
+                builder.AllowPassCulling(false);
+                builder.SetRenderFunc(static (PassData d, UnsafeGraphContext context) =>
+                    d.pass.ExecuteBloom(d, CommandBufferHelpers.GetNativeCommandBuffer(context.cmd)));
+            }
+            return target;
+        }
+
+        void ExecuteBloom(PassData d, CommandBuffer cmd)
+        {
+            AgesPostCompute.Run(cmd, new AgesPostCompute.Bloom
+            {
+                shader = _shaders.bloom,
+                constants = d.view.constants, spectrum = d.view.spectrum, kernelSpectrum = d.view.kernelSpectrum,
+                stats = d.view.bloomStats, source = d.source, target = d.target,
+                kernelTexture = d.kernelTexture, dirtTexture = d.dirtTexture,
+                width = d.width, height = d.height, fftWidth = d.fftWidth, fftHeight = d.fftHeight,
+                rebuildKernel = d.rebuildKernel,
+            });
         }
 
         TextureHandle RecordExposure(RenderGraph renderGraph, TextureHandle source, PostView view,

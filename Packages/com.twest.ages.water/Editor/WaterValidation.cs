@@ -216,6 +216,29 @@ namespace Ages.Water.Editor
                     .WithFix("Add feature", () => AddFeature(data, type));
         }
 
+        /// <summary>The checks for the component that draws the water.</summary>
+        public static IEnumerable<AgesIssue> Surface(Object context)
+        {
+            var surface = Object.FindAnyObjectByType<AgesWaterSurface>();
+            if (surface == null)
+            {
+                if (Object.FindAnyObjectByType<AgesWaterVolume>() != null)
+                    yield return AgesIssue.Error("There is no Water Surface in the scene: the water is not drawn.", context)
+                        .WithFix("Add one", () => WaterMenus.EnsureSurface());
+                yield break;
+            }
+            if (!surface.autoArea && !(surface.areaHalfSize.x > 0f && surface.areaHalfSize.y > 0f))
+                yield return AgesIssue.Error("The Water Surface area has no size.", surface)
+                    .WithFix("Use the automatic area", () => AgesUndo.Modify(surface, "Automatic water area", () => surface.autoArea = true));
+            if (surface.tileSize < 4f)
+                yield return AgesIssue.Error("The tile size is too small: the water would need millions of tiles.", surface)
+                    .WithFix("Set 24 m", () => AgesUndo.Modify(surface, "Tile size", () => surface.tileSize = 24f));
+            foreach (var volume in Object.FindObjectsByType<AgesWaterVolume>())
+                if (volume.materialProfile != null && !(volume.materialProfile is AgesWaterMaterialProfile))
+                    yield return AgesIssue.Warning($"'{volume.name}' has a Material Profile that is not a Water Material Profile: it is ignored.", volume)
+                        .WithFix("Clear it", () => AgesUndo.Modify(volume, "Clear material profile", () => volume.materialProfile = null));
+        }
+
         static void AddFeature(ScriptableRendererData data, Type type)
         {
             var feature = (ScriptableRendererFeature)ScriptableObject.CreateInstance(type);
@@ -245,6 +268,8 @@ namespace Ages.Water.Editor
             if (Object.FindObjectsByType<AgesWaterManager>().Length == 0)
                 issues.Add(AgesIssue.Error("There is no Water Manager in the scene: nothing floats.")
                     .WithFix("Add one", () => WaterMenus.EnsureManager()));
+            else
+                issues.AddRange(Surface(null));
             return issues;
         }
 

@@ -19,6 +19,12 @@ namespace Ages.Post.Editor
             var failures = new List<string>();
             Check(failures, "library", Library);
             Check(failures, "exposure-shader", ExposureShader);
+            Check(failures, "dof-focus-plane", AgesPostGpuChecks.DepthOfFieldFocusPlane);
+            Check(failures, "dof-blurs-out-of-focus", AgesPostGpuChecks.DepthOfFieldBlursOutOfFocus);
+            Check(failures, "dof-keeps-focused-subject", AgesPostGpuChecks.DepthOfFieldKeepsFocusedSubject);
+            Check(failures, "bloom-transform-round-trip", AgesPostGpuChecks.BloomTransformRoundTrip);
+            Check(failures, "bloom-spreads-and-keeps-energy", AgesPostGpuChecks.BloomSpreadsAndKeepsEnergy);
+            Check(failures, "bloom-off-is-identity", AgesPostGpuChecks.BloomOffIsIdentity);
             if (failures.Count > 0)
                 throw new InvalidOperationException("[ages:post] validators failed: " + string.Join(", ", failures));
         }

@@ -12,11 +12,17 @@ of field, convolution bloom and lens flares.
 |---|---|---|---|
 | Exposure (manual and histogram) | yes | ported | yes |
 | Local exposure | yes | curve ported | yes (bilateral method) |
-| Depth of field | yes | circle of confusion and aperture ported | none |
-| Convolution bloom | yes | transform size ported | none |
+| Depth of field | yes | circle of confusion and aperture ported | yes (gather: setup, coc tiles, ring gather, post-filter, recombine) |
+| Convolution bloom | yes | transform size ported | yes (GPU FFT, kernel split into spike and spread) |
 | Lens flares | yes | ghost placement ported | yes (computed round aperture) |
 
-Nothing in this package has been compiled for the GPU or run in Unity yet.
+Depth of field and convolution bloom have synthetic-image checks that run on the GPU
+(`Tools > AGES > Post > Run Validators`) and demo-scene image checks.
+
+Not taken yet in depth of field: scatter sprites for very bright highlights, swirl, barrel and
+anamorphic squeeze shaping of the bokeh (the settings exist and reach the shader constants). Bloom
+works at a reduced resolution on large views (the transform buffers are kept under about 100 MB).
+Without a kernel image, bloom uses a built-in kernel.
 
 ## Set up
 

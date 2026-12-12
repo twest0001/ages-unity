@@ -1,5 +1,6 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace Ages.Post.Rendering
@@ -35,6 +36,9 @@ namespace Ages.Post.Rendering
             if (type != CameraType.Game && type != CameraType.SceneView) return;
             if (!AgesGraphics.CanRun("Post Processing")) return;
             _pass.quality = quality;
+            // Depth of field reads the depth buffer; ask for it only when it is on.
+            var dof = VolumeManager.instance.stack.GetComponent<AgesDepthOfField>();
+            _pass.ConfigureInput(dof != null && dof.IsActive() ? ScriptableRenderPassInput.Depth : ScriptableRenderPassInput.None);
             renderer.EnqueuePass(_pass);
         }
 

@@ -10,6 +10,10 @@ namespace Ages.Post.Rendering
     {
         [Tooltip("Compute shader that calculates auto exposure.")]
         public ComputeShader exposure;
+        [Tooltip("Compute shader for depth of field.")]
+        public ComputeShader depthOfField;
+        [Tooltip("Compute shader for convolution bloom.")]
+        public ComputeShader bloom;
         [Tooltip("Shader that draws lens flares.")]
         public Shader lensFlares;
 
@@ -25,6 +29,8 @@ namespace Ages.Post.Rendering
                     "Packages/com.twest.ages.post/Shaders/Unity/AgesPostExposure.compute");
                 changed |= exposure != null;
             }
+            changed |= Load(ref depthOfField, "AgesPostDof.compute");
+            changed |= Load(ref bloom, "AgesPostBloom.compute");
             if (lensFlares == null)
             {
                 lensFlares = UnityEditor.AssetDatabase.LoadAssetAtPath<Shader>(
@@ -32,6 +38,13 @@ namespace Ages.Post.Rendering
                 changed |= lensFlares != null;
             }
             return changed;
+        }
+
+        static bool Load(ref ComputeShader shader, string file)
+        {
+            if (shader != null) return false;
+            shader = UnityEditor.AssetDatabase.LoadAssetAtPath<ComputeShader>("Packages/com.twest.ages.post/Shaders/Unity/" + file);
+            return shader != null;
         }
 #endif
     }

@@ -14,6 +14,9 @@ namespace Ages.Post.Rendering
         public readonly GraphicsBuffer histogram;
         public readonly Action<AsyncGPUReadbackRequest> onReadback;
         public GraphicsBuffer grid, blurred; // local exposure; one element when it is off
+        public GraphicsBuffer tiles, tilesDilated; // depth of field coc tiles
+        public GraphicsBuffer spectrum, kernelSpectrum, bloomStats; // convolution bloom
+        public bool kernelValid;
         public float lastExposure;
         public double lastTime;
         public AgesPostFrameOutput output;
@@ -33,6 +36,22 @@ namespace Ages.Post.Rendering
         {
             Ensure(ref grid, Mathf.Max(1, gridCount), sizeof(uint));
             Ensure(ref blurred, Mathf.Max(1, blurredCount), sizeof(float));
+        }
+
+        public void EnsureDepthOfField(int tileCount)
+        {
+            Ensure(ref tiles, Mathf.Max(2, tileCount * 2), sizeof(uint));
+            Ensure(ref tilesDilated, Mathf.Max(2, tileCount * 2), sizeof(uint));
+        }
+
+        /// <summary>Sizes the transform buffers; the kernel must be prepared again when they change.</summary>
+        public void EnsureBloom(int width, int height)
+        {
+            int count = 3 * width * height;
+            if (spectrum == null || spectrum.count != count) kernelValid = false;
+            Ensure(ref spectrum, Mathf.Max(1, count), 2 * sizeof(float));
+            Ensure(ref kernelSpectrum, Mathf.Max(1, count), 2 * sizeof(float));
+            Ensure(ref bloomStats, 5, 4 * sizeof(float));
         }
 
         static void Ensure(ref GraphicsBuffer buffer, int count, int stride)
@@ -58,6 +77,11 @@ namespace Ages.Post.Rendering
             histogram.Release();
             grid?.Release();
             blurred?.Release();
+            tiles?.Release();
+            tilesDilated?.Release();
+            spectrum?.Release();
+            kernelSpectrum?.Release();
+            bloomStats?.Release();
         }
     }
 }

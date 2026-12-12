@@ -1,5 +1,6 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
 using System.Runtime.CompilerServices;
+using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace Ages.Post
@@ -7,11 +8,15 @@ namespace Ages.Post
     /// <summary>Blended Volume values to the library's settings block.</summary>
     internal static unsafe class PostSettingsBuilder
     {
+        /// <summary>The bloom kernel image and dirt mask of the last Build; null when none is set.</summary>
+        public static Texture KernelTexture, DirtTexture;
+
         /// <summary>Starts from the library's defaults; values without a component field keep them.</summary>
         public static AgesPostSettings Build(VolumeStack stack, in AgesPostSettings defaults)
         {
             var s = defaults;
             s.features = 0u;
+            KernelTexture = DirtTexture = null;
 
             var exposure = stack.GetComponent<AgesAutoExposure>();
             if (exposure != null && exposure.IsActive())
@@ -69,9 +74,11 @@ namespace Ages.Post
                 s.bloom.size = bloom.size.value;
                 s.bloom.scatter_dispersion = bloom.scatterDispersion.value;
                 s.bloom.dirt_intensity = bloom.dirtMask.value != null ? bloom.dirtIntensity.value : 0f;
+                DirtTexture = s.bloom.dirt_intensity > 0f ? bloom.dirtMask.value : null;
                 var kernel = bloom.kernel.value;
                 if (kernel != null && kernel.texture != null)
                 {
+                    KernelTexture = kernel.texture;
                     s.bloom.kernel_id = unchecked((uint)RuntimeHelpers.GetHashCode(kernel.texture) + kernel.texture.updateCount * 397u);
                     s.bloom.kernel_width = (uint)kernel.texture.width;
                     s.bloom.kernel_height = (uint)kernel.texture.height;

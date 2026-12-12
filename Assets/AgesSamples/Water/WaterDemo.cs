@@ -1,6 +1,6 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
-// The water approval scene: drops floaters on a schedule, draws the surface the
-// library reports (the package has no renderer yet), measures and records.
+// The water scene: drops floaters on a schedule on water drawn by the package's own
+// renderer (AgesWaterSurface and AgesWaterRendererFeature), measures and records.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -34,18 +34,13 @@ namespace Ages.Samples.Water
         }
 
         public Camera view;
-        public MeshFilter surface;
-        public Rect area = new Rect(-26f, -16f, 58f, 66f);
-        public float cell = 0.3f;
         public Vector3 openWater, nearShore;
         public Floater[] floaters;
 
-        int m_Frame = -30, m_Columns, m_Rows;
-        NativeArray<Vector3> m_Points;
-        NativeArray<AgesWaterSample> m_Samples;
-        Vector3[] m_Vertices, m_Normals;
-        Color[] m_Colors;
-        Mesh m_Mesh;
+        /// <summary>Set by the frame check: the share of the water area that does not look like the sky.</summary>
+        public static float WaterPixelShare = -1f, WaterErrorShare = 1f;
+
+        int m_Frame = -30;
         RenderTexture m_Target;
         Texture2D m_Pixels;
         float m_OpenMin = 1e9f, m_OpenMax = -1e9f, m_ShoreMin = 1e9f, m_ShoreMax = -1e9f;
@@ -55,17 +50,6 @@ namespace Ages.Samples.Water
             Time.captureFramerate = Fps;
             Time.fixedDeltaTime = 1f / 60f;
             Finished = false;
-            m_Columns = Mathf.RoundToInt(area.width / cell) + 1;
-            m_Rows = Mathf.RoundToInt(area.height / cell) + 1;
-            int n = m_Columns * m_Rows;
-            m_Points = new NativeArray<Vector3>(n, Allocator.Persistent);
-            m_Samples = new NativeArray<AgesWaterSample>(n, Allocator.Persistent);
-            for (int r = 0; r < m_Rows; ++r)
-                for (int c = 0; c < m_Columns; ++c)
-                    m_Points[r * m_Columns + c] = new Vector3(area.x + c * cell, 0f, area.y + r * cell);
-            m_Vertices = new Vector3[n];
-            m_Normals = new Vector3[n];
-            m_Colors = new Color[n];
             foreach (var f in floaters) { f.go.SetActive(false); if (f.label) f.label.gameObject.SetActive(false); }
             if (RecordFolder != null)
             {
@@ -78,8 +62,6 @@ namespace Ages.Samples.Water
         void OnDestroy()
         {
             Time.captureFramerate = 0;
-            if (m_Points.IsCreated) m_Points.Dispose();
-            if (m_Samples.IsCreated) m_Samples.Dispose();
             if (m_Target) m_Target.Release();
         }
 
@@ -99,22 +81,6 @@ namespace Ages.Samples.Water
         {
             var manager = AgesWaterManager.Instance;
             if (Finished || manager == null || !manager.IsReady || Time.fixedTime <= 0f) return;
-            manager.QueryAsync(m_Points, m_Samples).Complete();
-            if (m_Mesh == null) BuildMesh();
-            for (int i = 0; i < m_Vertices.Length; ++i)
-            {
-                var s = m_Samples[i];
-                var p = m_Points[i];
-                bool wet = (s.flags & AgesWaterH.AGES_WATER_SAMPLE_HAS_BODY) != 0;
-                m_Vertices[i] = new Vector3(p.x, wet ? s.surface_position.y : 0f, p.z);
-                m_Normals[i] = wet ? new Vector3(s.normal.x, s.normal.y, s.normal.z) : Vector3.up;
-                float flow = Mathf.Sqrt(s.velocity.x * s.velocity.x + s.velocity.z * s.velocity.z);
-                m_Colors[i] = new Color(Mathf.Clamp01(s.depth / 4f), Mathf.Clamp01(flow / 3f), Mathf.Clamp01(0.5f + s.wave_height), 1f);
-            }
-            m_Mesh.vertices = m_Vertices;
-            m_Mesh.normals = m_Normals;
-            m_Mesh.colors = m_Colors;
-
             foreach (var f in floaters)
                 if (f.label && f.go.activeSelf)
                 {
@@ -127,27 +93,9 @@ namespace Ages.Samples.Water
                     if (f.go.name == "Raft" && f.go.activeSelf && f.go.TryGetComponent<AgesBuoyancy>(out var raft))
                         Debug.Log($"[ages:water] raft t={m_Frame / Fps} y={f.go.transform.position.y:F2} up={f.go.transform.up.y:F2} submerged={raft.SubmergedFraction:F2}");
             if (m_Frame >= 0) Measure(manager);
+            if (m_Frame == 20 * Fps) CheckWaterDrawn();
             if (m_Frame >= 0 && RecordFolder != null) Capture();
             if (++m_Frame >= Seconds * Fps) Finish();
-        }
-
-        void BuildMesh()
-        {
-            var triangles = new List<int>();
-            bool Wet(int i) => (m_Samples[i].flags & AgesWaterH.AGES_WATER_SAMPLE_HAS_BODY) != 0;
-            for (int r = 0; r < m_Rows - 1; ++r)
-                for (int c = 0; c < m_Columns - 1; ++c)
-                {
-                    int a = r * m_Columns + c, b = a + m_Columns, d = a + 1, e = b + 1;
-                    if (Wet(a) && Wet(b) && Wet(d)) { triangles.Add(a); triangles.Add(b); triangles.Add(d); }
-                    if (Wet(d) && Wet(b) && Wet(e)) { triangles.Add(d); triangles.Add(b); triangles.Add(e); }
-                }
-            m_Mesh = new Mesh { name = "Water surface", indexFormat = IndexFormat.UInt32 };
-            for (int i = 0; i < m_Vertices.Length; ++i) m_Vertices[i] = m_Points[i];
-            m_Mesh.vertices = m_Vertices;
-            m_Mesh.triangles = triangles.ToArray();
-            m_Mesh.bounds = new Bounds(Vector3.zero, new Vector3(200f, 20f, 200f));
-            surface.sharedMesh = m_Mesh;
         }
 
         void Measure(AgesWaterManager manager)
@@ -173,6 +121,38 @@ namespace Ages.Samples.Water
                 }
         }
 
+        // The water is drawn by the renderer feature: render a small frame and count the
+        // pixels in the water that are not the sky colour the camera clears to.
+        void CheckWaterDrawn()
+        {
+            const int w = 960, h = 540;
+            var target = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var pixels = new Texture2D(w, h, TextureFormat.RGB24, false);
+            RenderPipeline.SubmitRenderRequest(view, new RenderPipeline.StandardRequest { destination = target });
+            var previous = RenderTexture.active;
+            RenderTexture.active = target;
+            pixels.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            RenderTexture.active = previous;
+            var shot = Environment.GetEnvironmentVariable("AGES_SHOT");
+            if (!string.IsNullOrEmpty(shot)) File.WriteAllBytes(shot, pixels.EncodeToPNG());
+            var sky = view.backgroundColor;
+            int water = 0, error = 0, total = 0;
+            // The lower half of the picture is the lake, the shore and the river.
+            for (int y = 10; y < h / 2 - 10; y += 3)
+                for (int x = 0; x < w; x += 3)
+                {
+                    var c = pixels.GetPixel(x, y);
+                    total++;
+                    if (Mathf.Abs(c.r - sky.r) + Mathf.Abs(c.g - sky.g) + Mathf.Abs(c.b - sky.b) > 0.15f) water++;
+                    if (c.r > 0.6f && c.b > 0.6f && c.g < 0.3f) error++; // the magenta of a shader that failed
+                }
+            WaterPixelShare = total > 0 ? water / (float)total : 0f;
+            WaterErrorShare = total > 0 ? error / (float)total : 1f;
+            Destroy(pixels);
+            target.Release();
+            Destroy(target);
+        }
+
         void Capture()
         {
             var request = new RenderPipeline.StandardRequest { destination = m_Target };
@@ -193,6 +173,8 @@ namespace Ages.Samples.Water
                 Passed &= ok;
                 lines.Add((ok ? "AGES-PASS" : "AGES-FAIL") + " water.demo | " + text);
             }
+            Check(WaterPixelShare > 0.5f && WaterErrorShare < 0.02f,
+                $"the renderer drew the water: {WaterPixelShare:P0} of the lower picture is not sky, {WaterErrorShare:P0} is error magenta");
             float open = m_OpenMax - m_OpenMin, shore = m_ShoreMax - m_ShoreMin;
             Check(open > 0.15f && shore < open * 0.5f, $"wave range: open water {open:F2} m, near shore {shore:F2} m");
             foreach (var f in floaters)

@@ -2,7 +2,7 @@
   "name": "com.twest.ages.water",
   "version": "0.1.0",
   "displayName": "AGES Water",
-  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Oceans, lakes and rivers with Gerstner waves, water queries, buoyancy for URP. The water surface renderer is not written yet; the demo draws its own surface.",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Oceans, lakes and rivers with Gerstner waves, water queries, buoyancy for URP. Includes a URP water surface renderer with shading and an underwater pass.",
   "unity": "6000.7",
   "license": "MIT (C# binding and our own shaders); Unreal Engine EULA only (EpicDerived shaders and the ages_water native library)",
   "licensesUrl": "https://www.unrealengine.com/eula/unreal",

@@ -16,6 +16,15 @@ namespace Ages.Water.Editor
             return Undo.AddComponent<AgesWaterManager>(go);
         }
 
+        /// <summary>The component that draws the water; it lives on the manager's object.</summary>
+        public static AgesWaterSurface EnsureSurface()
+        {
+            var existing = Object.FindAnyObjectByType<AgesWaterSurface>();
+            if (existing != null) return existing;
+            var manager = EnsureManager();
+            return Undo.AddComponent<AgesWaterSurface>(manager.gameObject);
+        }
+
         static GameObject Create(string name, MenuCommand command)
         {
             EnsureManager();
@@ -33,6 +42,7 @@ namespace Ages.Water.Editor
 
         static void Volume<T>(string name, MenuCommand command) where T : AgesWaterVolume
         {
+            EnsureSurface();
             var volume = Undo.AddComponent<T>(Create(name, command));
             // Reset has run: the default outline is there.
             volume.MarkDirty();

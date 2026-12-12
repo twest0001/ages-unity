@@ -10,7 +10,7 @@ native library; this package is its binding, components and editor tools.
 
 Licences: `NOTICE.md`. Design: `docs/systems/water/DESIGN.md` in the repository.
 
-**Status:** built and tested on Linux (native tests and the Unity validator); the Windows library is cross-built (Windows status: `docs/STATUS.md`). There is no water surface renderer yet (the demo draws its own surface). Known gaps: `docs/STATUS.md`.
+**Status:** built and tested on Linux (native tests and the Unity validator); the Windows library is cross-built (Windows status: `docs/STATUS.md`). The water is drawn by `AgesWaterSurface` and the AGES Water renderer feature (waves, shading, underwater pass; checked on Vulkan on Linux). Known gaps: `docs/STATUS.md`.
 
 ## Tuning light floats
 
@@ -21,10 +21,13 @@ zero where the outline runs onto a beach, or full waves are drawn over the land.
 
 ## Use
 
-1. `GameObject > AGES > Water > Lake` (or Ocean, River). A Water Manager is added to the scene.
+1. `GameObject > AGES > Water > Lake` (or Ocean, River). A Water Manager and a Water Surface are added to the scene.
+   The URP renderer needs the **AGES Water** feature, and the URP asset the depth and opaque textures: the inspector
+   and `Tools > AGES > Water > Validate All` offer a fix for each.
 2. Edit the outline with the **Edit spline** button: drag points, Ctrl+click a segment's middle dot to add one, Delete to
    remove one. Handles set depth, flow speed and, on rivers, width.
-3. Waves (oceans and lakes): `Assets > Create > AGES > Water > Wave Set`, and assign it.
+3. Waves (oceans and lakes): `Assets > Create > AGES > Water > Wave Set`, and assign it. Colour, foam and ripples:
+   `Assets > Create > AGES > Water > Water Material Profile`, assigned to the Water Surface (or a body's Material Profile).
 4. `GameObject > AGES > Water > Floating Box`, or add `AGES/Water/Buoyancy` to a Rigidbody or an AgesBody.
 5. `Tools > AGES > Water > Validate All` lists problems; inspectors offer fixes.
 

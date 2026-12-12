@@ -94,6 +94,16 @@ namespace Ages.Samples.Water.EditorTools
             renderer.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>(
                 "Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
             AssetDatabase.CreateAsset(renderer, Folder + "/WaterDemoRenderer.asset");
+            var feature = ScriptableObject.CreateInstance<AgesWaterRendererFeature>();
+            feature.name = "AGES Water";
+            AssetDatabase.AddObjectToAsset(feature, renderer);
+            var rendererObject = new SerializedObject(renderer);
+            rendererObject.FindProperty("m_RendererFeatures").arraySize++;
+            rendererObject.FindProperty("m_RendererFeatures").GetArrayElementAtIndex(0).objectReferenceValue = feature;
+            rendererObject.FindProperty("m_RendererFeatureMap").arraySize++;
+            if (AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out _, out long featureId))
+                rendererObject.FindProperty("m_RendererFeatureMap").GetArrayElementAtIndex(0).longValue = featureId;
+            rendererObject.ApplyModifiedPropertiesWithoutUndo();
             ResourceReloader.ReloadAllNullIn(renderer, UniversalRenderPipelineAsset.packagePath);
             var urp = UniversalRenderPipelineAsset.Create(renderer);
             AssetDatabase.CreateAsset(urp, Folder + "/WaterDemoURP.asset");
@@ -221,17 +231,12 @@ namespace Ages.Samples.Water.EditorTools
 
             BuildGround();
             BuildBodies(out var waves);
+            new GameObject("Water Surface").AddComponent<AgesWaterSurface>();
 
             var demo = new GameObject("Water Demo").AddComponent<WaterDemo>();
             demo.view = camera;
             demo.openWater = new Vector3(0f, 0f, 4f);
             demo.nearShore = new Vector3(0f, 0f, -10.2f);
-            var surface = new GameObject("Water Surface");
-            demo.surface = surface.AddComponent<MeshFilter>();
-            var renderer = surface.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = new Material(AssetDatabase.LoadAssetAtPath<Shader>(Folder + "/WaterDemoSurface.shader"));
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-
             demo.floaters = BuildFloaters();
 
             EditorApplication.ExecuteMenuItem("Tools/AGES/Water/Validate All");

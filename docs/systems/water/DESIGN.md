@@ -44,7 +44,7 @@ No `.tps` third-party notice exists under the Water or Buoyancy plugins. The mas
 | `WaterAdvanced` (shallow-water simulation, FFT ocean patches), `BakedShallowWaterSimulationComponent` | GPU simulations authored as UE particle systems; they wait for the VFX runtime (SCOPE-ALL row 31). |
 | `DataInterfaceWater`, `WaterFunctionLibrary` | Same. |
 | GPU quadtree (`WaterQuadTreeGPU.cpp`, `WaterQuadTree*.usf`) | CPU selection is enough and portable. |
-| Water info texture rendering (`WaterInfoRendering.cpp`, `WaterViewExtension.cpp`) | Bound to UE's renderer. Replaced by our own CPU bake (`info_bake_range`). |
+| Water info texture rendering (`WaterInfoRendering.cpp`, `WaterViewExtension.cpp`) | Bound to UE's renderer. Replaced by our own CPU bake (`info_bake_range`), uploaded as a float texture by `AgesWaterSurface`. |
 | Collision components for lakes and oceans, HLOD, static-mesh and custom ("transition") water bodies, navigation, audio intensity, environment query test | Engine integration; Unity has its own. |
 | Physics-thread plumbing (`BuoyancyManager`, async input and output) | Replaced by the ABI's MAIN/RANGE frame pattern. |
 | `BuoyancyField` (water drag on cloth) | Belongs to the cloth track. |
@@ -125,7 +125,15 @@ Component names avoid the generated handle types (`AgesWaterWorld`, `AgesWaterBo
 - Windows: `Window/AGES/Water/Wave Editor` (parameters, plot of a cross-section, preview), `Window/AGES/Water/Water Debugger` (bodies, floaters, timings, library status).
 - `GameObject/AGES/Water/{Ocean, Lake, River, Floating Box}` and a sample scene.
 
-**Rendering:** `WaterRendererFeature` (RenderGraph) copies scene colour and depth, draws the water tiles with the ported shaders, and runs an underwater pass when the camera is submerged.
+**Rendering (track E, built):**
+
+- `AgesWaterSurface` (one per scene, on the manager's object) builds the tile tree (`surface_build`), reads `gpu_data` into two structured buffers, and for each camera selects tiles with its frustum planes (`surface_select`). It also bakes a depth and flow map (`info_bake_range`, 64 to 1024 texels over the water area) so waves fade out in shallow water as they do for queries.
+- `AgesWaterRendererFeature` (URP, RenderGraph) holds two passes. The surface pass runs before transparents and draws every tile, one instanced draw per tile density. The underwater pass runs after transparents when the camera is below the surface (a query at the camera decides) and puts the whole frame through the water volume.
+- `AgesWaterSurface.shader` displaces each grid vertex by the same Gerstner sum as the CPU (`AgesWaterGerstner.hlsl`, from `GerstnerWaveFunctions.ush`), morphs odd vertices towards the coarser grid and always collapses odd vertices on the tile edge, so tiles one level apart share edges with no cracks. The pixel stage uses the single-layer water volume model (`AgesWaterVolume.hlsl`, from `SingleLayerWaterShading.ush`): scattering and absorption per metre, Schlick phase, refraction of the scene behind scaled by thickness, light attenuated by depth below the surface; plus Fresnel reflection of the environment, sun glints, ripples and foam at shores and on crests.
+- `AgesWaterMaterialProfile` (`Assets/Create/AGES/Water/Water Material Profile`) sets the look. One profile is used for the whole surface: the Water Surface's own, else the first body's, else the defaults.
+- Wave phase is reduced modulo 2 pi in double on the CPU each frame and stored in the padding slot of each GPU wave, so the shader never multiplies a large time by a frequency.
+
+Known limits: one look for all bodies; rivers are drawn flat (their waves are off, flow only moves ripples and drives foam); no screen-space reflections or caustics; the depth and flow map is a fixed grid over the area, so a very large area gives coarse shore fading; several steep waves differ a little from the CPU surface because upstream's CPU query corrects each wave's horizontal motion on its own while the shader draws the true sum (`native/systems/water/tests/gpu_parity.cpp` and the Unity test `TheShaderWaveSumMatchesTheCpuQuery` bound the difference).
 
 ## 8. Dependencies on systems already on main
 
@@ -145,6 +153,7 @@ Native (`native/systems/water/tests/`, one executable each):
 
 | Test | Checks |
 |---|---|
+| `gpu_parity` | the wave sum the shader draws (written out in C++ line for line) against the CPU query: exact for flat waves, within 4 % of the amplitude for a steep single wave; depth attenuation; GPU struct sizes |
 | `wave_reference` | generator and evaluation against values worked by hand from the source formulas; same seed, same waves |
 | `query_rules` | each depth and plane rule per body type, exclusion, islands, overlap choice |
 | `buoyancy_sphere` | cap volume at 0, half, full; a box at rest floats at the depth Archimedes predicts |

@@ -1,0 +1,286 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Convolution bloom: the scene is convolved with a kernel image in the frequency
+// domain. Planned like the reference engine's FFT bloom: the kernel's flat
+// outer level is the scatter dispersion, its energy above that level stays
+// where it is, the rest is spread. Spectra live in structured buffers, three
+// colour channels of complex numbers per frequency-domain pixel.
+#pragma kernel BloomInput
+#pragma kernel KernelResample
+#pragma kernel KernelStats
+#pragma kernel KernelFinish
+#pragma kernel Fft
+#pragma kernel Multiply
+#pragma kernel BloomApply
+
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+#include "../../ShaderLibrary/ages_post_bindings.hlsl"
+
+#define AGES_FFT_MAX 4096
+
+Texture2D<float4> _AgesPostSource;
+RWTexture2D<float4> _AgesPostOutput;
+Texture2D<float4> _AgesPostKernelTexture;
+Texture2D<float4> _AgesPostDirt;
+RWStructuredBuffer<float2> _AgesPostSpectrum;   // the buffer a transform or multiply works on
+RWStructuredBuffer<float2> _AgesPostSpectrumB;  // the kernel spectrum, for Multiply
+RWStructuredBuffer<float4> _AgesPostBloomStats; // [0] floor, [1] sums below the floor, [2] sums above, [3] tint
+SamplerState sampler_LinearClamp;
+uint4 _AgesFftParams;  // direction (0 rows, 1 columns), inverse, 0, 0
+uint4 _AgesBloomFlags; // 1 = kernel texture bound, 2 = dirt bound
+
+uint Index(uint channel, uint2 p)
+{
+    return (channel * bloom_fft.y + p.y) * bloom_fft.x + p.x;
+}
+
+// Frequency-domain pixel to image pixel: the image sits at the origin.
+float2 ImageSize() { return ceil(view_view_size.xy / (float)max(bloom_fft.z, 1u)); }
+
+[numthreads(8, 8, 1)]
+void BloomInput(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= bloom_fft.xy))
+        return;
+    float3 color = 0.0f;
+    const float2 image = ImageSize();
+    if (all((float2)id.xy < image))
+    {
+        const float2 uv = ((float2)id.xy + 0.5f) / image;
+        color = _AgesPostSource.SampleLevel(sampler_LinearClamp, uv, 0).rgb;
+        // Pre-filter: boost bright pixels between min and max by the multiplier.
+        if (bloom_prefilter.y >= bloom_prefilter.x)
+        {
+            const float luma = dot(color, float3(0.2126f, 0.7152f, 0.0722f));
+            const float t = saturate((luma - bloom_prefilter.x) / max(bloom_prefilter.y - bloom_prefilter.x, 1.0e-4f));
+            color *= 1.0f + (bloom_prefilter.z - 1.0f) * t;
+        }
+        color = clamp(color, 0.0f, 65000.0f);
+    }
+    _AgesPostSpectrum[Index(0, id.xy)] = float2(color.r, 0.0f);
+    _AgesPostSpectrum[Index(1, id.xy)] = float2(color.g, 0.0f);
+    _AgesPostSpectrum[Index(2, id.xy)] = float2(color.b, 0.0f);
+}
+
+// Width of the kernel on screen, in frequency-domain pixels.
+float KernelPixels()
+{
+    return max(bloom_setup.z * max(ImageSize().x, ImageSize().y), 2.0f);
+}
+
+float3 KernelValue(int2 offset)
+{
+    const float pixels = KernelPixels();
+    const float2 uv = bloom_kernel_info.xy + (float2)offset / pixels;
+    if (any(uv < 0.0f) || any(uv > 1.0f))
+        return 0.0f;
+    if ((_AgesBloomFlags.x & 1u) != 0u)
+        return max(_AgesPostKernelTexture.SampleLevel(sampler_LinearClamp, float2(uv.x, 1.0f - uv.y), 0).rgb, 0.0f);
+    // No image: a sharp core and a long soft tail.
+    const float r = length(((float2)offset) / pixels) * 8.0f;
+    const float core = exp(-r * r * 64.0f);
+    const float tail = 1.0f / (1.0f + r * r * 16.0f);
+    return (core * 4.0f + tail * tail) * 0.05f;
+}
+
+// The kernel image resampled so its centre is at the origin, wrapping.
+[numthreads(8, 8, 1)]
+void KernelResample(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= bloom_fft.xy))
+        return;
+    int2 offset = (int2)id.xy;
+    if (offset.x >= (int)bloom_fft.x / 2) offset.x -= (int)bloom_fft.x;
+    if (offset.y >= (int)bloom_fft.y / 2) offset.y -= (int)bloom_fft.y;
+    const float3 value = KernelValue(offset);
+    _AgesPostSpectrum[Index(0, id.xy)] = float2(value.r, 0.0f);
+    _AgesPostSpectrum[Index(1, id.xy)] = float2(value.g, 0.0f);
+    _AgesPostSpectrum[Index(2, id.xy)] = float2(value.b, 0.0f);
+}
+
+groupshared float4 g_Reduce[256];
+
+// One group: the scatter floor (largest value on a ring just outside the centre
+// pixel, as the reference engine surveys it) and, with the floor known, the
+// energy below it (spread) and above it (the sharp spike, which stays put).
+[numthreads(256, 1, 1)]
+void KernelStats(uint3 id : SV_GroupThreadID)
+{
+    const uint total = bloom_fft.x * bloom_fft.y;
+    float3 floorValue = 0.0f;
+    for (uint i = id.x; i < total; i += 256u)
+    {
+        const uint2 p = uint2(i % bloom_fft.x, i / bloom_fft.x);
+        int2 offset = (int2)p;
+        if (offset.x >= (int)bloom_fft.x / 2) offset.x -= (int)bloom_fft.x;
+        if (offset.y >= (int)bloom_fft.y / 2) offset.y -= (int)bloom_fft.y;
+        const int edge = max(abs(offset.x), abs(offset.y));
+        // Just outside the centre zone, which is one frequency-domain pixel wide.
+        if (edge > 1 && edge <= 4)
+        {
+            const float3 v = float3(_AgesPostSpectrum[Index(0, p)].x, _AgesPostSpectrum[Index(1, p)].x,
+                                    _AgesPostSpectrum[Index(2, p)].x);
+            floorValue = max(floorValue, max(v.r, max(v.g, v.b)).xxx);
+        }
+    }
+    g_Reduce[id.x] = float4(floorValue, 0.0f);
+    GroupMemoryBarrierWithGroupSync();
+    for (uint s = 128u; s > 0u; s >>= 1)
+    {
+        if (id.x < s) g_Reduce[id.x] = max(g_Reduce[id.x], g_Reduce[id.x + s]);
+        GroupMemoryBarrierWithGroupSync();
+    }
+    const float3 floorMax = g_Reduce[0].rgb;
+    GroupMemoryBarrierWithGroupSync();
+
+    float3 below = 0.0f, above = 0.0f;
+    for (uint j = id.x; j < total; j += 256u)
+    {
+        const uint2 p = uint2(j % bloom_fft.x, j / bloom_fft.x);
+        const float3 v = float3(_AgesPostSpectrum[Index(0, p)].x, _AgesPostSpectrum[Index(1, p)].x,
+                                _AgesPostSpectrum[Index(2, p)].x);
+        below += min(v, floorMax);
+        above += max(v - floorMax, 0.0f);
+    }
+    g_Reduce[id.x] = float4(below, 0.0f);
+    GroupMemoryBarrierWithGroupSync();
+    for (uint t = 128u; t > 0u; t >>= 1)
+    {
+        if (id.x < t) g_Reduce[id.x] += g_Reduce[id.x + t];
+        GroupMemoryBarrierWithGroupSync();
+    }
+    const float3 belowSum = g_Reduce[0].rgb;
+    GroupMemoryBarrierWithGroupSync();
+    g_Reduce[id.x] = float4(above, 0.0f);
+    GroupMemoryBarrierWithGroupSync();
+    for (uint u = 128u; u > 0u; u >>= 1)
+    {
+        if (id.x < u) g_Reduce[id.x] += g_Reduce[id.x + u];
+        GroupMemoryBarrierWithGroupSync();
+    }
+    if (id.x == 0u)
+    {
+        const float3 aboveSum = g_Reduce[0].rgb;
+        const float3 totalEnergy = max(belowSum + aboveSum, 1.0e-12f);
+        // As the reference's finalize step: the scatter share follows the dispersion setting.
+        const float3 scatter = saturate(belowSum * bloom_setup.y / totalEnergy);
+        const float3 tint = saturate(totalEnergy / max(totalEnergy.r, max(totalEnergy.g, totalEnergy.b)));
+        _AgesPostBloomStats[0] = float4(floorMax, 0.0f);
+        _AgesPostBloomStats[1] = float4(belowSum, 0.0f);
+        _AgesPostBloomStats[2] = float4(tint, 0.0f);
+        _AgesPostBloomStats[3] = float4(tint * scatter, 0.0f);       // weight of the spread light
+        _AgesPostBloomStats[4] = float4(tint * (1.0f - scatter), 0.0f); // weight of the light that stays
+    }
+}
+
+// The kernel clamped to the floor and normalised: the part that is spread.
+[numthreads(8, 8, 1)]
+void KernelFinish(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= bloom_fft.xy))
+        return;
+    const float3 floorValue = _AgesPostBloomStats[0].rgb;
+    const float3 belowSum = max(_AgesPostBloomStats[1].rgb, 1.0e-12f);
+    for (uint c = 0u; c < 3u; ++c)
+    {
+        const uint i = Index(c, id.xy);
+        _AgesPostSpectrum[i] = float2(min(_AgesPostSpectrum[i].x, floorValue[c]) / belowSum[c], 0.0f);
+    }
+}
+
+groupshared float2 g_Line[AGES_FFT_MAX];
+
+// One line of the transform per group, one colour channel per group row.
+[numthreads(256, 1, 1)]
+void Fft(uint3 groupId : SV_GroupID, uint3 thread : SV_GroupThreadID)
+{
+    const bool columns = _AgesFftParams.x != 0u;
+    const bool isInverse = _AgesFftParams.y != 0u;
+    const uint lineLength = columns ? bloom_fft.y : bloom_fft.x;
+    const uint lineIndex = groupId.x;
+    const uint channel = groupId.y;
+    const uint bits = firstbithigh(lineLength);
+
+    for (uint i = thread.x; i < lineLength; i += 256u)
+    {
+        const uint source = columns ? Index(channel, uint2(lineIndex, i)) : Index(channel, uint2(i, lineIndex));
+        g_Line[reversebits(i) >> (32u - bits)] = _AgesPostSpectrum[source];
+    }
+    GroupMemoryBarrierWithGroupSync();
+
+    const float twiddleSign = isInverse ? 1.0f : -1.0f;
+    for (uint size = 2u; size <= lineLength; size <<= 1)
+    {
+        const uint halfSize = size >> 1;
+        for (uint k = thread.x; k < (lineLength >> 1); k += 256u)
+        {
+            const uint group2 = k / halfSize;
+            const uint j = k % halfSize;
+            const uint a = group2 * size + j;
+            const uint b = a + halfSize;
+            float s, c;
+            sincos(twiddleSign * 6.2831853f * (float)j / (float)size, s, c);
+            const float2 t = g_Line[b];
+            const float2 w = float2(t.x * c - t.y * s, t.x * s + t.y * c);
+            const float2 u = g_Line[a];
+            g_Line[a] = u + w;
+            g_Line[b] = u - w;
+        }
+        GroupMemoryBarrierWithGroupSync();
+    }
+
+    for (uint o = thread.x; o < lineLength; o += 256u)
+    {
+        const uint destination = columns ? Index(channel, uint2(lineIndex, o)) : Index(channel, uint2(o, lineIndex));
+        _AgesPostSpectrum[destination] = g_Line[o];
+    }
+}
+
+[numthreads(8, 8, 1)]
+void Multiply(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= bloom_fft.xy))
+        return;
+    for (uint c = 0u; c < 3u; ++c)
+    {
+        const uint i = Index(c, id.xy);
+        const float2 a = _AgesPostSpectrum[i];
+        const float2 b = _AgesPostSpectrumB[i];
+        _AgesPostSpectrum[i] = float2(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x);
+    }
+}
+
+float3 Spread(float2 p)
+{
+    const float2 image = ImageSize();
+    const float2 q = clamp(p / (float)max(bloom_fft.z, 1u) - 0.5f, 0.0f, image - 1.0f);
+    const uint2 p0 = (uint2)floor(q);
+    const uint2 p1 = min(p0 + 1u, (uint2)image - 1u);
+    const float2 f = q - (float2)p0;
+    float3 v[4];
+    const uint2 corners[4] = { p0, uint2(p1.x, p0.y), uint2(p0.x, p1.y), p1 };
+    for (uint k = 0u; k < 4u; ++k)
+        v[k] = float3(_AgesPostSpectrum[Index(0, corners[k])].x, _AgesPostSpectrum[Index(1, corners[k])].x,
+                      _AgesPostSpectrum[Index(2, corners[k])].x);
+    // The inverse transform is not normalised.
+    return lerp(lerp(v[0], v[1], f.x), lerp(v[2], v[3], f.x), f.y) / (float)(bloom_fft.x * bloom_fft.y);
+}
+
+[numthreads(8, 8, 1)]
+void BloomApply(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= (uint2)view_view_size.xy))
+        return;
+    const float4 source = _AgesPostSource.Load(int3(id.xy, 0));
+    const float3 spread = max(Spread((float2)id.xy + 0.5f), 0.0f);
+    const float3 spreadWeight = _AgesPostBloomStats[3].rgb;
+    const float3 stayWeight = _AgesPostBloomStats[4].rgb;
+    const float3 bloomed = stayWeight * source.rgb + spreadWeight * spread;
+    float3 color = source.rgb + bloom_setup.x * (bloomed - source.rgb);
+    if ((_AgesBloomFlags.x & 2u) != 0u)
+    {
+        const float2 uv = ((float2)id.xy + 0.5f) * view_view_size.zw;
+        const float3 dirt = _AgesPostDirt.SampleLevel(sampler_LinearClamp, uv, 0).rgb;
+        color += spread * spreadWeight * dirt * bloom_dirt.rgb * bloom_dirt.w;
+    }
+    _AgesPostOutput[id.xy] = float4(max(color, 0.0f), source.a);
+}

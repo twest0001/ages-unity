@@ -5,15 +5,15 @@
 > Parts of this package are derived from Unreal Engine source and are licensed under the Unreal Engine EULA only (`LICENSE-UnrealEngine-EULA.md`, shipped here). AGES's own code is MIT (`LICENSE.md`). A product built with the EULA-licensed parts is subject to the EULA, including Epic's royalty terms.
 > **No representations or warranties.** The Unreal Engine technology in this package is provided "as is" and use is at your own risk. Epic Games, its affiliates and licensors, and the authors of AGES disclaim all representations, warranties, conditions and liabilities related to the Unreal Engine technology, express or implied, including merchantability, fitness for a particular purpose, title and non-infringement, to the fullest extent permitted by law. If you ship this package's object code in a product, your end user licence must disclaim the same for the Unreal Engine technology (EULA section 4).
 
-Post-processing extras for URP: histogram auto exposure, local exposure and lens flares work; depth of
-field and convolution bloom have core code and parameters but **no shaders yet**. What each effect does is in
+Post-processing extras for URP: histogram auto exposure, local exposure, lens flares, gather depth of
+field and convolution bloom (GPU FFT) work. Depth of field has no scatter sprites, swirl, barrel or squeeze shaping yet. What each effect does is in
 `Documentation~/index.md`; design in `docs/systems/post/DESIGN.md`.
 
 **State: built and run.** Native tests 12 of 12 (also under ASan and UBSan), header checks pass, the Linux and
 Windows libraries are installed in `Plugins/`. The last Unity batch run passed both validators, all 9 compute kernels
 and the flare shader, and the demo image checks (`Assets/AgesPostDemo`: exposure lifts the dark room, local
 exposure changes the image, flares add light). Lens flares are gentle by default (threshold 8, scaled
-intensity). Not checked: GPU against the CPU reference, XR, EditMode or PlayMode tests (none written).
+intensity). Depth of field and bloom have GPU checks on synthetic images (also as EditMode tests in `Tests/Editor`). Not checked: GPU against the CPU reference, XR.
 
 Use: **Tools > AGES > Post > Add Renderer Feature**, then **GameObject > AGES > Post > Post Volume**;
 **Tools > AGES > Post > Run Validators** checks the setup.

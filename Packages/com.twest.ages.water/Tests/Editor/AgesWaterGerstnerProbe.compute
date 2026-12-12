@@ -1,0 +1,15 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Test only: evaluates the shader's wave sum at points so the test can compare it with the CPU.
+#pragma kernel Probe
+#include "Packages/com.twest.ages.water/Shaders/EpicDerived/AgesWaterGerstner.hlsl"
+
+StructuredBuffer<float2> _Points;       // (forward, right)
+RWStructuredBuffer<float4> _Result;     // xyz: offset (right, height, forward), w: normal y
+float _Attenuation;
+
+[numthreads(64, 1, 1)]
+void Probe(uint3 id : SV_DispatchThreadID)
+{
+    AgesWaveOutput o = AgesWaterGerstnerSum(_AgesWaterBodies[0], _Points[id.x], _Attenuation);
+    _Result[id.x] = float4(o.offset, o.normal.y);
+}

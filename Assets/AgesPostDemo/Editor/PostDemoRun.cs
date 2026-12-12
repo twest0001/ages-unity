@@ -171,6 +171,8 @@ namespace Ages.Post.Demo
         static AgesAutoExposure _exposure;
         static AgesLocalExposure _local;
         static AgesLensFlares _flares;
+        static AgesDepthOfField _dof;
+        static AgesConvolutionBloom _bloom;
         static Camera _camera;
 
         static Camera Scene()
@@ -244,8 +246,11 @@ namespace Ages.Post.Demo
             _exposure = profile.Add<AgesAutoExposure>(true);
             _local = profile.Add<AgesLocalExposure>(true);
             _flares = profile.Add<AgesLensFlares>(true);
-            foreach (var c in new VolumeComponent[] { _exposure, _local, _flares }) AssetDatabase.AddObjectToAsset(c, profile);
+            _dof = profile.Add<AgesDepthOfField>(true);
+            _bloom = profile.Add<AgesConvolutionBloom>(true);
+            foreach (var c in new VolumeComponent[] { _exposure, _local, _flares, _dof, _bloom }) AssetDatabase.AddObjectToAsset(c, profile);
             _exposure.enable.value = _local.enable.value = _flares.enable.value = false;
+            _dof.enable.value = _bloom.enable.value = false;
             _exposure.speedUp.value = 2f;
             _exposure.speedDown.value = 1.5f;
             _exposure.compensation.value = 0.5f;
@@ -291,6 +296,33 @@ namespace Ages.Post.Demo
             _exposure.enable.value = clip >= 1;
             _local.enable.value = clip >= 1;
             _flares.enable.value = clip >= 2;
+            _dof.enable.value = _bloom.enable.value = false;
+        }
+
+        // Mean absolute luma step between neighbouring pixels: how sharp a region is.
+        static double Sharpness(int x0, int y0, int w, int h)
+        {
+            var raw = _pixels.GetRawTextureData<byte>();
+            double sum = 0; int n = 0;
+            for (int y = y0; y < y0 + h; y++)
+                for (int x = x0; x < x0 + w - 1; x++)
+                {
+                    int i = (y * Width + x) * 3, j = i + 3;
+                    sum += Math.Abs(raw[i] + raw[i + 1] + raw[i + 2] - raw[j] - raw[j + 1] - raw[j + 2]);
+                    n++;
+                }
+            return sum / n;
+        }
+
+        // Mean of the darker half of a region: bloom lifts what is around a light, a flat gain would lift all of it.
+        static double DarkHalfMean(int x0, int y0, int w, int h)
+        {
+            var raw = _pixels.GetRawTextureData<byte>();
+            var values = new List<int>();
+            for (int y = y0; y < y0 + h; y++)
+                for (int x = x0; x < x0 + w; x++) { int i = (y * Width + x) * 3; values.Add(raw[i] + raw[i + 1] + raw[i + 2]); }
+            values.Sort();
+            return values.Take(values.Count / 2).Average();
         }
 
         static void Settle(int frames) { for (int i = 0; i < frames; i++) Render(); }
@@ -353,6 +385,37 @@ namespace Ages.Post.Demo
                 Settle(4);
                 File.WriteAllBytes($"{output}/post_flare_after{suffix}.png", _pixels.EncodeToPNG());
             }
+            Mode(0);
+            Pose(0f);
+            Settle(8);
+
+            // Depth of field: a wide open lens focused half a metre away softens the lit yard.
+            _exposure.enable.value = _local.enable.value = false;
+            _dof.enable.value = false;
+            Settle(3);
+            double yardSharp = Sharpness(700, 380, 520, 260);
+            File.WriteAllBytes(output + "/check_dof_off.png", _pixels.EncodeToPNG());
+            _dof.enable.value = true;
+            _dof.focalDistance.value = 0.5f;
+            _dof.aperture.value = 1f;
+            Settle(3);
+            double yardBlurred = Sharpness(700, 380, 520, 260);
+            File.WriteAllBytes(output + "/check_dof_on.png", _pixels.EncodeToPNG());
+            Check("post.dof_softens_far_yard", yardBlurred < 0.8 * yardSharp, $"edge step {yardSharp:0.00} sharp, {yardBlurred:0.00} with depth of field");
+            _dof.enable.value = false;
+
+            // Convolution bloom: light spreads out of the lamps into the dark around them.
+            Pose(9.9f);
+            Mode(2);
+            _flares.enable.value = false;
+            Settle(120);
+            double darkOff = DarkHalfMean(600, 300, 800, 500);
+            _bloom.enable.value = true;
+            Settle(4);
+            double darkOn = DarkHalfMean(600, 300, 800, 500);
+            File.WriteAllBytes(output + "/check_bloom_on.png", _pixels.EncodeToPNG());
+            Check("post.bloom_lifts_dark_around_lights", darkOn > darkOff + 0.5, $"dark half mean {darkOff:0.00} off, {darkOn:0.00} with bloom");
+            _bloom.enable.value = false;
             Mode(0);
             Pose(0f);
             Settle(8);

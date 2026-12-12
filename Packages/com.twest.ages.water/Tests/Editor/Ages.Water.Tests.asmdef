@@ -1,7 +1,7 @@
 {
     "name": "Ages.Water.Tests",
     "rootNamespace": "Ages.Water.Tests",
-    "references": ["Ages.Water.Runtime", "Ages.Water.Editor", "Ages.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics",
+    "references": ["Ages.Water.Runtime", "Ages.Water.Editor", "Ages.Runtime", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics",
                    "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "allowUnsafeCode": true,
