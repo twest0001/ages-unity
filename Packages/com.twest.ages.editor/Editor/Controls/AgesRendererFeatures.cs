@@ -14,6 +14,7 @@ namespace Ages.EditorKit
     sealed class AgesSetupSettings : ScriptableSingleton<AgesSetupSettings>
     {
         [SerializeField] public bool automaticRendererFeatures = true;
+        [SerializeField] public bool automaticBackgroundBuilds = true;
         public void Persist() => Save(true);
     }
 
@@ -42,8 +43,6 @@ namespace Ages.EditorKit
 
         static readonly List<(Type component, Type feature)> s_Registered = new List<(Type, Type)>();
         static List<(Type component, Type feature)> s_Resolved;
-        static bool s_Dirty;
-        static double s_NextScan;
 
         /// <summary>True (default) when features are added on their own. Saved in ProjectSettings/AgesSetup.asset.</summary>
         public static bool Automatic
@@ -122,22 +121,30 @@ namespace Ages.EditorKit
 
         static bool IsReadOnly(Object asset) => AssetDatabase.GetAssetPath(asset).StartsWith("Packages/");
 
+        // Waits until edits stop (1 s), and the scene search itself runs once per batch, not once per change.
+        static readonly AgesWorkQueue s_Queue = new AgesWorkQueue("Renderer features");
+
         [InitializeOnLoadMethod]
         static void Hook()
         {
-            EditorSceneManager.sceneOpened += (_, __) => s_Dirty = true;
-            EditorApplication.hierarchyChanged += () => s_Dirty = true;
-            ObjectFactory.componentWasAdded += _ => s_Dirty = true;
-            EditorApplication.update += Update;
-            s_Dirty = true;
+            EditorSceneManager.sceneOpened += (_, __) => Request();
+            EditorApplication.hierarchyChanged += Request;
+            ObjectFactory.componentWasAdded += _ => Request();
+            AgesBackground.RegisterBuilder("Renderer features", () =>
+            {
+                var added = EnsureForOpenScenes();
+                return added.Count;
+            });
+            Request();
         }
 
-        static void Update()
+        static void Request()
         {
-            if (!s_Dirty || EditorApplication.timeSinceStartup < s_NextScan) return;
-            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
-            s_Dirty = false;
-            s_NextScan = EditorApplication.timeSinceStartup + 2;
+            if (Automatic) s_Queue.Add("scan", Scan);
+        }
+
+        static void Scan()
+        {
             if (!Automatic) return;
             var added = EnsureForOpenScenes();
             if (added.Count > 0)

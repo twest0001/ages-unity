@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Ages.EditorTools;
 using UnityEditor;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Ages.EditorKit
@@ -89,6 +90,14 @@ namespace Ages.EditorKit
                     tooltip = "On: when a scene uses a component that needs an AGES renderer feature, the feature is added to the default URP renderer. Off: the Hub lists what is missing." };
                 features.RegisterValueChangedCallback(e => AgesRendererFeatures.Automatic = e.newValue);
                 root.Add(features);
+
+                var background = new Toggle("Automatic background builds") { value = AgesBackground.Enabled,
+                    tooltip = "On: AGES builds what changed (distance fields, virtual geometry data, cooks) in small steps while you work, after your edits stop. Off: nothing is built on its own; press Build now." };
+                background.RegisterValueChangedCallback(e => AgesBackground.Enabled = e.newValue);
+                root.Add(background);
+                var buildNow = new Button(() => { int n = AgesBackground.BuildNow(); Debug.Log($"[ages] Build now: {n} item(s) built."); })
+                    { text = "Build now", tooltip = "Builds everything that is out of date, now, with a progress bar." };
+                root.Add(buildNow);
             },
         };
 

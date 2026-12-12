@@ -221,14 +221,39 @@ namespace VirtualGeometry.EditorTools
             return result;
         }
 
-        /// <summary>Called after a model was imported; the data is rebuilt a moment later, outside the import.</summary>
+        /// <summary>
+        /// Debounced, de-duplicated, time-sliced queue for the automatic rebuilds (model reimports, scene opens): nothing
+        /// is built until edits stop, and each editor update builds at most a few milliseconds' worth.
+        /// </summary>
+        public static readonly AgesWorkQueue Queue = new AgesWorkQueue("Virtual geometry data") { BatchAssetEditing = false }; // each build re-imports its file and stamps the importer at once
+
+        [InitializeOnLoadMethod]
+        static void RegisterBuilder() => AgesBackground.RegisterBuilder("Virtual geometry data", () => RefreshQueued(null));
+
+        /// <summary>Called after a model was imported; the data is rebuilt later, in small steps, outside the import.</summary>
         public static void QueueModel(string modelPath)
         {
-            if (!VGImportFlag.IsEnabled(modelPath) && !AnyData(modelPath)) return;
+            if (!VGImportFlag.IsEnabled(modelPath) && !Directory.Exists(VGProjectSettings.DataFolder)) return; // cheap: no mesh is loaded here
             s_Queue.Add(modelPath);
-            EditorApplication.delayCall -= RefreshQueued;
-            EditorApplication.delayCall += RefreshQueued;
+            Queue.Add("model:" + modelPath, () => ExpandModel(modelPath));
         }
+
+        // One item per model finds what needs building; one item per mesh builds it.
+        static void ExpandModel(string modelPath)
+        {
+            s_Queue.Remove(modelPath);
+            bool flagged = VGImportFlag.IsEnabled(modelPath);
+            if (!flagged && !AnyData(modelPath)) return;
+            int min = Mathf.Max(1, VGProjectSettings.instance.minTriangles);
+            foreach (var mesh in MeshesOfModel(modelPath))
+            {
+                var m = mesh;
+                if (HasData(m)) { if (IsStale(m)) Queue.Add("mesh:" + DataPath(m), () => EnsureData(m, s_Result)); }
+                else if (flagged && TriangleCount(m) >= min) Queue.Add("mesh:" + DataPath(m), () => EnsureData(m, s_Result));
+            }
+        }
+
+        static readonly VGResult s_Result = new VGResult();
 
         static bool AnyData(string modelPath)
         {
@@ -241,14 +266,16 @@ namespace VirtualGeometry.EditorTools
 
         public static void RefreshQueued() => RefreshQueued(null);
 
-        /// <summary>Refreshes the queued models now. Returns the number of meshes built or rebuilt.</summary>
+        /// <summary>Refreshes everything queued now, blocking, with a progress bar. Returns the number of meshes built or rebuilt.</summary>
         public static int RefreshQueued(VGResult result)
         {
-            var paths = s_Queue.ToList();
             s_Queue.Clear();
-            result = result ?? new VGResult();
-            foreach (string path in paths) RefreshModel(path, result);
-            return result.built + result.rebuilt;
+            int before = s_Result.built + s_Result.rebuilt;
+            for (int guard = 0; guard < 4 && Queue.Count > 0; guard++) Queue.RunAll(); // models add mesh items while they run
+            int built = s_Result.built + s_Result.rebuilt - before;
+            if (result != null) { result.built += s_Result.built; result.rebuilt += s_Result.rebuilt; }
+            s_Result.built = s_Result.rebuilt = 0;
+            return built;
         }
 
         /// <summary>Builds the data of a flagged model, and rebuilds stale data of any model that has some.</summary>
@@ -444,18 +471,33 @@ namespace VirtualGeometry.EditorTools
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }
 
-        /// <summary>Rebuilds stale data used by renderers of a scene. Returns how many meshes were rebuilt.</summary>
+        /// <summary>Queues the rebuild of stale data used by renderers of a scene (debounced, in small steps). Used when a scene opens.</summary>
+        public static void QueueStale(Scene scene)
+        {
+            Queue.Add("scene:" + scene.path + "#" + scene.handle, () =>
+            {
+                if (!scene.IsValid() || !scene.isLoaded) return;
+                var done = new HashSet<Mesh>();
+                foreach (var r in Renderers(scene))
+                {
+                    var source = r.mesh != null ? r.mesh.sourceMesh : null;
+                    if (source == null || !done.Add(source)) continue;
+                    var m = source;
+                    Queue.Add("mesh:" + DataPath(m), () => { if (IsStale(m)) EnsureData(m, s_Result); });
+                }
+            });
+        }
+
+        /// <summary>Rebuilds stale data used by renderers of a scene now, with a progress bar. Returns how many meshes were rebuilt.</summary>
         public static int RebuildStale(Scene scene)
         {
-            var result = new VGResult();
-            var done = new HashSet<Mesh>();
-            foreach (var r in Renderers(scene))
-            {
-                var source = r.mesh != null ? r.mesh.sourceMesh : null;
-                if (source == null || !done.Add(source) || !IsStale(source)) continue;
-                EnsureData(source, result);
-            }
-            return result.rebuilt;
+            s_Queue.Clear();
+            int before = s_Result.rebuilt;
+            QueueStale(scene);
+            for (int guard = 0; guard < 4 && Queue.Count > 0; guard++) Queue.RunAll();
+            int n = s_Result.rebuilt - before;
+            s_Result.built = s_Result.rebuilt = 0;
+            return n;
         }
 
         /// <summary>Meshes of the scene whose generated data is older than the mesh.</summary>

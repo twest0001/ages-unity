@@ -39,6 +39,10 @@ namespace Ages.EditorKit
 
         static bool IsAges(string ns) => ns != null && (ns.StartsWith("Ages") || ns.StartsWith("VirtualGeometry"));
 
+        // The scan loads each AGES script asset, so it runs a few milliseconds per update instead of in one block.
+        static readonly AgesWorkQueue s_Queue = new AgesWorkQueue("Check AGES scripts", 1.0) { RespectSwitch = false, BatchAssetEditing = false };
+        static readonly List<string> s_Found = new List<string>();
+
         [InitializeOnLoadMethod]
         static void Check()
         {
@@ -47,12 +51,40 @@ namespace Ages.EditorKit
             {
                 if (SessionState.GetBool(RepairedKey, false) || EditorApplication.isCompiling || EditorApplication.isUpdating) return;
                 SessionState.SetBool(RepairedKey, true); // one repair per session: never a compile loop
-                var unlinked = UnlinkedScripts();
-                if (unlinked.Count == 0) return;
-                Debug.LogWarning($"[ages] {unlinked.Count} AGES script(s) have no class linked after the first import (for example {unlinked[0]}). " +
-                                 "Compiling once more to repair this.");
-                CompilationPipeline.RequestScriptCompilation(RequestScriptCompilationOptions.CleanBuildCache);
+                var names = new HashSet<string>();
+                foreach (var t in TypeCache.GetTypesDerivedFrom<MonoBehaviour>().Concat(TypeCache.GetTypesDerivedFrom<ScriptableObject>()))
+                    if (!t.IsAbstract && !t.IsGenericTypeDefinition && !t.IsNested && IsAges(t.Namespace)) names.Add(t.Name);
+                var paths = new List<string>();
+                foreach (var guid in AssetDatabase.FindAssets("t:MonoScript", new[] { "Packages" }))
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guid);
+                    if (!path.StartsWith("Packages/com.twest") || path.Contains("/Editor/") || path.Contains("/Tests") || path.Contains("/Samples")) continue;
+                    if (names.Contains(System.IO.Path.GetFileNameWithoutExtension(path))) paths.Add(path);
+                }
+                s_Found.Clear();
+                const int chunk = 40;
+                for (int i = 0; i < paths.Count; i += chunk)
+                {
+                    int from = i, to = Math.Min(paths.Count, i + chunk);
+                    s_Queue.Add("scripts:" + from, () =>
+                    {
+                        for (int k = from; k < to; k++)
+                        {
+                            var script = AssetDatabase.LoadAssetAtPath<MonoScript>(paths[k]);
+                            if (script != null && script.GetClass() == null) s_Found.Add(paths[k]);
+                        }
+                    });
+                }
+                s_Queue.Add("done", Repair);
             };
+        }
+
+        static void Repair()
+        {
+            if (s_Found.Count == 0) return;
+            Debug.LogWarning($"[ages] {s_Found.Count} AGES script(s) have no class linked after the first import (for example {s_Found[0]}). " +
+                             "Compiling once more to repair this.");
+            CompilationPipeline.RequestScriptCompilation(RequestScriptCompilationOptions.CleanBuildCache);
         }
     }
 }

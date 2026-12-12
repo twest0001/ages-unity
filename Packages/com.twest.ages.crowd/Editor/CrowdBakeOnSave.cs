@@ -15,12 +15,36 @@ namespace Ages.Crowd.EditorTools
     public static class CrowdBakeOnSave
     {
         [InitializeOnLoadMethod]
-        static void Hook() => EditorSceneManager.sceneSaving += (scene, path) =>
+        static void Hook()
         {
-            foreach (var root in scene.GetRootGameObjects())
-                foreach (var builder in root.GetComponentsInChildren<LaneGraphBuilder>(true))
-                    BakeIfStale(builder);
-        };
+            EditorSceneManager.sceneSaving += (scene, path) =>
+            {
+                if (!AgesBackground.Enabled) return; // Project Settings > AGES > Build now bakes them instead
+                BakeScene(scene);
+            };
+            AgesBackground.RegisterBuilder("Crowd lane graphs", () =>
+            {
+                int n = 0;
+                for (int i = 0; i < EditorSceneManager.sceneCount; i++) n += BakeScene(EditorSceneManager.GetSceneAt(i));
+                return n;
+            });
+        }
+
+        /// <summary>Bakes every stale builder of a scene in one asset-editing batch. Returns how many baked.</summary>
+        public static int BakeScene(UnityEngine.SceneManagement.Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded) return 0;
+            int baked = 0;
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                foreach (var root in scene.GetRootGameObjects())
+                    foreach (var builder in root.GetComponentsInChildren<LaneGraphBuilder>(true))
+                        if (BakeIfStale(builder)) baked++;
+            }
+            finally { AssetDatabase.StopAssetEditing(); }
+            return baked;
+        }
 
         /// <summary>Bakes the builder (creating its output asset when missing). Returns true when it baked.</summary>
         public static bool BakeIfStale(LaneGraphBuilder builder)

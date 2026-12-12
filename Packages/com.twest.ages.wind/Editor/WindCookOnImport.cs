@@ -1,6 +1,7 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
 using System.Collections.Generic;
 using System.Linq;
+using Ages.EditorKit;
 using UnityEditor;
 using UnityEngine;
 
@@ -13,22 +14,33 @@ namespace Ages.Wind.Editor
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class WindCookOnImport : AssetPostprocessor
     {
-        static bool s_Queued;
+        /// <summary>One look at the species after imports stop, then one cook per stale species, a few milliseconds per update.</summary>
+        public static readonly AgesWorkQueue Queue = new AgesWorkQueue("Cook wind species");
         static readonly Dictionary<string, string> s_Failed = new Dictionary<string, string>();
 
         static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
         {
-            if (imported.Length == 0 || s_Queued) return;
+            if (imported.Length == 0) return;
             if (imported.All(p => p.EndsWith(".cs") || p.EndsWith(".meta") || p.EndsWith(".compute") || p.EndsWith(".shader"))) return;
-            s_Queued = true;
-            EditorApplication.delayCall += CookStale;
+            Queue.Add("find", FindStale); // repeated imports share this one item
         }
 
-        static void CookStale()
+        [InitializeOnLoadMethod]
+        static void RegisterBuilder() => AgesBackground.RegisterBuilder("Wind species", () =>
         {
-            s_Queued = false;
+            int n = 0;
             foreach (string guid in AssetDatabase.FindAssets("t:" + nameof(WindSpecies)))
-                CookIfNeeded(AssetDatabase.LoadAssetAtPath<WindSpecies>(AssetDatabase.GUIDToAssetPath(guid)));
+                if (CookIfNeeded(AssetDatabase.LoadAssetAtPath<WindSpecies>(AssetDatabase.GUIDToAssetPath(guid)))) n++;
+            return n;
+        });
+
+        static void FindStale()
+        {
+            foreach (string guid in AssetDatabase.FindAssets("t:" + nameof(WindSpecies)))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                Queue.Add(path, () => CookIfNeeded(AssetDatabase.LoadAssetAtPath<WindSpecies>(path)));
+            }
         }
 
         /// <summary>Cooks the species when it asks for it and is stale. Returns true when it cooked.</summary>

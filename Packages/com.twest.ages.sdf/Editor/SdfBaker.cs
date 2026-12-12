@@ -31,7 +31,7 @@ namespace Ages.Sdf.Editor
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class SdfBaker
     {
-        const int CellsPerSlice = 512;
+        const int CellsPerSlice = 4096; // the jobs run on worker threads and the editor only polls them, so a slice is not a main-thread cost
 
         sealed class Operation
         {
@@ -69,26 +69,33 @@ namespace Ages.Sdf.Editor
         {
             s_Queue.Clear();
             foreach (var op in s_Running.ToArray()) { op.cancelled = true; End(op, "cancelled"); }
+            EndBatch(Progress.Status.Canceled);
         }
 
         /// <summary>Hash of what the blob depends on.</summary>
         public static Hash128 ContentHash(Mesh mesh, SdfBakeOptions options)
         {
+            if (mesh == null) return new Hash128();
+            using (var data = MeshUtility.AcquireReadOnlyMeshData(mesh))
+            {
+                Collect(data[0], out var positions, out var indices);
+                var hash = HashOf(positions, indices, options);
+                positions.Dispose();
+                indices.Dispose();
+                return hash;
+            }
+        }
+
+        static Hash128 HashOf(NativeArray<Vector3> positions, NativeArray<uint> indices, SdfBakeOptions options)
+        {
             var hash = new Hash128();
-            if (mesh == null) return hash;
             hash.Append(options.voxelsPerMetre);
             hash.Append(options.resolutionScale);
             hash.Append(options.maxResolution);
             hash.Append(options.twoSided ? 1 : 0);
             hash.Append(AgesSdfH.AGES_SDF_ASSET_VERSION.ToString());
-            using (var data = MeshUtility.AcquireReadOnlyMeshData(mesh))
-            {
-                Collect(data[0], out var positions, out var indices);
-                hash.Append(positions);
-                hash.Append(indices);
-                positions.Dispose();
-                indices.Dispose();
-            }
+            hash.Append(positions);
+            hash.Append(indices);
             return hash;
         }
 
@@ -114,6 +121,32 @@ namespace Ages.Sdf.Editor
             all.Dispose();
         }
 
+        // One entry in Background Tasks for the whole batch; each mesh is a child of it. Cancelling it cancels every bake.
+        static int s_Batch = -1;
+        static int s_BatchDone, s_BatchTotal;
+
+        static int BatchProgress()
+        {
+            if (s_Batch >= 0 && Progress.Exists(s_Batch)) return s_Batch;
+            s_BatchDone = 0;
+            s_Batch = Progress.Start("Distance fields");
+            Progress.RegisterCancelCallback(s_Batch, () => { CancelAll(); return true; });
+            return s_Batch;
+        }
+
+        static void ReportBatch()
+        {
+            if (s_Batch < 0 || !Progress.Exists(s_Batch)) return;
+            s_BatchTotal = s_BatchDone + s_Queue.Count + s_Running.Count;
+            Progress.Report(s_Batch, s_BatchDone, Math.Max(1, s_BatchTotal), $"{s_BatchDone} of {s_BatchTotal}");
+        }
+
+        static void EndBatch(Progress.Status status)
+        {
+            if (s_Batch >= 0 && Progress.Exists(s_Batch)) Progress.Finish(s_Batch, status);
+            s_Batch = -1;
+        }
+
         static Operation Begin(SdfMeshAsset asset, out string error)
         {
             error = null;
@@ -131,9 +164,11 @@ namespace Ages.Sdf.Editor
             settings.flags = options.twoSided ? AgesSdfH.AGES_SDF_BAKE_TWO_SIDED : 0u;
 
             AgesSdfBake bake;
+            Hash128 contentHash;
             using (var data = MeshUtility.AcquireReadOnlyMeshData(asset.SourceMesh))
             {
                 Collect(data[0], out var positions, out var indices);
+                contentHash = HashOf(positions, indices, options); // the mesh is read once per bake, not twice
                 try
                 {
                     var input = new AgesSdfMeshInput
@@ -159,10 +194,10 @@ namespace Ages.Sdf.Editor
             return new Operation
             {
                 asset = asset,
-                hash = ContentHash(asset.SourceMesh, options),
+                hash = contentHash,
                 bake = bake,
                 total = (int)info.total_cells,
-                progress = Progress.Start("Bake distance field: " + asset.name),
+                progress = Progress.Start("Bake distance field: " + asset.name, null, Progress.Options.None, BatchProgress()),
             };
         }
 
@@ -202,9 +237,21 @@ namespace Ages.Sdf.Editor
                 Progress.Report(op.progress, op.done, op.total);
                 if (op.cancelled) End(op, "cancelled");
                 else if (op.done < op.total) Schedule(op);
-                else End(op, Write(op));
+                else
+                {
+                    string error;
+                    AssetDatabase.StartAssetEditing(); // the asset write of a finished bake, one batch per update
+                    try { error = Write(op); }
+                    finally { AssetDatabase.StopAssetEditing(); }
+                    End(op, error);
+                }
             }
-            if (!IsBusy) EditorApplication.update -= Tick;
+            ReportBatch();
+            if (!IsBusy)
+            {
+                EditorApplication.update -= Tick;
+                EndBatch(Progress.Status.Succeeded);
+            }
         }
 
         // Returns null on success.
@@ -235,6 +282,7 @@ namespace Ages.Sdf.Editor
             handle.Api.bake_destroy(handle.Context, op.bake);
             handle.EndWork();
             s_Running.Remove(op);
+            ++s_BatchDone;
             Progress.Finish(op.progress, error == null ? Progress.Status.Succeeded
                 : op.cancelled ? Progress.Status.Canceled : Progress.Status.Failed);
             if (error != null && !op.cancelled) Debug.LogError($"[ages:sdf] bake of '{op.asset.name}' failed: {error}", op.asset);

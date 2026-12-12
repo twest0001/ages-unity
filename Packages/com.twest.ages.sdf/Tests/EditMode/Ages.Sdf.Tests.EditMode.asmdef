@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Sdf.Tests.EditMode",
+    "rootNamespace": "Ages.Sdf.Tests",
+    "references": ["Ages.Sdf.Runtime", "Ages.Sdf.Editor", "Ages.EditorKit", "Ages.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

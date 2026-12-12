@@ -120,22 +120,30 @@ namespace Ages.Physics.EditorTools
                 var type = AssetDatabase.GetMainAssetTypeAtPath(path);
                 if (type == typeof(Mesh) || type == typeof(TerrainData) || type == typeof(GameObject)) s_Changed.Add(path);
             }
-            if (s_Changed.Count > 0) EditorApplication.delayCall += Recook;
+            if (s_Changed.Count > 0) Queue.Add("find", Recook);
         }
+
+        /// <summary>Waits until imports stop; one item finds the affected assets, then one item cooks each.</summary>
+        public static readonly Ages.EditorKit.AgesWorkQueue Queue = new Ages.EditorKit.AgesWorkQueue("Cook physics geometry");
 
         static void Recook()
         {
             if (s_Changed.Count == 0) return;
             var changed = new HashSet<string>(s_Changed);
             s_Changed.Clear();
-            foreach (var asset in PhysicsValidation.Assets<AgesGeometryAsset>())
+            foreach (var found in PhysicsValidation.Assets<AgesGeometryAsset>())
             {
+                var asset = found;
                 Object source = asset.kind == AgesGeometryKind.HeightField ? (Object)asset.sourceTerrain : asset.sourceMesh;
                 if (source == null || !changed.Contains(AssetDatabase.GetAssetPath(source))) continue;
-                GeometryCache.Invalidate(source);
-                if (!asset.IsStale) continue;
-                if (!asset.Cook()) Debug.LogError($"[ages:phys] re-cook of '{asset.name}' failed: {asset.CookError}", asset);
-                AssetDatabase.SaveAssetIfDirty(asset);
+                Queue.Add(AssetDatabase.GetAssetPath(asset), () =>
+                {
+                    if (asset == null) return;
+                    GeometryCache.Invalidate(source);
+                    if (!asset.IsStale) return;
+                    if (!asset.Cook()) Debug.LogError($"[ages:phys] re-cook of '{asset.name}' failed: {asset.CookError}", asset);
+                    AssetDatabase.SaveAssetIfDirty(asset);
+                });
             }
         }
     }

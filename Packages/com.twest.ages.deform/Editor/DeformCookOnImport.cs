@@ -1,5 +1,6 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
 using System.Collections.Generic;
+using Ages.EditorKit;
 using UnityEditor;
 using UnityEngine;
 
@@ -13,7 +14,8 @@ namespace Ages.Deform.Editor
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class DeformCookOnImport : AssetPostprocessor
     {
-        static readonly HashSet<string> s_Pending = new HashSet<string>();
+        /// <summary>Cooks wait until imports stop, run a few milliseconds per editor update, and show progress.</summary>
+        public static readonly AgesWorkQueue Queue = new AgesWorkQueue("Cook deformer graphs");
         static readonly Dictionary<string, string> s_Failed = new Dictionary<string, string>();
 
         static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
@@ -21,18 +23,18 @@ namespace Ages.Deform.Editor
             foreach (string path in imported)
             {
                 if (!path.EndsWith(".asset") || path.Contains("/Generated/")) continue;
-                if (AssetDatabase.GetMainAssetTypeAtPath(path) == typeof(DeformGraphAsset)) s_Pending.Add(path);
+                if (AssetDatabase.GetMainAssetTypeAtPath(path) == typeof(DeformGraphAsset)) { string graphPath = path; Queue.Add(graphPath, () => CookIfNeeded(AssetDatabase.LoadAssetAtPath<DeformGraphAsset>(graphPath))); }
             }
-            if (s_Pending.Count > 0) EditorApplication.delayCall += CookPending;
         }
 
-        static void CookPending()
+        [InitializeOnLoadMethod]
+        static void RegisterBuilder() => AgesBackground.RegisterBuilder("Deformer graphs", () =>
         {
-            if (s_Pending.Count == 0) return;
-            var paths = new List<string>(s_Pending);
-            s_Pending.Clear();
-            foreach (string path in paths) CookIfNeeded(AssetDatabase.LoadAssetAtPath<DeformGraphAsset>(path));
-        }
+            int n = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:" + nameof(DeformGraphAsset)))
+                if (CookIfNeeded(AssetDatabase.LoadAssetAtPath<DeformGraphAsset>(AssetDatabase.GUIDToAssetPath(guid)))) n++;
+            return n;
+        });
 
         /// <summary>Cooks the graph when it asks for it and its cook is missing or old. Returns true when it cooked.</summary>
         public static bool CookIfNeeded(DeformGraphAsset graph)

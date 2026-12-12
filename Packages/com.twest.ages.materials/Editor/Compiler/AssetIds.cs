@@ -43,6 +43,7 @@ namespace Ages.Materials.Editor
         {
             foreach (var path in imported)
             {
+                if (!path.EndsWith(".asset")) continue; // materials are .asset files; loading every imported mesh and texture here stalls big imports
                 var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
                 if (asset != null) Assign(asset);
             }

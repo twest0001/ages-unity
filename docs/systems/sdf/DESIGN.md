@@ -272,3 +272,9 @@ Icons for every type, UI Toolkit only, `AgesWindow`/`AgesInspector`, no modal di
 | CPU page culling costs too much with many instances | instance tree; only dirty regions; measure in M2 |
 | Sign errors on open meshes | same rule as UE; `bMostlyTwoSided`; inspector warning |
 | Unity reversed-Z, depth reconstruction in M3 | adapters use URP's helpers, never hand-written depth math |
+
+---
+
+## 13. Later: automatic occluders never block the editor
+
+Ticking Static on many objects used to add an occluder, create a distance field asset and look up the project's assets once per object, all on the main thread in one editor update. Now each reported object is one queued item (`SdfAutoOccluders.Queue`, an `AgesWorkQueue`): the queue waits until edits stop for 1 s, drops repeats, and runs at most 4 ms per update, with the asset writes of each slice inside one `StartAssetEditing`/`StopAssetEditing` pair. `SdfMenus.AssetFor` uses one index per batch and gives meshes with the same name, vertex count and bounds one shared field, so copies of a mesh inside a model are baked once. The bakes themselves already ran in job slices; they now share one "Distance fields" entry in Background Tasks (cancelling it cancels every bake), read each mesh once, and write each finished field in one asset-editing batch. Project Settings > AGES > Automatic background builds turns the waiting work off, and Build now runs it at once. EditMode test: `Ages.Sdf.Tests.AutoBackgroundTests`.

@@ -40,12 +40,22 @@ namespace Ages.Sdf.Editor
         void OnDrop(DragPerformEvent e)
         {
             DragAndDrop.AcceptDrag();
-            foreach (var o in DragAndDrop.objectReferences)
+            SdfMenus.BeginBatch();
+            AssetDatabase.StartAssetEditing();
+            try
             {
-                if (o is Mesh mesh) SdfMenus.AssetFor(mesh);
-                else if (o is GameObject go)
-                    foreach (var f in go.GetComponentsInChildren<MeshFilter>())
-                        if (f.sharedMesh != null) SdfMenus.AssetFor(f.sharedMesh);
+                foreach (var o in DragAndDrop.objectReferences)
+                {
+                    if (o is Mesh mesh) SdfMenus.AssetFor(mesh);
+                    else if (o is GameObject go)
+                        foreach (var f in go.GetComponentsInChildren<MeshFilter>())
+                            if (f.sharedMesh != null) SdfMenus.AssetFor(f.sharedMesh);
+                }
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+                SdfMenus.ReleaseIndex();
             }
         }
 

@@ -227,7 +227,7 @@ namespace VirtualGeometry.EditorTools
         static VGSceneWatcher() => EditorSceneManager.sceneOpened += (scene, mode) =>
         {
             if (!VGProjectSettings.instance.autoRebuild || Application.isBatchMode) return;
-            EditorApplication.delayCall += () => { if (scene.IsValid() && scene.isLoaded) VGAuto.RebuildStale(scene); };
+            VGAuto.QueueStale(scene);
         };
     }
 }

@@ -1,4 +1,5 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -30,10 +31,20 @@ namespace Ages.Sdf.Editor
         [MenuItem("Tools/AGES/Distance Fields/Add Occluders To Selection")]
         static void AddOccluders()
         {
-            using (Ages.EditorKit.AgesUndo.Group("Add distance field occluders"))
-                foreach (var root in Selection.gameObjects)
-                    foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
-                        AddOccluder(filter);
+            BeginBatch();
+            AssetDatabase.StartAssetEditing();
+            try
+            {
+                using (Ages.EditorKit.AgesUndo.Group("Add distance field occluders"))
+                    foreach (var root in Selection.gameObjects)
+                        foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
+                            AddOccluder(filter);
+            }
+            finally
+            {
+                AssetDatabase.StopAssetEditing();
+                ReleaseIndex();
+            }
         }
 
         /// <summary>Adds occluders to every static mesh of the open scenes.</summary>
@@ -54,22 +65,69 @@ namespace Ages.Sdf.Editor
         [MenuItem("CONTEXT/Mesh/AGES/Create Mesh Distance Field")]
         static void CreateFromMesh(MenuCommand command) => EditorGUIUtility.PingObject(AssetFor((Mesh)command.context));
 
-        /// <summary>The asset that bakes `mesh`, created (next to the mesh, if it is a project asset) when missing.</summary>
-        public static SdfMeshAsset AssetFor(Mesh mesh)
+        // One index per batch: asset lookup by mesh identity, not by a search of the whole project for every object.
+        static Dictionary<string, SdfMeshAsset> s_Index;
+        static readonly HashSet<string> s_Used = new HashSet<string>();
+
+        /// <summary>Drops the lookup index; call when a batch of <see cref="AssetFor"/> calls is over.</summary>
+        public static void ReleaseIndex()
         {
+            s_Index = null;
+            s_Folder = null;
+            s_Used.Clear();
+        }
+
+        static string s_Folder; // IsValidFolder is false for a folder made inside an asset-editing batch, so ask once per batch
+
+        /// <summary>Starts a batch of <see cref="AssetFor"/> calls that share one index (expires after 5 idle seconds).</summary>
+        public static void BeginBatch()
+        {
+            if (s_Index != null && EditorApplication.timeSinceStartup - s_LastUse > 5) ReleaseIndex();
+            if (s_Index == null) s_Index = BuildIndex();
+            s_LastUse = EditorApplication.timeSinceStartup;
+        }
+
+        static double s_LastUse;
+
+        // Meshes of the same name, size and bounds share one field (an imported model often holds copies of a mesh).
+        static string Signature(Mesh m) =>
+            $"{m.name}|{m.vertexCount}|{m.subMeshCount}|{m.bounds.center.ToString("F4")}|{m.bounds.size.ToString("F4")}";
+
+        static Dictionary<string, SdfMeshAsset> BuildIndex()
+        {
+            var index = new Dictionary<string, SdfMeshAsset>();
             foreach (var guid in AssetDatabase.FindAssets("t:" + nameof(SdfMeshAsset)))
             {
                 var found = AssetDatabase.LoadAssetAtPath<SdfMeshAsset>(AssetDatabase.GUIDToAssetPath(guid));
-                if (found != null && found.SourceMesh == mesh) return found;
+                if (found != null && found.SourceMesh != null) index.TryAdd(Signature(found.SourceMesh), found);
             }
-            string folder = Ages.EditorKit.AgesPaths.Shared("Distance Fields");
-            Ages.EditorKit.AgesPaths.Ensure(folder);
-            string name = string.IsNullOrEmpty(mesh.name) ? "Mesh" : mesh.name.Replace('/', '_');
-            var asset = ScriptableObject.CreateInstance<SdfMeshAsset>();
-            asset.SourceMesh = mesh;
-            AssetDatabase.CreateAsset(asset, AssetDatabase.GenerateUniqueAssetPath($"{folder}/{name} Distance Field.asset"));
-            SdfBaker.Enqueue(asset);
-            return asset;
+            return index;
+        }
+
+        /// <summary>The asset that bakes `mesh`, created (next to the mesh, if it is a project asset) when missing. One asset per mesh, however many objects use it.</summary>
+        public static SdfMeshAsset AssetFor(Mesh mesh)
+        {
+            bool own = s_Index == null;
+            if (own) s_Index = BuildIndex();
+            s_LastUse = EditorApplication.timeSinceStartup;
+            try
+            {
+                string key = Signature(mesh);
+                if (s_Index.TryGetValue(key, out var existing) && existing != null) return existing;
+                string folder = Ages.EditorKit.AgesPaths.Shared("Distance Fields");
+                if (s_Folder != folder) { Ages.EditorKit.AgesPaths.Ensure(folder); s_Folder = folder; }
+                string name = string.IsNullOrEmpty(mesh.name) ? "Mesh" : mesh.name.Replace('/', '_');
+                string path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/{name} Distance Field.asset");
+                for (int n = 1; !s_Used.Add(path); n++) // asset creation may be deferred (asset-editing batch)
+                    path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/{name} Distance Field {n}.asset");
+                var asset = ScriptableObject.CreateInstance<SdfMeshAsset>();
+                asset.SourceMesh = mesh;
+                AssetDatabase.CreateAsset(asset, path);
+                s_Index[key] = asset;
+                SdfBaker.Enqueue(asset);
+                return asset;
+            }
+            finally { if (own) ReleaseIndex(); }
         }
     }
 }

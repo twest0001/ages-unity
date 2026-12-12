@@ -29,9 +29,14 @@ namespace Ages.Gi
         readonly HashSet<EntityId> _pending = new HashSet<EntityId>();
         readonly List<EntityId> _dead = new List<EntityId>();
         readonly List<MeshRenderer> _buffer = new List<MeshRenderer>();
-        bool _autoRunning, _fullScan;
-        float _nextScan;
-        int _cursor;
+        bool _autoRunning, _fullScan, _scanning;
+        float _nextScan, _pendingDue;
+        int _cursor, _scanAt;
+        readonly List<MeshRenderer> _scanList = new List<MeshRenderer>();
+        readonly List<EntityId> _work = new List<EntityId>();
+        // Editor: changes wait until edits stop, and every update spends at most this long on them (a batch edit never blocks).
+        const float EditorQuietSeconds = 0.5f;
+        const double SliceMs = 3.0;
 
         /// <summary>Hidden members are the ones this world added; explicit GI Objects are never touched.</summary>
         public bool AutomaticObjects
@@ -103,37 +108,61 @@ namespace Ages.Gi
         public void UpdateAutomatic(bool scanNow = false)
         {
             if (!_autoRunning) return;
+            float now = Time.realtimeSinceStartup;
+            bool settling = !scanNow && Application.isEditor && !Application.isPlaying && now < _pendingDue;
+            if (settling) return; // an edit is still going on
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            double limit = scanNow ? double.MaxValue : SliceMs;
+            bool Over() => (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency >= limit;
+
             if (_pending.Count > 0)
             {
-                foreach (var id in _pending)
+                _work.Clear();
+                _work.AddRange(_pending);
+                for (int i = 0; i < _work.Count; i++)
                 {
 #if UNITY_EDITOR
-                    var go = EditorUtility.EntityIdToObject(id) as GameObject;
+                    var go = EditorUtility.EntityIdToObject(_work[i]) as GameObject;
 #else
                     GameObject go = null;
 #endif
+                    _pending.Remove(_work[i]);
                     if (go != null) EvaluateTree(go);
+                    if (Over()) break;
                 }
-                _pending.Clear();
+                _work.Clear();
+                if (_pending.Count > 0) return; // the rest next update
             }
-            float now = Time.realtimeSinceStartup;
-            if (_fullScan || scanNow || now >= _nextScan)
+            if (_fullScan)
+            {
+                _fullScan = false;
+                foreach (var existing in Object.FindObjectsByType<AgesGIObject>(FindObjectsInactive.Include))
+                    if ((existing.hideFlags & HideFlags.DontSave) != 0) // survived a script reload: adopt it
+                        _auto[existing.Renderer != null ? existing.Renderer.GetEntityId() : existing.GetEntityId()] = existing;
+                _scanList.Clear();
+                _scanList.AddRange(Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude));
+                _scanAt = 0;
+                _scanning = true;
+            }
+            if (_scanning)
+            {
+                while (_scanAt < _scanList.Count)
+                {
+                    Evaluate(_scanList[_scanAt++]);
+                    if (Over()) return; // continue next update
+                }
+                _scanning = false;
+                _scanList.Clear();
+                Revalidate(int.MaxValue);
+                _nextScan = now + automaticScanSeconds;
+                return;
+            }
+            if (scanNow || now >= _nextScan)
             {
                 _nextScan = now + automaticScanSeconds;
-                if (_fullScan) { _fullScan = false; ScanAll(); }
-                else ScanNew();
-                Revalidate(_fullScan ? int.MaxValue : 2048);
+                ScanNew();
+                Revalidate(2048);
             }
-        }
-
-        void ScanAll()
-        {
-            foreach (var existing in Object.FindObjectsByType<AgesGIObject>(FindObjectsInactive.Include))
-                if ((existing.hideFlags & HideFlags.DontSave) != 0) // survived a script reload: adopt it
-                    _auto[existing.Renderer != null ? existing.Renderer.GetEntityId() : existing.GetEntityId()] = existing;
-            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
-                Evaluate(r);
-            Revalidate(int.MaxValue);
         }
 
         // A scan after the first one only has to look at renderers it has not seen.
@@ -258,6 +287,7 @@ namespace Ages.Gi
                         break;
                 }
             }
+            if (stream.length > 0) _pendingDue = Time.realtimeSinceStartup + EditorQuietSeconds;
         }
 #endif
     }

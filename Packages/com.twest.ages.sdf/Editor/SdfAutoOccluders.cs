@@ -1,8 +1,11 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
 // Automatic occluders: while a Distance Field World has Automatic Occluders on, every static mesh
 // renderer of the open scenes gets a baked distance field and an occluder, and new objects are
-// picked up as they appear. Incremental: only the objects the editor reports as changed are looked at.
+// picked up as they appear. Incremental and never blocking: changes are queued per object, wait until edits stop (1 s),
+// are de-duplicated, and run a few milliseconds per editor update; assets are written in one asset-editing batch per
+// slice, and the bakes run in the background (SdfBaker) with one progress entry.
 using System.Collections.Generic;
+using Ages.EditorKit;
 using UnityEditor;
 using UnityEngine;
 
@@ -10,28 +13,65 @@ namespace Ages.Sdf.Editor
 {
     [InitializeOnLoad]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    static class SdfAutoOccluders
+    public static class SdfAutoOccluders
     {
-        static readonly HashSet<EntityId> s_Pending = new HashSet<EntityId>();
+        /// <summary>Per-object work, debounced and time-sliced. Public so tests can drive it.</summary>
+        public static readonly AgesWorkQueue Queue = new AgesWorkQueue("Distance field occluders")
+        {
+            SliceScope = () => AgesUndo.Group("Add distance field occluders"),
+        };
+
+        static readonly HashSet<EntityId> s_Self = new HashSet<EntityId>(); // objects this queue just changed
         static readonly List<MeshFilter> s_Buffer = new List<MeshFilter>();
-        static bool s_FullScan;
-        static double s_Due;
+        static double s_ActiveCheckedAt = -1;
+        static bool s_Active;
 
         static SdfAutoOccluders()
         {
             ObjectChangeEvents.changesPublished += OnChanges;
-            EditorApplication.update += Tick;
-            UnityEditor.SceneManagement.EditorSceneManager.sceneOpened += (_, __) => s_FullScan = true;
+            Queue.Finished += () => { s_Self.Clear(); SdfMenus.ReleaseIndex(); };
+            UnityEditor.SceneManagement.EditorSceneManager.sceneOpened += (_, __) => ScanOpenScenes();
+            AgesBackground.RegisterBuilder("Distance field occluders", () => SyncAll());
         }
 
-        /// <summary>Gives every qualifying mesh of the open scenes an occluder. Returns how many were added.</summary>
+        /// <summary>
+        /// Gives every qualifying mesh of the open scenes an occluder, now, with a progress bar (an explicit command).
+        /// Returns how many were added.
+        /// </summary>
         public static int SyncAll()
         {
-            int added = 0;
-            using (Ages.EditorKit.AgesUndo.Group("Add distance field occluders"))
-                foreach (var filter in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude))
-                    if (Qualifies(filter) && SdfMenus.AddOccluder(filter) != null) added++;
-            return added;
+            Queue.Cancel();
+            int before = CountOccluders();
+            QueueAll();
+            Queue.RunAll();
+            SdfMenus.ReleaseIndex();
+            return CountOccluders() - before;
+        }
+
+        static int CountOccluders() => Object.FindObjectsByType<SdfOccluder>(FindObjectsInactive.Exclude).Length;
+
+        static void QueueAll()
+        {
+            foreach (var filter in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude))
+                if (Qualifies(filter)) Notify(filter.gameObject);
+        }
+
+        /// <summary>Queues a look at every qualifying mesh of the open scenes (a scene was opened).</summary>
+        static void ScanOpenScenes()
+        {
+            if (!Active(true)) return;
+            QueueAll();
+        }
+
+        /// <summary>Forgets the cached check for an automatic world (tests create worlds and ask at once).</summary>
+        public static void ResetCache() => s_ActiveCheckedAt = -1;
+
+        /// <summary>Tells the queue that an object was created or changed. Cheap: nothing is read until edits stop.</summary>
+        public static void Notify(GameObject go)
+        {
+            if (go == null) return;
+            var id = go.GetEntityId();
+            Queue.Add(id.ToString(), () => Process(id));
         }
 
         static bool Qualifies(MeshFilter filter)
@@ -41,65 +81,63 @@ namespace Ages.Sdf.Editor
                    go.TryGetComponent<MeshRenderer>(out var r) && r.enabled && !filter.TryGetComponent<SdfOccluder>(out _);
         }
 
-        static bool Active()
+        static bool Active(bool fresh = false)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling) return false;
-            var world = Object.FindAnyObjectByType<SdfWorld>(FindObjectsInactive.Exclude);
-            return world != null && world.AutomaticOccluders;
+            double now = EditorApplication.timeSinceStartup;
+            if (fresh || now - s_ActiveCheckedAt > 0.25)
+            {
+                var world = Object.FindAnyObjectByType<SdfWorld>(FindObjectsInactive.Exclude);
+                s_Active = world != null && world.AutomaticOccluders;
+                s_ActiveCheckedAt = now;
+            }
+            return s_Active;
+        }
+
+        static void Process(EntityId id)
+        {
+            if (!Active() || !(EditorUtility.EntityIdToObject(id) is GameObject go)) return;
+            SdfMenus.BeginBatch();
+            s_Buffer.Clear();
+            go.GetComponentsInChildren(false, s_Buffer);
+            foreach (var filter in s_Buffer)
+                if (Qualifies(filter) && SdfMenus.AddOccluder(filter) != null) s_Self.Add(filter.gameObject.GetEntityId());
+            s_Buffer.Clear();
+        }
+
+        static void Pending(EntityId id)
+        {
+            if (s_Self.Remove(id)) return; // our own AddComponent coming back
+            if (EditorUtility.EntityIdToObject(id) is GameObject go) Notify(go);
         }
 
         static void OnChanges(ref ObjectChangeEventStream stream)
         {
+            if (!Active()) return;
             for (int i = 0; i < stream.length; i++)
             {
                 switch (stream.GetEventType(i))
                 {
                     case ObjectChangeKind.CreateGameObjectHierarchy:
                         stream.GetCreateGameObjectHierarchyEvent(i, out var created);
-                        s_Pending.Add(created.entityId);
+                        Pending(created.entityId);
                         break;
                     case ObjectChangeKind.ChangeGameObjectStructure:
                         stream.GetChangeGameObjectStructureEvent(i, out var structure);
-                        s_Pending.Add(structure.entityId);
+                        Pending(structure.entityId);
                         break;
                     case ObjectChangeKind.ChangeGameObjectStructureHierarchy:
                         stream.GetChangeGameObjectStructureHierarchyEvent(i, out var hierarchy);
-                        s_Pending.Add(hierarchy.entityId);
+                        Pending(hierarchy.entityId);
                         break;
                     case ObjectChangeKind.ChangeGameObjectOrComponentProperties:
                         stream.GetChangeGameObjectOrComponentPropertiesEvent(i, out var props);
                         var target = EditorUtility.EntityIdToObject(props.entityId);
-                        if (target is Component c && c != null) s_Pending.Add(c.gameObject.GetEntityId());
-                        else if (target is GameObject g) s_Pending.Add(g.GetEntityId());
+                        if (target is Component c && c != null) Pending(c.gameObject.GetEntityId());
+                        else if (target is GameObject g) Pending(g.GetEntityId());
                         break;
                 }
             }
-            if (s_Pending.Count > 0) s_Due = EditorApplication.timeSinceStartup + 0.5; // let a drag or a paste settle
-        }
-
-        static void Tick()
-        {
-            if ((s_Pending.Count == 0 && !s_FullScan) || EditorApplication.timeSinceStartup < s_Due) return;
-            if (!Active()) { s_Pending.Clear(); s_FullScan = false; return; }
-            if (s_FullScan)
-            {
-                s_FullScan = false;
-                s_Pending.Clear();
-                SyncAll();
-                return;
-            }
-            var ids = new List<EntityId>(s_Pending);
-            s_Pending.Clear();
-            using (Ages.EditorKit.AgesUndo.Group("Add distance field occluders"))
-                foreach (var id in ids)
-                {
-                    if (!(EditorUtility.EntityIdToObject(id) is GameObject go)) continue;
-                    s_Buffer.Clear();
-                    go.GetComponentsInChildren(false, s_Buffer);
-                    foreach (var filter in s_Buffer)
-                        if (Qualifies(filter)) SdfMenus.AddOccluder(filter);
-                }
-            s_Buffer.Clear();
         }
     }
 }
