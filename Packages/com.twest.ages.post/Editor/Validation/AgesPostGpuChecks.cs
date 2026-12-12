@@ -126,6 +126,64 @@ namespace Ages.Post.Editor
 
         // ---- depth of field ---------------------------------------------------
 
+        /// <summary>
+        /// Collects the driver warnings that mean a draw ran without a buffer it needs. The graphics driver writes these to the
+        /// editor log file, not through Debug.Log, so the new part of that file is read as well as the managed log.
+        /// </summary>
+        public sealed class UnboundBufferWatch : IDisposable
+        {
+            readonly System.Collections.Generic.List<string> _hits = new System.Collections.Generic.List<string>();
+            readonly string _logPath = Application.consoleLogPath;
+            long _offset;
+
+            public UnboundBufferWatch()
+            {
+                _offset = LogLength();
+                Application.logMessageReceivedThreaded += OnLog;
+            }
+
+            static bool Matches(string message) => message.Contains("none provided") || message.Contains("Skipping draw calls");
+
+            void OnLog(string message, string stack, LogType type)
+            {
+                if (Matches(message)) lock (_hits) _hits.Add(message);
+            }
+
+            long LogLength()
+            {
+                try { return string.IsNullOrEmpty(_logPath) || !System.IO.File.Exists(_logPath) ? 0 : new System.IO.FileInfo(_logPath).Length; }
+                catch (System.IO.IOException) { return 0; }
+            }
+
+            /// <summary>Null when nothing was reported. Call after a readback, so the GPU work has finished.</summary>
+            public string Problem
+            {
+                get
+                {
+                    try
+                    {
+                        if (!string.IsNullOrEmpty(_logPath) && System.IO.File.Exists(_logPath))
+                            using (var stream = new System.IO.FileStream(_logPath, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite))
+                            {
+                                long length = stream.Length;
+                                if (length > _offset)
+                                {
+                                    stream.Seek(_offset, System.IO.SeekOrigin.Begin);
+                                    using (var reader = new System.IO.StreamReader(stream))
+                                        for (string line; (line = reader.ReadLine()) != null;)
+                                            if (Matches(line)) lock (_hits) _hits.Add(line);
+                                    _offset = length;
+                                }
+                            }
+                    }
+                    catch (System.IO.IOException) { }
+                    lock (_hits) return _hits.Count == 0 ? null : string.Join(" | ", new System.Collections.Generic.HashSet<string>(_hits));
+                }
+            }
+
+            public void Dispose() { Application.logMessageReceivedThreaded -= OnLog; }
+        }
+
         sealed class DofRun : IDisposable
         {
             public Color[] result;
@@ -143,6 +201,7 @@ namespace Ages.Post.Editor
                 settings.features = AgesPostH.AGES_POST_FEATURE_DEPTH_OF_FIELD;
                 settings.depth_of_field.focal_distance_m = focusMeters;
                 tweak?.Invoke(ref settings);
+                using var watch = new UnboundBufferWatch();
                 var constants = Constants(width, height, settings, out var output);
                 if ((output.passes & AgesPostH.AGES_POST_PASS_DEPTH_OF_FIELD) == 0u) throw new InvalidOperationException("the library did not enable depth of field");
                 int gw = (int)output.sizes.dof_gather_width, gh = (int)output.sizes.dof_gather_height;
@@ -180,6 +239,7 @@ namespace Ages.Post.Editor
                     maxSprites = sprites, lens = lens.LensVector, lens2 = lens.FocusVector,
                 }));
                 result = Read(target);
+                if (watch.Problem != null) throw new InvalidOperationException("a draw ran without its buffer: " + watch.Problem);
                 var counts = new uint[2];
                 view.scatterCount.GetData(counts);
                 scatterSprites = (int)(counts[0] + counts[1]);

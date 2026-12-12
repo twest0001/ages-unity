@@ -1,7 +1,7 @@
 {
     "name": "Ages.Post.Tests",
     "rootNamespace": "Ages.Post.Tests",
-    "references": ["Ages.Post.Runtime", "Ages.Post.Editor", "Ages.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Ages.Post.Runtime", "Ages.Post.Editor", "Ages.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "allowUnsafeCode": true,
     "overrideReferences": true,

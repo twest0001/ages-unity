@@ -238,8 +238,10 @@ namespace Ages.Post.Rendering
         {
             var sizes = output.sizes;
             int gw = (int)sizes.dof_gather_width, gh = (int)sizes.dof_gather_height;
-            int sprites = _scatterMaterial != null ? (int)sizes.dof_max_scatter_sprites : 0;
-            view.EnsureDepthOfField((int)(sizes.dof_tile_width * sizes.dof_tile_height), sprites,
+            // The lists are always sized (the selection kernel may write them); the draw runs only when the library asked for scatter.
+            int listSprites = _scatterMaterial != null ? (int)sizes.dof_max_scatter_sprites : 0;
+            int sprites = (output.passes & AgesPostH.AGES_POST_PASS_DOF_SCATTER) != 0u ? listSprites : 0;
+            view.EnsureDepthOfField((int)(sizes.dof_tile_width * sizes.dof_tile_height), listSprites,
                 (int)Mathf.Max(sizes.dof_bokeh_lut_size, 32u));
             float tanHalf = input.horizontal_fov > 0f ? Mathf.Tan(0.5f * input.horizontal_fov) : 0f;
             var lens = AgesPostLensGeometry.Compute(dofSettings.focal_distance_m, dofSettings.fstop, dofSettings.sensor_width_mm,

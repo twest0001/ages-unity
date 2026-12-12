@@ -172,7 +172,10 @@ namespace Ages.Post.Rendering
         {
             cmd.SetRenderTarget(target);
             cmd.ClearRenderTarget(false, true, Color.clear);
-            if (d.scatterMaterial == null || d.maxSprites <= 0) return;
+            if (d.scatterMaterial == null || d.maxSprites <= 0 || list == null || d.scatterArgs == null || !list.IsValid()) return;
+            // Bound three ways (global, material, block) so no backend can see the draw without its list.
+            cmd.SetGlobalBuffer(s_GatherLists, list);
+            d.scatterMaterial.SetBuffer(s_GatherLists, list);
             s_Properties.Clear();
             s_Properties.SetConstantBuffer(s_Constants, d.constants, 0, sizeof(AgesPostGpuConstants));
             s_Properties.SetBuffer(s_GatherLists, list);
