@@ -339,7 +339,7 @@ namespace Ages.Gi
             if (cameraData.cameraType == CameraType.Preview || cameraData.cameraType == CameraType.Reflection ||
                 cameraData.renderType != CameraRenderType.Base || camera.orthographic)
                 return;
-            if (!SystemInfo.supportsComputeShaders || !SystemInfo.usesReversedZBuffer || !_dispatcher.Ready) return;
+            if (!SystemInfo.usesReversedZBuffer || !_dispatcher.Ready || !AgesGraphics.CanRun("Global Illumination")) return;
             if (AgesGi.Source == null || !AgesGi.Source.TryGetFrame(camera, out var data) || !data.IsComplete) return;
 
             if (!_cameras.TryGetValue(camera, out var state)) _cameras[camera] = state = new CameraState();

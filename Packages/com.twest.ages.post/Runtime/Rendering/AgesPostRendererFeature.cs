@@ -27,10 +27,11 @@ namespace Ages.Post.Rendering
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            if (_pass == null || !SystemInfo.supportsComputeShaders) return;
+            if (_pass == null) return;
             if (!renderingData.cameraData.postProcessEnabled) return;
             var type = renderingData.cameraData.camera.cameraType;
             if (type != CameraType.Game && type != CameraType.SceneView) return;
+            if (!AgesGraphics.CanRun("Post Processing")) return;
             _pass.quality = quality;
             renderer.EnqueuePass(_pass);
         }

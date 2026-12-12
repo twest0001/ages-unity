@@ -50,7 +50,7 @@ namespace Ages.Sdf.Rendering
         {
             var type = renderingData.cameraData.camera.cameraType;
             if (_pass == null || SdfWorld.Active == null || !SdfWorld.Active.IsReady ||
-                type == CameraType.Preview || type == CameraType.Reflection || !SystemInfo.supportsComputeShaders)
+                type == CameraType.Preview || type == CameraType.Reflection || !AgesGraphics.CanRun("Distance Fields"))
                 return;
             renderer.EnqueuePass(_pass);
             if (debugView && _debug != null) renderer.EnqueuePass(_debug);

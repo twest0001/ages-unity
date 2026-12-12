@@ -48,7 +48,8 @@ namespace Ages.Vt.Rendering
         {
             var camera = renderingData.cameraData.camera;
             bool game = camera.cameraType == CameraType.Game;
-            if (_pages == null || !AgesVtWorld.HasVolumes || (!game && camera.cameraType != CameraType.SceneView))
+            if (_pages == null || !AgesVtWorld.HasVolumes || (!game && camera.cameraType != CameraType.SceneView) ||
+                !AgesGraphics.CanRun("Virtual Textures"))
                 return;
             // One update per frame. Constants are relative to this camera; the other
             // cameras of the frame read the same ones (positions stay world space

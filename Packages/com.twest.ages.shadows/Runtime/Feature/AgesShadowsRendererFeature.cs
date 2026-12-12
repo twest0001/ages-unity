@@ -166,7 +166,7 @@ namespace Ages.Shadows
             GatherLocalLights(renderingData, camera, _pass.Locals);
             bool any = sun != null || _pass.Locals.Count > 0;
             // A world that exists still has to clear what the last camera told the shaders.
-            var world = !SystemInfo.supportsComputeShaders ? null : any ? AgesShadowWorld.GetOrCreate() : AgesShadowWorld.Active;
+            var world = !AgesGraphics.CanRun("Shadows") ? null : any ? AgesShadowWorld.GetOrCreate() : AgesShadowWorld.Active;
             if (world == null || !any) AgesShadowStarve.Set(camera, false);
             if (world == null) return;
             _pass.Settings = settings;

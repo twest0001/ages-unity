@@ -72,7 +72,7 @@ namespace Ages.ManyLight
 #endif
 
         bool Ready => lightCells && classify && sampleLights && traceScreen && lightHistory && resolve && temporal &&
-                      spatial && composite && SystemInfo.supportsComputeShaders;
+                      spatial && composite && AgesGraphics.CanRun("Many Lights");
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {

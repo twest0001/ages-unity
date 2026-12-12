@@ -90,7 +90,7 @@ namespace Ages.Volumetrics
             }
             readonly System.Collections.Generic.Dictionary<Camera, History> m_History = new System.Collections.Generic.Dictionary<Camera, History>();
 
-            public bool Ready => m_March != null && m_Composite != null && SystemInfo.supportsComputeShaders;
+            public bool Ready => m_March != null && m_Composite != null && AgesGraphics.CanRun("Volumetrics");
 
             public VolumetricsPass()
             {

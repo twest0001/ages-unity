@@ -56,12 +56,12 @@ namespace Ages.ScreenSpace
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             var type = renderingData.cameraData.cameraType;
-            if (_renderer == null || !SystemInfo.supportsComputeShaders
+            if (_renderer == null
                 || (type != CameraType.Game && type != CameraType.SceneView)) return;
             var volume = VolumeManager.instance.stack.GetComponent<AgesScreenSpaceVolume>();
             if (volume == null || !(volume.ambientOcclusion.value || volume.contactShadows.value
                                     || volume.reflections.value || volume.subsurface.value)) return;
-            if (!AgesScreenSpaceSystem.TryOpen()) return;
+            if (!AgesGraphics.CanRun("Screen Space Lighting") || !AgesScreenSpaceSystem.TryOpen()) return;
             renderer.EnqueuePass(_pre);
             renderer.EnqueuePass(_post);
         }
