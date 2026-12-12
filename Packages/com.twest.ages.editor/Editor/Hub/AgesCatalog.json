@@ -1,0 +1,630 @@
+{
+  "schema": 1,
+  "packages": [
+    {
+      "name": "com.twest.ages",
+      "displayName": "AGES Core",
+      "description": "Native loader binding, hot-swap, host services and the binding framework",
+      "category": "Core",
+      "version": "0.1.0",
+      "dependencies": []
+    },
+    {
+      "name": "com.twest.ages.ability",
+      "displayName": "AGES Ability",
+      "description": "Attributes, effects, tags, abilities and cues, authored as Unity assets and run in batches by a hot-swappable native library",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.ability.netcode",
+      "displayName": "AGES Ability Netcode",
+      "description": "Multiplayer for AGES Ability over Netcode for GameObjects: server authority, client prediction with rollback, and replicated actor state",
+      "category": "Netcode",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.ability",
+        "com.twest.ages.netcode"
+      ]
+    },
+    {
+      "name": "com.twest.ages.anim",
+      "displayName": "AGES Animation Core",
+      "description": "Skeletons, clips, pose sampling and layered batch playback, evaluated in a native library",
+      "category": "Animation",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.animgraph",
+      "displayName": "AGES Animation Graph",
+      "description": "Animation graphs, state machines, blend spaces, montages and sync groups",
+      "category": "Animation",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.anim",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.audiograph",
+      "displayName": "AGES Audio Graph",
+      "description": "Procedural audio graphs: block-based, sample-accurate DSP that plays on Unity's audio thread and hot-swaps without a click",
+      "category": "Audio",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.audiomod",
+      "displayName": "AGES Audio Modulation",
+      "description": "Audio modulation, audio zones, layered ambience, motor sound simulation and audio analysis",
+      "category": "Audio",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.camera",
+      "displayName": "AGES Camera",
+      "description": "Gameplay cameras: camera rigs made of nodes, a blend stack with transitions, a director, collision push, framing and camera shakes",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.cine",
+      "displayName": "AGES Cinematics",
+      "description": "Cinematic sequences: keyed tracks, blending, nested sequences, events, camera cuts and state restore",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.cloth",
+      "displayName": "AGES Cloth",
+      "description": "Skinned-mesh cloth simulation with collision, wind, weight painting and live preview",
+      "category": "Physics",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.crowd",
+      "displayName": "AGES Crowd",
+      "description": "Lane graph authoring and crowds that walk it, avoid each other and scale by level of detail",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.custom",
+      "displayName": "AGES Custom Characters",
+      "description": "Customizable characters: the runtime builds meshes and textures from a compiled model and parameters",
+      "category": "Animation",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.deform",
+      "displayName": "AGES Deform",
+      "description": "GPU mesh deformer graphs: compute kernels over skinned and static meshes",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.destruct",
+      "displayName": "AGES Destruction",
+      "description": "Destruction: fracture collections, strain-based cluster breaking, anchoring, fields and debris removal, driving AGES Physics bodies",
+      "category": "Physics",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor",
+        "com.twest.ages.physics"
+      ]
+    },
+    {
+      "name": "com.twest.ages.dialog",
+      "displayName": "AGES Dialogue",
+      "description": "Branching conversations: lines, player choices, requirements, effects, linked dialogues and returns",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.editor",
+      "displayName": "AGES Editor Kit",
+      "description": "Shared editor UI for AGES packages: base window and inspector, the AGES stylesheet (light and dark), common controls",
+      "category": "Core",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages"
+      ]
+    },
+    {
+      "name": "com.twest.ages.envq",
+      "displayName": "AGES Environment Queries",
+      "description": "Spatial environment queries (generate, test and score points or objects) and AI perception (sight, hearing, touch, damage, team, prediction)",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.ephem",
+      "displayName": "AGES Ephem",
+      "description": "Sun, moon and planet positions for any place and time, and a day cycle with daylight saving, keyframed channels and blend modifiers",
+      "category": "World",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.facerig",
+      "displayName": "AGES Face Rig",
+      "description": "Face rig evaluation: control values to joints, blend shapes and material maps",
+      "category": "Animation",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.flesh",
+      "displayName": "AGES Flesh",
+      "description": "Soft bodies (muscle and flesh) simulated on a tetrahedral mesh with corotated XPBD, skinned-bone attachments, simple colliders",
+      "category": "Physics",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.geom",
+      "displayName": "AGES Geometry Processing",
+      "description": "Editable meshes, spatial queries, booleans, plane cuts, simplification, remeshing, UVs and voxel operations",
+      "category": "Tools",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.gi",
+      "displayName": "AGES Dynamic Global Illumination",
+      "description": "Dynamic diffuse global illumination for URP: screen-space probes, a world radiance cache and a surface cache",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.gplay",
+      "displayName": "AGES Gameplay",
+      "description": "World conditions, targeting, smart object interactions and property binding batches",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.hair",
+      "displayName": "AGES Hair",
+      "description": "Strand hair and fur: groom cooking, binding to skinned meshes and guide simulation",
+      "category": "Animation",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.hsm",
+      "displayName": "AGES State Machines",
+      "description": "Hierarchical state machines evaluated in batch, with host-run tasks",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.input",
+      "displayName": "AGES Input Mapping",
+      "description": "Actions, prioritised mapping contexts, modifiers, triggers, chords and key remapping on top of the Input System",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.manylight",
+      "displayName": "AGES Many Lights",
+      "description": "Many shadowed lights by stochastic sampling for URP deferred",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.materials",
+      "displayName": "AGES Materials",
+      "description": "Layered materials, layer blends and material instances for URP",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.motion",
+      "displayName": "AGES Motion",
+      "description": "Inertialization, motion matching, motion warping and pose warping",
+      "category": "Animation",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.anim",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.move",
+      "displayName": "AGES Movement",
+      "description": "Kinematic character movement (walking, falling, flying, nav walking), layered moves, moving platforms and a motion debugger",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.move.netcode",
+      "displayName": "AGES Movement Netcode",
+      "description": "Client prediction for AGES movement over Netcode for GameObjects or any AGES net link: server authority, reconciliation",
+      "category": "Netcode",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages.move",
+        "com.twest.ages.netcode"
+      ]
+    },
+    {
+      "name": "com.twest.ages.music",
+      "displayName": "AGES Music",
+      "description": "Interactive music: MIDI songs, a beat-synced music clock, quantized commands, step sequencers",
+      "category": "Audio",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.nav",
+      "displayName": "AGES Navigation",
+      "description": "Tiled navigation meshes, path, point and ray queries, off-mesh links and moving agents with local avoidance",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.netcode",
+      "displayName": "AGES Netcode Base",
+      "description": "Shared networking base for AGES systems with client prediction (abilities, character movement): link abstraction, Netcode for GameObjects adapter",
+      "category": "Netcode",
+      "version": "0.1.0",
+      "dependencies": []
+    },
+    {
+      "name": "com.twest.ages.pcg",
+      "displayName": "AGES Procedural Graph",
+      "description": "Procedural generation from a node graph: deterministic, incremental, cell-partitioned, with instanced rendering and prefab spawning",
+      "category": "World",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.physanim",
+      "displayName": "AGES Physics Animation",
+      "description": "Physics-driven animation: ragdolls, active ragdoll controls and hit reactions on top of AGES Physics",
+      "category": "Animation",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.anim",
+        "com.twest.ages.editor",
+        "com.twest.ages.physics"
+      ]
+    },
+    {
+      "name": "com.twest.ages.physics",
+      "displayName": "AGES Physics",
+      "description": "Rigid-body physics as a second physics world beside Unity's: bodies, shapes, joints, scene queries and events",
+      "category": "Physics",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.post",
+      "displayName": "AGES Post",
+      "description": "Histogram auto exposure, local exposure and lens flares for URP",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.replay",
+      "displayName": "AGES Replay",
+      "description": "Record a networked match, play it back, scrub and spectate: transforms and state, Netcode for GameObjects and Netcode for Entities adapters",
+      "category": "Netcode",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.retarget",
+      "displayName": "AGES Retargeting and IK",
+      "description": "Rigs, retargeters, full-body IK and offline bake to AnimationClip",
+      "category": "Animation",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.anim",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.rigvm",
+      "displayName": "AGES Rig Graph",
+      "description": "A rigging graph virtual machine: procedural bone animation from node graphs",
+      "category": "Animation",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.anim",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.sdf",
+      "displayName": "AGES Distance Fields",
+      "description": "Mesh and global signed distance fields for URP",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.shadows",
+      "displayName": "AGES Virtual Shadow Maps",
+      "description": "Paged virtual shadow maps for URP: 16k virtual shadow maps for directional (clipmap) and local lights, with page caching and invalidation",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.sky",
+      "displayName": "AGES Sky",
+      "description": "Physically based sky and atmosphere, height fog, volumetric fog, volumetric clouds and local fog volumes for URP",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.smartobjects",
+      "displayName": "AGES Smart Objects",
+      "description": "World objects that advertise slots agents find, claim, use and release",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.sslight",
+      "displayName": "AGES Screen Space Lighting",
+      "description": "Screen-space ambient occlusion, reflections, shadows and subsurface scattering for URP",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.stream",
+      "displayName": "AGES World Streaming",
+      "description": "Grid-based world streaming: cells loaded as additive scenes around streaming sources, runtime layers and proxy (hierarchical LOD) switching",
+      "category": "World",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.terrain",
+      "displayName": "AGES Terrain",
+      "description": "Heightfield terrain with continuous level of detail, painted layers, holes, runtime edits, grass and foliage for URP",
+      "category": "World",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.texgraph",
+      "displayName": "AGES Texture Graph",
+      "description": "Node-based procedural textures evaluated on the GPU, with a native planner and cache",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.uiflow",
+      "displayName": "AGES UI Flow",
+      "description": "Screen stacks, input routing, hold actions and button prompts for UI Toolkit",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.vehicles",
+      "displayName": "AGES Vehicles",
+      "description": "Wheeled vehicle simulation (tyres, suspension, drivetrain, aerodynamics) driving any rigid body",
+      "category": "Physics",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.vfx",
+      "displayName": "AGES VFX",
+      "description": "Particle effects for URP: analytic emitters simulated on CPU or GPU, drawn as sprites or meshes",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.volume",
+      "displayName": "AGES Volumetrics",
+      "description": "Sparse volume textures and ray-marched volumes (smoke, fire, clouds as objects) for URP",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.vt",
+      "displayName": "AGES Virtual Texturing",
+      "description": "Runtime virtual texturing for URP: very large textures over a world volume, rendered into a page cache on demand",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.water",
+      "displayName": "AGES Water",
+      "description": "Oceans, lakes and rivers with Gerstner waves, water queries, buoyancy for URP",
+      "category": "World",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.ages.wind",
+      "displayName": "AGES Wind",
+      "description": "Wind sources and forces, bone wind for instanced skinned foliage, and a procedural foliage ecosystem simulation for URP",
+      "category": "World",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ]
+    },
+    {
+      "name": "com.twest.virtualgeometry",
+      "displayName": "Virtual Geometry",
+      "description": "Virtualized geometry for URP: cluster/LOD-DAG builder, GPU cluster culling, software + hardware visibility-buffer raster",
+      "category": "Rendering",
+      "version": "0.1.0",
+      "dependencies": []
+    }
+  ]
+}

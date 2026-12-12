@@ -64,6 +64,9 @@ for p in Packages/com.twest.*/; do
 done
 [ $fails = 0 ] && ok "all packages have README, LICENSE, disclosure, disclaimer and the EULA where required"
 
+# 5b. The Hub's system catalog is generated from the package.json files
+python3 -I scripts/gen_hub_catalog.py --check >/dev/null 2>&1 && ok "Hub catalog matches the packages" || fail "Hub catalog out of date: run python3 -I scripts/gen_hub_catalog.py"
+
 # 6. Root files and the core API
 for f in README.md RELEASE-NOTES.md THIRD-PARTY-NOTICES.md NOTICE.md LICENSE "$EULA"; do
     [ -f "$f" ] || fail "missing root file $f"

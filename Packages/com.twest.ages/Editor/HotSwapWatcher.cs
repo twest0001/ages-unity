@@ -79,7 +79,7 @@ namespace Ages.EditorTools
             int n = 0;
             foreach (var h in SystemHandle.All)
                 if (h.TryAttach()) { HotSwap.Request(h.Name); n++; }
-            if (n == 0) Debug.Log("[ages] no system library is loaded");
+            if (n == 0) Debug.Log("[ages] No AGES system is in use yet, so nothing to swap. A system's native library loads when a component that uses it is in the open scene or in Play mode. Window > AGES > Hub shows each library as on disk or loaded.");
         }
     }
 }

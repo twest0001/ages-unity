@@ -297,6 +297,29 @@
     margin-bottom: 4px;
 }
 
+/* ---- hub: available systems ---- */
+.ages-sys__toolbar { flex-direction: row; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+.ages-sys__toolbar > * { margin-right: 4px; }
+.ages-sys__category {
+    flex-direction: row;
+    align-items: center;
+    margin: 6px 0 3px 0;
+    padding-bottom: 2px;
+    border-bottom-width: 1px;
+    border-color: var(--ages-panel-border);
+}
+.ages-sys__category-name { -unity-font-style: bold; flex-grow: 1; }
+.ages-sys__row { flex-direction: row; align-items: center; }
+.ages-sys__main { flex-grow: 1; flex-shrink: 1; }
+.ages-sys__desc { white-space: normal; }
+.ages-sys__needs { white-space: normal; font-size: 11px; }
+.ages-sys__actions { flex-direction: row; align-items: center; flex-shrink: 0; margin-left: 8px; }
+.ages-sys__actions > * { margin-left: 4px; }
+.ages-sys__confirm { white-space: normal; margin-top: 4px; }
+.ages-sys__banner { flex-direction: row; align-items: center; margin-bottom: 6px; }
+.ages-sys__banner > Label { white-space: normal; flex-shrink: 1; flex-grow: 1; margin-left: 6px; }
+.ages-sys__error { color: var(--ages-error); }
+
 /* ---- cook status ---- */
 .ages-cook__error { color: var(--ages-error); margin-top: 2px; }
 

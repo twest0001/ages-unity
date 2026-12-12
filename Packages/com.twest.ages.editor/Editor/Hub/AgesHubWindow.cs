@@ -44,6 +44,7 @@ namespace Ages.EditorKit
         StatusChip _licence, _loader;
         Button _accept;
         Toggle _watch;
+        AgesSystemsView _systems;
 
         [MenuItem("Window/AGES/Hub", false, 0)]
         [AgesTool(AgesStyles.PackageName, "Hub", Order = -100)]
@@ -114,7 +115,7 @@ namespace Ages.EditorKit
             var entries = DiscoverSystems();
             if (entries.Count == 0)
             {
-                var empty = new Label("No AGES packages are installed. Add one (com.twest.ages.<system>) with the Package Manager.");
+                var empty = new Label("No AGES systems are installed yet. Pick one under Available systems below.");
                 empty.AddToClassList("ages-empty");
                 systems.Add(empty);
             }
@@ -124,6 +125,22 @@ namespace Ages.EditorKit
                 _rows.Add((e, row));
                 systems.Add(row);
             }
+
+            // Available systems: every package in the shipped catalog, one click to install with its dependencies.
+            var available = new AgesSection("Available systems", "hub-available");
+            try
+            {
+                _systems = new AgesSystemsView(AgesCatalog.LoadShipped(), AgesInstaller.ReadInstalled, AgesPackageSource.Detect(),
+                    Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Packages")));
+                available.Add(_systems);
+            }
+            catch (Exception e)
+            {
+                var err = new Label("The system catalog could not be read: " + e.Message);
+                err.AddToClassList("ages-empty");
+                available.Add(err);
+            }
+            scroll.Add(available);
 
             var log = new AgesSection("Native log", "hub-log");
             var view = new LogView();
@@ -206,6 +223,7 @@ namespace Ages.EditorKit
                 AgesHost.IsReady ? $"Staging: {AgesHost.StagingDirectory}" : "The loader starts when the first system library is opened.");
             _watch.SetValueWithoutNotify(HotSwapWatcher.Enabled);
             foreach (var l in _libs) l.Refresh();
+            _systems?.Refresh();
         }
 
         protected override string StatusText()

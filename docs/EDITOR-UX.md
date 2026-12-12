@@ -48,7 +48,7 @@ Every AGES package with editor tools depends on it (`"com.twest.ages.editor": "0
 | Cook status | `CookStatusView` | For assets cooked to native blobs: size, hash, cooked-at, stale flag, **Cook** button, last cook error. |
 | Section | `AgesSection` | Collapsible titled card whose open state is remembered per user. |
 | Undo helper | `AgesUndo` | Record, set dirty and record prefab modifications in one call. |
-| Hub | `AgesHubWindow` (`Window/AGES/Hub`) | Installed systems, library versions, hot-swap status, EULA acceptance, and each system's tools. |
+| Hub | `AgesHubWindow` (`Window/AGES/Hub`) | Installed systems, library versions, hot-swap status, EULA acceptance, each system's tools, and **Available systems**: every package in `Editor/Hub/AgesCatalog.json` with install / update / remove (dependencies first, same git `#ref` or `file:` folder as core). Regenerate the catalog with `scripts/gen_hub_catalog.py` after a `package.json` change. |
 | Tool registration | `[AgesTool]` | Puts a window or command on the hub's tool list for its package. |
 | Preferences | `Preferences > AGES`, `Project Settings > AGES` | Hot-swap watch, native preset, verbose log, log buffer size; build gate. |
 | Gallery | `Window/AGES/Developer/Controls Gallery` | Every shared control live, the reference for every control. |

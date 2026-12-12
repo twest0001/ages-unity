@@ -34,6 +34,10 @@ namespace Ages.EditorKit
             public bool Dark;
             /// <summary>For an inspector shot: the inspected type; Type is then the AgesInspector class.</summary>
             public Type Inspected;
+            /// <summary>For a free-form shot: builds the content into the host; Label is the file name stem.</summary>
+            public Action<VisualElement, bool> Build;
+            public string Label;
+            public int W, H;
         }
 
         const string ModeKey = "Ages.Capture.Mode";
@@ -74,6 +78,104 @@ namespace Ages.EditorKit
             EditorApplication.update -= Update;
             EditorApplication.update += Update;
             EditorApplication.EnterPlaymode();
+        }
+
+        /// <summary>
+        /// Batch entry point for the Hub's "Available systems" shots (dark skin): the real state of this project,
+        /// then (-agesShotMock 1) a running install, a git-missing error and an "also remove" prompt.
+        /// Options: -agesShotDir, -agesShotPrefix (file name start), -agesShotCategory, -agesShotRemove &lt;package&gt;.
+        /// </summary>
+        public static void CaptureHubInstall() => CaptureHubInstall(false);
+
+        /// <summary>As above; <paramref name="alreadyFailed"/> carries an earlier check's failure into the exit code.</summary>
+        public static void CaptureHubInstall(bool alreadyFailed)
+        {
+            SessionState.SetString(ModeKey, "hubinstall");
+            SessionState.SetBool(FailedKey, alreadyFailed);
+            SessionState.SetBool(PendingKey, true);
+            EditorApplication.update -= Update;
+            EditorApplication.update += Update;
+            EditorApplication.EnterPlaymode();
+        }
+
+        static IEnumerable<Job> HubInstallJobs()
+        {
+            string prefix = Arg("-agesShotPrefix");
+            string category = Arg("-agesShotCategory");
+            string remove = Arg("-agesShotRemove");
+            bool mock = Arg("-agesShotMock") == "1";
+            string stem = string.IsNullOrEmpty(prefix) ? "hub-systems" : "hub-systems-" + prefix;
+            AgesSystemsView View(VisualElement host, bool dark, Func<InstallPlan, InstallJob> run = null)
+            {
+                AgesStyles.Apply(host, dark);
+                var title = new Label("Available systems");
+                title.style.unityFontStyleAndWeight = FontStyle.Bold;
+                title.style.fontSize = 13;
+                title.style.marginLeft = title.style.marginTop = title.style.marginBottom = 6;
+                host.Add(title);
+                var v = new AgesSystemsView(AgesCatalog.LoadShipped(), AgesInstaller.ReadInstalled, AgesPackageSource.Detect(),
+                    Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Packages")), run ?? (p => null));
+                v.style.marginLeft = v.style.marginRight = 6;
+                if (!string.IsNullOrEmpty(category)) v.SetFilter("", category);
+                host.Add(v);
+                return v;
+            }
+            // The whole Hub window: licence, hot-swap, installed systems with each library on disk or loaded, available systems.
+            yield return new Job
+            {
+                Dark = true, Label = stem.Replace("systems", "window"), W = 980, H = 2100, Build = (host, dark) =>
+                {
+                    var window = (AgesWindow)ScriptableObject.CreateInstance<AgesHubWindow>();
+                    window.BuildInto(host);
+                    if (!string.IsNullOrEmpty(category)) host.Query<AgesSystemsView>().First()?.SetFilter("", category);
+                }
+            };
+            yield return new Job { Dark = true, Label = stem, Build = (host, dark) => View(host, dark) };
+            if (!string.IsNullOrEmpty(remove))
+                yield return new Job { Dark = true, Label = stem + "-confirm-remove", Build = (host, dark) => View(host, dark).ShowRemoveConfirm(remove) };
+            if (!mock) yield break;
+            yield return new Job
+            {
+                Dark = true, Label = stem + "-installing", Build = (host, dark) =>
+                {
+                    var v = View(host, dark);
+                    var catalog = AgesCatalog.LoadShipped();
+                    var plan = AgesInstaller.PlanInstall(catalog, new[] { "com.twest.ages.destruct" }, AgesInstaller.ReadInstalled(),
+                        AgesPackageSource.Detect(), Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Packages")), _ => true);
+                    var job = new InstallJob(catalog, plan, new StuckClient());
+                    job.Start(EditorApplication.timeSinceStartup - 7);
+                    v.JobOverride = job;
+                    v.Refresh();
+                }
+            };
+            yield return new Job
+            {
+                Dark = true, Label = stem + "-error-git", Build = (host, dark) =>
+                {
+                    var v = View(host, dark);
+                    var catalog = AgesCatalog.LoadShipped();
+                    var plan = AgesInstaller.PlanInstall(catalog, new[] { "com.twest.ages.destruct" }, AgesInstaller.ReadInstalled(),
+                        AgesPackageSource.Detect(), Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Packages")), _ => true);
+                    var job = new InstallJob(catalog, plan, new FailingClient("Cannot perform upm operation: Unable to add package [https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.destruct]: No 'git' executable was found. Please install Git on your system then restart Unity and Unity Hub"));
+                    job.Start(); job.Tick();
+                    v.JobOverride = job;
+                    v.Refresh();
+                }
+            };
+        }
+
+        sealed class StuckClient : IPackageClient
+        {
+            sealed class Op : IPackageOperation { public bool IsDone => false; public bool Succeeded => false; public string Error => null; }
+            public IPackageOperation AddAndRemove(IReadOnlyList<string> add, IReadOnlyList<string> remove) => new Op();
+        }
+
+        sealed class FailingClient : IPackageClient
+        {
+            readonly string _error;
+            public FailingClient(string error) { _error = error; }
+            sealed class Op : IPackageOperation { public string E; public bool IsDone => true; public bool Succeeded => false; public string Error => E; }
+            public IPackageOperation AddAndRemove(IReadOnlyList<string> add, IReadOnlyList<string> remove) => new Op { E = _error };
         }
 
         static string Arg(string name)
@@ -164,8 +266,10 @@ namespace Ages.EditorKit
             {
                 s_Jobs = new List<Job>();
                 bool fixes = SessionState.GetString(ModeKey, "") == "fixes";
+                bool hubInstall = SessionState.GetString(ModeKey, "") == "hubinstall";
+                if (hubInstall) s_Jobs.AddRange(HubInstallJobs());
                 var wanted = Arg("-agesShotWindows").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-                foreach (var t in TypeCache.GetTypesWithAttribute<AgesCaptureAttribute>().OrderBy(t => t.Name))
+                foreach (var t in hubInstall ? new List<Type>() : TypeCache.GetTypesWithAttribute<AgesCaptureAttribute>().OrderBy(t => t.Name).ToList())
                 {
                     var attr = t.GetCustomAttribute<AgesCaptureAttribute>();
                     if (fixes && Array.IndexOf(wanted, attr.Name ?? t.Name) < 0) continue;
@@ -223,7 +327,7 @@ namespace Ages.EditorKit
 
         static void Setup(Job job)
         {
-            int w = job.Attr?.Width ?? 440, h = job.Attr?.Height ?? 900;
+            int w = job.W > 0 ? job.W : job.Attr?.Width ?? (job.Build != null ? 980 : 440), h = job.H > 0 ? job.H : job.Attr?.Height ?? (job.Build != null ? 1100 : 900);
             s_CropHeight = 0;
             s_Content = null;
             s_Rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "AGES capture" };
@@ -250,7 +354,8 @@ namespace Ages.EditorKit
             AgesWindow.s_ThemeOverride = job.Dark;
             try
             {
-                if (job.Inspected != null) BuildInspector(job, host);
+                if (job.Build != null) { job.Build(host, job.Dark); s_Content = host; }
+                else if (job.Inspected != null) BuildInspector(job, host);
                 else
                 {
                     var window = (AgesWindow)ScriptableObject.CreateInstance(job.Type);
@@ -315,7 +420,7 @@ namespace Ages.EditorKit
             tex.ReadPixels(new Rect(0, s_Rt.height - cropped, s_Rt.width, cropped), 0, 0);
             tex.Apply();
             RenderTexture.active = prev;
-            string name = (job.Inspected != null ? "inspector-" + job.Inspected.Name : job.Attr.Name ?? job.Type.Name) + (job.Dark ? "-dark" : "-light") + ".png";
+            string name = job.Label != null ? job.Label + (job.Dark ? "-dark" : "-light") + ".png" : (job.Inspected != null ? "inspector-" + job.Inspected.Name : job.Attr.Name ?? job.Type.Name) + (job.Dark ? "-dark" : "-light") + ".png";
             string path = Path.Combine(OutputFolder, name);
             File.WriteAllBytes(path, tex.EncodeToPNG());
             var mid = (Color32)tex.GetPixel(tex.width / 2, tex.height / 2);

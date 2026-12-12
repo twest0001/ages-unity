@@ -102,14 +102,18 @@ Not built: an ML deformer. Out of scope: anything Unity already covers well (ups
 
 ## Install
 
-Unity does not resolve git dependencies between these packages for you, so add **each package you need and the AGES packages it depends on** (**Window > Package Manager > + > Install package from git URL**), one URL per package. Always add the first two:
+Install the two core packages, then add every other system from inside Unity.
+
+**1. Add the two core packages** (**Window > Package Manager > + > Install package from git URL**, one URL at a time):
 
 ```
 https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages
 https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.editor
 ```
 
-Then add the systems you want, for example:
+**2. Open Window > AGES > Hub** and use **Available systems**. Search or filter by category (Physics, Rendering, Animation, Audio, Gameplay, World, Netcode, Tools), then press **Install**. The Hub adds the system's AGES dependencies first, in order, from the same source as the core packages: if you added core from a tag or commit (`...com.twest.ages#v0.1.0`), every system uses that same `#v0.1.0`, so versions match. A system shows **Installed**, **Not installed** or **Update** (when the catalog has a newer version), and **Install all** adds a whole category. **Remove** warns when other installed systems need that one and offers to remove them too. Unity needs Git installed for git URLs; the Hub says so if it is missing or the network fails.
+
+**Manual alternative.** Unity does not resolve git dependencies between these packages for you, so you can also add **each package you need and the AGES packages it depends on** by URL, one per package, in the same dialog or in `Packages/manifest.json`:
 
 ```
 https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.hsm
@@ -118,7 +122,7 @@ https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.physics
 https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.virtualgeometry
 ```
 
-The same works in `Packages/manifest.json`, for example `"com.twest.ages.sky": "https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.sky"`.
+For example `"com.twest.ages.sky": "https://github.com/twest0001/ages-unity.git?path=Packages/com.twest.ages.sky"` in the manifest.
 
 Dependencies between AGES packages are listed in each `package.json`. The ones to remember: nearly every system needs `com.twest.ages` and `com.twest.ages.editor`; `physanim` needs `physics` and `anim`; `destruct` needs `physics`; `retarget`, `motion`, `rigvm` and `animgraph` need `anim`; `ability.netcode` needs `ability` and `netcode`; `move.netcode` needs `move` and `netcode`. The prebuilt native libraries ship inside the packages (`Plugins/<OS>/x86_64/`).
 
@@ -126,7 +130,7 @@ To work on the repository itself, clone it and open the root as a Unity 6000.7.0
 
 ## Quick start
 
-1. Install the two core packages and one system, for example `com.twest.ages.hsm`.
+1. Install the two core packages, then one system from **Window > AGES > Hub > Available systems**, for example State Machines (`com.twest.ages.hsm`).
 2. Open **Tools > AGES > About** (also **Window > AGES > About**), read the disclosure and the Unreal Engine EULA, and record acceptance. Player builds are refused until you accept (switchable there).
 3. Open **Window > AGES > Hub**: it lists every installed system with its native library status and links to its windows.
 4. Try the system. For state machines: **Assets > Create > AGES > State Machines > State Machine**, then **GameObject > AGES > State Machines > State Machine Host**, and open **Window > AGES > State Machines > State Machine Debugger** in Play mode. Most package READMEs have their own quick start; where a package has a `Documentation~/` folder, the manual is there.

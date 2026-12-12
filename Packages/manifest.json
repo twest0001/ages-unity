@@ -13,6 +13,7 @@
     "com.unity.ugui": "2.7.0"
   },
   "testables": [
+    "com.twest.ages.editor",
     "com.twest.ages.ability",
     "com.twest.ages.stream",
     "com.twest.ages.envq",

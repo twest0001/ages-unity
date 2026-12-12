@@ -66,9 +66,14 @@ namespace Ages.EditorKit
             bool devExists = File.Exists(dev);
             var last = HotSwap.History.LastOrDefault(r => r.System == System);
 
-            if (!attached)
-                _chip.Set(AgesStatus.Off, _compact ? $"{System}: not loaded" : "not loaded",
-                    "The library loads when the system is first used (entering Play mode or opening a world).");
+            string packagedFile = PackagedPath(h);
+            bool onDisk = devExists || (packagedFile != null && File.Exists(packagedFile));
+            if (!attached && !onDisk)
+                _chip.Set(AgesStatus.Error, _compact ? $"{System}: missing" : "missing: no binary on disk",
+                    $"No {SystemPaths.FileName(System)} was found for this OS in the package's Plugins folder or in native/out. The system cannot load; reinstall the package or build the library.");
+            else if (!attached)
+                _chip.Set(AgesStatus.Ok, _compact ? $"{System}: on disk" : "on disk, not loaded yet",
+                    "The binary is present and loads when a component that uses the system is in the scene or in Play mode. Nothing is wrong.");
             else if (last != null && !last.Succeeded)
                 _chip.Set(AgesStatus.Error, _compact ? $"{System} gen {h.Generation}" : $"gen {h.Generation}, last swap failed",
                     $"Last swap failed: {AgesCore.ResultName(last.Report.result)}. The previous image is still running.");
@@ -87,9 +92,9 @@ namespace Ages.EditorKit
             }
             else
             {
-                string packaged = PackagedPath(h);
-                _stats.Set("Build", packaged != null && File.Exists(packaged)
-                    ? $"packaged, {File.GetLastWriteTime(packaged):yyyy-MM-dd HH:mm}" : "no packaged binary for this OS");
+                _stats.Set("Build", packagedFile != null && File.Exists(packagedFile)
+                    ? $"packaged, {File.GetLastWriteTime(packagedFile):yyyy-MM-dd HH:mm}" : "no packaged binary for this OS",
+                    packagedFile != null && File.Exists(packagedFile) ? AgesStatus.Ok : (devExists ? (AgesStatus?)null : AgesStatus.Error));
             }
             _stats.Set("Dev build", devExists ? $"{File.GetLastWriteTime(dev):yyyy-MM-dd HH:mm:ss} ({SystemPaths.Preset})" : "none",
                 devExists ? AgesStatus.Ok : (AgesStatus?)null);
