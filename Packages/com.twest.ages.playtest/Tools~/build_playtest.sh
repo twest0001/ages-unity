@@ -6,7 +6,11 @@
 #                     [--out Builds/Playtest] [--name <game name>] [--title "Playtest 3"] [--build-id <id>]
 #                     [--config <endpoint.json>] [--steam-app <id> --steam-depot-windows <id> --steam-depot-linux <id>]
 #                     [--scenes "Assets/A.unity;Assets/B.unity"] [--development] [--no-zip] [--graphics]
+#                     [--allow-unaccepted-test-build]
 #
+#   --allow-unaccepted-test-build is for automated test builds in a throwaway copy of a project. It switches off the AGES
+#   "block player builds until the EULA is accepted" setting for this one run (the build only logs a notice), then puts the
+#   setting back. It never records acceptance. Builds made this way are not for testers: accept the EULA in Tools/AGES/About.
 # The endpoint (Discord webhook or receiver address and token) is never taken from the project. It comes from the environment
 # (AGES_PLAYTEST_WEBHOOK, AGES_PLAYTEST_ENDPOINT, AGES_PLAYTEST_TOKEN) or from --config, by default ~/.config/ages-playtest/endpoint.json
 # (%APPDATA%\ages-playtest\endpoint.json on Windows). The values are written only into the built game's StreamingAssets/ages-playtest.json.
@@ -14,7 +18,7 @@
 set -euo pipefail
 
 project=""; unity="${UNITY:-}"; targets="windows,linux"; out="Builds/Playtest"; name=""; title=""; build_id=""; config=""
-scenes=""; steam_app=""; steam_win=""; steam_lin=""; dev=0; zip=1; graphics=0
+scenes=""; steam_app=""; steam_win=""; steam_lin=""; dev=0; zip=1; graphics=0; unaccepted=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --project) project=$2; shift 2 ;;
@@ -32,6 +36,7 @@ while [ $# -gt 0 ]; do
         --development) dev=1; shift ;;
         --no-zip) zip=0; shift ;;
         --graphics) graphics=1; shift ;;
+        --allow-unaccepted-test-build) unaccepted=1; shift ;;
         -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
@@ -56,6 +61,14 @@ args=(-batchmode -projectPath "$project" -executeMethod Ages.Playtest.Editor.Pla
 [ $zip = 1 ] || args+=(-playtestNoZip)
 
 mkdir -p "$project/Logs"
+if [ $unaccepted = 1 ]; then
+    gate="$project/ProjectSettings/AgesSettings.json"; saved=""
+    [ ! -f "$gate" ] || saved=$(cat "$gate")
+    restore_gate() { if [ -n "$saved" ]; then printf '%s' "$saved" > "$gate"; else rm -f "$gate"; fi; }
+    trap restore_gate EXIT
+    printf '{\n  "blockBuildsUntilAccepted": false\n}\n' > "$gate"
+    echo "NOTICE: building without recorded EULA acceptance (test build only). Do not hand this build to testers." >&2
+fi
 # shellcheck disable=SC2086
 ${UNITY_WRAPPER:-} "$unity" "${args[@]}" && status=0 || status=$?
 grep -E "AGES-(PASS|FAIL) playtest.build|\[ages:playtest\]" "$project/Logs/playtest-build.log" | sed 's/^/  /' || true

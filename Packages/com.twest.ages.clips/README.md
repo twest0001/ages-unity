@@ -11,4 +11,4 @@ Clip and replay capture for any game: a ring buffer keeps the last 30 seconds at
 
 1. Choose GameObject > AGES > Clips > Clip Recorder, and assign the player as **Subject**.
 2. Press Play. **F9** saves a clip; **Shift+F9** asks for a caption first. Clips go to your Videos folder, in AGES Clips.
-3. Install ffmpeg (or set its path on the recorder) to get MP4; without it the clip is saved as an .avi.
+3. Install ffmpeg (or set its path on the recorder) to get MP4; without it the clip is saved as an .avi. The game's sound is kept too and muxed into the MP4.

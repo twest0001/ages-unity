@@ -111,5 +111,5 @@ For every platform it writes `Builds/Playtest/<build id>/<game>-<build id>-<plat
 
 - `--scenes "A.unity,B.unity"` on `Tools~/build_playtest.sh` (or `-playtestScenes` on the CLI) picks the scenes to build; without it the scenes in Build Settings are used.
 - Start a built player with `-ages-selftest` to send a bug report, feedback, a survey and a session file to the configured endpoint. It logs `AGES-PASS playtest.selftest` or `AGES-FAIL ...` and exits 0 or 1. Use it against `Tools~/receiver/playtest_receiver.py` before sending a build to friends.
-- Player builds in a project that uses the Unreal Engine source are blocked until the EULA is accepted in Tools/AGES/About; accept it before running the build script.
-- Windows builds need the Windows build support module for your Unity install.
+- Player builds are blocked until the Unreal Engine EULA is accepted in Tools/AGES/About; accept it before running the build script. For automated test builds in a throwaway copy of a project only, `--allow-unaccepted-test-build` switches the block off for that one run (the setting is put back afterwards, nothing is recorded as accepted, and the script says so). Never use it for a build that goes to testers.
+- Windows builds need the Windows build support module for your Unity install. On Linux a Windows build can be started with Proton (`proton run SmokeGame.exe -batchmode -nographics -ages-selftest`).

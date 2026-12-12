@@ -23,6 +23,9 @@ namespace Ages.Clips
         public string ffmpegPath;
         public int crf = 23;
         public string info = "";
+        /// <summary>Gives the sound that matches frames recorded between two times (called on the export thread). Null: no sound.</summary>
+        public Func<double, double, AudioSlice> audio;
+        public int audioKbps = 128;
     }
 
     /// <summary>A save in progress (or finished). Files lists everything written.</summary>
@@ -89,13 +92,17 @@ namespace Ages.Clips
             MjpegAvi.Write(avi, jpegs, w, h, fps1000);
 
             string caption = r.caption?.Trim();
+            string wav = null;
+            var sound = r.audio?.Invoke(frames[0].time, frames[frames.Length - 1].time);
+            if (sound != null && sound.pcm.Length > 0) { wav = stem + ".wav"; WavFile.Write(wav, sound); }
             if (ffmpeg != null)
             {
                 string mp4 = stem + ".mp4";
-                string err = Transcode(ffmpeg, avi, mp4, caption, w, h, vertical, r.crf, out bool captionDropped);
+                string err = Transcode(ffmpeg, avi, wav, mp4, caption, w, h, vertical, r.crf, r.audioKbps, out bool captionDropped);
                 if (err == null)
                 {
                     File.Delete(avi);
+                    if (wav != null) File.Delete(wav);
                     job.Files.Add(mp4);
                     job.UsedFfmpeg = true;
                     if (captionDropped) job.Note = "The caption could not be drawn (this ffmpeg has no drawtext); it is saved next to the clip.";
@@ -107,10 +114,11 @@ namespace Ages.Clips
             }
             else job.Note = "ffmpeg was not found, so the clip is an .avi (MJPEG). Set the ffmpeg path in the recorder to get MP4.";
             job.Files.Add(avi);
+            if (wav != null) job.Files.Add(wav);
             if (!string.IsNullOrEmpty(caption)) { File.WriteAllText(stem + ".txt", caption); job.Files.Add(stem + ".txt"); }
         }
 
-        static string Transcode(string ffmpeg, string input, string output, string caption, int w, int h, bool vertical, int crf, out bool captionDropped)
+        static string Transcode(string ffmpeg, string input, string audio, string output, string caption, int w, int h, bool vertical, int crf, int kbps, out bool captionDropped)
         {
             captionDropped = false;
             string textFile = null;
@@ -125,16 +133,16 @@ namespace Ages.Clips
                     string filter = "drawtext=textfile='" + FilterPath(textFile) + "'" + FontPart() + ":fontsize=" + fontSize +
                                     ":fontcolor=white:borderw=3:bordercolor=black@0.9:box=1:boxcolor=black@0.35:boxborderw=" + (fontSize / 3) +
                                     ":line_spacing=" + (fontSize / 5) + ":x=(w-text_w)/2:y=h-text_h-h*0.08";
-                    string err = Ffmpeg(ffmpeg, input, output, filter, crf);
+                    string err = Ffmpeg(ffmpeg, input, audio, output, filter, crf, kbps);
                     if (err == null) return null;
                     captionDropped = true;
                 }
-                return Ffmpeg(ffmpeg, input, output, null, crf);
+                return Ffmpeg(ffmpeg, input, audio, output, null, crf, kbps);
             }
             finally { if (textFile != null) try { File.Delete(textFile); } catch { } }
         }
 
-        static string Ffmpeg(string ffmpeg, string input, string output, string filter, int crf)
+        static string Ffmpeg(string ffmpeg, string input, string audio, string output, string filter, int crf, int kbps)
         {
             var psi = new ProcessStartInfo(ffmpeg)
             {
@@ -142,8 +150,14 @@ namespace Ages.Clips
             };
             foreach (var a in new[] { "-y", "-hide_banner", "-loglevel", "error", "-i", input })
                 psi.ArgumentList.Add(a);
+            if (audio != null) { psi.ArgumentList.Add("-i"); psi.ArgumentList.Add(audio); }
             if (filter != null) { psi.ArgumentList.Add("-vf"); psi.ArgumentList.Add(filter); }
-            foreach (var a in new[] { "-c:v", "libx264", "-preset", "veryfast", "-crf", crf.ToString(), "-pix_fmt", "yuv420p", "-movflags", "+faststart", output })
+            foreach (var a in new[] { "-c:v", "libx264", "-preset", "veryfast", "-crf", crf.ToString(), "-pix_fmt", "yuv420p", "-movflags", "+faststart" })
+                psi.ArgumentList.Add(a);
+            if (audio != null)
+                foreach (var a in new[] { "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", kbps + "k", "-shortest" })
+                    psi.ArgumentList.Add(a);
+            foreach (var a in new[] { output })
                 psi.ArgumentList.Add(a);
             try
             {

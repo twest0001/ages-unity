@@ -45,6 +45,12 @@ namespace Ages.Clips
         [Tooltip("H.264 quality for MP4 output (lower is better, 18 to 28 is the usual range).")]
         [Range(14, 35)] public int mp4Crf = 23;
 
+        [Tooltip("Also keep the game's sound (what the AudioListener hears) and put it in the saved MP4. Needs ffmpeg; without it the sound is saved as a .wav next to the clip.")]
+        public bool recordAudio = true;
+
+        [Tooltip("AAC bit rate of the clip's sound in kilobits per second.")]
+        [Range(64, 256)] public int audioKbps = 128;
+
         [Tooltip("Show a short message on screen when a clip is saved.")]
         public bool showToast = true;
     }

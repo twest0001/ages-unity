@@ -186,6 +186,109 @@ namespace Ages.Clips.Tests
             Assert.IsNull(job.Note, "the caption was drawn");
         }
 
+        static float[] Tone(int frames, int channels, float amp)
+        {
+            var d = new float[frames * channels];
+            for (int i = 0; i < frames; i++)
+                for (int c = 0; c < channels; c++) d[i * channels + c] = amp * Mathf.Sin(i * 0.05f);
+            return d;
+        }
+
+        [Test]
+        public void AudioRingKeepsTheLastSecondsAndWraps()
+        {
+            var ring = new AudioRing(8000, 2.0);
+            ring.Write(Tone(10000, 2, 0.5f), 2);
+            ring.Write(Tone(10000, 2, 0.5f), 2);
+            Assert.AreEqual(20000, ring.Written);
+            var s = ring.Read(15000, 4000);
+            Assert.AreEqual(4000 * 2, s.pcm.Length);
+            Assert.Greater(s.pcm.Max(), 10000, "the tone is in the copy");
+            var old = ring.Read(0, 20000);
+            Assert.Less(old.pcm.Length, 20000 * 2, "frames that were overwritten are not returned");
+            Assert.IsNull(ring.Read(20000, 100), "nothing past the write position");
+        }
+
+        [Test]
+        public void AudioRingFoldsMonoAndSurround()
+        {
+            var ring = new AudioRing(8000, 1.0);
+            ring.Write(Tone(100, 1, 0.5f), 1);
+            ring.Write(Tone(100, 6, 0.25f), 6);
+            var s = ring.Read(0, 200);
+            Assert.AreEqual(400, s.pcm.Length);
+            Assert.AreEqual(s.pcm[2 * 50], s.pcm[2 * 50 + 1], "mono is copied to both sides");
+        }
+
+        [Test]
+        public void AudioMapsToVideoTime()
+        {
+            var ring = new AudioRing(8000, 20.0);
+            ring.Write(Tone(80000, 2, 0.5f), 2);
+            var s = ring.ReadForVideo(95.0, 98.0, 100.0, ring.Written);
+            Assert.AreEqual(3.0, s.Seconds, 0.01);
+            var early = ring.ReadForVideo(90.0, 92.0, 100.0, ring.Written);
+            Assert.AreEqual(2.0, early.Seconds, 0.01);
+        }
+
+        [Test]
+        public void WavFileHasTheRightHeader()
+        {
+            var s = new AudioSlice { sampleRate = 8000, pcm = new short[800] };
+            string f = Path.Combine(_dir, "a.wav");
+            WavFile.Write(f, s);
+            var b = File.ReadAllBytes(f);
+            Assert.AreEqual(44 + 1600, b.Length);
+            Assert.AreEqual("RIFF", System.Text.Encoding.ASCII.GetString(b, 0, 4));
+            Assert.AreEqual("WAVE", System.Text.Encoding.ASCII.GetString(b, 8, 4));
+            Assert.AreEqual(8000, BitConverter.ToInt32(b, 24));
+        }
+
+        static ClipFrame[] SmallFrames(int n)
+        {
+            var enc = new JpegEncoder(70);
+            var j = enc.Encode(Picture(64, 36), 64, 36);
+            return Enumerable.Range(0, n).Select(i => new ClipFrame { time = 50 + i / 24.0, width = 64, height = 36, full = j, vertWidth = 64, vertical = j }).ToArray();
+        }
+
+        [Test]
+        public void ExportWithoutFfmpegKeepsTheSoundAsWav()
+        {
+            var ring = new AudioRing(8000, 10.0);
+            ring.Write(Tone(8000 * 3, 2, 0.5f), 2);
+            long w = ring.Written;
+            var job = ClipExporter.Start(new ClipRequest
+            {
+                horizontal = SmallFrames(24), basePath = Path.Combine(_dir, "clip"), ffmpegPath = Path.Combine(_dir, "no-such-ffmpeg"),
+                audio = (a, b) => ring.ReadForVideo(a, b, 52.0, w),
+            });
+            job.Wait();
+            Assert.AreEqual(ClipJobState.Done, job.State, job.Error);
+            Assert.IsTrue(File.Exists(Path.Combine(_dir, "clip.wav")));
+        }
+
+        [Test]
+        public void ExportWithFfmpegMixesTheSoundIntoTheMp4()
+        {
+            FfmpegLocator.Forget();
+            string ffmpeg = FfmpegLocator.Resolve(null);
+            if (ffmpeg == null) Assert.Ignore("ffmpeg is not installed on this machine");
+            var ring = new AudioRing(48000, 10.0);
+            ring.Write(Tone(48000 * 3, 2, 0.5f), 2);
+            long w = ring.Written;
+            var job = ClipExporter.Start(new ClipRequest
+            {
+                horizontal = SmallFrames(48), basePath = Path.Combine(_dir, "clip"), ffmpegPath = ffmpeg,
+                audio = (a, b) => ring.ReadForVideo(a, b, 52.0, w),
+            });
+            job.Wait();
+            Assert.AreEqual(ClipJobState.Done, job.State, job.Error);
+            Assert.IsTrue(job.UsedFfmpeg, job.Note);
+            string mp4 = Path.Combine(_dir, "clip.mp4");
+            Assert.IsTrue(System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(mp4)).Contains("mp4a"), "the MP4 has an AAC sound track");
+            Assert.IsFalse(File.Exists(Path.Combine(_dir, "clip.wav")), "the temporary wav is removed");
+        }
+
         [Test]
         public void CaptionHelpers()
         {

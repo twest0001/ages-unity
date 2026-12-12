@@ -32,7 +32,15 @@ When **Record vertical** is on, every frame also stores a 9:16 crop (full height
 
 ## MP4, ffmpeg and captions
 
-Clips are written as MJPEG `.avi` first (fast, no encoding), then converted to H.264 MP4 with **ffmpeg** when it can be found: the path in the settings, `AGES_FFMPEG`, next to the game (`ffmpeg`, `ffmpeg/`, `tools/`), then the PATH. ffmpeg is not shipped with AGES (its licence differs by build); get it from ffmpeg.org. Without ffmpeg the `.avi` stays (plays in VLC and most editors, but not in browsers or Discord previews). Captions are drawn into the picture by ffmpeg (white text, black outline, wrapped to the width); if that ffmpeg has no text filter the caption goes into a `.txt` beside the clip. There is no audio in the clip.
+Clips are written as MJPEG `.avi` first (fast, no encoding), then converted to H.264 MP4 with **ffmpeg** when it can be found: the path in the settings, `AGES_FFMPEG`, next to the game (`ffmpeg`, `ffmpeg/`, `tools/`), then the PATH. ffmpeg is not shipped with AGES (its licence differs by build); get it from ffmpeg.org. Without ffmpeg the `.avi` stays (plays in VLC and most editors, but not in browsers or Discord previews). Captions are drawn into the picture by ffmpeg (white text, black outline, wrapped to the width); if that ffmpeg has no text filter the caption goes into a `.txt` beside the clip. 
+
+## Sound
+
+The recorder keeps the last seconds of the game's mixed sound (everything the AudioListener hears, as 16-bit stereo at the output rate, about 12 MiB for 30 seconds) next to the frames and puts the matching part into the MP4 as AAC (setting *Audio kbps*). It works through a small hidden component added to the AudioListener's object, so it follows the listener when the listener changes. The cost is a short copy on the audio thread. Without ffmpeg the sound is saved as a `.wav` beside the `.avi`. Turn it off with *Record audio*. The sound is lined up with the pictures by time and can be off by the audio output latency (a few hundredths of a second). Sounds that bypass the listener (the Unity video player, middleware that writes straight to the device) are not captured.
+
+## Checking a build
+
+Start a built game with `-ages-clips-bench`. It measures the frame time with the recorder off and on, plays a tone, saves a clip, checks that the file has a sound track and quits with exit code 0 or 1. The lines start with `AGES-INFO clips.bench`, `AGES-PASS clips.bench` or `AGES-FAIL clips.bench`. Measured in a Linux player (1280x720, Vulkan, a scene running at over 1000 fps, so the numbers are the worst case for relative cost): the recorder added 0.05 to 0.09 ms per frame, the encoder threads need about 30 to 45 ms per frame off the main thread, and a saved 11 s clip had H.264 video and AAC sound. If the game has not exited 15 s after the result, the bench ends the process itself (some Linux drivers hang on exit after thousands of frames per second), so read the result from the log lines, not only from the exit code.
 
 ```csharp
 ClipRecorder.CaptionProvider = () => currentJob?.Name;           // caption for the plain F9
@@ -61,4 +69,4 @@ Turning it off puts the game cameras back. The AGES Replay link is a small bridg
 
 ## Tests
 
-`Tests/Editor/ClipsTests.cs`: the JPEG encoder (decoded again and checked for orientation, flip, crop and odd sizes), the ring buffer (time and memory limits, out-of-order frames, size changes), the AVI file layout, saving with and without ffmpeg (MP4 header checked, caption drawn), the orientation check, readback from a render texture, paths and the editor audit.
+`Tests/Editor/ClipsTests.cs`: the JPEG encoder (decoded again and checked for orientation, flip, crop and odd sizes), the ring buffer (time and memory limits, out-of-order frames, size changes), the AVI file layout, the audio ring (wrapping, mono and surround folding, time mapping), WAV files, saving with and without ffmpeg (MP4 header checked, caption drawn, sound track present), the orientation check, readback from a render texture, paths and the editor audit.

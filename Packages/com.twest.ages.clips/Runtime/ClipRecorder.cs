@@ -99,8 +99,51 @@ namespace Ages.Clips
         string _captionText = "";
         bool _focusCaption;
 
+        AudioRing _audio;
+        ClipAudioTap _tap;
+        float _nextTapCheck;
+
+        /// <summary>True while the game's sound is being kept (there is an AudioListener and the setting is on).</summary>
+        public bool AudioActive => _tap != null && _audio != null && _audio.Written > 0;
+        /// <summary>The audio buffer (null when sound recording is off).</summary>
+        public AudioRing AudioBuffer => _audio;
+
+        void UpdateAudioTap()
+        {
+            if (!settings.recordAudio || !Recording) { DropAudioTap(); return; }
+            int rate = AudioSettings.outputSampleRate;
+            if (_audio == null || _audio.SampleRate != rate || _audio.CapacityFrames < rate * settings.bufferSeconds)
+            {
+                if (_tap != null) _tap.ring = null;
+                _audio = new AudioRing(rate, settings.bufferSeconds + 5);
+                if (_tap != null) _tap.ring = _audio;
+            }
+            var listener = FindFirstObjectByType<AudioListener>();
+            if (listener == null || !listener.enabled) return;
+            if (_tap != null && _tap.gameObject == listener.gameObject) return;
+            DropAudioTap();
+            _tap = listener.gameObject.GetComponent<ClipAudioTap>();
+            if (_tap == null) _tap = listener.gameObject.AddComponent<ClipAudioTap>();
+            _tap.ring = _audio;
+        }
+
+        void DropAudioTap()
+        {
+            if (_tap == null) return;
+            _tap.ring = null;
+            if (ClipAudioTap.Quitting) DestroyImmediate(_tap); else Destroy(_tap);
+            _tap = null;
+        }
+
+        void OnApplicationQuit()
+        {
+            ClipAudioTap.Quitting = true;
+            DropAudioTap();
+        }
+
         void OnEnable()
         {
+            ClipAudioTap.Quitting = false;
             Instance = this;
             FfmpegLocator.Prime(settings.ffmpegPath);
             StartWorkers();
@@ -110,6 +153,7 @@ namespace Ages.Clips
         void OnDisable()
         {
             StopRecording();
+            DropAudioTap();
             StopWorkers();
             if (Instance == this) Instance = null;
         }
@@ -135,7 +179,7 @@ namespace Ages.Clips
         }
 
         /// <summary>Forget everything buffered (for example when a new level starts).</summary>
-        public void ClearBuffer() => Ring.Clear();
+        public void ClearBuffer() { Ring.Clear(); _audio?.Clear(); }
 
         // ---- capture ----
 
@@ -356,6 +400,14 @@ namespace Ages.Clips
                 basePath = ClipPaths.NewBasePath(settings, caption),
                 info = $"scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}; subject={(subject != null ? subject.name : "none")}; size={CaptureWidth}x{CaptureHeight}",
             };
+            request.audioKbps = settings.audioKbps;
+            if (settings.recordAudio && _audio != null && _audio.Written > 0)
+            {
+                var ring = _audio;
+                long written = ring.Written;
+                double nowTime = Time.realtimeSinceStartupAsDouble;
+                request.audio = (first, last) => ring.ReadForVideo(first, last, nowTime, written);
+            }
             if (orientation != ClipOrientation.Vertical) request.horizontal = Ring.Snapshot(seconds);
             if (orientation != ClipOrientation.Horizontal && settings.recordVertical) request.vertical = Ring.Snapshot(seconds, true);
             if ((request.horizontal == null || request.horizontal.Length == 0) && (request.vertical == null || request.vertical.Length == 0))
@@ -391,6 +443,7 @@ namespace Ages.Clips
 
         void Update()
         {
+            if (Time.unscaledTime >= _nextTapCheck) { _nextTapCheck = Time.unscaledTime + 1f; UpdateAudioTap(); }
             for (int i = _jobs.Count - 1; i >= 0; i--)
                 if (_jobs[i].State != ClipJobState.Running) { Finish(_jobs[i]); _jobs.RemoveAt(i); }
 
