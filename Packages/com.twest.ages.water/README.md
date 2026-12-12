@@ -33,6 +33,13 @@ zero where the outline runs onto a beach, or full waves are drawn over the land.
 
 From code: `AgesWaterManager.Instance.TrySample(position, true, out var sample)`, or `QueryAsync` for many points.
 
+**Flow Volume** (`AGES/Water/Flow Volume`) is water that needs no native library: a box or elliptical basin with a flat
+surface at **Level** (animate it for a rising flood) and a **Flow** current that is weaker at the edge. It pushes loose
+Rigidbodies with buoyancy, the current and water drag (turn off **Push Bodies** on machines that do not own the physics),
+and `AgesFlowVolume.SampleAll(position, out var s)` gives the surface height, depth and current for characters and AI.
+The object's position is the middle of the basin floor; only its yaw counts. Water Query uses Flow Volumes where no water
+body covers the point.
+
 ## Presets
 
 Presets add a ready-made, editable setup to the open scene in one click, as one Undo step. Open them from **GameObject > AGES > Water**, the **Presets** dropdown with **Add to scene** on this system's row in the AGES Hub. Generated assets go to the AGES generated-files folder (`Water`, see Project Settings > AGES).

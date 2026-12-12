@@ -72,7 +72,7 @@ scene back afterwards.
 | Driver | Moves | Notes |
 |---|---|---|
 | Storm Sky Driver | cloud coverage, density and drift | restores the authored clouds |
-| Storm Wind Driver | wind world speed, amplitude, turbulence and direction; optional wind sources and a Unity wind zone | gusts raise turbulence |
+| Storm Wind Driver | wind world speed, amplitude, turbulence and direction; optional wind sources and a Unity wind zone | gusts raise turbulence; while it drives, the wind world has no speed change limit (**Speed Change Rate** 0), so gusts and scrubs reach full speed |
 | Storm Precipitation Driver | one particle system above the camera: rain, hail or ice and sleet | fixed cost, no collision, about 5500 particles per second at most |
 | Storm Lightning Driver | a flash light from the strike's direction, optional thunder audio delayed by distance | `Flashed` event for camera shake |
 | Storm Water Driver | AGES water bodies (height offset) and plain objects (a flood plane) | `scale` multiplies the level |

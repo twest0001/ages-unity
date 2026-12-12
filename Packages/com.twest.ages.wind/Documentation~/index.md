@@ -17,9 +17,10 @@ Status: built and tested on Linux (native tests and the Unity validator); the Wi
 
 | Component | What it does |
 |---|---|
-| Wind World | One per scene. The global wind blows along its forward axis; it runs the simulation jobs and owns the bone buffers. |
+| Wind World | One per scene. The global wind blows along its forward axis; it runs the simulation jobs and owns the bone buffers. **Speed Change Rate** limits how fast the speed may change (10 m/s per second, so a jump in Speed eases in); 0 follows Speed exactly. Plants and characters read the same speed, so a low limit also flattens short gusts. |
 | Wind Source | Adds directional or point wind. Wind Zone Bridge drives one from a Unity `WindZone`. |
 | Wind Force | Radial, directional, swirl or cone pressure, continuous or as events (`Fire()`). |
+| Wind Vortex | A tornado: air swirls round its up axis (fastest at the core radius, slower further out), flows in and rises near the core. Characters feel it through `CharacterWind`, code reads `WindVortex.Sample(position)`, and it drags loose Rigidbodies towards the air's velocity, so light things are pulled in and lifted while heavy ones stay. Plain C#: no Wind World needed. Turn off **Push Bodies** where another machine owns the physics. |
 | Wind Capsule | Pushes plants out of its way. |
 | Wind Velocity Volume | A grid of velocities from your own data. |
 | Foliage Renderer | Draws the instances of one species, skinned from the bone buffer. |

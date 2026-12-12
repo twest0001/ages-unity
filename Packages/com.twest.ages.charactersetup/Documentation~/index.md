@@ -42,7 +42,7 @@ Hard hits fall automatically: collision impulse above the fall threshold calls `
 
 ## Wind
 
-**Ragdoll Wind** reads the AGES Wind World (`WindWorld.Main`), or `CharacterWind.Uniform` when none runs. A simulated character gets per-bone drag, scaled by its **exposure**. A standing one stumbles in a gust over `stumbleSpeed` (17 m/s) and falls over `knockdownSpeed` (28 m/s).
+**Ragdoll Wind** reads `CharacterWind.Sample`: the AGES Wind World (`WindWorld.Main`) when one runs, every enabled Wind Vortex, `CharacterWind.Uniform` and `CharacterWind.Provider`. A simulated character gets per-bone drag, scaled by its **exposure**. A standing one stumbles in a gust over `stumbleSpeed` (17 m/s) and falls over `knockdownSpeed` (28 m/s).
 
 ## Outfits
 

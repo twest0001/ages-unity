@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Ages.Water
 {
-    /// <summary>Samples the water at this object every physics step.</summary>
+    /// <summary>Samples the water at this object every physics step: the water bodies first, then any Flow Volume.</summary>
     [AddComponentMenu("AGES/Water/Water Query")]
     [UnityEngine.Icon("Packages/com.twest.ages.water/Editor/Icons/AgesWaterComponent.png")]
     public sealed class AgesWaterQuery : MonoBehaviour
@@ -19,8 +19,21 @@ namespace Ages.Water
 
         void FixedUpdate()
         {
+            AgesWaterSample s = default;
             var manager = AgesWaterManager.Instance;
-            if (manager == null || !manager.TrySample(transform.position, waves, out var s))
+            bool sampled = manager != null && manager.TrySample(transform.position, waves, out s);
+            if ((!sampled || (s.flags & AgesWaterH.AGES_WATER_SAMPLE_IN_WATER) == 0)
+                && AgesFlowVolume.SampleAll(transform.position, out var f))
+            {
+                InWater = true;
+                SurfacePosition = new Vector3(transform.position.x, f.surfaceHeight, transform.position.z);
+                Normal = Vector3.up;
+                Flow = f.flow;
+                Immersion = f.depth;
+                Depth = f.waterDepth;
+                return;
+            }
+            if (!sampled)
             {
                 InWater = false;
                 return;

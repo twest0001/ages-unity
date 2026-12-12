@@ -26,6 +26,8 @@ namespace Ages.Wind
         [Min(0)] public float speed = 5f;
         [Min(0)] public float amplitude = 1f;
         [Min(0)] public float turbulence = 1f;
+        [Min(0), Tooltip("How fast the wind speed may change, in m/s per second. Foliage and characters read the same speed, so a low limit also flattens gusts. 0: no limit, the speed follows the Speed field exactly.")]
+        public float speedChangeRate = 10f;
 
         [Header("Flutter")]
         [Min(0.01f)] public float minFlutterHz = 0.5f;
@@ -46,6 +48,7 @@ namespace Ages.Wind
         JobHandle m_Job;
         AgesWindUpdateInfo m_Info;
         double m_LastTime;
+        float m_SentChangeRate = -1f;
 
         readonly Dictionary<WindSource, ulong> m_Sources = new();
         readonly Dictionary<WindForce, ulong> m_Forces = new();
@@ -115,6 +118,7 @@ namespace Ages.Wind
             AgesWindWorld world;
             if (!WindSystem.Succeeded(b.api.world_create(b.ctx, &desc, &world), "world_create")) return false;
             m_World = world;
+            m_SentChangeRate = -1f;
             Epoch++;
             return true;
         }
@@ -139,6 +143,7 @@ namespace Ages.Wind
             SyncCapsules(b);
             SyncVolumes(b);
             SetWind(b);
+            SetChangeRate(b);
 
             double now = Time.realtimeSinceStartupAsDouble;
             float dt = Application.isPlaying ? Time.deltaTime : Mathf.Clamp((float)(now - m_LastTime), 0f, 0.1f);
@@ -231,6 +236,21 @@ namespace Ages.Wind
             int capacity = Mathf.NextPowerOfTwo(count);
             Bones = new GraphicsBuffer(GraphicsBuffer.Target.Structured, capacity, sizeof(AgesWindBoneXform));
             PreviousBones = new GraphicsBuffer(GraphicsBuffer.Target.Structured, capacity, sizeof(AgesWindBoneXform));
+        }
+
+        // Largest finite rate the library accepts; it stands for "no limit".
+        const float NoLimit = 1e9f;
+
+        void SetChangeRate(in WindBackend b)
+        {
+            float rate = speedChangeRate > 0f ? speedChangeRate : NoLimit;
+            if (rate == m_SentChangeRate) return;
+            AgesWindTuning tuning;
+            tuning.size = (uint)sizeof(AgesWindTuning);
+            tuning.version = AgesWindH.AGES_WIND_STRUCT_VERSION;
+            if (!WindSystem.Succeeded(b.api.get_tuning(b.ctx, m_World, &tuning), "get_tuning")) return;
+            tuning.speed_rate_mps2 = rate;
+            if (WindSystem.Succeeded(b.api.set_tuning(b.ctx, m_World, &tuning), "set_tuning")) m_SentChangeRate = rate;
         }
 
         void SetWind(in WindBackend b)
@@ -453,6 +473,7 @@ namespace Ages.Wind
         {
             // Velocity grids are not part of the state: send them again.
             foreach (var volume in WindVelocityVolume.Active) volume.dirty = true;
+            m_SentChangeRate = -1f; // the loaded state carries its own tuning
         }
 
         [BurstCompile]

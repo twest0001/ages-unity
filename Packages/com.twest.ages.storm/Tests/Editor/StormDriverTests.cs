@@ -165,6 +165,23 @@ namespace Ages.Storm.Tests
         }
 
         [Test]
+        public void TheWindWorldFollowsTheStormWithoutAChangeLimitAndIsRestored()
+        {
+            var world = _root.AddComponent<WindWorld>();
+            world.speed = 3f;
+            world.speedChangeRate = 10f;
+            var drv = _root.AddComponent<StormWindDriver>();
+            drv.world = world;
+            _d.BeginPreview();
+            _d.Scrub(PeakTime);
+            Assert.AreEqual(_d.State.Values.windSpeed, world.speed, 0.01f);
+            Assert.AreEqual(0f, world.speedChangeRate, "gusts and scrubs reach the wind world in full");
+            _d.EndPreview();
+            Assert.AreEqual(3f, world.speed, 1e-5f);
+            Assert.AreEqual(10f, world.speedChangeRate, 1e-5f);
+        }
+
+        [Test]
         public void DriversFindTheDirectorByThemselves()
         {
             var plane = new GameObject("Plane").transform;

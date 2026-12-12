@@ -23,8 +23,10 @@ namespace Ages.Storm
         public float amplitudeAtGale = 2.2f;
         [Min(0f), Tooltip("Foliage turbulence at 20 m/s wind.")]
         public float turbulenceAtGale = 2.4f;
+        [Min(0f), Tooltip("Limit on how fast the wind world's speed may change while the storm drives it, in m/s per second. 0: no limit, so the wind follows the storm's gusts and jumps exactly when the storm is scrubbed. The storm's own speed is already smooth.")]
+        public float speedChangeRate = 0f;
 
-        struct Saved { public float speed, amplitude, turbulence; public Quaternion rotation; }
+        struct Saved { public float speed, amplitude, turbulence, changeRate; public Quaternion rotation; }
         Saved _world;
         bool _hasWorld;
         float[] _sourceStrength, _sourceSpeed;
@@ -44,8 +46,9 @@ namespace Ages.Storm
             var w = World;
             if (w != null)
             {
-                if (!_hasWorld) { _world = new Saved { speed = w.speed, amplitude = w.amplitude, turbulence = w.turbulence, rotation = w.transform.rotation }; _hasWorld = true; }
+                if (!_hasWorld) { _world = new Saved { speed = w.speed, amplitude = w.amplitude, turbulence = w.turbulence, changeRate = w.speedChangeRate, rotation = w.transform.rotation }; _hasWorld = true; }
                 w.speed = speed;
+                w.speedChangeRate = speedChangeRate;
                 w.amplitude = Mathf.Lerp(0.5f, amplitudeAtGale, gale) * (1f + 0.3f * s.GustEnvelope);
                 w.turbulence = Mathf.Lerp(0.5f, turbulenceAtGale, gale) * (1f + 0.5f * s.GustEnvelope);
                 w.transform.rotation = rot;
@@ -88,7 +91,7 @@ namespace Ages.Storm
         protected override void Restore()
         {
             var w = World;
-            if (_hasWorld && w != null) { w.speed = _world.speed; w.amplitude = _world.amplitude; w.turbulence = _world.turbulence; w.transform.rotation = _world.rotation; }
+            if (_hasWorld && w != null) { w.speed = _world.speed; w.amplitude = _world.amplitude; w.turbulence = _world.turbulence; w.speedChangeRate = _world.changeRate; w.transform.rotation = _world.rotation; }
             _hasWorld = false;
             if (_hasSources)
             {

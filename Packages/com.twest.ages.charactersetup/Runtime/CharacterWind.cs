@@ -6,8 +6,8 @@ using UnityEngine;
 namespace Ages.CharacterSetup
 {
     /// <summary>
-    /// Where characters read the wind: the AGES wind world when one is running, plus a uniform wind and a provider
-    /// that any other system (a weather timeline, a gust script) can set.
+    /// Where characters read the wind: the AGES wind world when one is running, any Wind Vortex, plus a uniform wind
+    /// and a provider that any other system (a weather timeline, a gust script) can set.
     /// </summary>
     public static class CharacterWind
     {
@@ -20,6 +20,9 @@ namespace Ages.CharacterSetup
         /// <summary>Whether to read the AGES wind world.</summary>
         public static bool UseWindWorld = true;
 
+        /// <summary>Whether to add the air of every enabled <see cref="WindVortex"/>.</summary>
+        public static bool UseVortices = true;
+
         /// <summary>The wind velocity (m/s) at a position.</summary>
         public static Vector3 Sample(Vector3 position)
         {
@@ -29,6 +32,7 @@ namespace Ages.CharacterSetup
                 var world = WindWorld.Main;
                 if (world != null && world.IsRunning && world.Sample(position, out var w)) v += w;
             }
+            if (UseVortices) v += WindVortex.Sample(position);
             if (Provider != null) v += Provider(position);
             return v;
         }
@@ -39,6 +43,7 @@ namespace Ages.CharacterSetup
             Uniform = Vector3.zero;
             Provider = null;
             UseWindWorld = true;
+            UseVortices = true;
         }
     }
 }
