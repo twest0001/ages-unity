@@ -36,6 +36,14 @@ namespace Ages.EditorKit
         string _message;                // one-shot result text (success of the previous install)
         InstallJob _lastJob;
 
+        // Setup state of the installed systems: package -> names of the open steps (empty: ready). Re-read every 2 s.
+        Dictionary<string, List<AgesSetupStep>> _setup = new Dictionary<string, List<AgesSetupStep>>();
+        double _setupCheckedAt = -10;
+        AgesSetupResult _lastSetup;
+        string _setupMessage;
+        Button _setupAll, _setupUndo;
+        Label _setupLabel;
+
         /// <summary>For tests and screenshots: a job that stands in for the running one.</summary>
         public InstallJob JobOverride;
 
@@ -74,6 +82,7 @@ namespace Ages.EditorKit
             _summary.AddToClassList("ages-muted");
             _summary.style.marginBottom = 4;
             Add(_summary);
+            Add(SetupStrip());
             Add(_banner);
             Add(_list);
 
@@ -94,7 +103,8 @@ namespace Ages.EditorKit
         {
             var installed = _readInstalled();
             var job = Job;
-            string sig = string.Join(",", installed.OrderBy(k => k.Key).Select(k => k.Key + k.Value.Version)) + "|" + (job?.Status.ToString() ?? "-") + "|" + (job != null ? job.Description : "");
+            ReadSetup(installed);
+            string sig = string.Join(",", installed.OrderBy(k => k.Key).Select(k => k.Key + k.Value.Version)) + "|" + (job?.Status.ToString() ?? "-") + "|" + (job != null ? job.Description : "") + "|" + SetupSignature();
             if (sig == _signature) { UpdateBusyText(); return; }
             Rebuild(true);
         }
@@ -103,7 +113,8 @@ namespace Ages.EditorKit
         {
             if (reread || _installed.Count == 0) _installed = _readInstalled();
             var job = Job;
-            _signature = string.Join(",", _installed.OrderBy(k => k.Key).Select(k => k.Key + k.Value.Version)) + "|" + (job?.Status.ToString() ?? "-") + "|" + (job != null ? job.Description : "");
+            ReadSetup(_installed, reread);
+            _signature = string.Join(",", _installed.OrderBy(k => k.Key).Select(k => k.Key + k.Value.Version)) + "|" + (job?.Status.ToString() ?? "-") + "|" + (job != null ? job.Description : "") + "|" + SetupSignature();
             BuildBanner();
             _list.Clear();
 
@@ -130,6 +141,7 @@ namespace Ages.EditorKit
                 empty.AddToClassList("ages-empty");
                 _list.Add(empty);
             }
+            UpdateSetupStrip();
         }
 
         bool Matches(CatalogEntry e)
@@ -276,6 +288,7 @@ namespace Ages.EditorKit
             else chip.Set(AgesStatus.Ok, "Installed " + inst.Version);
             chip.style.minWidth = 96;
             actions.Add(chip);
+            if (inst != null) AddSetup(actions, e);
 
             if (inst == null)
             {
@@ -345,6 +358,92 @@ namespace Ages.EditorKit
             buttons.Add(cancel);
             box.Add(buttons);
             return box;
+        }
+
+
+        // ---- setup: a Ready / Needs setup chip per installed system and a Set up button ----
+
+        void ReadSetup(Dictionary<string, InstalledPackage> installed, bool force = false)
+        {
+            double now = EditorApplication.timeSinceStartup;
+            if (!force && now - _setupCheckedAt < 2) return;
+            _setupCheckedAt = now;
+            var next = new Dictionary<string, List<AgesSetupStep>>();
+            foreach (var e in _catalog.Entries)
+                if (!e.IsCore && installed.ContainsKey(e.name))
+                    next[e.name] = AgesSetups.Pending(e.name);
+            _setup = next;
+        }
+
+        string SetupSignature() => string.Join(",", _setup.Where(k => k.Value.Count > 0).OrderBy(k => k.Key).Select(k => k.Key + k.Value.Count)) + "|" + _setupMessage;
+
+        int PendingSystems => _setup.Count(k => k.Value.Count > 0);
+
+        VisualElement SetupStrip()
+        {
+            var strip = new VisualElement { name = "setup-strip" };
+            strip.AddToClassList("ages-row");
+            strip.style.marginBottom = 4;
+            _setupAll = new Button(() => RunSetup(_setup.Where(k => k.Value.Count > 0).Select(k => k.Key).ToList())) { name = "setup-all", text = "Set up all installed" };
+            _setupAll.AddToClassList("ages-primary");
+            strip.Add(_setupAll);
+            _setupUndo = new Button(UndoSetup) { name = "setup-undo", text = "Undo", tooltip = "Take back the last setup: scene objects, renderer features, settings and the assets it created." };
+            _setupUndo.style.marginLeft = 4;
+            strip.Add(_setupUndo);
+            _setupLabel = new Label();
+            _setupLabel.AddToClassList("ages-muted");
+            _setupLabel.style.marginLeft = 8;
+            strip.Add(_setupLabel);
+            return strip;
+        }
+
+        void UpdateSetupStrip()
+        {
+            if (_setupAll == null) return;
+            int n = PendingSystems;
+            _setupAll.SetEnabled(n > 0 && !Busy);
+            _setupAll.tooltip = n > 0 ? $"Set up {n} installed system{(n == 1 ? "" : "s")} in one go (one Undo step)." : "Every installed system is ready.";
+            _setupUndo.style.display = _lastSetup != null && _lastSetup.Changed ? DisplayStyle.Flex : DisplayStyle.None;
+            _setupLabel.text = !string.IsNullOrEmpty(_setupMessage) ? _setupMessage : n > 0 ? $"{n} installed system{(n == 1 ? " needs" : "s need")} setup." : "All installed systems are ready.";
+        }
+
+        void AddSetup(VisualElement actions, CatalogEntry e)
+        {
+            _setup.TryGetValue(e.name, out var pending);
+            pending ??= new List<AgesSetupStep>();
+            var chip = new StatusChip { name = "setup-chip-" + e.name };
+            if (pending.Count == 0)
+                chip.Set(AgesStatus.Ok, "Ready", AgesSetups.HasSetup(e.name) ? "Everything this system needs is set up." : "Nothing to set up for this system.");
+            else
+                chip.Set(AgesStatus.Warn, "Needs setup", string.Join("\n", pending.Select(p => "• " + p.Name + ": " + p.Detail)));
+            chip.style.minWidth = 96;
+            actions.Add(chip);
+            if (pending.Count == 0) return;
+            var b = new Button(() => RunSetup(new List<string> { e.name })) { name = "setup-" + e.name, text = "Set up", tooltip = string.Join("\n", pending.Select(p => "• " + p.Name)) };
+            b.AddToClassList("ages-primary");
+            b.SetEnabled(!Busy);
+            actions.Add(b);
+        }
+
+        void RunSetup(List<string> packages)
+        {
+            if (packages.Count == 0) return;
+            var result = AgesSetups.Run(packages);
+            _lastSetup = result;
+            _setupMessage = result.Errors.Count > 0
+                ? $"Set up finished with {result.Errors.Count} error{(result.Errors.Count == 1 ? "" : "s")}: {result.Errors[0]}"
+                : result.Changed ? $"Set up {packages.Count} system{(packages.Count == 1 ? "" : "s")}: {result.Applied.Count} step{(result.Applied.Count == 1 ? "" : "s")} done." : "Nothing to do.";
+            _signature = null;
+            Rebuild(true);
+        }
+
+        void UndoSetup()
+        {
+            AgesSetups.Undo(_lastSetup);
+            _lastSetup = null;
+            _setupMessage = "Setup undone.";
+            _signature = null;
+            Rebuild(true);
         }
 
         bool GitUpdate(string package) => AgesUpdates.Report?.Find(package)?.State == UpdateState.Available;

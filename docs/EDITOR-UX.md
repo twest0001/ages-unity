@@ -49,6 +49,7 @@ Every AGES package with editor tools depends on it (`"com.twest.ages.editor": "0
 | Section | `AgesSection` | Collapsible titled card whose open state is remembered per user. |
 | Undo helper | `AgesUndo` | Record, set dirty and record prefab modifications in one call. |
 | Hub | `AgesHubWindow` (`Window/AGES/Hub`) | Installed systems, library versions, hot-swap status, EULA acceptance, each system's tools, and **Available systems**: every package in `Editor/Hub/AgesCatalog.json` with install / update / remove (dependencies first, same git `#ref` or `file:` folder as core). Regenerate the catalog with `scripts/gen_hub_catalog.py` after a `package.json` change. |
+| System setup | `IAgesSystemSetup`, `AgesSetupKit`, `AgesSetups` | A system's one-click setup in the Hub: each installed system row shows Ready or Needs setup and a **Set up** button (renderer features, project settings, scene objects, default assets under `AgesPaths`), with **Set up all installed** and **Undo**. A new system with a prerequisite adds an `IAgesSystemSetup` to its editor assembly (steps look before they act, so a second run changes nothing); `docs/dev/status/hub-setup.md` lists every system. |
 | Tool registration | `[AgesTool]` | Puts a window or command on the hub's tool list for its package. |
 | Preferences | `Preferences > AGES`, `Project Settings > AGES` | Hot-swap watch, native preset, verbose log, log buffer size; build gate. |
 | Gallery | `Window/AGES/Editor Kit/Controls Gallery` | Every shared control live, the reference for every control. |
