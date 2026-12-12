@@ -19,6 +19,7 @@ namespace Ages.Destruct.Editor
             Section("compound", Compound);
             Section("scale-replication-budget", Replication);
             Section("physx-two-way", TwoWay);
+            More();
         }
 
         static void Section(string name, Action body)

@@ -159,6 +159,117 @@ ages_result split_islands(const Builder& b, const PieceList& in, PieceList* out)
     return AGES_OK;
 }
 
+// The deepest-reaching face plane of a concave piece: the face whose plane has
+// the most of the piece outside it, weighted by the face's area. False if none
+// reaches past `tolerance` (the piece is convex).
+bool split_plane(const Builder& b, const Piece& p, double tolerance, D3* out_n, double* out_d)
+{
+    double best = 0.0;
+    for (const Poly& poly : p.polys) {
+        D3 face{0, 0, 0};
+        for (uint32_t i = 0; i < poly.count; ++i)
+            face = add(face, cross(p.verts[poly.first + i].p, p.verts[poly.first + (i + 1) % poly.count].p));
+        const double area = 0.5 * length(face);
+        if (!(area > 0.0)) continue;
+        const D3 n = mul(normalize(face), b.orientation);
+        const double d = dot(n, p.verts[poly.first].p);
+        double reach = 0.0;
+        for (const Vtx& v : p.verts) {
+            const double o = dot(n, v.p) - d;
+            if (o > reach) reach = o;
+        }
+        if (!(reach > tolerance)) continue;
+        const double score = reach * __builtin_sqrt(area);
+        if (score > best) {
+            best = score;
+            *out_n = n;
+            *out_d = d;
+        }
+    }
+    return best > 0.0;
+}
+
+double piece_volume(const Builder& b, const Piece& p)
+{
+    const Moments m = moments(b, p.verts.data(), p.polys.data(), p.polys.size());
+    return m.volume > 0.0 ? m.volume : 0.0;
+}
+
+ages_result split_convex(const Builder& b, const Piece& source, uint32_t max_parts, Array<D3>* points, Array<uint32_t>* counts)
+{
+    points->clear();
+    counts->clear();
+    if (source.verts.empty() || max_parts < 2) return AGES_OK;
+    D3 lo = source.verts[0].p, hi = lo;
+    for (const Vtx& v : source.verts) {
+        lo = {v.p.x < lo.x ? v.p.x : lo.x, v.p.y < lo.y ? v.p.y : lo.y, v.p.z < lo.z ? v.p.z : lo.z}; // AGES-AXIS-OK: bounds
+        hi = {v.p.x > hi.x ? v.p.x : hi.x, v.p.y > hi.y ? v.p.y : hi.y, v.p.z > hi.z ? v.p.z : hi.z}; // AGES-AXIS-OK: bounds
+    }
+    const double size = length(sub(hi, lo));
+    const double tolerance = 1e-3 * size;        // a concavity smaller than this is not worth a part
+    const double total = piece_volume(b, source);
+    const CutStyle style{0u, 1.0};
+
+    PieceList done(b.host), work(b.host), halves(b.host), solids(b.host);
+    if (!work.push(source)) return AGES_ERR_OUT_OF_MEMORY;
+    Piece piece(b.host), side(b.host);
+    // Breadth-first: split every concave part once per round, while the count allows.
+    for (int round = 0; round < 8 && !work.ranges.empty(); ++round) {
+        PieceList next(b.host);
+        for (uint32_t i = 0; i < work.ranges.size(); ++i) {
+            if (!work.get(i, &piece)) return AGES_ERR_OUT_OF_MEMORY;
+            const uint32_t have = done.ranges.size() + next.ranges.size() + (work.ranges.size() - i);
+            D3 n{0, 0, 0};
+            double d = 0.0;
+            if (have >= max_parts || !split_plane(b, piece, tolerance, &n, &d)) {
+                if (!done.push(piece)) return AGES_ERR_OUT_OF_MEMORY;
+                continue;
+            }
+            halves.ranges.clear();
+            halves.all.verts.clear();
+            halves.all.polys.clear();
+            if (!clip(b, piece, n, d, style, &side)) return AGES_ERR_OUT_OF_MEMORY;
+            if (!side.polys.empty() && !halves.push(side)) return AGES_ERR_OUT_OF_MEMORY;
+            if (!clip(b, piece, mul(n, -1.0), -d, style, &side)) return AGES_ERR_OUT_OF_MEMORY;
+            if (!side.polys.empty() && !halves.push(side)) return AGES_ERR_OUT_OF_MEMORY;
+            solids.ranges.clear();
+            solids.all.verts.clear();
+            solids.all.polys.clear();
+            const ages_result r = split_islands(b, halves, &solids);
+            if (r != AGES_OK) return r;
+            uint32_t kept = 0;
+            for (uint32_t s = 0; s < solids.ranges.size(); ++s) {
+                if (!solids.get(s, &side)) return AGES_ERR_OUT_OF_MEMORY;
+                if (!(piece_volume(b, side) > 1e-6 * total)) continue;   // slivers add nothing
+                ++kept;
+            }
+            if (kept < 2 || have - 1 + kept > max_parts) {
+                if (!done.push(piece)) return AGES_ERR_OUT_OF_MEMORY;  // the cut did not help or does not fit
+                continue;
+            }
+            for (uint32_t s = 0; s < solids.ranges.size(); ++s) {
+                if (!solids.get(s, &side)) return AGES_ERR_OUT_OF_MEMORY;
+                if (!(piece_volume(b, side) > 1e-6 * total)) continue;
+                if (!next.push(side)) return AGES_ERR_OUT_OF_MEMORY;
+            }
+        }
+        work.ranges.swap(next.ranges);
+        work.all.verts.swap(next.all.verts);
+        work.all.polys.swap(next.all.polys);
+    }
+    for (uint32_t i = 0; i < work.ranges.size(); ++i) {
+        if (!work.get(i, &piece) || !done.push(piece)) return AGES_ERR_OUT_OF_MEMORY;
+    }
+    if (done.ranges.size() < 2) return AGES_OK;
+    for (uint32_t i = 0; i < done.ranges.size(); ++i) {
+        if (!done.get(i, &piece)) return AGES_ERR_OUT_OF_MEMORY;
+        for (const Vtx& v : piece.verts)
+            if (!points->push(v.p)) return AGES_ERR_OUT_OF_MEMORY;
+        if (!counts->push(piece.verts.size())) return AGES_ERR_OUT_OF_MEMORY;
+    }
+    return AGES_OK;
+}
+
 D3 random_in(Rng& rng, const Bounds& box)
 {
     const double a = rng.next_float(), c = rng.next_float(), d = rng.next_float();
@@ -608,6 +719,11 @@ bool shift_levels(Builder& b, uint32_t node, int32_t delta)
 } // namespace
 
 namespace build {
+
+ages_result convex_parts(const Builder& b, const Piece& p, uint32_t max_parts, Array<D3>* points, Array<uint32_t>* counts)
+{
+    return split_convex(b, p, max_parts, points, counts);
+}
 
 Builder* builder_of(const ages_plugin_ctx* ctx, ages_destruct_builder handle)
 {

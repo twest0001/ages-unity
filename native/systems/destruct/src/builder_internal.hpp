@@ -129,6 +129,12 @@ bool convex(const Builder& b, const Piece& p);
 // 0..count-1, or kNone for a shell with no volume. A cavity joins the solid around it.
 ages_result islands(const Builder& b, const Piece& p, Array<uint32_t>* group, uint32_t* count);
 
+// Splits a concave solid into at most `max_parts` (nearly) convex solids by
+// cutting along the planes of its faces. On return, *counts holds each part's
+// vertex count and *points their vertices one part after another; both are
+// empty when the piece is convex or could not be split.
+ages_result convex_parts(const Builder& b, const Piece& p, uint32_t max_parts, Array<D3>* points, Array<uint32_t>* counts);
+
 } // namespace ages::destruct::build
 
 #endif

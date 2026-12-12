@@ -3,7 +3,7 @@
 // mesh of two separate solids (a compound). Volumes add up, every piece is
 // closed, a cut that leaves two islands gives two pieces, the cavity stays with
 // its solid, builds repeat byte for byte, and a body holding a concave cluster
-// collides with its children's hulls.
+// collides with its children's hulls (a concave child with one shape per convex part).
 #include <math.h>
 
 #include <map>
@@ -294,11 +294,22 @@ int main()
             const ages_destruct_object o = f.spawn(77);
             const auto ops = f.ops();
             CHECK(ops.size() == 1 && ops[0].kind == AGES_DESTRUCT_OP_BODY_CREATE);
-            CHECK(ops[0].shape_count == n_leaves);
+            // A leaf cooked with convex parts collides with one shape per part.
+            uint32_t want = 0;
+            for (const auto& n : nodes)
+                if (!n.child_count) want += n.hull_part_count >= 2 ? n.hull_part_count : 1u;
+            CHECK(ops[0].shape_count == want && want > n_leaves);
             std::vector<ages_destruct_body_shape> shapes(ops[0].shape_count);
-            CHECK(f.api->body_shapes(f.ctx, f.world, ops[0].body, shapes.data(), count, &count) == AGES_OK);
+            CHECK(f.api->body_shapes(f.ctx, f.world, ops[0].body, shapes.data(), ops[0].shape_count, &count) == AGES_OK);
             bool all_leaves = true;
-            for (const auto& s : shapes) all_leaves = all_leaves && nodes[s.node].child_count == 0;
+            for (uint32_t k = 0; k < shapes.size(); ++k) {
+                const auto& n = nodes[shapes[k].node];
+                all_leaves = all_leaves && n.child_count == 0;
+                CHECK(n.hull_part_count < 2 || (shapes[k].flags & AGES_DESTRUCT_SHAPE_PART_HULL));
+                const uint32_t part = AGES_DESTRUCT_SHAPE_PART(shapes[k].flags);
+                const uint32_t expect = k && shapes[k - 1].node == shapes[k].node ? AGES_DESTRUCT_SHAPE_PART(shapes[k - 1].flags) + 1 : 0u;
+                CHECK(part == expect);
+            }
             CHECK(all_leaves);
             // A hit on a piece's shape strains its cluster (a member) and breaks it off.
             f.hit(ops[0].body, 0, 1e9f);

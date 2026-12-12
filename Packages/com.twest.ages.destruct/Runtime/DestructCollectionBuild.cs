@@ -21,6 +21,8 @@ namespace Ages.Destruct
             public byte[] cooked;
             public Mesh renderMesh;
             public DestructCollectionAsset.Hull[] hulls;
+            /// <summary>Convex parts of concave leaves (node, part, blob).</summary>
+            public DestructCollectionAsset.PartHull[] partHulls;
             public int nodeCount;
             public int[] submeshMaterials;
             public int interiorMaterialId;
@@ -63,6 +65,7 @@ namespace Ages.Destruct
             Made.Add(r.renderMesh);
             asset.cooked = r.cooked;
             asset.hulls = r.hulls;
+            asset.partHulls = r.partHulls ?? Array.Empty<DestructCollectionAsset.PartHull>();
             asset.nodeCount = r.nodeCount;
             asset.renderMesh = r.renderMesh;
             asset.submeshMaterials = r.submeshMaterials;
@@ -88,12 +91,13 @@ namespace Ages.Destruct
                 var renderMesh = RenderMesh(builder, out var submeshMaterials);
                 renderMesh.name = asset.name + " Pieces";
                 var cooked = Cook(builder, asset.settings);
-                var hulls = Hulls(cooked, out int nodeCount);
+                var hulls = Hulls(cooked, out int nodeCount, out var partHulls);
                 return new Result
                 {
                     cooked = cooked,
                     renderMesh = renderMesh,
                     hulls = hulls,
+                    partHulls = partHulls,
                     nodeCount = nodeCount,
                     submeshMaterials = submeshMaterials,
                     interiorMaterialId = interiorId,
@@ -309,14 +313,17 @@ namespace Ages.Destruct
             AgesDestructCookDesc desc;
             AgesCore.Check(Api.default_cook(Ctx, &desc), "default_cook");
             settings ??= new DestructCookSettings();
-            if (settings.density > 0) desc.density = settings.density;
-            if (settings.thresholds != null && settings.thresholds.Length > 0)
+            var v = settings.Resolved();
+            if (v.density > 0) desc.density = v.density;
+            if (v.thresholds != null && v.thresholds.Length > 0)
             {
-                int n = Mathf.Min(settings.thresholds.Length, (int)AgesDestructH.AGES_DESTRUCT_THRESHOLD_LEVELS);
+                int n = Mathf.Min(v.thresholds.Length, (int)AgesDestructH.AGES_DESTRUCT_THRESHOLD_LEVELS);
                 desc.threshold_count = (uint)n;
-                for (int i = 0; i < n; i++) desc.thresholds[i] = Mathf.Max(0, settings.thresholds[i]);
+                for (int i = 0; i < n; i++) desc.thresholds[i] = Mathf.Max(0, v.thresholds[i]);
             }
-            if (settings.breakFactor >= 0) desc.break_factor = settings.breakFactor;
+            if (v.breakFactor >= 0) desc.break_factor = v.breakFactor;
+            desc.crack_ratio = Mathf.Clamp(v.crackRatio, 0, 0.99f);
+            if (v.hitPoints) desc.flags |= AgesDestructH.AGES_DESTRUCT_COOK_ACCUMULATE;
             desc.removal_flags = (settings.removeOnSleep ? AgesDestructH.AGES_DESTRUCT_REMOVE_ON_SLEEP : 0u) |
                                  (settings.removeOnBreak ? AgesDestructH.AGES_DESTRUCT_REMOVE_ON_BREAK : 0u);
             desc.sleep_time[0] = settings.sleepTime.x;
@@ -329,24 +336,38 @@ namespace Ages.Destruct
             return DestructSystem.Collect("builder_cook", w => Api.builder_cook(Ctx, builder, d, w));
         }
 
-        static DestructCollectionAsset.Hull[] Hulls(byte[] cooked, out int nodeCount)
+        static DestructCollectionAsset.Hull[] Hulls(byte[] cooked, out int nodeCount, out DestructCollectionAsset.PartHull[] partHulls)
         {
             ulong id = DestructSystem.Fnv64(cooked);
             DestructSystem.EnsureAsset(id, cooked);
             AgesDestructAssetInfo info;
             AgesCore.Check(Api.asset_info(Ctx, id, &info), "asset_info");
+            var nodes = new AgesDestructNode[info.node_count];
+            uint found;
+            fixed (AgesDestructNode* n = nodes) AgesCore.Check(Api.asset_nodes(Ctx, id, n, (uint)nodes.Length, &found), "asset_nodes");
             var hulls = new DestructCollectionAsset.Hull[info.node_count];
+            var parts = new List<DestructCollectionAsset.PartHull>();
             var points = new Vector3[AgesDestructH.AGES_DESTRUCT_MAX_HULL_POINTS];
-            for (uint node = 0; node < info.node_count; node++)
+            byte[] Cook(uint node, uint part, bool whole)
             {
                 uint count;
                 fixed (Vector3* p = points)
-                    AgesCore.Check(Api.asset_hull(Ctx, id, node, (AgesVec3*)p, (uint)points.Length, &count), "asset_hull");
+                    AgesCore.Check(whole ? Api.asset_hull(Ctx, id, node, (AgesVec3*)p, (uint)points.Length, &count)
+                                         : Api.asset_hull_part(Ctx, id, node, part, (AgesVec3*)p, (uint)points.Length, &count),
+                                   "asset_hull");
                 var own = new Vector3[count];
                 Array.Copy(points, own, (int)count);
-                hulls[node] = new DestructCollectionAsset.Hull { blob = PhysCooker.CookConvexPoints(own) };
+                return PhysCooker.CookConvexPoints(own);
+            }
+            for (uint node = 0; node < info.node_count; node++)
+            {
+                // A concave leaf's whole hull stands for it when its parts do not fit in a body.
+                hulls[node] = new DestructCollectionAsset.Hull { blob = Cook(node, 0, true) };
+                for (uint part = 0; nodes[node].hull_part_count >= 2 && part < nodes[node].hull_part_count; part++)
+                    parts.Add(new DestructCollectionAsset.PartHull { node = (int)node, part = (int)part, blob = Cook(node, part, false) });
             }
             nodeCount = (int)info.node_count;
+            partHulls = parts.ToArray();
             return hulls;
         }
     }

@@ -120,16 +120,48 @@ bool body_anchored(const Object& o, const Body& b)
 
 } // namespace
 
+namespace {
+
+// Concave leaves cooked with convex parts are stood for by one shape per part,
+// in shape order while the count fits `limit`.
+bool expand_parts(Host host, const ages_destruct_node* nodes, uint32_t limit, Body& b)
+{
+    uint32_t total = b.shape_nodes.size();
+    if (!b.shape_parts.resize(total)) return false;
+    for (uint32_t& p : b.shape_parts) p = kWholeHull;
+    bool any = false;
+    for (uint32_t k = 0; k < b.shape_nodes.size(); ++k) any = any || nodes[b.shape_nodes[k]].hull_part_count >= 2;
+    if (!any) return true;
+    Array<uint32_t> next_nodes(host), next_members(host), next_parts(host);
+    for (uint32_t k = 0; k < b.shape_nodes.size(); ++k) {
+        const uint32_t parts = nodes[b.shape_nodes[k]].hull_part_count;
+        const bool split = parts >= 2 && total + parts - 1 <= limit;
+        if (split) total += parts - 1;
+        for (uint32_t p = 0; p < (split ? parts : 1u); ++p)
+            if (!next_nodes.push(b.shape_nodes[k]) || !next_members.push(b.shape_members[k]) ||
+                !next_parts.push(split ? p : kWholeHull))
+                return false;
+    }
+    b.shape_nodes.swap(next_nodes);
+    b.shape_members.swap(next_members);
+    b.shape_parts.swap(next_parts);
+    return true;
+}
+
+} // namespace
+
 // Shapes stand for members; a concave member (its hull over-fills it) is stood
-// for by its children, a level at a time while the count fits max_shapes.
+// for by its children, a level at a time while the count fits max_shapes, and a
+// concave leaf by its convex parts while they fit.
 bool refresh_shapes(const World& w, const Object& o, Body& b)
 {
     const ages_destruct_node* nodes = o.asset->view.nodes;
     const uint32_t limit = max_shapes(w);
     b.shape_nodes.clear();
     b.shape_members.clear();
+    b.shape_parts.clear();
     b.cluster_hull = b.members.size() > limit;
-    if (b.cluster_hull) return b.shape_nodes.push(b.cluster_node) && b.shape_members.push(0);
+    if (b.cluster_hull) return b.shape_nodes.push(b.cluster_node) && b.shape_members.push(0) && b.shape_parts.push(kWholeHull);
     for (uint32_t i = 0; i < b.members.size(); ++i)
         if (!b.shape_nodes.push(b.members[i]) || !b.shape_members.push(i)) return false;
     Array<uint32_t> next_nodes(w.host), next_members(w.host);
@@ -147,7 +179,7 @@ bool refresh_shapes(const World& w, const Object& o, Body& b)
                 return false;
             }
         }
-        if (!grew || next_nodes.size() > limit) return true;
+        if (!grew || next_nodes.size() > limit) return expand_parts(w.host, nodes, limit, b);
         b.shape_nodes.swap(next_nodes);
         b.shape_members.swap(next_members);
     }
@@ -264,6 +296,24 @@ ages_result break_body(World& w, Body* b, StepBuffers& buf, uint32_t* released_t
             if (o->impulse[m] * contact_scale > o->strain[m]) o->strain[m] = o->impulse[m] * contact_scale;
             o->impulse[m] = 0.0f;
         }
+    if (!forced) {
+        const bool accumulate = (asset.settings->flags & AGES_DESTRUCT_COOK_ACCUMULATE) != 0;
+        const float crack = asset.settings->crack_ratio;
+        const bool leaf_body = n == 1 && b->members[0] == b->cluster_node;
+        for (uint32_t m : b->members) {
+            // Hit points: this step's strain adds to the sum, and the sum is what breaks.
+            if (accumulate && o->strain[m] > 0.0f) o->wear[m] += o->strain[m];
+            if (o->wear[m] > o->strain[m]) o->strain[m] = o->wear[m];
+            if (crack > 0.0f && !leaf_body && !(o->node_flags[m] & kNodeCracked) && o->strain[m] > 0.0f) {
+                const float threshold = epic::node_threshold(asset, m, o->damage_scale);
+                if (o->strain[m] >= crack * threshold && o->strain[m] < threshold) {
+                    o->node_flags[m] |= kNodeCracked;
+                    if (!w.events.push(make_event(*o, *b, AGES_DESTRUCT_EVENT_CRACKED, m, o->strain[m])))
+                        return AGES_ERR_OUT_OF_MEMORY;
+                }
+            }
+        }
+    }
     epic::NodeState state{o->node_flags.data(), o->damage.data(), o->strain.data()};
     const epic::BreakParams params{o->damage_scale, asset.settings->break_factor, asset.settings->shock_factor,
                                    asset.settings->flags, budget, b->severed, buf.forced};
@@ -560,6 +610,7 @@ ages_result object_create(World& w, AssetData& asset, const ages_destruct_object
     const uint32_t slot = HandlePool::index(id);
     const uint32_t n = asset.view.node_count;
     if (!o || !o->node_flags.resize(n) || !o->damage.resize(n) || !o->strain.resize(n) || !o->impulse.resize(n) ||
+        !o->wear.resize(n) ||
         !o->owner.resize(n) || (slot >= w.objects.size() && !w.objects.resize(slot + 1))) {
         w.host.destroy(o);
         w.object_ids.free(id);
@@ -665,6 +716,8 @@ ages_result body_shapes(const World& w, ages_destruct_body body, ages_destruct_b
         out[i] = ages_destruct_body_shape{};
         out[i].node = node;
         out[i].flags = b->cluster_hull ? AGES_DESTRUCT_SHAPE_CLUSTER_HULL : 0u;
+        if (b->shape_parts[i] != kWholeHull)
+            out[i].flags |= AGES_DESTRUCT_SHAPE_PART_HULL | (b->shape_parts[i] << AGES_DESTRUCT_SHAPE_PART_SHIFT);
         out[i].local = o->asset->view.nodes[node].rest;
         out[i].local.pos = rest_of(*o, node);
         out[i].local.scale = o->scale;
@@ -725,7 +778,7 @@ ages_result apply_strain(World& w, const ages_destruct_strain* strains, uint32_t
     ages_result result = AGES_OK;
     for (uint32_t i = 0; i < count; ++i) {
         const ages_destruct_strain& s = strains[i];
-        if (!finite3(s.position) || !finite(s.radius) || !finite(s.strain)) {
+        if (!finite3(s.position) || !finite(s.radius) || !finite(s.strain) || (s.flags & ~AGES_DESTRUCT_STRAIN_ACCUMULATE)) {
             result = AGES_ERR_INVALID_ARG;
             continue;
         }
@@ -741,7 +794,11 @@ ages_result apply_strain(World& w, const ages_destruct_strain* strains, uint32_t
                     const ages_vec3 p = to_world(b->transform, rest_of(*o, m));
                     if (dmath::distance_sq(p, s.position) > s.radius * s.radius) continue;
                 }
-                if (s.strain > o->strain[m]) o->strain[m] = s.strain;
+                if (s.flags & AGES_DESTRUCT_STRAIN_ACCUMULATE) {
+                    if (s.strain > 0.0f) o->wear[m] += s.strain;
+                } else if (s.strain > o->strain[m]) {
+                    o->strain[m] = s.strain;
+                }
                 b->dirty = true;
             }
         }
@@ -954,10 +1011,32 @@ ages_result release_nodes(World& w, const ages_destruct_release_desc& d)
 {
     Object* o = w.object(d.object.id);
     if (!o) return AGES_ERR_INVALID_HANDLE;
-    if (!finite3(d.impulse) || (d.nodes.count && (!d.nodes.data || d.nodes.stride < sizeof(uint32_t))) || d.flags)
+    if (!finite3(d.impulse) || (d.nodes.count && (!d.nodes.data || d.nodes.stride < sizeof(uint32_t))) ||
+        (d.flags & ~AGES_DESTRUCT_RELEASE_CRACK))
         return AGES_ERR_INVALID_ARG;
     const epic::Asset& asset = o->asset->view;
     const uint32_t n = asset.node_count;
+    if (d.flags & AGES_DESTRUCT_RELEASE_CRACK) {
+        // Mark only; the pieces stay where they are.
+        for (uint64_t i = 0; i < d.nodes.count; ++i) {
+            uint32_t node;
+            memcpy(&node, static_cast<const uint8_t*>(d.nodes.data) + size_t(i) * d.nodes.stride, sizeof(node));
+            if (node >= n) return AGES_ERR_INVALID_ARG;
+        }
+        for (uint64_t i = 0; i < d.nodes.count; ++i) {
+            uint32_t node;
+            memcpy(&node, static_cast<const uint8_t*>(d.nodes.data) + size_t(i) * d.nodes.stride, sizeof(node));
+            if (o->node_flags[node] & (kNodeCracked | epic::NODE_STATE_RELEASED | epic::NODE_STATE_REMOVED)) continue;
+            const uint32_t slot = o->owner[node];
+            const Body* b = slot ? w.bodies[slot - 1] : nullptr;
+            if (!b) continue;
+            o->node_flags[node] |= kNodeCracked;
+            ages_destruct_event e = make_event(*o, *b, AGES_DESTRUCT_EVENT_CRACKED, node, 0.0f);
+            e.flags = AGES_DESTRUCT_EVENT_FORCED;
+            if (!w.events.push(e)) return AGES_ERR_OUT_OF_MEMORY;
+        }
+        return AGES_OK;
+    }
     Array<uint8_t> want(w.host);
     if (!want.resize(n)) return AGES_ERR_OUT_OF_MEMORY;
     for (uint64_t i = 0; i < d.nodes.count; ++i) {
@@ -1006,6 +1085,7 @@ ages_result node_bits(const World& w, ages_destruct_object object, int32_t kind,
     uint8_t mask;
     if (kind == AGES_DESTRUCT_BITS_RELEASED) mask = epic::NODE_STATE_RELEASED;
     else if (kind == AGES_DESTRUCT_BITS_REMOVED) mask = epic::NODE_STATE_REMOVED;
+    else if (kind == AGES_DESTRUCT_BITS_CRACKED) mask = kNodeCracked;
     else return AGES_ERR_INVALID_ARG;
     const uint32_t n = o->asset->view.node_count, words = (n + 31) / 32;
     *out_count = words;
@@ -1016,6 +1096,24 @@ ages_result node_bits(const World& w, ages_destruct_object object, int32_t kind,
         out[i] = word;
     }
     return capacity < words ? AGES_ERR_BUFFER_TOO_SMALL : AGES_OK;
+}
+
+ages_result node_damage(const World& w, ages_destruct_object object, float* out, uint32_t capacity, uint32_t* out_count)
+{
+    const Object* o = w.object(object.id);
+    if (!o) return AGES_ERR_INVALID_HANDLE;
+    const uint32_t n = o->asset->view.node_count;
+    *out_count = n;
+    for (uint32_t i = 0; i < n && i < capacity; ++i) {
+        if (o->node_flags[i] & (epic::NODE_STATE_RELEASED | epic::NODE_STATE_REMOVED)) {
+            out[i] = 1.0f;
+            continue;
+        }
+        const float threshold = epic::node_threshold(o->asset->view, i, o->damage_scale);
+        const float share = threshold > 0.0f ? o->wear[i] / threshold : 0.0f;
+        out[i] = share < 1.0f ? share : 1.0f;
+    }
+    return capacity < n ? AGES_ERR_BUFFER_TOO_SMALL : AGES_OK;
 }
 
 ages_result world_stats(const World& w, ages_destruct_world_stats* out)
@@ -1066,6 +1164,22 @@ ages_result drain_events(World& w, ages_destruct_event* out, uint32_t capacity, 
     return AGES_OK;
 }
 
+namespace {
+
+constexpr float kCrackGap = 0.004f; // of the parent's diameter
+
+// The node itself or its nearest ancestor that is cracked and still a member of
+// `b` (not its cluster); INDEX_NONE if none.
+uint32_t cracked_ancestor(const Object& o, const Body& b, uint32_t node)
+{
+    const ages_destruct_node* nodes = o.asset->view.nodes;
+    for (uint32_t x = node; x != b.cluster_node && nodes[x].parent != AGES_DESTRUCT_INDEX_NONE; x = nodes[x].parent)
+        if (o.node_flags[x] & kNodeCracked) return x;
+    return AGES_DESTRUCT_INDEX_NONE;
+}
+
+} // namespace
+
 ages_result pieces_write(const World& w, const ages_destruct_pieces_batch& batch, uint32_t begin, uint32_t end)
 {
     if (begin > end || end > batch.objects.count || end > batch.first_slot.count || !batch.objects.data ||
@@ -1100,7 +1214,18 @@ ages_result pieces_write(const World& w, const ages_destruct_pieces_batch& batch
                 }
                 t = b->transform;
                 // Shrink about the piece's centre.
-                t.pos = to_world(b->transform, dmath::scale(rest_of(*o, k), 1.0f - s));
+                ages_vec3 offset = dmath::scale(rest_of(*o, k), 1.0f - s);
+                // A cracked piece still held by its body sits a little apart from its
+                // siblings, so the cuts show as cracks.
+                const uint32_t crack = cracked_ancestor(*o, *b, k);
+                if (crack != AGES_DESTRUCT_INDEX_NONE) {
+                    const ages_destruct_node* nodes = o->asset->view.nodes;
+                    const uint32_t parent = nodes[crack].parent;
+                    const ages_vec3 away = dmath::sub(rest_of(*o, crack), rest_of(*o, parent));
+                    const float length = dmath::length(away);
+                    if (length > 0.0f) offset = dmath::add(offset, dmath::scale(away, kCrackGap * nodes[parent].diameter / length));
+                }
+                t.pos = to_world(b->transform, offset);
                 t.scale = dmath::scale(o->scale, s);
             }
             memcpy(static_cast<uint8_t*>(batch.out.data) + size_t(first + k) * batch.out.stride, &t, sizeof(t));

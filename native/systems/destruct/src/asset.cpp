@@ -38,6 +38,7 @@ bool settings_valid(const ages_destruct_cook_desc& s)
         if (!non_negative(s.thresholds[i])) return false;
     if (!non_negative(s.break_factor) || !non_negative(s.shock_factor) || !non_negative(s.tensile_strength)) return false;
     if (!non_negative(s.density) || !non_negative(s.slow_speed)) return false;
+    if (!non_negative(s.crack_ratio) || !(s.crack_ratio < 1.0f)) return false;
     for (int i = 0; i < 2; ++i)
         if (!non_negative(s.sleep_time[i]) || !non_negative(s.break_time[i]) || !non_negative(s.removal_duration[i]))
             return false;
@@ -107,7 +108,7 @@ ages_result load_asset(Host host, const void* blob, uint64_t blob_size, AssetDat
     memcpy(&h, blob, sizeof(h)); // the caller's pointer may be unaligned
     if (h.magic != AGES_DESTRUCT_ASSET_MAGIC) return AGES_ERR_CORRUPT_DATA;
     if (h.version != AGES_DESTRUCT_ASSET_VERSION) return AGES_ERR_VERSION;
-    if (h.total_size != blob_size || h.flags != 0) return AGES_ERR_CORRUPT_DATA;
+    if (h.total_size != blob_size || (h.flags & ~AGES_DESTRUCT_ASSET_HAS_PARTS)) return AGES_ERR_CORRUPT_DATA;
     if (h.node_count < 1 || h.node_count > AGES_DESTRUCT_MAX_NODES) return AGES_ERR_CORRUPT_DATA;
 
     uint64_t end = sizeof(h);
@@ -116,6 +117,9 @@ ages_result load_asset(Host host, const void* blob, uint64_t blob_size, AssetDat
         !section(h.edges_offset, h.edge_count, sizeof(ages_destruct_edge), blob_size, &end) ||
         !section(h.hull_offset, h.hull_point_count, sizeof(ages_vec3), blob_size, &end))
         return AGES_ERR_CORRUPT_DATA;
+    // The parts section's size is known only from the nodes; check its start here.
+    const uint64_t parts_offset = (end + 7) & ~uint64_t(7);
+    if ((h.flags & AGES_DESTRUCT_ASSET_HAS_PARTS) && parts_offset > blob_size) return AGES_ERR_CORRUPT_DATA;
 
     const uint8_t* bytes = static_cast<const uint8_t*>(blob);
     const uint8_t* body = bytes + sizeof(h);
@@ -143,6 +147,38 @@ ages_result load_asset(Host host, const void* blob, uint64_t blob_size, AssetDat
         return AGES_ERR_CORRUPT_DATA;
     for (uint32_t i = 0; i < h.hull_point_count; ++i)
         if (!finite3(v.hull_points[i])) return AGES_ERR_CORRUPT_DATA;
+
+    // Convex parts of concave leaves.
+    uint64_t part_total = 0;
+    for (uint32_t i = 0; i < v.node_count; ++i) {
+        const uint32_t parts = v.nodes[i].hull_part_count;
+        if (parts > AGES_DESTRUCT_MAX_HULL_PARTS) return AGES_ERR_CORRUPT_DATA;
+        if (parts >= 2) part_total += parts;
+    }
+    if (!(h.flags & AGES_DESTRUCT_ASSET_HAS_PARTS)) {
+        if (part_total || ((end + 7) & ~uint64_t(7)) != blob_size) return AGES_ERR_CORRUPT_DATA;
+    } else {
+        if (!part_total || parts_offset + part_total * sizeof(uint32_t) > blob_size ||
+            ((parts_offset + part_total * sizeof(uint32_t) + 7) & ~uint64_t(7)) != blob_size)
+            return AGES_ERR_CORRUPT_DATA;
+        out->part_counts = reinterpret_cast<const uint32_t*>(copy + parts_offset);
+        out->part_first.init(host, AGES_MEM_ASSET);
+        if (!out->part_first.resize(v.node_count)) return AGES_ERR_OUT_OF_MEMORY;
+        uint32_t next = 0;
+        for (uint32_t i = 0; i < v.node_count; ++i) {
+            const ages_destruct_node& n = v.nodes[i];
+            if (n.hull_part_count < 2) continue;
+            out->part_first[i] = next;
+            uint64_t sum = 0;
+            for (uint32_t k = 0; k < n.hull_part_count; ++k) {
+                const uint32_t c = out->part_counts[next + k];
+                if (c < 4) return AGES_ERR_CORRUPT_DATA;
+                sum += c;
+            }
+            if (sum != n.hull_point_count) return AGES_ERR_CORRUPT_DATA;
+            next += n.hull_part_count;
+        }
+    }
 
     if (!finite(h.meters_per_unit) || !(h.meters_per_unit > 0.0f)) return AGES_ERR_CORRUPT_DATA;
     const float host_mpu = host.space().meters_per_unit;

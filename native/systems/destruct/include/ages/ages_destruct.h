@@ -16,8 +16,17 @@
  * shapes are the members' hulls in body_shapes order: one per member, except
  * that a member marked NODE_CONCAVE (its hull would over-fill it, as for a house
  * shell) is stood for by its children's hulls, level by level while the body
- * stays within max_shapes_per_body. A new object is one body: cluster = root,
- * members = the root's children.
+ * stays within max_shapes_per_body. A concave leaf has up to
+ * AGES_DESTRUCT_MAX_HULL_PARTS convex parts (node.hull_part_count, asset_hull_part)
+ * and is then stood for by one shape per part. A new object is one body:
+ * cluster = root, members = the root's children.
+ *
+ * Damage. A node breaks when its strain in one step reaches its threshold. With
+ * AGES_DESTRUCT_COOK_ACCUMULATE (or strain applied with STRAIN_ACCUMULATE) strain
+ * also adds up over steps, as hit points: the node breaks when the sum reaches the
+ * threshold (object_node_damage reads it). With crack_ratio > 0 a node whose strain
+ * or sum reaches crack_ratio * threshold cracks: it stays in its body, its piece is
+ * drawn slightly apart (pieces_write) and EVENT_CRACKED is queued once.
  *
  * Determinism. Fracture and cooking give the same bytes for the same mesh,
  * recipe and settings. The breaking step is deterministic for the same inputs
@@ -56,8 +65,8 @@
 AGES_BEGIN_C
 
 #define AGES_DESTRUCT_API_MAJOR 1u
-#define AGES_DESTRUCT_API_MINOR 1u
-#define AGES_DESTRUCT_STATE_SCHEMA 2u /* 1 still loads */
+#define AGES_DESTRUCT_API_MINOR 2u
+#define AGES_DESTRUCT_STATE_SCHEMA 3u /* 1 and 2 still load */
 
 /* Limits (also answered by desc->query, keys "max_worlds" etc.). */
 #define AGES_DESTRUCT_MAX_WORLDS       16u
@@ -66,6 +75,7 @@ AGES_BEGIN_C
 #define AGES_DESTRUCT_MAX_NODES        65536u /* per collection */
 #define AGES_DESTRUCT_MAX_LEVELS       32u
 #define AGES_DESTRUCT_MAX_HULL_POINTS  255u   /* per node */
+#define AGES_DESTRUCT_MAX_HULL_PARTS   8u     /* convex parts of one concave leaf */
 #define AGES_DESTRUCT_MAX_FIELD_NODES  64u
 #define AGES_DESTRUCT_THRESHOLD_LEVELS 8u
 #define AGES_DESTRUCT_INDEX_NONE       0xFFFFFFFFu
@@ -193,8 +203,8 @@ typedef struct ages_destruct_node {
     uint32_t level;                  /* root 0 */
     uint32_t flags;                  /* AGES_DESTRUCT_NODE_* */
     uint32_t hull_first_point;
-    uint32_t hull_point_count;       /* points are relative to rest */
-    uint32_t _pad0;
+    uint32_t hull_point_count;       /* points are relative to rest; all parts, one after another */
+    uint32_t hull_part_count;        /* 0 or 1: one hull; 2..AGES_DESTRUCT_MAX_HULL_PARTS: convex parts (asset_hull_part) */
     ages_transform rest;             /* node frame in collection space: pos = centre of mass, rot identity, scale 1 */
     ages_vec3 bounds_min; float volume; /* collection space */
     ages_vec3 bounds_max; float mass;
@@ -214,6 +224,7 @@ AGES_ASSERT_SIZE(ages_destruct_edge, 16);
 #define AGES_DESTRUCT_DAMAGE_STRENGTH  2 /* tensile_strength * connected area */
 
 #define AGES_DESTRUCT_COOK_PROPAGATION 1u
+#define AGES_DESTRUCT_COOK_ACCUMULATE  2u /* strain adds up over steps (hit points), see Damage above */
 
 #define AGES_DESTRUCT_CONNECT_DELAUNAY_MST 0 /* the 5.9 default; it connects all neighbours, here the touching pieces */
 #define AGES_DESTRUCT_CONNECT_PROXIMITY    1 /* every pair of touching pieces */
@@ -241,7 +252,7 @@ typedef struct ages_destruct_cook_desc {
     float removal_duration[2];       /* s the piece takes to shrink away */
     float tensile_strength;          /* DAMAGE_STRENGTH: force per host-unit^2 of connected area; strain is then
                                       * a force (contact impulses are divided by dt, as in 5.9) */
-    float _pad0;
+    float crack_ratio;               /* 0..1: strain of crack_ratio * threshold cracks a node; 0 = off */
 } ages_destruct_cook_desc;
 #define AGES_DESTRUCT_COOK_DESC_VERSION 1u
 AGES_ASSERT_SIZE(ages_destruct_cook_desc, 120);
@@ -351,6 +362,9 @@ typedef struct ages_destruct_body_info {
 AGES_ASSERT_SIZE(ages_destruct_body_info, 80);
 
 #define AGES_DESTRUCT_SHAPE_CLUSTER_HULL 1u /* one hull standing for all members */
+#define AGES_DESTRUCT_SHAPE_PART_HULL    2u /* the shape is one convex part of its node: AGES_DESTRUCT_SHAPE_PART(flags), asset_hull_part */
+#define AGES_DESTRUCT_SHAPE_PART_SHIFT   8u /* bits 8..15 of flags: the part, with SHAPE_PART_HULL */
+#define AGES_DESTRUCT_SHAPE_PART(flags)  (((flags) >> AGES_DESTRUCT_SHAPE_PART_SHIFT) & 0xFFu)
 
 /* Shape i of a body = hull of `node` (asset_hull points), placed at `local` in the
  * body frame and scaled by local.scale (the object's scale). Contacts on shape i
@@ -389,12 +403,15 @@ typedef struct ages_destruct_contact {
 AGES_ASSERT_SIZE(ages_destruct_contact, 56);
 
 /* Direct damage. node != INDEX_NONE strains that node; otherwise every member of
- * the matching bodies within `radius` of `position` is strained. */
+ * the matching bodies within `radius` of `position` is strained. With
+ * STRAIN_ACCUMULATE the strain adds to the node's accumulated damage instead
+ * (a load over time: pass rate * dt each step). */
+#define AGES_DESTRUCT_STRAIN_ACCUMULATE 1u
 typedef struct ages_destruct_strain {
     ages_destruct_object object;     /* null = every object */
     ages_destruct_body body;         /* null = every body of the object */
     uint32_t node;
-    uint32_t flags;                  /* reserved, 0 */
+    uint32_t flags;                  /* AGES_DESTRUCT_STRAIN_* */
     ages_vec3 position;
     float radius;                    /* L */
     float strain;
@@ -523,6 +540,7 @@ AGES_ASSERT_SIZE(ages_destruct_op, 136);
 #define AGES_DESTRUCT_EVENT_OBJECT_GONE     5
 #define AGES_DESTRUCT_EVENT_RECORDING_ENDED 6
 #define AGES_DESTRUCT_EVENT_FROZEN          7 /* a released body turned static (budget freeze_after_sleep or the cap) */
+#define AGES_DESTRUCT_EVENT_CRACKED         8 /* a node cracked but holds (crack_ratio); once per node */
 
 #define AGES_DESTRUCT_EVENT_FORCED 1u /* BREAK: released by object_release, not by strain */
 
@@ -602,13 +620,15 @@ typedef struct ages_destruct_release_desc {
     ages_destruct_object object;
     ages_cview nodes;                /* uint32_t node indices */
     ages_vec3 impulse;               /* world; each released body gains impulse / its mass of velocity */
-    uint32_t flags;                  /* reserved, 0 */
+    uint32_t flags;                  /* AGES_DESTRUCT_RELEASE_* */
 } ages_destruct_release_desc;
+#define AGES_DESTRUCT_RELEASE_CRACK 1u /* crack the nodes (EVENT_CRACKED, FORCED) instead of releasing them */
 #define AGES_DESTRUCT_RELEASE_DESC_VERSION 1u
 AGES_ASSERT_SIZE(ages_destruct_release_desc, 56);
 
 #define AGES_DESTRUCT_BITS_RELEASED 1 /* bit n: node n is no longer part of its parent's body */
 #define AGES_DESTRUCT_BITS_REMOVED  2 /* bit n: node n was removed (killed, culled or shrunk away) */
+#define AGES_DESTRUCT_BITS_CRACKED  3 /* bit n: node n cracked (crack_ratio or RELEASE_CRACK) */
 
 /* ---- budget ----------------------------------------------------------------- *
  * Keeps debris affordable. Only released (broken-off) bodies are touched; an
@@ -762,6 +782,15 @@ typedef struct ages_destruct_api {
     ages_result (AGES_CALL *world_set_budget)(ages_plugin_ctx* ctx, ages_destruct_world world, const ages_destruct_budget_desc* desc);
     /* READ */
     ages_result (AGES_CALL *world_stats)(ages_plugin_ctx* ctx, ages_destruct_world world, ages_destruct_world_stats* out_stats);
+
+    /* ---- minor 2 ---- */
+    /* READ: points of convex part `part` of a node (0 <= part < max(1, hull_part_count)), relative to node.rest. */
+    ages_result (AGES_CALL *asset_hull_part)(ages_plugin_ctx* ctx, uint64_t asset_id, uint32_t node, uint32_t part,
+                                             ages_vec3* out_points, uint32_t capacity, uint32_t* out_count);
+    /* READ: each node's accumulated damage as a share of its threshold (0 = none, 1 = breaks); released and
+     * removed nodes read 1. */
+    ages_result (AGES_CALL *object_node_damage)(ages_plugin_ctx* ctx, ages_destruct_world world, ages_destruct_object object,
+                                                float* out_damage, uint32_t capacity, uint32_t* out_count);
 } ages_destruct_api;
 
 AGES_END_C

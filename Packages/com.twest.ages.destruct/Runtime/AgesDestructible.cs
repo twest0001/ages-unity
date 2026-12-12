@@ -6,9 +6,14 @@ using UnityEngine.Rendering;
 
 namespace Ages.Destruct
 {
-    /// <summary>A collection in the scene. Draws all its pieces as one mesh.</summary>
+    /// <summary>
+    /// A collection in the scene. Its pieces are drawn as one mesh (with every other
+    /// destructible of the same collection when the world draws instanced). Outside
+    /// Play mode it shows the fractured pieces, pulled apart by Preview Explode.
+    /// </summary>
     [AddComponentMenu("AGES/Destruction/AGES Destructible")]
     [DisallowMultipleComponent]
+    [ExecuteAlways]
     [UnityEngine.Icon("Packages/com.twest.ages.destruct/Editor/Icons/AgesDestructComponent.png")]
     public sealed unsafe class AgesDestructible : MonoBehaviour, Ages.Physics.IAgesPhysXMirrorSkip
     {
@@ -29,6 +34,12 @@ namespace Ages.Destruct
         [Tooltip("Turn off this object's own PhysX colliders on the first break, so PhysX bodies meet the debris instead.")]
         public bool disablePhysXCollidersOnBreak = true;
 
+        [Header("Edit-mode preview")]
+        [Tooltip("Outside Play mode, draw the fractured pieces in the Scene and Game views.")]
+        public bool previewInEditMode = true;
+        [Range(0, 1), Tooltip("Outside Play mode, pull the pieces apart from the center to show the fracture: 0 whole, 1 each piece moved by its distance from the center.")]
+        public float previewExplode;
+
         public AgesDestructionWorld World { get; private set; }
         public AgesDestructObject Handle { get; private set; }
         internal ulong User { get; private set; }
@@ -46,13 +57,19 @@ namespace Ages.Destruct
         /// clients, which call <see cref="ForceRelease"/>. The list is reused: copy it to keep it.
         /// </summary>
         public event Action<AgesDestructible, IReadOnlyList<uint>> onReleased;
+        /// <summary>
+        /// A node cracked but holds (the collection's crack ratio, or <see cref="Crack"/>):
+        /// play the crack sound or decal here. Once per node.
+        /// </summary>
+        public event Action<AgesDestructible, AgesDestructEvent> onCracked;
 
         readonly List<uint> _released = new List<uint>();
         bool _brokeThisStep;
 
-        GraphicsBuffer _pieces;
-        AgesTransform[] _transforms;
-        MaterialPropertyBlock _block;
+        DestructDrawBatch _own;              // drawn alone (world not instanced, or the edit-mode preview)
+        AgesTransform[] _placed;             // where the pieces were drawn last, from _placedAt
+        int _placedAt;
+        readonly List<AgesDestructible> _single = new List<AgesDestructible>(1);
 
         internal uint Flags =>
             (anchored ? AgesDestructH.AGES_DESTRUCT_OBJECT_ANCHORED : 0u) |
@@ -63,7 +80,11 @@ namespace Ages.Destruct
 
         void OnEnable()
         {
-            if (!Application.isPlaying) return;
+            if (!Application.isPlaying)
+            {
+                RenderPipelineManager.beginCameraRendering += DrawPreview;
+                return;
+            }
             if (collection == null || !collection.IsBuilt)
             {
                 Debug.LogWarning($"[ages:destruct] {name}: assign a built collection.", this);
@@ -75,9 +96,11 @@ namespace Ages.Destruct
 
         void OnDisable()
         {
+            RenderPipelineManager.beginCameraRendering -= DrawPreview;
             if (World != null) World.Remove(this);
-            _pieces?.Dispose();
-            _pieces = null;
+            _own?.Dispose();
+            _own = null;
+            _placed = null;
         }
 
         internal void Bind(AgesDestructionWorld world, AgesDestructObject handle, ulong user)
@@ -89,6 +112,7 @@ namespace Ages.Destruct
 
         internal void Notify(in AgesDestructEvent e)
         {
+            if (e.kind == AgesDestructH.AGES_DESTRUCT_EVENT_CRACKED) onCracked?.Invoke(this, e);
             if (e.kind == AgesDestructH.AGES_DESTRUCT_EVENT_BREAK)
             {
                 if (!IsBroken) _brokeThisStep = true;
@@ -158,39 +182,230 @@ namespace Ages.Destruct
         public int RemovedBits(uint[] words) =>
             World != null ? World.NodeBits(this, AgesDestructH.AGES_DESTRUCT_BITS_REMOVED, words) : 0;
 
-        void LateUpdate()
+        /// <summary>Bit n set: node n cracked (and still holds, or broke later).</summary>
+        public int CrackedBits(uint[] words) =>
+            World != null ? World.NodeBits(this, AgesDestructH.AGES_DESTRUCT_BITS_CRACKED, words) : 0;
+
+        /// <summary>Cracks exactly these nodes (they stay): how a client applies the server's cracks.</summary>
+        public void Crack(ReadOnlySpan<uint> nodes)
         {
-            if (World == null || !World.IsBuilt || Handle.id == 0 || collection == null || collection.material == null) return;
+            if (World != null) World.Crack(this, nodes);
+        }
+
+        /// <summary>Applies a cracked-node bitmask from <see cref="CrackedBits"/> (on the server).</summary>
+        public void ApplyCrackedBits(ReadOnlySpan<uint> words)
+        {
+            if (World == null) return;
+            var nodes = new List<uint>();
+            for (int w = 0; w < words.Length; w++)
+                for (int b = 0; b < 32 && words[w] >> b != 0; b++)
+                {
+                    uint node = (uint)(w * 32 + b);
+                    if ((words[w] & (1u << b)) != 0 && node < collection.nodeCount) nodes.Add(node);
+                }
+            if (nodes.Count > 0) Crack(nodes.ToArray());
+        }
+
+        /// <summary>
+        /// Each node's accumulated damage as a share of its threshold (0 none, 1 breaks;
+        /// released and removed nodes read 1). `into` needs collection.nodeCount entries.
+        /// Returns the node count.
+        /// </summary>
+        public int Damage(float[] into) => World != null ? World.NodeDamage(this, into) : 0;
+
+        /// <summary>
+        /// Damage that adds up (hit points) on this object's pieces within `radius` of
+        /// `position`: `strain` N·s is added to each, and a piece breaks when its sum
+        /// reaches its threshold. Applied at the next step.
+        /// </summary>
+        public void ApplyDamage(Vector3 position, float radius, float strain)
+        {
+            if (World != null && !replica) World.ApplyStrain(Handle, position, radius, strain, true);
+        }
+
+        /// <summary>
+        /// A steady load (wind, water, weight) of `strainPerSecond` on this object's
+        /// pieces within `radius` of `position`, for one fixed step: call it every
+        /// FixedUpdate while the load lasts.
+        /// </summary>
+        public void ApplyLoad(Vector3 position, float radius, float strainPerSecond)
+        {
+            if (World != null && !replica) World.ApplyLoad(position, radius, strainPerSecond, Handle);
+        }
+
+        /// <summary>A broken-off piece's pose, for syncing gameplay-relevant debris.</summary>
+        public struct PieceSnapshot
+        {
+            public uint node;
+            /// <summary>World position of the piece's centre of mass.</summary>
+            public Vector3 position;
+            public Quaternion rotation;
+            /// <summary>m³, with the object's scale.</summary>
+            public float volume;
+        }
+
+        /// <summary>
+        /// The world transform of every node now (the frame its vertices are placed by:
+        /// position + rotation * (scale * collection-space point)). Removed nodes have
+        /// scale 0. `into` needs collection.nodeCount entries. Returns the node count.
+        /// </summary>
+        public int PieceTransforms(AgesTransform[] into)
+        {
+            if (World == null || !World.IsBuilt || Handle.id == 0 || collection == null) return 0;
             int n = collection.nodeCount;
-            if (_pieces == null || _pieces.count != n)
-            {
-                _pieces?.Dispose();
-                _pieces = new GraphicsBuffer(GraphicsBuffer.Target.Structured, n, sizeof(AgesTransform));
-                _transforms = new AgesTransform[n];
-                _block = new MaterialPropertyBlock();
-            }
+            if (into == null || into.Length < n) throw new ArgumentException($"needs {n} entries", nameof(into));
             var handle = Handle;
             uint first = 0;
-            fixed (AgesTransform* output = _transforms)
+            fixed (AgesTransform* output = into)
             {
                 var batch = new AgesDestructPiecesBatch
                 {
                     world = World.Handle,
                     objects = new AgesCview { data = &handle, count = 1, stride = (uint)sizeof(AgesDestructObject) },
                     first_slot = new AgesCview { data = &first, count = 1, stride = sizeof(uint) },
-                    @out = new AgesView { data = output, count = (ulong)n, stride = (uint)sizeof(AgesTransform) },
+                    @out = new AgesView { data = output, count = (ulong)into.Length, stride = (uint)sizeof(AgesTransform) },
                 };
                 AgesCore.Check(DestructSystem.Api.pieces_write_range(DestructSystem.Context, &batch, 0, 1), "pieces_write_range");
             }
-            _pieces.SetData(_transforms);
-            Draw();
+            return n;
+        }
+
+        AgesTransform[] _snapshotTransforms;
+        uint[] _snapshotBits;
+        AgesDestructNode[] _snapshotNodes;
+        ulong _snapshotNodesOf;
+
+        /// <summary>
+        /// The broken-off pieces (released nodes, not removed) of at least `minVolume`
+        /// m³, with their poses now: a compact per-piece snapshot a server can send so
+        /// clients place gameplay-relevant debris where the server has it.
+        /// </summary>
+        public int ReleasedPieces(List<PieceSnapshot> into, float minVolume = 0)
+        {
+            into.Clear();
+            if (World == null || !World.IsBuilt || Handle.id == 0 || collection == null) return 0;
+            int n = collection.nodeCount;
+            if (_snapshotTransforms == null || _snapshotTransforms.Length != n)
+            {
+                _snapshotTransforms = new AgesTransform[n];
+                _snapshotBits = new uint[(n + 31) / 32];
+            }
+            if (_snapshotNodes == null || _snapshotNodesOf != collection.AssetId)
+            {
+                _snapshotNodes = new AgesDestructNode[n];
+                uint found;
+                fixed (AgesDestructNode* p = _snapshotNodes)
+                    AgesCore.Check(DestructSystem.Api.asset_nodes(DestructSystem.Context, collection.AssetId, p, (uint)n, &found), "asset_nodes");
+                _snapshotNodesOf = collection.AssetId;
+            }
+            PieceTransforms(_snapshotTransforms);
+            ReleasedBits(_snapshotBits);
+            for (int i = 0; i < n; i++)
+            {
+                if ((_snapshotBits[i >> 5] & (1u << (i & 31))) == 0) continue;
+                var t = _snapshotTransforms[i];
+                var scale = t.scale.ToUnity();
+                float volume = _snapshotNodes[i].volume * scale.x * scale.y * scale.z;
+                if (volume <= 0 || volume < minVolume) continue; // removed, or too small
+                var rot = t.rot.ToUnity();
+                into.Add(new PieceSnapshot
+                {
+                    node = (uint)i,
+                    position = t.pos.ToUnity() + rot * Vector3.Scale(_snapshotNodes[i].rest.pos.ToUnity(), scale),
+                    rotation = rot,
+                    volume = volume,
+                });
+            }
+            return into.Count;
+        }
+
+        // The world drew this object (instanced): its pieces are at transforms[at..].
+        internal void Placed(AgesTransform[] transforms, int at)
+        {
+            _placed = transforms;
+            _placedAt = at;
+        }
+
+        void LateUpdate()
+        {
+            if (!Application.isPlaying) return;
+            if (World == null || !World.IsBuilt || World.instancedDrawing || Handle.id == 0 || collection == null) return;
+            _own ??= new DestructDrawBatch();
+            _single.Clear();
+            _single.Add(this);
+            if (_own.Write(World, collection, _single) == 0) return;
+            _own.Draw(collection, 1, gameObject.layer);
+            Placed(_own.Transforms, 0);
+        }
+
+        // ---- edit-mode preview ---------------------------------------------------
+
+        AgesVec3[] _rest;                  // node rest positions of the previewed collection
+        ulong _restOf;
+
+        void DrawPreview(ScriptableRenderContext context, Camera camera)
+        {
+            if (Application.isPlaying || !previewInEditMode || !isActiveAndEnabled || collection == null || !collection.IsBuilt ||
+                collection.renderMesh == null)
+                return;
+#if UNITY_EDITOR
+            if (camera.cameraType == CameraType.Preview || camera.cameraType == CameraType.Reflection) return;
+            if (UnityEditor.EditorApplication.isCompiling) return;
+#endif
+            try
+            {
+                PreviewTransforms();
+            }
+            catch (Exception e)
+            {
+                // No native library (a platform without it): nothing to preview.
+                Debug.LogException(e, this);
+                previewInEditMode = false;
+                return;
+            }
+            _own.Draw(collection, 1, gameObject.layer, camera);
+        }
+
+        /// <summary>The edit-mode preview's piece transforms: at rest, pulled apart by previewExplode.</summary>
+        internal AgesTransform[] PreviewTransforms()
+        {
+            if (_rest == null || _restOf != collection.AssetId || _rest.Length != collection.nodeCount)
+            {
+                _rest = PreviewRest(collection);
+                _restOf = collection.AssetId;
+            }
+            int n = collection.nodeCount;
+            _own ??= new DestructDrawBatch();
+            var t = _own.Reserve(n);
+            var rot = transform.rotation;
+            var pos = transform.position;
+            var scale = transform.lossyScale;
+            var centre = _rest[0].ToUnity();
+            for (int i = 0; i < n; i++)
+            {
+                var offset = Vector3.Scale(_rest[i].ToUnity() - centre, scale) * previewExplode;
+                t[i] = new AgesTransform { pos = (pos + rot * offset).ToAges(), rot = rot.ToAges(), scale = scale.ToAges() };
+            }
+            return t;
+        }
+
+        internal static AgesVec3[] PreviewRest(DestructCollectionAsset collection)
+        {
+            DestructSystem.EnsureAsset(collection.AssetId, collection.cooked);
+            var nodes = new AgesDestructNode[collection.nodeCount];
+            uint found;
+            fixed (AgesDestructNode* p = nodes)
+                AgesCore.Check(DestructSystem.Api.asset_nodes(DestructSystem.Context, collection.AssetId, p, (uint)nodes.Length, &found), "asset_nodes");
+            var rest = new AgesVec3[nodes.Length];
+            for (int i = 0; i < nodes.Length; i++) rest[i] = nodes[i].rest.pos;
+            return rest;
         }
 
 #if UNITY_EDITOR
         // Selected in Play mode: the connections still holding, green to red by strain.
         void OnDrawGizmosSelected()
         {
-            if (World == null || !World.IsBuilt || Handle.id == 0 || collection == null || _transforms == null) return;
+            if (World == null || !World.IsBuilt || Handle.id == 0 || collection == null || _placed == null) return;
             ref var api = ref DestructSystem.Api;
             var ctx = DestructSystem.Context;
             uint count = 0;
@@ -214,47 +429,9 @@ namespace Ages.Destruct
         // Where a node's centre is now.
         Vector3 Centre(AgesDestructNode[] nodes, uint node)
         {
-            var t = _transforms[node];
+            var t = _placed[_placedAt + node];
             return t.pos.ToUnity() + t.rot.ToUnity() * Vector3.Scale(nodes[node].rest.pos.ToUnity(), t.scale.ToUnity());
         }
 #endif
-
-        void Draw()
-        {
-            var mesh = collection.renderMesh;
-            if (mesh == null || Ages.AgesGraphics.ShadersCompiling) return;
-            // Bounds over the live pieces, each taken as the whole mesh's size.
-            var local = mesh.bounds;
-            float size = local.extents.magnitude * 2;
-            float extent = local.center.magnitude;
-            var bounds = new Bounds(transform.position, Vector3.zero);
-            bool any = false;
-            foreach (var t in _transforms)
-            {
-                var sc = t.scale.ToUnity();
-                float k = Mathf.Max(sc.x, Mathf.Max(sc.y, sc.z));
-                if (k <= 0) continue;
-                var piece = new Bounds(t.pos.ToUnity(), Vector3.one * (size + 2 * extent) * k);
-                if (any) bounds.Encapsulate(piece);
-                else bounds = piece;
-                any = true;
-            }
-            if (!any) return;
-            _block.SetBuffer("_AgesPieces", _pieces);
-            for (int s = 0; s < mesh.subMeshCount; s++)
-            {
-                var material = collection.MaterialForSubmesh(s);
-                if (material == null) continue;
-                var rp = new RenderParams(material)
-                {
-                    worldBounds = bounds,
-                    matProps = _block,
-                    layer = gameObject.layer,
-                    shadowCastingMode = ShadowCastingMode.On,
-                    receiveShadows = true,
-                };
-                Graphics.RenderMesh(rp, mesh, s, Matrix4x4.identity);
-            }
-        }
     }
 }

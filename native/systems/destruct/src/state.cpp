@@ -14,7 +14,7 @@ namespace {
 constexpr uint32_t kHeadTag = AGES_FOURCC('D', 'S', 'H', 'D');
 constexpr uint32_t kWorldTag = AGES_FOURCC('D', 'S', 'W', 'D');
 constexpr uint32_t kChunkVersion = 1;  // DSHD
-constexpr uint32_t kWorldVersion = 2;  // DSWD: 2 adds the extras below; 1 still loads
+constexpr uint32_t kWorldVersion = 3;  // DSWD: 2 adds the extras below, 3 each object's wear; 1 and 2 still load
 
 struct WorldExtra {
     ages_destruct_budget_desc budget;
@@ -100,7 +100,8 @@ bool save_world(BlobWriter& out, uint64_t id, const World& w)
             !out.write(o.damage.data(), uint64_t(r.node_count) * sizeof(float)) ||
             !out.write(o.strain.data(), uint64_t(r.node_count) * sizeof(float)) ||
             !out.write(o.impulse.data(), uint64_t(r.node_count) * sizeof(float)) ||
-            !out.write(o.owner.data(), uint64_t(r.node_count) * sizeof(uint32_t)))
+            !out.write(o.owner.data(), uint64_t(r.node_count) * sizeof(uint32_t)) ||
+            !out.write(o.wear.data(), uint64_t(r.node_count) * sizeof(float)))
             return false;
     }
     for (uint32_t i = 0; i < w.body_ids.size(); ++i) {
@@ -181,9 +182,15 @@ ages_result load_world(ages_plugin_ctx& ctx, BlobReader& in, World& w, uint32_t 
         if (res >= 0) res = in.read_array(&o->strain, r.node_count);
         if (res >= 0) res = in.read_array(&o->impulse, r.node_count);
         if (res >= 0) res = in.read_array(&o->owner, r.node_count);
+        if (res >= 0) {
+            if (version >= 3) res = in.read_array(&o->wear, r.node_count);
+            else if (!o->wear.resize(r.node_count)) return AGES_ERR_OUT_OF_MEMORY;
+        }
         if (res < 0) return res;
         for (uint32_t n = 0; n < r.node_count; ++n)
-            if (!finite(o->damage[n]) || !finite(o->strain[n]) || !finite(o->impulse[n])) return AGES_ERR_CORRUPT_DATA;
+            if (!finite(o->damage[n]) || !finite(o->strain[n]) || !finite(o->impulse[n]) || !finite(o->wear[n]) ||
+                o->wear[n] < 0.0f)
+                return AGES_ERR_CORRUPT_DATA;
     }
 
     for (uint32_t i = 0; i < w.body_ids.size(); ++i) {

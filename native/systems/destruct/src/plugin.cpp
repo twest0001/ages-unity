@@ -106,6 +106,25 @@ ages_result AGES_CALL asset_hull(ages_plugin_ctx* ctx, uint64_t id, uint32_t nod
     return copy_list(a->view.hull_points + n.hull_first_point, n.hull_point_count, out, capacity, count);
 }
 
+ages_result AGES_CALL asset_hull_part_fn(ages_plugin_ctx* ctx, uint64_t id, uint32_t node, uint32_t part, ages_vec3* out,
+                                         uint32_t capacity, uint32_t* count)
+{
+    if (!ctx) return AGES_ERR_INVALID_ARG;
+    const AssetData* a = find_asset(*ctx, id);
+    if (!a) return AGES_ERR_NOT_FOUND;
+    if (node >= a->view.node_count) return AGES_ERR_INVALID_ARG;
+    const ages_destruct_node& n = a->view.nodes[node];
+    if (n.hull_part_count < 2) {
+        if (part != 0) return AGES_ERR_INVALID_ARG;
+        return copy_list(a->view.hull_points + n.hull_first_point, n.hull_point_count, out, capacity, count);
+    }
+    if (part >= n.hull_part_count) return AGES_ERR_INVALID_ARG;
+    const uint32_t* sizes = a->part_counts + a->part_first[node];
+    uint32_t first = n.hull_first_point;
+    for (uint32_t k = 0; k < part; ++k) first += sizes[k];
+    return copy_list(a->view.hull_points + first, sizes[part], out, capacity, count);
+}
+
 ages_result AGES_CALL world_create(ages_plugin_ctx* ctx, const ages_destruct_world_desc* desc, ages_destruct_world* out)
 {
     if (!ctx || !out || !versioned(desc, AGES_DESTRUCT_WORLD_DESC_VERSION)) return AGES_ERR_INVALID_ARG;
@@ -299,6 +318,13 @@ ages_result AGES_CALL world_stats_fn(ages_plugin_ctx* ctx, ages_destruct_world w
     return out ? world_stats(*w, out) : AGES_ERR_INVALID_ARG;
 }
 
+ages_result AGES_CALL object_node_damage_fn(ages_plugin_ctx* ctx, ages_destruct_world world, ages_destruct_object object,
+                                            float* out, uint32_t capacity, uint32_t* count)
+{
+    AGES_WORLD(w);
+    return count && (out || !capacity) ? node_damage(*w, object, out, capacity, count) : AGES_ERR_INVALID_ARG;
+}
+
 const ages_destruct_api kApi = {
     sizeof(ages_destruct_api),
     AGES_DESTRUCT_API_MINOR,
@@ -345,6 +371,8 @@ const ages_destruct_api kApi = {
     object_node_bits_fn,
     world_set_budget_fn,
     world_stats_fn,
+    asset_hull_part_fn,
+    object_node_damage_fn,
 };
 
 void AGES_CALL shutdown(ages_plugin_ctx* ctx)

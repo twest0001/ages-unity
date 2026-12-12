@@ -12,13 +12,14 @@
 namespace ages::destruct {
 
 struct Body {
-    explicit Body(Host host) : members(host), shape_nodes(host), shape_members(host) {}
+    explicit Body(Host host) : members(host), shape_nodes(host), shape_members(host), shape_parts(host) {}
     uint64_t id = 0;
     uint64_t object = 0;
     uint32_t cluster_node = 0;
     Array<uint32_t> members;
     Array<uint32_t> shape_nodes;      // shape order (refresh_shapes after members change)
     Array<uint32_t> shape_members;    // index into members per shape
+    Array<uint32_t> shape_parts;      // convex part of the node's hull per shape, or kWholeHull
     bool cluster_hull = false;        // one shape: the cluster node's hull
     uint64_t born = 0;                // creation order, for oldest-first culling
     float asleep_time = 0.0f;         // s asleep without a break (budget)
@@ -36,8 +37,13 @@ struct Body {
     bool severed = false;             // lost members to a kill: it may have come apart
 };
 
+inline constexpr uint32_t kWholeHull = 0xFFFFFFFFu; // Body::shape_parts: the node's whole hull
+
+// Ours, beside epic::NODE_STATE_*: the node cracked (crack_ratio or RELEASE_CRACK).
+inline constexpr uint8_t kNodeCracked = 8u;
+
 struct Object {
-    explicit Object(Host host) : node_flags(host), damage(host), strain(host), impulse(host), owner(host) {}
+    explicit Object(Host host) : node_flags(host), damage(host), strain(host), impulse(host), wear(host), owner(host) {}
     uint64_t id = 0;
     uint64_t asset_id = 0;
     AssetData* asset = nullptr;
@@ -52,6 +58,7 @@ struct Object {
     Array<float> damage;              // propagated strain waiting
     Array<float> strain;              // applied this step (maximum)
     Array<float> impulse;             // contact impulses this step (sum)
+    Array<float> wear;                // accumulated strain (COOK_ACCUMULATE, STRAIN_ACCUMULATE)
     Array<uint32_t> owner;            // body slot + 1 holding the node, 0 = none
     uint32_t body_count = 0;
     uint32_t released_count = 0;
@@ -100,6 +107,7 @@ ages_result release_nodes(World& w, const ages_destruct_release_desc& desc);
 ages_result node_bits(const World& w, ages_destruct_object object, int32_t kind, uint32_t* out, uint32_t capacity,
                       uint32_t* out_count);
 ages_result world_stats(const World& w, ages_destruct_world_stats* out);
+ages_result node_damage(const World& w, ages_destruct_object object, float* out, uint32_t capacity, uint32_t* out_count);
 // After members change or a world is loaded. False on OOM.
 bool refresh_shapes(const World& w, const Object& o, Body& b);
 // RANGE: no world, no allocation.

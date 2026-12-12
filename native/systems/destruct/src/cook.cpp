@@ -23,10 +23,11 @@ struct Range {
 
 // Everything derived from a builder, in breadth-first node order.
 struct Cooked {
-    explicit Cooked(Host h) : order(h), nodes(h), points(h) {}
+    explicit Cooked(Host h) : order(h), nodes(h), points(h), part_counts(h) {}
     Array<uint32_t> order;               // BFS index -> builder node
     Array<ages_destruct_node> nodes;
     Array<ages_vec3> points;             // hull points, relative to each node's rest
+    Array<uint32_t> part_counts;         // the parts section (destruct_asset_format.h)
 };
 
 // Keeps at most `max` well-spread points of `in` (farthest-point sampling, which
@@ -71,8 +72,16 @@ ages_result cook_nodes(const Builder& b, double density, uint32_t max_points, do
     Array<Moments> sums(b.host);
     Array<D3> hull(b.host), gather(b.host), reduced(b.host);
     Array<Range> hull_of(b.host);
-    if (!index.resize(b.nodes.size()) || !out->nodes.resize(count) || !sums.resize(count) || !hull_of.resize(count))
+    // Convex parts of concave leaves: part_of[node] is a range of part_size, whose
+    // points follow one another in part_points.
+    Array<D3> part_points(b.host), split(b.host);
+    Array<uint32_t> part_size(b.host), split_counts(b.host);
+    Array<Range> part_of(b.host);
+    Piece leaf(b.host);
+    if (!index.resize(b.nodes.size()) || !out->nodes.resize(count) || !sums.resize(count) || !hull_of.resize(count) ||
+        !part_of.resize(count))
         return AGES_ERR_OUT_OF_MEMORY;
+    for (Range& r : part_of) r = Range{0, 0};
     for (uint32_t i = 0; i < count; ++i) index[out->order[i]] = i;
 
     uint32_t next_child = 1;
@@ -150,12 +159,66 @@ ages_result cook_nodes(const Builder& b, double density, uint32_t max_points, do
         if (!reduce(b.host, gather, max_points, weld, &reduced)) return AGES_ERR_OUT_OF_MEMORY;
         hull_of[i] = Range{hull.size(), reduced.size()};
         if (!hull.append(reduced.data(), reduced.size())) return AGES_ERR_OUT_OF_MEMORY;
+
+        if (!n.child_count && source.concave) {
+            leaf.verts.clear();
+            leaf.polys.clear();
+            for (uint32_t k = 0; k < source.poly_count; ++k) {
+                Poly poly = b.polys[source.poly_first + k];
+                const uint32_t first = leaf.verts.size();
+                if (!leaf.verts.append(b.verts.data() + poly.first, poly.count)) return AGES_ERR_OUT_OF_MEMORY;
+                poly.first = first;
+                if (!leaf.polys.push(poly)) return AGES_ERR_OUT_OF_MEMORY;
+            }
+            const ages_result r = convex_parts(b, leaf, AGES_DESTRUCT_MAX_HULL_PARTS, &split, &split_counts);
+            if (r != AGES_OK) return r;
+            const uint32_t parts = split_counts.size();
+            if (parts >= 2) {
+                uint32_t cap = AGES_DESTRUCT_MAX_HULL_POINTS / parts;
+                if (cap > max_points) cap = max_points;
+                const Range range{part_size.size(), parts};
+                const uint32_t points_before = part_points.size();
+                bool ok = true;
+                uint32_t at = 0;
+                for (uint32_t k = 0; k < parts && ok; ++k) {
+                    gather.clear();
+                    if (!gather.append(split.data() + at, split_counts[k])) return AGES_ERR_OUT_OF_MEMORY;
+                    at += split_counts[k];
+                    if (!reduce(b.host, gather, cap, weld, &reduced)) return AGES_ERR_OUT_OF_MEMORY;
+                    ok = reduced.size() >= 4;
+                    if (ok && (!part_points.append(reduced.data(), reduced.size()) || !part_size.push(reduced.size())))
+                        return AGES_ERR_OUT_OF_MEMORY;
+                }
+                if (ok) {
+                    part_of[i] = range;
+                } else {                         // a flat part: keep the one hull
+                    part_points.resize(points_before);
+                    part_size.resize(range.first);
+                }
+            }
+        }
     }
 
     for (uint32_t i = 0; i < count; ++i) {
         ages_destruct_node& n = out->nodes[i];
         const D3 rest = d3(n.rest.pos);
         n.hull_first_point = out->points.size();
+        n.hull_part_count = 0;
+        if (part_of[i].count >= 2) {
+            uint32_t first = 0;
+            for (uint32_t k = 0; k < part_of[i].first; ++k) first += part_size[k];
+            uint32_t total = 0;
+            for (uint32_t k = 0; k < part_of[i].count; ++k) {
+                const uint32_t size = part_size[part_of[i].first + k];
+                if (!out->part_counts.push(size)) return AGES_ERR_OUT_OF_MEMORY;
+                total += size;
+            }
+            for (uint32_t p = 0; p < total; ++p)
+                if (!out->points.push(f3(mul(sub(part_points[first + p], rest), 1.0 - shrink)))) return AGES_ERR_OUT_OF_MEMORY;
+            n.hull_point_count = total;
+            n.hull_part_count = part_of[i].count;
+            continue;
+        }
         n.hull_point_count = hull_of[i].count;
         for (uint32_t p = 0; p < hull_of[i].count; ++p)
             if (!out->points.push(f3(mul(sub(hull[hull_of[i].first + p], rest), 1.0 - shrink)))) return AGES_ERR_OUT_OF_MEMORY;
@@ -266,6 +329,7 @@ bool cook_desc_ok(const ages_destruct_cook_desc* d)
     if (!d || d->size != sizeof(*d) || d->version != AGES_DESTRUCT_COOK_DESC_VERSION) return false;
     if (d->damage_model != AGES_DESTRUCT_DAMAGE_THRESHOLD && d->damage_model != AGES_DESTRUCT_DAMAGE_STRENGTH) return false;
     if (d->threshold_count < 1 || d->threshold_count > AGES_DESTRUCT_THRESHOLD_LEVELS) return false;
+    if (!non_negative(d->crack_ratio) || !(d->crack_ratio < 1.0f)) return false;
     for (float t : d->thresholds)
         if (!non_negative(t)) return false;
     for (int k = 0; k < 2; ++k)
@@ -375,8 +439,7 @@ ages_result AGES_CALL builder_cook(ages_plugin_ctx* ctx, ages_destruct_builder h
     if (!b) return AGES_ERR_INVALID_HANDLE;
     if (!cook_desc_ok(desc) || !out || !out->write) return AGES_ERR_INVALID_ARG;
 
-    ages_destruct_cook_desc settings = *desc;
-    settings._pad0 = 0.0f;
+    const ages_destruct_cook_desc settings = *desc;
     const double mpu = ctx->host->space->meters_per_unit;
     const double density = (settings.density > 0.0f ? double(settings.density) : 2500.0) * mpu * mpu * mpu;
     uint32_t max_points = settings.max_hull_points ? settings.max_hull_points : 64;
@@ -402,6 +465,11 @@ ages_result AGES_CALL builder_cook(ages_plugin_ctx* ctx, ages_destruct_builder h
     h.edges_offset = align8(h.nodes_offset + uint64_t(h.node_count) * sizeof(ages_destruct_node));
     h.hull_offset = align8(h.edges_offset + uint64_t(h.edge_count) * sizeof(ages_destruct_edge));
     h.total_size = align8(h.hull_offset + uint64_t(h.hull_point_count) * sizeof(ages_vec3));
+    const uint64_t parts_offset = h.total_size;
+    if (!c.part_counts.empty()) {
+        h.flags = AGES_DESTRUCT_ASSET_HAS_PARTS;
+        h.total_size = align8(parts_offset + uint64_t(c.part_counts.size()) * sizeof(uint32_t));
+    }
     if (h.total_size > (1ull << 30)) return AGES_DESTRUCT_ERR_TOO_MANY;
 
     Array<uint64_t> blob(b->host);
@@ -411,6 +479,8 @@ ages_result AGES_CALL builder_cook(ages_plugin_ctx* ctx, ages_destruct_builder h
     memcpy(bytes + h.nodes_offset, c.nodes.data(), size_t(h.node_count) * sizeof(ages_destruct_node));
     if (h.edge_count) memcpy(bytes + h.edges_offset, edges.data(), size_t(h.edge_count) * sizeof(ages_destruct_edge));
     if (h.hull_point_count) memcpy(bytes + h.hull_offset, c.points.data(), size_t(h.hull_point_count) * sizeof(ages_vec3));
+    if (!c.part_counts.empty())
+        memcpy(bytes + parts_offset, c.part_counts.data(), size_t(c.part_counts.size()) * sizeof(uint32_t));
     const uint8_t* body = bytes + sizeof(h);
     const uint64_t body_size = h.total_size - sizeof(h);
     h.crc32 = crc32(body, body_size);

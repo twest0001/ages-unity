@@ -27,9 +27,55 @@ namespace Ages.Destruct
         void Clear();
     }
 
-    /// <summary>Destruction bodies as AGES Physics bodies, one convex shape per member piece.</summary>
+    /// <summary>
+    /// Destruction bodies as AGES Physics bodies, one convex shape per member piece.
+    /// With <see cref="mergeFrozen"/>, debris the library freezes (static, by the
+    /// budget) is packed into shared static bodies of up to 256 shapes at the end of
+    /// the step, so a settled pile costs a few bodies instead of one per piece. A
+    /// merged piece that is hit still reports its contacts, and it comes back as its
+    /// own body when the library moves, reshapes or removes it.
+    /// </summary>
     public sealed unsafe class PhysBridge : IDestructPhysics
     {
+        /// <summary>Pack frozen (static) debris into shared static bodies.</summary>
+        public bool mergeFrozen;
+
+        // A frozen destruction body inside a merge group: its shapes in world space.
+        sealed class Merged
+        {
+            public ulong body;
+            public MergeGroup group;
+            public AgesPhysShapeDesc[] shapes;
+            public AgesTransform transform;
+        }
+
+        sealed class MergeGroup
+        {
+            public AgesPhysBody phys;
+            public readonly List<Merged> members = new List<Merged>();
+            public int shapeCount;
+            public bool dirty;
+        }
+
+        // What made a body, to make it again after a merge.
+        struct Made
+        {
+            public AgesDestructBodyShape[] shapes;
+            public DestructCollectionAsset collection;
+            public float mass;
+        }
+
+        readonly Dictionary<ulong, Made> _made = new Dictionary<ulong, Made>();
+        readonly Dictionary<ulong, Merged> _merged = new Dictionary<ulong, Merged>();
+        readonly Dictionary<ulong, MergeGroup> _groupOfPhys = new Dictionary<ulong, MergeGroup>();
+        readonly List<MergeGroup> _groups = new List<MergeGroup>();
+        readonly List<ulong> _pendingMerge = new List<ulong>();
+        readonly List<AgesPhysShapeDesc> _scratch = new List<AgesPhysShapeDesc>();
+
+        /// <summary>Frozen destruction bodies now packed into shared static bodies.</summary>
+        public int MergedBodies => _merged.Count;
+        /// <summary>Shared static bodies holding them.</summary>
+        public int MergeGroups => _groupOfPhys.Count;
         readonly AgesPhysicsWorld _world;
         readonly Dictionary<ulong, AgesPhysBody> _toPhys = new Dictionary<ulong, AgesPhysBody>();
         readonly Dictionary<ulong, ulong> _toDestruct = new Dictionary<ulong, ulong>();
@@ -56,7 +102,9 @@ namespace Ages.Destruct
                     local = shapes[i].local,
                     geom = AgesPhysH.AGES_PHYS_GEOM_CONVEX,
                     flags = AgesPhysH.AGES_PHYS_SHAPE_SIM | AgesPhysH.AGES_PHYS_SHAPE_QUERY | AgesPhysH.AGES_PHYS_SHAPE_NOTIFY,
-                    geometry_id = collection.HullId((int)shapes[i].node),
+                    geometry_id = (shapes[i].flags & AgesDestructH.AGES_DESTRUCT_SHAPE_PART_HULL) != 0
+                        ? collection.HullId((int)shapes[i].node, (int)((shapes[i].flags >> (int)AgesDestructH.AGES_DESTRUCT_SHAPE_PART_SHIFT) & 0xFF))
+                        : collection.HullId((int)shapes[i].node),
                     filter = filter,
                     user = body,
                 };
@@ -91,11 +139,19 @@ namespace Ages.Destruct
             _toPhys[op.body.id] = created;
             _shapeCounts[op.body.id] = (uint)descs.Length;
             _toDestruct[created.id] = op.body.id;
+            _made[op.body.id] = new Made { shapes = shapes, collection = collection, mass = op.mass };
         }
 
         public void SetShapes(in AgesDestructOp op, AgesDestructBodyShape[] shapes, DestructCollectionAsset collection)
         {
+            if (_merged.ContainsKey(op.body.id))
+            {
+                // Out of its group, reshaped, and merged again at the end of the step.
+                Unmerge(op.body.id, AgesPhysH.AGES_PHYS_BODY_STATIC);
+                _pendingMerge.Add(op.body.id);
+            }
             if (!_toPhys.TryGetValue(op.body.id, out var body)) return;
+            _made[op.body.id] = new Made { shapes = shapes, collection = collection, mass = op.mass };
             var descs = Shapes(op.body.id, shapes, collection);
             _shapeCounts[op.body.id] = (uint)descs.Length;
             fixed (AgesPhysShapeDesc* p = descs)
@@ -105,6 +161,16 @@ namespace Ages.Destruct
 
         public void DestroyBody(ulong id)
         {
+            _made.Remove(id);
+            if (_merged.TryGetValue(id, out var merged))
+            {
+                _merged.Remove(id);
+                merged.group.members.Remove(merged);
+                merged.group.shapeCount -= merged.shapes.Length;
+                merged.group.dirty = true;
+                RebuildGroups();
+                return;
+            }
             if (!_toPhys.TryGetValue(id, out var body)) return;
             // On scene unload the physics world can go first, taking its bodies with it.
             if (_world != null && _world.IsBuilt)
@@ -116,12 +182,132 @@ namespace Ages.Destruct
 
         public void SetType(ulong id, int type)
         {
+            if (_merged.ContainsKey(id))
+            {
+                if (type != AgesPhysH.AGES_PHYS_BODY_STATIC) Unmerge(id, type);
+                return;
+            }
             if (_toPhys.TryGetValue(id, out var body))
                 Apply(new AgesPhysBodyCmd { body = body, kind = AgesPhysH.AGES_PHYS_CMD_SET_TYPE, i = type });
+            if (type != AgesPhysH.AGES_PHYS_BODY_STATIC) _pendingMerge.Remove(id); // moving again
+            else if (mergeFrozen) _pendingMerge.Add(id);
+        }
+
+        /// <summary>
+        /// Packs the bodies frozen this step into shared static bodies. Call at the end
+        /// of the destruction step (AgesDestructionWorld does).
+        /// </summary>
+        public void Commit()
+        {
+            if (_pendingMerge.Count == 0) return;
+            foreach (ulong id in _pendingMerge)
+            {
+                if (_merged.ContainsKey(id) || !_toPhys.TryGetValue(id, out var body) || !_made.TryGetValue(id, out var made)) continue;
+                AgesPhysBodyState state;
+                AgesCore.Check(Api.bodies_get_state(PhysSystem.Context, _world.Handle, &body, 1, &state), "bodies_get_state");
+                var local = Shapes(id, made.shapes, made.collection);
+                var t = state.transform;
+                var rot = t.rot.ToUnity();
+                var pos = t.pos.ToUnity();
+                for (int i = 0; i < local.Length; i++)
+                {
+                    var l = local[i].local;
+                    local[i].local.pos = (pos + rot * l.pos.ToUnity()).ToAges();
+                    local[i].local.rot = (rot * l.rot.ToUnity()).normalized.ToAges();
+                }
+                var group = _groups.Find(g => g.shapeCount + local.Length <= (int)AgesPhysH.AGES_PHYS_MAX_SHAPES_PER_BODY);
+                if (group == null) _groups.Add(group = new MergeGroup());
+                var m = new Merged { body = id, group = group, shapes = local, transform = t };
+                group.members.Add(m);
+                group.shapeCount += local.Length;
+                group.dirty = true;
+                _merged[id] = m;
+                // Its own body goes.
+                if (_world != null && _world.IsBuilt)
+                    AgesCore.Check(Api.bodies_destroy(PhysSystem.Context, _world.Handle, &body, 1), "bodies_destroy");
+                _toPhys.Remove(id);
+                _shapeCounts.Remove(id);
+                _toDestruct.Remove(body.id);
+            }
+            _pendingMerge.Clear();
+            RebuildGroups();
+        }
+
+        // Out of its group and back as its own body of `type`.
+        void Unmerge(ulong id, int type)
+        {
+            if (!_merged.TryGetValue(id, out var m)) return;
+            _merged.Remove(id);
+            m.group.members.Remove(m);
+            m.group.shapeCount -= m.shapes.Length;
+            m.group.dirty = true;
+            RebuildGroups();
+            if (!_made.TryGetValue(id, out var made)) return;
+            var op = new AgesDestructOp
+            {
+                body = new AgesDestructBody { id = id },
+                type = type,
+                transform = m.transform,
+                mass = made.mass,
+            };
+            CreateBody(op, made.shapes, made.collection);
+        }
+
+        void RebuildGroups()
+        {
+            if (_world == null || !_world.IsBuilt) return;
+            for (int g = _groups.Count - 1; g >= 0; g--)
+            {
+                var group = _groups[g];
+                if (!group.dirty) continue;
+                group.dirty = false;
+                if (group.members.Count == 0)
+                {
+                    if (group.phys.id != 0)
+                    {
+                        var phys = group.phys;
+                        AgesCore.Check(Api.bodies_destroy(PhysSystem.Context, _world.Handle, &phys, 1), "bodies_destroy");
+                        _groupOfPhys.Remove(phys.id);
+                    }
+                    _groups.RemoveAt(g);
+                    continue;
+                }
+                _scratch.Clear();
+                foreach (var m in group.members) _scratch.AddRange(m.shapes);
+                var descs = _scratch.ToArray();
+                fixed (AgesPhysShapeDesc* p = descs)
+                {
+                    if (group.phys.id == 0)
+                    {
+                        var desc = new AgesPhysBodyDesc
+                        {
+                            size = (uint)sizeof(AgesPhysBodyDesc),
+                            version = AgesPhysH.AGES_PHYS_BODY_DESC_VERSION,
+                            type = AgesPhysH.AGES_PHYS_BODY_STATIC,
+                            transform = new AgesTransform
+                            {
+                                rot = new AgesQuat { w = 1 },
+                                scale = new AgesVec3 { x = 1, y = 1, z = 1 },
+                            },
+                            shape_count = (uint)descs.Length,
+                            shapes = p,
+                        };
+                        AgesPhysBody created;
+                        AgesCore.Check(Api.bodies_create(PhysSystem.Context, _world.Handle, &desc, 1, &created), "bodies_create");
+                        group.phys = created;
+                        _groupOfPhys[created.id] = group;
+                    }
+                    else
+                    {
+                        AgesCore.Check(Api.body_set_shapes(PhysSystem.Context, _world.Handle, group.phys, p, (uint)descs.Length), "body_set_shapes");
+                    }
+                }
+            }
         }
 
         public void SetVelocity(ulong id, AgesVec3 linear, AgesVec3 angular)
         {
+            if (_merged.ContainsKey(id)) return; // static
             if (!_toPhys.TryGetValue(id, out var body)) return;
             Apply(new AgesPhysBodyCmd { body = body, kind = AgesPhysH.AGES_PHYS_CMD_SET_LINEAR_VELOCITY, v = linear });
             Apply(new AgesPhysBodyCmd { body = body, kind = AgesPhysH.AGES_PHYS_CMD_SET_ANGULAR_VELOCITY, v = angular });
@@ -221,6 +407,26 @@ namespace Ages.Destruct
 
         void Add(List<AgesDestructContact> into, ulong phys, uint shape, ulong other, in AgesPhysContact c)
         {
+            if (_groupOfPhys.TryGetValue(phys, out var group))
+            {
+                // A merged piece: the contact goes to its own body and shape.
+                foreach (var m in group.members)
+                {
+                    if (shape < m.shapes.Length)
+                    {
+                        into.Add(new AgesDestructContact
+                        {
+                            body = new AgesDestructBody { id = m.body },
+                            shape = shape,
+                            position = c.position,
+                            impulse = c.impulse,
+                        });
+                        return;
+                    }
+                    shape -= (uint)m.shapes.Length;
+                }
+                return;
+            }
             if (!_toDestruct.TryGetValue(phys, out ulong body)) return;
             // A contact can be older than the last change of the body's shapes.
             if (shape >= _shapeCounts[body]) return;
@@ -244,6 +450,17 @@ namespace Ages.Destruct
             foreach (ulong id in _ids) DestroyBody(id);
             _toPhys.Clear();
             _toDestruct.Clear();
+            foreach (var group in _groups)
+            {
+                group.members.Clear();
+                group.dirty = true;
+            }
+            RebuildGroups();
+            _groups.Clear();
+            _groupOfPhys.Clear();
+            _merged.Clear();
+            _made.Clear();
+            _pendingMerge.Clear();
         }
     }
 }

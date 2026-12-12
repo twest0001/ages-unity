@@ -27,6 +27,7 @@ Shader "AGES/Destruction/Lit"
             float3 normalOS : NORMAL;
             float2 uv : TEXCOORD0;
             float2 node : TEXCOORD3;
+            uint instance : SV_InstanceID;
         };
         struct Varyings
         {
@@ -39,7 +40,7 @@ Shader "AGES/Destruction/Lit"
         Varyings Vert(Attributes input)
         {
             Varyings o;
-            AgesPlaceVertex(input.node, input.positionOS.xyz, input.normalOS, o.positionWS, o.normalWS);
+            AgesPlaceVertexInstance(input.node, input.instance, input.positionOS.xyz, input.normalOS, o.positionWS, o.normalWS);
             o.positionCS = TransformWorldToHClip(o.positionWS);
             o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
             return o;

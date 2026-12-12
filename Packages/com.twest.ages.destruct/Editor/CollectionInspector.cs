@@ -10,12 +10,20 @@ using Object = UnityEngine.Object;
 
 namespace Ages.Destruct.Editor
 {
-    /// <summary>A destructible mesh: source, fracture recipe and cook settings, a Fracture button and the build state.</summary>
+    /// <summary>
+    /// A destructible mesh: source, fracture recipe and cook settings, a Fracture
+    /// button and the build state. With Rebuild While Editing on, a change to the
+    /// recipe or settings fractures again after a short pause, so destructibles in the
+    /// scene (which show their pieces outside Play mode) follow the edit.
+    /// </summary>
     [CustomEditor(typeof(DestructCollectionAsset)), CanEditMultipleObjects]
     sealed class CollectionInspector : AgesInspector
     {
+        const string LivePref = "Ages.Destruct.RebuildWhileEditing";
         string _error;
         Label _state;
+        string _builtKey;
+        IVisualElementScheduledItem _pending;
 
         protected override void BuildBody(VisualElement body)
         {
@@ -23,9 +31,41 @@ namespace Ages.Destruct.Editor
             _state = new Label();
             _state.AddToClassList("ages-muted");
             body.Add(_state);
+            var live = new Toggle("Rebuild While Editing")
+            {
+                value = EditorPrefs.GetBool(LivePref, false),
+                tooltip = "Fracture again a moment after each change to the recipe or settings; destructibles in the scene show the new pieces (use Preview Explode on them to see the cuts)",
+            };
+            live.RegisterValueChangedCallback(e => EditorPrefs.SetBool(LivePref, e.newValue));
+            body.Add(live);
             var fracture = new Button(FractureAll) { text = "Fracture" };
             body.Add(fracture);
+            _builtKey = Key();
+            body.TrackSerializedObjectValue(serializedObject, _ => ScheduleRebuild(body));
             RefreshState();
+        }
+
+        // What a build depends on, to skip rebuilding for changes the build itself made.
+        string Key()
+        {
+            var a = (DestructCollectionAsset)target;
+            var parts = "";
+            if (a.parts != null) foreach (var p in a.parts) parts += JsonUtility.ToJson(p);
+            return (a.sourceMesh ? AssetDatabase.GetAssetPath(a.sourceMesh) + a.sourceMesh.name : "") + JsonUtility.ToJson(a.recipe) + JsonUtility.ToJson(a.settings) + parts;
+        }
+
+        void ScheduleRebuild(VisualElement body)
+        {
+            if (!EditorPrefs.GetBool(LivePref, false) || Application.isPlaying || targets.Length != 1) return;
+            var asset = (DestructCollectionAsset)target;
+            if (!asset.sourceMesh || Key() == _builtKey) return;
+            _pending?.Pause();
+            _pending = body.schedule.Execute(() =>
+            {
+                if (Key() == _builtKey) return;
+                FractureAll();
+                SceneView.RepaintAll();
+            }).StartingIn(400);
         }
 
         void FractureAll()
@@ -37,6 +77,7 @@ namespace Ages.Destruct.Editor
                 {
                     CollectionBuilder.Build(asset);
                     _error = null;
+                    if (asset == target) _builtKey = Key();
                 }
                 catch (Exception e)
                 {

@@ -36,6 +36,12 @@ namespace Ages.Destruct
         public float minDebrisVolume;
         [Min(0), Tooltip("Seconds removed pieces take to shrink away. 0: at once.")]
         public float cullDuration = 0.5f;
+        [Tooltip("Pack frozen debris (Freeze After Sleep, Freeze Over Cap) into shared static physics bodies of up to 256 pieces, instead of one body each.")]
+        public bool mergeFrozenDebris = true;
+
+        [Header("Drawing")]
+        [Tooltip("Draw destructibles that share a collection together: one draw per submesh for all of them.")]
+        public bool instancedDrawing = true;
 
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         static readonly List<AgesDestructionWorld> s_Worlds = new List<AgesDestructionWorld>();
@@ -111,7 +117,7 @@ namespace Ages.Destruct
             AgesDestructWorld created;
             AgesCore.Check(Api.world_create(Ctx, &desc, &created), "world_create");
             _world = created;
-            _bridge = new PhysBridge(physicsWorld);
+            _bridge = new PhysBridge(physicsWorld) { mergeFrozen = mergeFrozenDebris };
             s_Worlds.Add(this);
             ApplyBudget();
         }
@@ -183,12 +189,56 @@ namespace Ages.Destruct
             return (int)count;
         }
 
+        /// <summary>Frozen debris bodies packed into shared static bodies, and how many of those there are.</summary>
+        public (int merged, int groups) MergeStats() =>
+            _bridge is PhysBridge pb ? (pb.MergedBodies, pb.MergeGroups) : (0, 0);
+
+        /// <summary>
+        /// Cracks exactly `nodes` of `d` (they stay; EVENT_CRACKED with FORCED): how a
+        /// client applies the server's crack bits. Already cracked nodes are skipped.
+        /// </summary>
+        public void Crack(AgesDestructible d, ReadOnlySpan<uint> nodes)
+        {
+            if (!IsBuilt || d.Handle.id == 0 || nodes.Length == 0) return;
+            fixed (uint* p = nodes)
+            {
+                var desc = new AgesDestructReleaseDesc
+                {
+                    size = (uint)sizeof(AgesDestructReleaseDesc),
+                    version = AgesDestructH.AGES_DESTRUCT_RELEASE_DESC_VERSION,
+                    @object = d.Handle,
+                    nodes = new AgesCview { data = p, count = (ulong)nodes.Length, stride = sizeof(uint) },
+                    flags = AgesDestructH.AGES_DESTRUCT_RELEASE_CRACK,
+                };
+                AgesCore.Check(Api.object_release(Ctx, _world, &desc), "object_release");
+            }
+            Flush();
+        }
+
+        /// <summary>
+        /// Accumulated damage of each node of `d` as a share of its threshold (0 none,
+        /// 1 breaks; released and removed nodes read 1). Returns the node count.
+        /// </summary>
+        public int NodeDamage(AgesDestructible d, float[] into)
+        {
+            if (!IsBuilt || d.Handle.id == 0) return 0;
+            uint count = 0;
+            fixed (float* p = into)
+            {
+                int r = Api.object_node_damage(Ctx, _world, d.Handle, p, (uint)(into?.Length ?? 0), &count);
+                if (r != AgesAbiH.AGES_ERR_BUFFER_TOO_SMALL) AgesCore.Check(r, "object_node_damage");
+            }
+            return (int)count;
+        }
+
         public void Teardown()
         {
             if (!IsBuilt) return;
             foreach (var d in new List<AgesDestructible>(_objects.Values))
                 if (d != null) Remove(d);
             _bridge.Clear();
+            foreach (var g in _draw.Values) g.batch.Dispose();
+            _draw.Clear();
             AgesCore.Check(Api.world_destroy(Ctx, _world), "world_destroy");
             _world = default;
             _objects.Clear();
@@ -271,22 +321,98 @@ namespace Ages.Destruct
                 _afterStep.Clear();
                 Flush();
             }
+            if (_bridge is PhysBridge bridge)
+            {
+                bridge.mergeFrozen = mergeFrozenDebris;
+                bridge.Commit();
+            }
             if (breakingMomentumKeep > 0) _bridge.RememberOthers();
             LastStepMilliseconds = (System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         }
 
         /// <summary>Strains every piece within `radius` of `position`, in N·s.</summary>
-        public void ApplyStrain(Vector3 position, float radius, float strain)
+        public void ApplyStrain(Vector3 position, float radius, float strain) => ApplyStrain(default, position, radius, strain, false);
+
+        /// <summary>
+        /// Strains the pieces of `target` (null: every object) within `radius` of
+        /// `position`. With `accumulate` the strain adds to each piece's damage, which
+        /// breaks it when the sum reaches its threshold: hit points, or a load over time.
+        /// </summary>
+        public void ApplyStrain(AgesDestructObject target, Vector3 position, float radius, float strain, bool accumulate)
         {
             if (!IsBuilt) return;
             var s = new AgesDestructStrain
             {
+                @object = target,
                 node = AgesDestructH.AGES_DESTRUCT_INDEX_NONE,
+                flags = accumulate ? AgesDestructH.AGES_DESTRUCT_STRAIN_ACCUMULATE : 0u,
                 position = position.ToAges(),
                 radius = radius,
                 strain = strain,
             };
             AgesCore.Check(Api.strain_apply(Ctx, _world, &s, 1), "strain_apply");
+        }
+
+        /// <summary>
+        /// A steady load (wind, water, weight) of `strainPerSecond` N·s per second on the
+        /// pieces within `radius` of `position`, for one fixed step: call it every
+        /// FixedUpdate while the load lasts. Damage adds up until pieces break.
+        /// </summary>
+        public void ApplyLoad(Vector3 position, float radius, float strainPerSecond, AgesDestructObject target = default) =>
+            ApplyStrain(target, position, radius, strainPerSecond * Time.fixedDeltaTime, true);
+
+        // ---- drawing --------------------------------------------------------------
+
+        sealed class DrawGroup
+        {
+            public readonly List<AgesDestructible> items = new List<AgesDestructible>();
+            public readonly DestructDrawBatch batch = new DestructDrawBatch();
+        }
+
+        readonly Dictionary<(DestructCollectionAsset, int), DrawGroup> _draw = new Dictionary<(DestructCollectionAsset, int), DrawGroup>();
+        readonly List<(DestructCollectionAsset, int)> _stale = new List<(DestructCollectionAsset, int)>();
+
+        /// <summary>Draw calls the last frame took for its destructibles (one per submesh per group).</summary>
+        public int LastDrawGroups { get; private set; }
+
+        void LateUpdate()
+        {
+            if (!IsBuilt || !instancedDrawing) return;
+            foreach (var g in _draw.Values) g.items.Clear();
+            foreach (var d in _byHandle.Values)
+            {
+                if (d == null || !d.isActiveAndEnabled || d.collection == null || d.collection.renderMesh == null) continue;
+                var key = (d.collection, d.gameObject.layer);
+                if (!_draw.TryGetValue(key, out var group)) _draw[key] = group = new DrawGroup();
+                group.items.Add(d);
+            }
+            int groups = 0;
+            _stale.Clear();
+            foreach (var kv in _draw)
+            {
+                var g = kv.Value;
+                if (g.items.Count == 0)
+                {
+                    _stale.Add(kv.Key);
+                    continue;
+                }
+                int count = g.batch.Write(this, kv.Key.Item1, g.items);
+                g.batch.Draw(kv.Key.Item1, count, kv.Key.Item2);
+                for (int i = 0; i < g.items.Count; i++) g.items[i].Placed(g.batch.Transforms, i * kv.Key.Item1.nodeCount);
+                groups++;
+            }
+            foreach (var key in _stale)
+            {
+                _draw[key].batch.Dispose();
+                _draw.Remove(key);
+            }
+            LastDrawGroups = groups;
+        }
+
+        void OnDestroy()
+        {
+            foreach (var g in _draw.Values) g.batch.Dispose();
+            _draw.Clear();
         }
 
         /// <summary>Applies a field expression (children before parents) to a target.</summary>

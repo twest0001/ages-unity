@@ -14,6 +14,8 @@ struct AssetData {
     Array<uint64_t> storage;          // the blob, 8-byte aligned
     epic::Asset view{};               // points into storage
     uint32_t hull_point_count = 0;
+    const uint32_t* part_counts = nullptr; // the parts section (points per part), or null
+    Array<uint32_t> part_first;       // per node: its first entry in part_counts (nodes with >= 2 parts)
     uint32_t leaf_count = 0;
     uint32_t level_count = 0;
     float meters_per_unit = 1.0f;

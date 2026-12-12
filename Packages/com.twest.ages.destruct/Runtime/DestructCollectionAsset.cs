@@ -17,6 +17,16 @@ namespace Ages.Destruct
             public byte[] blob; // cooked phys convex, in the node's rest frame
         }
 
+        /// <summary>One convex part of a concave leaf: its pieces collide with these instead of the node's hull.</summary>
+        [Serializable]
+        public struct PartHull
+        {
+            public int node;
+            public int part;
+            [Tooltip("cooked phys convex, in the node's rest frame")]
+            public byte[] blob;
+        }
+
         [Tooltip("Mesh that is fractured into pieces.")]
         public Mesh sourceMesh;
         [Tooltip("Material for the outer surface of the pieces (every submesh without an entry in Materials).")]
@@ -35,12 +45,14 @@ namespace Ages.Destruct
         [HideInInspector] public byte[] cooked;
         [HideInInspector] public Mesh renderMesh; // node index per vertex in TEXCOORD3.x
         [HideInInspector] public Hull[] hulls;    // one per node
+        [HideInInspector] public PartHull[] partHulls = Array.Empty<PartHull>(); // convex parts of concave leaves
         [HideInInspector] public int nodeCount;
         [HideInInspector] public int[] submeshMaterials; // material id of each render submesh; null: built before ids were kept
         [HideInInspector] public int interiorMaterialId = 1;
 
         ulong _id;
         ulong[] _hullIds;
+        System.Collections.Generic.Dictionary<long, ulong> _partIds;
 
         public bool IsBuilt => cooked != null && cooked.Length > 0 && hulls != null && hulls.Length == nodeCount;
 
@@ -48,6 +60,10 @@ namespace Ages.Destruct
         public ulong AssetId => _id != 0 ? _id : (_id = DestructSystem.Fnv64(cooked));
 
         public ulong HullId(int node) => _hullIds[node];
+
+        /// <summary>Geometry of convex part `part` of a concave leaf; its whole hull if it has no such part.</summary>
+        public ulong HullId(int node, int part) =>
+            _partIds != null && _partIds.TryGetValue(((long)node << 8) | (uint)part, out ulong id) ? id : _hullIds[node];
 
         /// <summary>Material ids in build order: the source's submeshes, then each part's.</summary>
         public Material MaterialForId(int id)
@@ -90,6 +106,13 @@ namespace Ages.Destruct
                 for (int i = 0; i < hulls.Length; i++) _hullIds[i] = DestructSystem.Fnv64(hulls[i].blob);
             }
             for (int i = 0; i < hulls.Length; i++) PhysSystem.EnsureGeometry(_hullIds[i], hulls[i].blob);
+            if (_partIds == null && partHulls != null && partHulls.Length > 0)
+            {
+                _partIds = new System.Collections.Generic.Dictionary<long, ulong>();
+                foreach (var p in partHulls) _partIds[((long)p.node << 8) | (uint)p.part] = DestructSystem.Fnv64(p.blob);
+            }
+            if (partHulls != null)
+                foreach (var p in partHulls) PhysSystem.EnsureGeometry(_partIds[((long)p.node << 8) | (uint)p.part], p.blob);
         }
 
         /// <summary>Call after replacing the cooked data.</summary>
@@ -97,6 +120,7 @@ namespace Ages.Destruct
         {
             _id = 0;
             _hullIds = null;
+            _partIds = null;
         }
 
         void OnEnable() => Invalidate();

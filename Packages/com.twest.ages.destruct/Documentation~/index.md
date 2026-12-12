@@ -17,7 +17,28 @@ Nothing here has been run yet; this describes what the code is written to do.
 4. Press **Fracture** in the inspector.
 
 Cut faces get their own **Interior Material**. Concave meshes (an L, a U, a shell with a cavity) are cut as they
-are: a cut that leaves two separate pieces makes two pieces, and a cavity stays with the solid around it.
+are: a cut that leaves two separate pieces makes two pieces, and a cavity stays with the solid around it. A
+concave piece collides as up to 8 convex parts cut from it (an L-shaped piece is two boxes, not one hull over its
+corner); collections with only convex pieces cook to the same bytes as before.
+
+**Settings > Preset** says what the collection is made of and fills in density, thresholds, spread, cracks and hit
+points; anything set by hand below it wins:
+
+| Preset | Density (kg/m³) | Thresholds (N·s) | Cracks first | Hit points |
+|---|---|---|---|---|
+| Wood | 600 | 3000 / 400 / 60 | no | yes |
+| Glass | 2500 | 300 / 60 / 10 | at 35% | no |
+| Brick | 1900 | 8000 / 1200 / 150 | no | yes |
+| Sheet Metal | 7850 | 20000 / 3000 / 400 | no | yes |
+| Shingles | 1200 | 600 / 120 / 20 | no | yes |
+
+- **Crack Ratio**: a piece strained past this share of its threshold cracks: it stays where it is, drawn a hair
+  apart from its neighbours so the cuts show (a radial glass fracture shows its cracks), and `onCracked` fires once.
+- **Hit Points**: strain adds up over hits, and the sum breaks a piece.
+
+**Rebuild While Editing** (in the collection inspector) fractures again a moment after each change. Destructibles
+in the scene show their pieces outside Play mode; **Preview Explode** on a destructible pulls them apart so the
+cuts can be seen in the Scene view.
 
 **Parts** fractures more meshes with the source as one collection (a compound, like a mailbox on its post): each
 part has its own placement and materials, and each closed solid becomes a child of the root, so recipe steps can
@@ -53,6 +74,7 @@ size (mass, hulls, strain radii and drawing all follow it; negative scale is tak
 | Replica | A network client's copy: only `ForceRelease` and `ApplyReleasedBits` break it. |
 | Forward PhysX Impacts | PhysX hits on the object's own colliders strain it (needs a Collider; one side needs a Rigidbody). |
 | Disable PhysX Colliders On Break | Turns the object's own PhysX colliders off at the first break (on by default). |
+| Preview In Edit Mode, Preview Explode | Outside Play mode, draw the pieces, pulled apart by Explode. |
 
 With an **AGES PhysX Mirror** on the physics world, dynamic Rigidbodies and CharacterControllers push debris and
 debris pushes them back (see the AGES Physics manual). The mirror never copies a destructible's own colliders.
@@ -64,6 +86,10 @@ collection's settings if nothing breaks.
 ## Break it from code
 
 - `AgesDestructionWorld.ApplyStrain(position, radius, strain)`.
+- Damage that adds up: `destructible.ApplyDamage(position, radius, strain)`. A steady load (wind on shingles,
+  water, weight): call `destructible.ApplyLoad(position, radius, strainPerSecond)` (or the world's `ApplyLoad`)
+  every FixedUpdate while it lasts. `Damage(values)` reads each piece's damage as a share of its threshold
+  (0 to 1), for a health bar or a creak sound.
 - **AgesDestructionField**: a radial blast.
 - `onEvent` on the world or the destructible reports breaks and removals; `onBroken` fires once, on the first
   break; `onReleased` gives the nodes released in a step (ascending).
@@ -77,7 +103,10 @@ break on the server only and send what broke:
   joiners too).
 - Client: mark the destructible **Replica**, then `ForceRelease(nodes, impulse)` or `ApplyReleasedBits(words)`.
   Nodes are released exactly, without strain or spreading; already released ones are skipped, so repeats are safe.
-  `RemovedBits` gives the removed pieces.
+  `RemovedBits` gives the removed pieces. Cracks the same way: `CrackedBits` on the server, `Crack(nodes)` or
+  `ApplyCrackedBits(words)` on the client.
+- Debris positions, when gameplay needs them the same everywhere: `ReleasedPieces(list, minVolume)` gives each
+  broken-off piece above a size with its pose; `PieceTransforms(array)` gives every node's transform.
 
 Determinism: fracturing and cooking give the same bytes for the same input. Breaking gives the same releases for
 the same inputs in the same order on the same build. Physics is not deterministic, so debris positions are not:
@@ -90,6 +119,17 @@ removed, or frozen in place with **Freeze Over Cap**); **Freeze After Sleep** tu
 they have slept that long; **Min Debris Volume** removes small pieces once asleep. Intact objects are never touched.
 `Stats()` reports bodies, dynamic, sleeping and frozen counts. The collection's **Sleep Threshold Scale** makes
 pieces fall asleep sooner.
+
+**Merge Frozen Debris** (on by default) packs frozen pieces into shared static physics bodies of up to 256 pieces,
+so a settled pile costs a few bodies instead of hundreds. A merged piece that is hit still takes strain, and it
+becomes its own body again if it is moved or removed. `MergeStats()` reports how many are merged.
+
+## Drawing
+
+Each destructible's pieces are one mesh. With **Instanced Drawing** on the world (the default), all destructibles
+of the same collection on the same layer are drawn together: one draw per submesh, whatever their number. Custom
+Shader Graph shaders use the `AgesDestructPieceInstanced` function with the Instance ID node for this, or
+`AgesDestructPiece` when the world draws each one alone.
 
 ## Debug
 
