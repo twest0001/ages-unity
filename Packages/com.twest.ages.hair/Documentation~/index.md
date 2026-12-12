@@ -26,5 +26,4 @@ cameras share the result.
 
 ## Demo
 
-The repository (not the package) has `Assets/AgesSamples/Hair`, which builds a mannequin head with long hair in code. Record it with
-`-executeMethod Ages.Samples.Hair.EditorTools.HairDemoRun.Run` (see the file header).
+Import the **Hair sample** from the Hub (or Package Manager > Samples), then run **Tools > AGES > Hair > Create Sample Scene** and press Play. A mannequin head with long hair, built in code, shakes, tilts, stands in wind and meets a ball in a 30 s loop. The repository also has a batch recorder for it: `-executeMethod Ages.Samples.Hair.EditorTools.HairDemoRun.Run` (see the file header).

@@ -22,6 +22,18 @@ namespace Ages
             SystemInfo.graphicsDeviceType == GraphicsDeviceType.OpenGLCore ||
             SystemInfo.graphicsDeviceType == GraphicsDeviceType.OpenGLES3;
 
+        /// <summary>
+        /// True in the Editor while Unity compiles shaders in the background. A draw that binds a compute
+        /// buffer (instanced or indirect) would meet Unity's placeholder shader then and log "Shader requires
+        /// a compute buffer ... but none provided" once, so those draws wait a frame instead. Always false in a player.
+        /// </summary>
+        public static bool ShadersCompiling =>
+#if UNITY_EDITOR
+            UnityEditor.ShaderUtil.anythingCompiling;
+#else
+            false;
+#endif
+
         /// <summary>True when the AGES GPU features can run: compute shaders on a device other than OpenGL.</summary>
         public static bool GpuFeaturesSupported =>
             SystemInfo.supportsComputeShaders && !IsOpenGL && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;

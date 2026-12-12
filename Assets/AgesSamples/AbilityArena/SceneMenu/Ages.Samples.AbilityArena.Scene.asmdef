@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.AbilityArena.Scene",
+    "rootNamespace": "Ages.Samples.AbilityArena.EditorTools",
+    "references": ["Ages.Runtime", "Ages.Ability", "Ages.EditorKit", "Ages.Samples.AbilityArena"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

@@ -1880,9 +1880,9 @@ Ported by the water lead from Unreal Engine 5.9.0, tag `5.9.0-release`, commit `
 
 **This track read Unreal Engine source** under the EULA, all of it Unreal Engine 5.9.0: tag `5.9.0-release`, commit `3eff67728f3af055923319b71972e86b39cc77bd`, from a local copy outside the repository. Derived code is only in `native/systems/vt/epic/`; each file carries the AGES derived-file header and is under the Unreal Engine EULA only. Paths below are under `Engine/Source/Runtime/`. **None of this code had been compiled or run when it was written.**
 
-| Ported file (`native/systems/vt/epic/`) | UE source | What changed |
+| Ported file (`native/systems/vt/epic/`, and `native/epic/pagepool/` for the shared pool) | UE source | What changed |
 |---|---|---|
-| `vt_page_pool.c` | `Renderer/Private/VT/TexturePagePool.{h,cpp}` | Plain C; mappings live in the page map; owners are texture ids; storage sized at creation. |
+| `native/epic/pagepool/src/pagepool.c` | `Renderer/Private/VT/TexturePagePool.{h,cpp}` | Plain C; shared by virtual textures, geometry streaming and shadow maps through a domain in each slot; per-domain minimum and cap; mappings live with the caller; owners are integer ids; storage sized at creation. The frame planner in the same file is our own code. |
 | `vt_page_map.c` | `Renderer/Private/VT/TexturePageMap.{h,cpp}` | One sorted array per level; writes computed from the current state when drained; a region too large for the output is split into its children. |
 | `vt_requests.c` | `Renderer/Private/VT/VirtualTextureSystem.cpp`, `UniquePageList.h`, `UniqueRequestList.h`, `VirtualTextureShared.h`, `TexturePagePool.cpp` (`EvictPages`) | One thread, one layer group, fixed-size lists; continuous updates taken in turn instead of at random. |
 | `vt_residency.c` | `Renderer/Private/VT/VirtualTexturePhysicalSpace.cpp` | Values instead of console variables. |

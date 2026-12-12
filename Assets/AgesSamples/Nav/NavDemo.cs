@@ -17,6 +17,8 @@ namespace Ages.Samples.Nav
         const int PerTeam = 18;
 
         public float DoorCloseAt = 10f, DoorOpenAt = 22f;
+        /// <summary>Builds the yard when Play starts (the sample scene sets it; the recorder builds by hand).</summary>
+        public bool buildOnStart;
         public float Time_;
         public NavWorld World { get; private set; }
         public NavSurface Surface { get; private set; }
@@ -58,6 +60,11 @@ namespace Ages.Samples.Nav
         System.Random _rng = new System.Random(7);
 
         public IReadOnlyList<NavAgent> Agents => _agents;
+
+        void Start()
+        {
+            if (buildOnStart && World == null) Build();
+        }
 
         public void Build()
         {

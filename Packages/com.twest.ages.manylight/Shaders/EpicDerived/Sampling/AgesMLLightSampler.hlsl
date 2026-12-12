@@ -56,6 +56,7 @@ AgesMLLightSampler AgesMLInitLightSampler(float randomScalar, uint count)
     none.lightIndex = AGES_ML_NO_LIGHT;
     none.wasVisible = true;
     none.weight = 0.0;
+    [unroll]
     for (uint i = 0; i < AGES_ML_MAX_SAMPLES; ++i)
     {
         sampler_.packedSamples[i] = AgesMLPackCandidate(none);
@@ -69,6 +70,7 @@ void AgesMLAddLightSample(inout AgesMLLightSampler sampler_, float sampleWeight,
     float tau = sampler_.weightSum / (sampler_.weightSum + sampleWeight);
     sampler_.weightSum += sampleWeight;
 
+    [unroll]
     for (uint i = 0; i < AGES_ML_MAX_SAMPLES; ++i)
     {
         if (i >= sampler_.count) break;

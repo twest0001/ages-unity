@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Samples.Hair",
+    "rootNamespace": "Ages.Samples.Hair",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Ages.Hair", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "autoReferenced": false
+}

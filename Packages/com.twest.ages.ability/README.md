@@ -17,7 +17,7 @@ Attributes, effects, abilities, tags and cues for Unity: a native library (`ages
 
 Try effects without Play mode in **Window > AGES > Ability > Effect Simulator**. Watch live actors in **Ability Debugger**. **Tools > AGES > Ability > Validate All** cooks and links every asset.
 
-The sample scene is in the repository, not in the package: clone it, open it as a project and run **Tools > AGES > Abilities > Build Arena Sample** (code in `Assets/AgesSamples/AbilityArena`). It shows a scripted fight, a 10 000 actor crowd and a hot swap in the middle of it.
+Import the **Ability arena sample** from the Hub (or Package Manager > Samples) and run **Tools > AGES > Ability > Create Sample Scene**; it authors the assets and the scene under the AGES generated-files folder. It shows a scripted fight, a 10 000 actor crowd and a hot swap in the middle of it.
 
 ## Parts
 

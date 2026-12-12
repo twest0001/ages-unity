@@ -16,6 +16,13 @@
     "com.unity.modules.audio": "1.0.0",
     "com.unity.modules.particlesystem": "1.0.0"
   },
+  "samples": [
+    {
+      "displayName": "Ability arena sample",
+      "description": "A scripted fight with attributes, effects, cues and cooldowns, a 10 000 actor crowd and a hot swap.",
+      "path": "Samples~/AbilityArenaSample"
+    }
+  ],
   "author": {
     "name": "Tanner West"
   }

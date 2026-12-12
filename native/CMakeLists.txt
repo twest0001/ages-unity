@@ -60,7 +60,8 @@ file(GLOB_RECURSE AGES_SHARED_EPIC CONFIGURE_DEPENDS "${AGES_NATIVE_DIR}/epic/*.
 if(AGES_SHARED_EPIC)
     add_library(ages_epic STATIC ${AGES_SHARED_EPIC})
     ages_apply_flags(ages_epic)
-    target_include_directories(ages_epic PUBLIC "${AGES_NATIVE_DIR}" "${AGES_NATIVE_DIR}/include")
+    target_include_directories(ages_epic PUBLIC "${AGES_NATIVE_DIR}" "${AGES_NATIVE_DIR}/include"
+        "${AGES_NATIVE_DIR}/epic/pagepool/include")
     target_link_libraries(ages_epic PUBLIC ages_core)
 endif()
 

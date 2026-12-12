@@ -14,6 +14,13 @@
     "com.unity.mathematics": "1.4.0",
     "com.unity.render-pipelines.universal": "17.7.0"
   },
+  "samples": [
+    {
+      "displayName": "Hair sample",
+      "description": "A mannequin head with long hair that shakes, tilts, stands in wind and meets a ball, built in code.",
+      "path": "Samples~/HairSample"
+    }
+  ],
   "author": {
     "name": "Tanner West"
   }

@@ -9,14 +9,15 @@ Source: Unreal Engine **5.9.0, tag `5.9.0-release`, commit `3eff67728f3af0559233
 | Header | Who | What it is |
 |---|---|---|
 | `native/systems/vt/include/ages/ages_vt.h` | public ABI (our code, MIT) | Function table, descriptions, frame input and output, page-render commands, page-table update records, the per-texture GPU constant block |
-| `native/systems/vt/epic/internal/ages/epic/ages_vt_epic.h` | internal, derived (EULA only) | C declarations of the ported page pool, page map, request gathering and residency rules |
+| `native/systems/vt/epic/internal/ages/epic/ages_vt_epic.h` | internal, derived (EULA only) | C declarations of the page map, request gathering and residency rules, and vt's wrappers over the shared page pool |
+| `native/epic/pagepool/include/ages/epic/ages_pagepool.h` | internal, derived (EULA only) | The shared page pool: domains, budgets, LRU, frame planner |
 
 ---
 
 ## 0. Decisions at a glance
 
 1. **The library is the page planner; the engine owns every GPU resource.** Feedback words go in. Page-render commands and page-table updates come out. The library never sees a texture.
-2. **No `pagepool` library.** The UE page pool is ported inside `vt` (`epic/vt_page_pool.c`), with no dependency on other `vt` types so it can move to `native/epic/pagepool/` when a second user appears. VSM keeps residency on the GPU and world streaming uses its own policy, so there is no second user today (`docs/systems/vsm/DESIGN.md` §1c, `docs/systems/worldstream/DESIGN.md` §0). This deviates from ARCHITECTURE §7.
+2. **The page pool is a shared library, `native/epic/pagepool/` (`ages_pagepool`).** The UE page pool (`TexturePagePool`) is ported there with no dependency on `vt` types. Every slot carries a domain (virtual textures, virtual geometry streaming, virtual shadow maps, user) in its flag bits, lookups are per domain, and a domain can have a reserved minimum and a cap, so users can share one physical store without pushing each other out. `vt` is the `AGES_PAGEPOOL_DOMAIN_VT` user, through thin wrappers in `ages_vt_epic.h` that keep its names and limits. The library also has a frame planner (`ages_pagepool_plan_frame`) for CPU-driven residency such as geometry streaming: a priority list of wanted pages goes in, loads and evictions under a per-frame budget come out. VSM keeps its residency on the GPU (`docs/systems/vsm/DESIGN.md` §1c), so it uses the pool only to budget a shared store; world streaming keeps its own cell policy.
 3. **One page table per virtual texture**, so no virtual address allocator. UE's RVTs default to a private page table too. The limit is 16 live virtual textures (the feedback word has 4 bits of table id, as UE).
 4. **All layers of a texture share one physical page** (UE's default "single physical space"). One page-table layer, one pool slot per page.
 5. **32-bit page-table entries only**, so a pool may be up to 256 × 256 pages. Slot 0 is reserved: entry 0 means unmapped.
@@ -60,7 +61,7 @@ Source: Unreal Engine **5.9.0, tag `5.9.0-release`, commit `3eff67728f3af0559233
 
 | UE 5.9 source | Decision | Into | Notes |
 |---|---|---|---|
-| `R/TexturePagePool.{h,cpp}` | **PORT** | `vt_page_pool.c` | LRU binary heap keyed `(frame << 4) + level` (finer levels go first among equal frames), slot 0 reserved, locked slots leave the heap, never evict a page used in the last `page_free_threshold` frames, hash by (texture, address, level), evict maps the nearest resident ancestor, invalidate a region |
+| `R/TexturePagePool.{h,cpp}` | **PORT** | `native/epic/pagepool/src/pagepool.c` | LRU binary heap keyed `(frame << 4) + level` (finer levels go first among equal frames), slot 0 reserved, locked slots leave the heap, never evict a page used in the last `page_free_threshold` frames, hash by (texture, address, level), evict maps the nearest resident ancestor, invalidate a region |
 | `R/TexturePageMap.{h,cpp}` | **ADAPT** | `vt_page_map.c` | Virtual page → slot per texture, nearest-ancestor search, page-table update expansion with the painter's order (`ExpandPageTableUpdatePainters`), full refresh |
 | `R/VirtualTextureSystem.cpp` (`GatherRequestsTask`, `SubmitRequests`, `FlushCache`, locked tiles, continuous updates) | **ADAPT** | `vt_requests.c` | One thread, one producer per texture. Keeps: resident pages refresh LRU, map the nearest resident ancestor, prefetch up to two levels finer than what is resident, skip until root pages are mapped, free-page test before allocation, upload and production budgets |
 | `R/UniquePageList.h`, `UniqueRequestList.h` | **ADAPT** | `vt_requests.c` | Dedup with counts; priority = locked, then producer priority, then invalidate priority, then `count × (1 + level)` |
@@ -239,7 +240,7 @@ Details in `EDITOR.md`. In short: inspectors derived from `AgesInspector` with i
 
 ## 11. Dependencies
 
-On `main` today: `ages_abi.h`, `ages_plugin.h`, the loader, `ages_core`, `ages_host_cli`, `scripts/gen_bindings.py`, `com.twest.ages`, `com.twest.ages.editor`, URP 17.7. No other system is required. `pagepool` is not used (decision 2). Optional later: VSM and virtual geometry as page writers; world streaming calling `invalidate` when a cell loads.
+On `main` today: `ages_abi.h`, `ages_plugin.h`, the loader, `ages_core`, `ages_host_cli`, `scripts/gen_bindings.py`, `com.twest.ages`, `com.twest.ages.editor`, URP 17.7. No other system is required. The shared page pool (`native/epic/pagepool`) is linked in, not a plugin. Optional later: VSM and virtual geometry as page writers; world streaming calling `invalidate` when a cell loads.
 
 ---
 
@@ -250,6 +251,7 @@ On `main` today: `ages_abi.h`, `ages_plugin.h`, the loader, `ages_core`, `ages_h
 | Test | Checks |
 |---|---|
 | `pool_lru` (A) | LRU order, same-frame protection, finer levels evicted first, locked pages stay, slot 0 never used |
+| `pagepool_shared` (A) | Three domains in one pool do not collide; per-domain minimum (never evicted below it) and cap (replaces its own oldest page); locked pages and restore keep the domain counts; the frame planner loads best-first within a budget, protects resident and recent pages, and loads a page listed twice once |
 | `page_table` (A) | Replays updates into a CPU mip chain and compares every texel with a brute-force "nearest resident ancestor" answer, over random map and unmap sequences |
 | `feedback` | Word decode, dedup counts, bad words ignored |
 | `priority_budget` | Locked first, then priorities; budgets; nothing lost when throttled |
@@ -294,5 +296,5 @@ On `main` today: `ages_abi.h`, `ages_plugin.h`, the loader, `ages_core`, `ages_h
 2. **Compressed `CopyTexture`** from UInt block targets must be checked on Vulkan and D3D12 in Unity 6000.7. Uncompressed works everywhere.
 3. **Custom shaders.** Only materials that include our functions can write or sample. Unity Terrain needs our terrain writer shader.
 4. **Page rendering of arbitrary renderers** uses `CommandBuffer.DrawRenderer` per writer per page. Cull writers by bounds against the page; batch pages.
-5. **`pagepool` deviation** (decision 2) needs the architect's agreement.
+5. **`pagepool` is a static shared library, not a plugin** (decision 2): it has no ABI table of its own, so it is not hot-swapped. Engine bindings for the geometry streaming and shadow map domains arrive with those systems.
 6. **16 textures** is a hard limit of the feedback word.

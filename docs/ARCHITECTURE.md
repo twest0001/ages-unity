@@ -276,7 +276,8 @@ The old image stays fully alive until the new one has loaded its state, so **rol
 **Decision: later, not now.**
 - The meshoptimizer plugin is editor-only offline tooling with no live state. Hot-swap buys nothing there.
 - **Step 1 (after the VG merge, small):** move the `vgmeshopt` build into `native/` as a plain CMake target. This unifies the build, not the ABI.
-- **Step 2 (when VG streaming or VSM starts):** the CPU page planner (residency, requests, LRU, invalidation) becomes a real `ages_` system, `pagepool`, shared by VG streaming, VSM and world streaming. That's the first VG code that benefits from the ABI, and the first that a second engine would need.
+- **Step 2 (done for the library, 2026-12):** the page pool is `native/epic/pagepool` (`ages_pagepool`), a static shared library linked into the systems that use it, with a domain per user (virtual textures, VG streaming, VSM), per-domain minimum and cap, and a frame planner. `vt` uses it today. VG streaming and VSM bind to it when they start.
+- **Original step 2 (when VG streaming or VSM starts):** the CPU page planner (residency, requests, LRU, invalidation) becomes a real `ages_` system, `pagepool`, shared by VG streaming, VSM and world streaming. That's the first VG code that benefits from the ABI, and the first that a second engine would need.
 
 ## 8. System list and design rationale
 

@@ -1,7 +1,7 @@
 {
     "name": "Ages.Samples.EnvQuery.Editor",
     "rootNamespace": "Ages.Samples.EnvQueries",
-    "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.Envq", "Ages.Samples.EnvQuery", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.Envq", "Ages.Samples.EnvQuery", "Ages.Samples.EnvQuery.Scene", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "autoReferenced": true
 }

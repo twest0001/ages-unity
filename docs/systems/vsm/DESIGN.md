@@ -85,7 +85,7 @@ UE paths: `R/` = `Engine/Source/Runtime/Renderer/Private/VirtualShadowMaps/`, `S
 
 ### 1c. Why not the shared `pagepool` library (deviation from ARCHITECTURE §7/§8)
 
-ARCHITECTURE lists VSM as depending on a CPU `pagepool` (residency, LRU, invalidation). In UE 5.9 **physical page allocation, LRU and page invalidation are GPU kernels** (`VirtualShadowMapPhysicalPageManagement.usf`, `VirtualShadowMapCacheInvalidation.ush`); the CPU never sees which pages are resident. Moving them to the CPU would need a GPU→CPU readback of requests every frame (latency, stalls) and would diverge from the port. **Recommendation:** VSM does **not** depend on `pagepool`; `pagepool` stays for VG streaming and world streaming, whose residency really is CPU-driven. The ARCHITECTURE row 7 "Depends on" should read "VG complete" only.
+ARCHITECTURE lists VSM as depending on a CPU `pagepool` (residency, LRU, invalidation). In UE 5.9 **physical page allocation, LRU and page invalidation are GPU kernels** (`VirtualShadowMapPhysicalPageManagement.usf`, `VirtualShadowMapCacheInvalidation.ush`); the CPU never sees which pages are resident. Moving them to the CPU would need a GPU→CPU readback of requests every frame (latency, stalls) and would diverge from the port. **Recommendation:** VSM does **not** depend on `pagepool` for residency; `pagepool` serves VG streaming, whose residency really is CPU-driven. The shared pool (`native/epic/pagepool`, built for `vt`) has a VSM domain, used only to give a shadow page store a reserved minimum when it shares a physical store with other users; no VSM code calls it today. The ARCHITECTURE row 7 "Depends on" should read "VG complete" only.
 
 ---
 

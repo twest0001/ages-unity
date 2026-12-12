@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.Hair.Scene",
+    "rootNamespace": "Ages.Samples.Hair",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.Samples.Hair"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

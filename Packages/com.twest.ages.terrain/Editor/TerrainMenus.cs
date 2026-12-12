@@ -13,7 +13,9 @@ namespace Ages.Terrain.Editor
             var asset = ScriptableObject.CreateInstance<AgesTerrainAsset>();
             asset.SetData(Flat(asset));
             Save(asset, Ages.EditorKit.AgesPaths.Shared("Terrain") + "/AgesTerrain.asset");
-            Place(asset, command.context as GameObject);
+            var go = Place(asset, command.context as GameObject);
+            // Centred on its parent (or the world origin), so the default scene camera sees it, not just a corner.
+            go.transform.localPosition = new Vector3(-(asset.GridX - 1) * asset.spacing / 2f, 0f, -(asset.GridY - 1) * asset.spacing / 2f);
         }
 
         [MenuItem("Tools/AGES/Terrain/Import Unity Terrain", false, 20)]

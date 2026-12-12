@@ -5,7 +5,8 @@
         "Ages.Runtime",
         "Ages.Ability",
         "Ages.Ability.Editor",
-        "Ages.Samples.AbilityArena"
+        "Ages.Samples.AbilityArena",
+        "Ages.Samples.AbilityArena.Scene"
     ],
     "includePlatforms": [
         "Editor"

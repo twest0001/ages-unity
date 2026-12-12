@@ -15,6 +15,13 @@
     "com.unity.modules.ai": "1.0.0",
     "com.unity.modules.physics": "1.0.0"
   },
+  "samples": [
+    {
+      "displayName": "Environment Queries sample",
+      "description": "An arena with cover walls, a querier that hides from a moving threat, and a flee query.",
+      "path": "Samples~/EnvQuerySample"
+    }
+  ],
   "author": {
     "name": "Tanner West"
   }

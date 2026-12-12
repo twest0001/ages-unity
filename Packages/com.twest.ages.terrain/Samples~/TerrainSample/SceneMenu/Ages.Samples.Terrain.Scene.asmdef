@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.Terrain.Scene",
+    "rootNamespace": "Ages.Samples.Terrain",
+    "references": ["Ages.Terrain.Runtime", "Ages.Runtime", "Ages.EditorKit"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Samples.PackageSamples.Tests",
+    "rootNamespace": "Ages.Samples.PackageSamples",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.Envq", "Ages.Terrain.Runtime", "Ages.Samples.EnvQuery", "Ages.Samples.Hair", "Ages.Samples.Nav",
+                   "Ages.Samples.AbilityArena", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

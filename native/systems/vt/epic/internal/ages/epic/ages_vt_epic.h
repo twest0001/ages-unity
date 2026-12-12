@@ -28,6 +28,7 @@
 #define AGES_EPIC_VT_EPIC_H
 
 #include "ages/ages_vt.h"
+#include "ages/epic/ages_pagepool.h"
 
 AGES_BEGIN_C
 
@@ -60,50 +61,87 @@ static inline uint32_t ages_vt_epic_morton(uint32_t x, uint32_t y)
     return ages_vt_epic_part_bits(x) | (ages_vt_epic_part_bits(y) << 1);
 }
 
-/* ---- page pool (FTexturePagePool) ---------------------------------------- */
+/* ---- page pool (FTexturePagePool) ----------------------------------------
+ * The pool is the shared one in native/epic/pagepool (ages_pagepool); vt is its
+ * AGES_PAGEPOOL_DOMAIN_VT user. These wrappers keep vt's names and limits. */
 
-typedef struct ages_vt_epic_pool ages_vt_epic_pool;
+typedef struct ages_pagepool ages_vt_epic_pool;
+typedef ages_pagepool_slot ages_vt_epic_slot;
 
-#define AGES_VT_EPIC_SLOT_USED       (1u << 0)
-#define AGES_VT_EPIC_SLOT_LOCKED     (1u << 1)
-#define AGES_VT_EPIC_SLOT_DIRTY      (1u << 2) /* mapped, must be rendered again */
-#define AGES_VT_EPIC_SLOT_DIRTY_HIGH (1u << 3) /* ... before other pages */
+#define AGES_VT_EPIC_SLOT_USED       AGES_PAGEPOOL_SLOT_USED
+#define AGES_VT_EPIC_SLOT_LOCKED     AGES_PAGEPOOL_SLOT_LOCKED
+#define AGES_VT_EPIC_SLOT_DIRTY      AGES_PAGEPOOL_SLOT_DIRTY       /* mapped, must be rendered again */
+#define AGES_VT_EPIC_SLOT_DIRTY_HIGH AGES_PAGEPOOL_SLOT_DIRTY_HIGH  /* ... before other pages */
 
-typedef struct ages_vt_epic_slot {
-    uint32_t owner;        /* texture table id */
-    uint32_t vaddress;     /* Morton, level-0 units, low (2 * level) bits zero */
-    uint32_t level;
-    uint32_t last_frame;
-    uint32_t flags;        /* AGES_VT_EPIC_SLOT_* */
-} ages_vt_epic_slot;
+#define AGES_VT_EPIC_DOMAIN AGES_PAGEPOOL_DOMAIN_VT
 
 /* num_slots includes the reserved slot 0. */
-ages_result ages_vt_epic_pool_create(const ages_host_api* host, uint32_t num_slots, ages_vt_epic_pool** out);
-void ages_vt_epic_pool_destroy(ages_vt_epic_pool* pool);
+static inline ages_result ages_vt_epic_pool_create(const ages_host_api* host, uint32_t num_slots, ages_vt_epic_pool** out)
+{
+    *out = 0;
+    if (num_slots > AGES_VT_MAX_POOL_WIDTH * AGES_VT_MAX_POOL_WIDTH)
+        return AGES_ERR_INVALID_ARG;
+    return ages_pagepool_create(host, num_slots, out);
+}
+static inline void ages_vt_epic_pool_destroy(ages_vt_epic_pool* pool) { ages_pagepool_destroy(pool); }
 /* A slot can be taken without touching one used within `threshold` frames. */
-int ages_vt_epic_pool_any_free(const ages_vt_epic_pool* pool, uint32_t frame, uint32_t threshold);
+static inline int ages_vt_epic_pool_any_free(const ages_vt_epic_pool* pool, uint32_t frame, uint32_t threshold)
+{
+    return ages_pagepool_any_free(pool, AGES_VT_EPIC_DOMAIN, frame, threshold);
+}
 /* Takes the least recently used slot (finer levels first among equal frames).
  * *evicted receives its old contents (flags 0 if it was empty) so the caller can
  * unmap them. Returns AGES_VT_EPIC_NONE when every slot is locked. */
-uint32_t ages_vt_epic_pool_alloc(ages_vt_epic_pool* pool, uint32_t frame, uint32_t owner, uint32_t vaddress,
-                                 uint32_t level, int locked, ages_vt_epic_slot* evicted);
-void ages_vt_epic_pool_free(ages_vt_epic_pool* pool, uint32_t slot);
-void ages_vt_epic_pool_lock(ages_vt_epic_pool* pool, uint32_t slot);
-void ages_vt_epic_pool_unlock(ages_vt_epic_pool* pool, uint32_t frame, uint32_t slot);
-void ages_vt_epic_pool_touch(ages_vt_epic_pool* pool, uint32_t frame, uint32_t slot);
-uint32_t ages_vt_epic_pool_find(const ages_vt_epic_pool* pool, uint32_t owner, uint32_t vaddress, uint32_t level);
+static inline uint32_t ages_vt_epic_pool_alloc(ages_vt_epic_pool* pool, uint32_t frame, uint32_t owner, uint32_t vaddress,
+                                               uint32_t level, int locked, ages_vt_epic_slot* evicted)
+{
+    return ages_pagepool_alloc(pool, AGES_VT_EPIC_DOMAIN, frame, owner, vaddress, level, locked, evicted);
+}
+static inline void ages_vt_epic_pool_free(ages_vt_epic_pool* pool, uint32_t slot) { ages_pagepool_free(pool, slot); }
+static inline void ages_vt_epic_pool_lock(ages_vt_epic_pool* pool, uint32_t slot) { ages_pagepool_lock(pool, slot); }
+static inline void ages_vt_epic_pool_unlock(ages_vt_epic_pool* pool, uint32_t frame, uint32_t slot)
+{
+    ages_pagepool_unlock(pool, frame, slot);
+}
+static inline void ages_vt_epic_pool_touch(ages_vt_epic_pool* pool, uint32_t frame, uint32_t slot)
+{
+    ages_pagepool_touch(pool, frame, slot);
+}
+static inline uint32_t ages_vt_epic_pool_find(const ages_vt_epic_pool* pool, uint32_t owner, uint32_t vaddress, uint32_t level)
+{
+    return ages_pagepool_find(pool, AGES_VT_EPIC_DOMAIN, owner, vaddress, level);
+}
 /* The resident page at `level` or the nearest coarser one up to max_level. */
-uint32_t ages_vt_epic_pool_find_nearest(const ages_vt_epic_pool* pool, uint32_t owner, uint32_t vaddress,
-                                        uint32_t level, uint32_t max_level, uint32_t* out_level);
-void ages_vt_epic_pool_get(const ages_vt_epic_pool* pool, uint32_t slot, ages_vt_epic_slot* out);
-void ages_vt_epic_pool_set_flags(ages_vt_epic_pool* pool, uint32_t slot, uint32_t set, uint32_t clear);
+static inline uint32_t ages_vt_epic_pool_find_nearest(const ages_vt_epic_pool* pool, uint32_t owner, uint32_t vaddress,
+                                                      uint32_t level, uint32_t max_level, uint32_t* out_level)
+{
+    return ages_pagepool_find_nearest(pool, AGES_VT_EPIC_DOMAIN, owner, vaddress, level, max_level, out_level);
+}
+static inline void ages_vt_epic_pool_get(const ages_vt_epic_pool* pool, uint32_t slot, ages_vt_epic_slot* out)
+{
+    ages_pagepool_get(pool, slot, out);
+}
+static inline void ages_vt_epic_pool_set_flags(ages_vt_epic_pool* pool, uint32_t slot, uint32_t set, uint32_t clear)
+{
+    ages_pagepool_set_flags(pool, slot, set, clear);
+}
 /* State load only: place a saved slot into an empty one. AGES_ERR_CORRUPT_DATA if
  * the slot is out of range or taken, or the (owner, address, level) is a duplicate. */
-ages_result ages_vt_epic_pool_restore(ages_vt_epic_pool* pool, uint32_t slot, const ages_vt_epic_slot* in);
-uint32_t ages_vt_epic_pool_num_slots(const ages_vt_epic_pool* pool);   /* without slot 0 */
-uint32_t ages_vt_epic_pool_num_used(const ages_vt_epic_pool* pool);
-uint32_t ages_vt_epic_pool_num_locked(const ages_vt_epic_pool* pool);
-uint32_t ages_vt_epic_pool_num_visible(const ages_vt_epic_pool* pool, uint32_t since_frame);
+static inline ages_result ages_vt_epic_pool_restore(ages_vt_epic_pool* pool, uint32_t slot, const ages_vt_epic_slot* in)
+{
+    ages_vt_epic_slot checked = *in;
+    if (in->level >= AGES_VT_MAX_LEVELS)
+        return AGES_ERR_CORRUPT_DATA;
+    checked.flags &= ~AGES_PAGEPOOL_DOMAIN_MASK;   /* a saved vt pool only holds vt pages */
+    return ages_pagepool_restore(pool, slot, &checked);
+}
+static inline uint32_t ages_vt_epic_pool_num_slots(const ages_vt_epic_pool* pool) { return ages_pagepool_num_slots(pool); }
+static inline uint32_t ages_vt_epic_pool_num_used(const ages_vt_epic_pool* pool) { return ages_pagepool_num_used(pool); }
+static inline uint32_t ages_vt_epic_pool_num_locked(const ages_vt_epic_pool* pool) { return ages_pagepool_num_locked(pool); }
+static inline uint32_t ages_vt_epic_pool_num_visible(const ages_vt_epic_pool* pool, uint32_t since_frame)
+{
+    return ages_pagepool_num_visible(pool, since_frame);
+}
 
 /* ---- page map and table updates (FTexturePageMap) ------------------------ */
 

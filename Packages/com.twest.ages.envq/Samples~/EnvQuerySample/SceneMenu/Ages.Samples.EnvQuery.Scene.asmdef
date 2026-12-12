@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.EnvQuery.Scene",
+    "rootNamespace": "Ages.Samples.EnvQueries",
+    "references": ["Ages.Runtime", "Ages.Envq", "Ages.EditorKit", "Ages.Samples.EnvQuery"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

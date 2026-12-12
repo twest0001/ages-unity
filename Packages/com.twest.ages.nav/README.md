@@ -12,7 +12,7 @@ cooked tiles are still stubs**, so `NavData` cooking does not work yet; runtime 
 tests: 16 of 17 pass under release and under ASan and UBSan; `contract_world` runs its world and query
 sections and skips the cook section, so ctest reports it as skipped (exit code 77). The Linux and Windows
 libraries are installed in `Plugins/`; the Windows one is never loaded on Windows. Unity: the last batch run passed the validator (binding layouts, bake, arrive, avoid, editor windows, audit) and
-three managed EditMode tests. The yard demo checks (`Assets/AgesSamples/Nav`: agents stay on the mesh and outside
+three managed EditMode tests. The Navigation sample (import it from the Hub, then **Tools > AGES > Navigation > Create Sample Scene**) is the yard demo; its checks (`Assets/AgesSamples/Nav` in the repository: agents stay on the mesh and outside
 walls, paths cross the dividing wall, also with a gap closed by an obstacle) passed when the system was first built and
 were not rerun for this release. Known gaps: corridor widths are
 a stand-in, invoker tile removal, link connection to the mesh, a debug snapshot, no PlayMode tests.

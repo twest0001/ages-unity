@@ -27,8 +27,8 @@
       "gettingStarted": "1. Create > AGES > Core > Tag Registry, then Create > AGES > Ability > Attribute Schema (add Health). 2. Create > AGES > Ability > Effect Definition and add a modifier. 3. Create > AGES > Ability > Ability Definition, and put the effect under Effects on activate.",
       "docsPath": "README.md",
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.ability/README.md",
-      "hasSamples": false,
-      "sampleMenu": ""
+      "hasSamples": true,
+      "sampleMenu": "Tools/AGES/Ability/Create Sample Scene"
     },
     {
       "name": "com.twest.ages.ability.netcode",
@@ -269,8 +269,8 @@
       "gettingStarted": "Spatial environment queries (generate, test and score points or objects) and AI perception (sight, hearing, touch, damage, team, prediction). To start, add its components from GameObject > AGES > Environment Queries or Add Component > AGES > Environment Queries; create its assets from Assets > Create > AGES > Environment Queries; open its windows from Window > AGES > Environment Queries.",
       "docsPath": "Documentation~/index.md",
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.envq/Documentation~/index.md",
-      "hasSamples": false,
-      "sampleMenu": ""
+      "hasSamples": true,
+      "sampleMenu": "Tools/AGES/Environment Queries/Create Sample Scene"
     },
     {
       "name": "com.twest.ages.ephem",
@@ -381,8 +381,8 @@
       "gettingStarted": "Strand hair and fur: groom cooking, binding to skinned meshes and guide simulation. To start, add its components from GameObject > AGES > Hair or Add Component > AGES > Hair; create its assets from Assets > Create > AGES > Hair.",
       "docsPath": "Documentation~/index.md",
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.hair/Documentation~/index.md",
-      "hasSamples": false,
-      "sampleMenu": ""
+      "hasSamples": true,
+      "sampleMenu": "Tools/AGES/Hair/Create Sample Scene"
     },
     {
       "name": "com.twest.ages.hsm",
@@ -526,8 +526,8 @@
       "gettingStarted": "Tiled navigation meshes, path, point and ray queries, off-mesh links and moving agents with local avoidance. To start, add its components from GameObject > AGES > Navigation or Add Component > AGES > Navigation; create its assets from Assets > Create > AGES > Navigation; open its windows from Window > AGES > Navigation.",
       "docsPath": "README.md",
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.nav/README.md",
-      "hasSamples": false,
-      "sampleMenu": ""
+      "hasSamples": true,
+      "sampleMenu": "Tools/AGES/Navigation/Create Sample Scene"
     },
     {
       "name": "com.twest.ages.netcode",
@@ -767,8 +767,8 @@
       "gettingStarted": "Heightfield terrain with continuous level of detail, painted layers, holes, runtime edits, grass and foliage for URP. To start, add its components from GameObject > AGES > Terrain or Add Component > AGES > Terrain; create its assets from Assets > Create > AGES > Terrain.",
       "docsPath": "Documentation~/index.md",
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.terrain/Documentation~/index.md",
-      "hasSamples": false,
-      "sampleMenu": ""
+      "hasSamples": true,
+      "sampleMenu": "Tools/AGES/Terrain/Create Sample Scene"
     },
     {
       "name": "com.twest.ages.texgraph",

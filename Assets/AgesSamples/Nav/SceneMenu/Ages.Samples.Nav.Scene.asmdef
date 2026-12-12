@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.Nav.Scene",
+    "rootNamespace": "Ages.Samples.Nav",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.Samples.Nav", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

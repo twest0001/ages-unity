@@ -174,6 +174,7 @@ namespace Ages.Wind
             }
             m_InstanceBuffer.SetData(m_Data);
 
+            if (AgesGraphics.ShadersCompiling) return; // the placeholder shader has no buffers: draw next frame
             m_Properties ??= new MaterialPropertyBlock();
             m_Properties.SetBuffer("_AgesWindBones", world.Bones);
             m_Properties.SetBuffer("_AgesWindPreviousBones", world.PreviousBones);

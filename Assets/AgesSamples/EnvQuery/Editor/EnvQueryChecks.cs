@@ -21,21 +21,6 @@ namespace Ages.Samples.EnvQueries
         const float Dt = 1f / 60f;
         static int s_Failed;
 
-        [MenuItem("Window/AGES/Environment Queries/Create Sample Scene")]
-        public static void CreateScene()
-        {
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects);
-            var rig = Build(out var world, out var querier, out var threat);
-            var agent = querier.gameObject.AddComponent<SampleAgent>();
-            agent.world = world;
-            agent.threat = threat.transform;
-            var camera = Camera.main;
-            if (camera != null) camera.transform.SetPositionAndRotation(new Vector3(0, 30, -24), Quaternion.Euler(52, 0, 0));
-            EditorSceneManager.SaveScene(scene, "Assets/AgesSamples/EnvQuery/EnvQuerySample.unity");
-            Selection.activeGameObject = rig;
-        }
-
         public static void Run()
         {
             int failed = RunAll();
@@ -134,34 +119,11 @@ namespace Ages.Samples.EnvQueries
 
         // ---- scene -----------------------------------------------------------
 
-        static GameObject Build(out AgesQueryWorld world, out AgesQueryEntity querier, out AgesQueryEntity threat)
-        {
-            var root = new GameObject("Env Query Sample");
-            var arena = new GameObject("Arena").AddComponent<SampleArena>();
-            arena.transform.SetParent(root.transform, false);
-            arena.Populate();
-            arena.Build();
-            world = new GameObject("Query World").AddComponent<AgesQueryWorld>();
-            world.transform.SetParent(root.transform, false);
-            querier = Agent(root.transform, "Querier", new Vector3(0, 0, 0), 1);
-            threat = Agent(root.transform, "Threat", new Vector3(0, 0, 14), 2);
-            Physics.SyncTransforms();
-            return root;
-        }
+        static GameObject Build(out AgesQueryWorld world, out AgesQueryEntity querier, out AgesQueryEntity threat) =>
+            EnvQuerySampleScene.Build(out world, out querier, out threat);
 
-        static AgesQueryEntity Agent(Transform parent, string name, Vector3 at, int team)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.position = at + Vector3.up;
-            // The transform is the capsule's middle: sight aims a little above it.
-            var e = go.AddComponent<AgesQueryEntity>();
-            e.team = team;
-            e.sightOffset = new Vector3(0, 0.5f, 0);
-            e.RefreshColliders();
-            return e;
-        }
+        static AgesQueryEntity Agent(Transform parent, string name, Vector3 at, int team) =>
+            EnvQuerySampleScene.Agent(parent, name, at, team);
 
         static AgesQueryHandle Finish(AgesQueryWorld world, AgesQueryHandle handle, int frames = 600)
         {

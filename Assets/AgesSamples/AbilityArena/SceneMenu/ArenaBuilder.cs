@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Ages.Ability;
+using Ages.EditorKit;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -16,8 +17,11 @@ namespace Ages.Samples.AbilityArena.EditorTools
 {
     public static class ArenaBuilder
     {
-        const string Root = "Assets/AgesSamples/AbilityArena";
-        const string Content = Root + "/Content";
+        // In this repository the sample lives in Assets/AgesSamples (its tests open the scene there); in a
+        // project that imported the package sample, the assets go below the AGES generated-files folder.
+        const string RepoRoot = "Assets/AgesSamples/AbilityArena";
+        static string Root => AssetDatabase.IsValidFolder(RepoRoot) ? RepoRoot : AgesPaths.Shared("AbilityArena");
+        static string Content => Root + "/Content";
 
         static T Save<T>(string name, T fresh) where T : Object
         {
@@ -86,10 +90,10 @@ namespace Ages.Samples.AbilityArena.EditorTools
             return a;
         }
 
-        [MenuItem("Tools/AGES/Abilities/Build Arena Sample")]
+        [MenuItem("Tools/AGES/Ability/Create Sample Scene")]
         public static void Build()
         {
-            Directory.CreateDirectory(Content);
+            AgesPaths.Ensure(Content);
             AssetDatabase.Refresh();
             // The new scene comes first: opening one later would unload the assets made here.
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

@@ -32,7 +32,7 @@ namespace Ages.Samples.Hair
         RenderTexture _target;
         Texture2D _pixels;
         string _folder;
-        bool _stills;
+        bool _stills, _live;
         int _frame;
 
         void Start()
@@ -197,10 +197,15 @@ namespace Ages.Samples.Hair
 
         void Build()
         {
+            // Started by hand (not in batch mode, no AGES_RECORD): play live and loop; nothing is recorded.
+            _live = !Application.isBatchMode && Environment.GetEnvironmentVariable("AGES_RECORD") == null;
             _folder = Environment.GetEnvironmentVariable("AGES_RECORD") ?? "Temp/hair-frames";
             _stills = Environment.GetEnvironmentVariable("AGES_STILLS") == "1";
-            Directory.CreateDirectory(_folder);
-            Time.captureFramerate = Fps;
+            if (!_live)
+            {
+                Directory.CreateDirectory(_folder);
+                Time.captureFramerate = Fps;
+            }
 
             var skin = Lit(new Color(0.62f, 0.45f, 0.36f));
             var cloth = Lit(new Color(0.07f, 0.16f, 0.2f), 0.15f);
@@ -287,9 +292,12 @@ namespace Ages.Samples.Hair
             var data = camera.AddComponent<UniversalAdditionalCameraData>();
             data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             data.antialiasingQuality = AntialiasingQuality.High;
-            _target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
-            _camera.targetTexture = _target;
-            _pixels = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+            if (!_live)
+            {
+                _target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
+                _camera.targetTexture = _target;
+                _pixels = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+            }
 
             Vector3 back = -new Vector3(0.66f, 0f, 1.14f).normalized;
             Part(PrimitiveType.Cube, null, target + back * 0.75f, new Vector3(4f, 3f, 0.05f), Lit(new Color(0.2f, 0.22f, 0.25f), 0.1f),
@@ -353,14 +361,15 @@ namespace Ages.Samples.Hair
         void Update()
         {
             if (Finished != null || _hair == null) return;
-            Animate((_frame - WarmUp) / (float)Fps);
+            if (_live) Animate(Mathf.Repeat(Time.time, Seconds));
+            else Animate((_frame - WarmUp) / (float)Fps);
         }
 
         // After AgesHairWorld has simulated and queued this frame's strands.
         void LateUpdate()
         {
             if (Finished != null || _hair == null) return;
-            if (!_capturing)
+            if (!_capturing && !_live)
             {
                 var go = new GameObject("Capture");
                 go.AddComponent<HairDemoCapture>().demo = this;

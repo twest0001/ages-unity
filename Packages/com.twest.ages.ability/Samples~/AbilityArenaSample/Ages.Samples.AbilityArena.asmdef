@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Samples.AbilityArena",
+    "rootNamespace": "Ages.Samples.AbilityArena",
+    "references": ["Ages.Runtime", "Ages.Ability", "Ages.EditorKit.Runtime", "Unity.Collections", "Unity.Mathematics"],
+    "autoReferenced": false
+}

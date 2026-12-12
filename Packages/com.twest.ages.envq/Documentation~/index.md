@@ -74,4 +74,4 @@ listener knows. Select a listener to draw its sight cone, hearing range and reme
 
 ## Sample
 
-The sample is in the repository, not in the package: clone the repository, open it as a project and run `Window > AGES > Environment Queries > Create Sample Scene` (code in `Assets/AgesSamples/EnvQuery`).
+Import the **Environment Queries sample** from the Hub (or Package Manager > Samples), then run `Tools > AGES > Environment Queries > Create Sample Scene` and press Play. The querier looks for cover from a moving threat. The scene is saved under the AGES generated-files folder.

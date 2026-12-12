@@ -133,7 +133,7 @@ namespace Ages.Destruct
         void Draw()
         {
             var mesh = collection.renderMesh;
-            if (mesh == null) return;
+            if (mesh == null || Ages.AgesGraphics.ShadersCompiling) return;
             // Bounds over the live pieces, each taken as the whole mesh's size.
             var local = mesh.bounds;
             float size = local.extents.magnitude * 2;
