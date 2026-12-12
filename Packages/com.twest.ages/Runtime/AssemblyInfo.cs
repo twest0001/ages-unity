@@ -2,3 +2,4 @@
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("Ages.Editor")]
+[assembly: InternalsVisibleTo("Ages.Tests.Editor")]

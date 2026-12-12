@@ -7,9 +7,9 @@ using UnityEngine;
 namespace Ages
 {
     /// <summary>
-    /// Initialises the loader once per process with Unity's conventions, and drains
-    /// its log ring. The loader outlives a scripting-domain reload, so a reload
-    /// must not initialise it again.
+    /// Initialises the loader with Unity's conventions whenever it is not ready, and drains
+    /// its log ring. The loader normally outlives a scripting-domain reload, but the editor
+    /// can reset it (a plugin reimport), so readiness is asked of the loader itself.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // outlives Play sessions, as the loaded libraries do
     public static unsafe class AgesHost
@@ -29,16 +29,67 @@ namespace Ages
         public static string StagingDirectory =>
             Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Library", "AgesStaging"));
 
+        /// <summary>
+        /// Makes the loader ready and the parallel_for registered, before anything else uses the loader.
+        /// The native loader is the authority on whether it is initialised: the editor can reset it
+        /// without this process noticing (a plugin reimport reloads the library, a domain reload
+        /// restarts the managed side), so a flag kept here or in SessionState is never trusted.
+        /// A failure logs one error with the real reason, and retries are spaced out.
+        /// </summary>
         public static void EnsureInitialized()
         {
-            if (s_Ready) return;
 #if UNITY_EDITOR
-            // SessionState survives a domain reload and dies with the editor process,
-            // exactly like the loader.
-            if (UnityEditor.SessionState.GetBool(InitKey, false))
+            if (s_Ready && ProbeSafe()) return;
+#else
+            if (s_Ready) return;
+#endif
+            s_Ready = false;
+            long now = System.Diagnostics.Stopwatch.GetTimestamp() / (System.Diagnostics.Stopwatch.Frequency / 1000);
+            if (s_FailMessage != null && now < s_RetryAt)
+                throw new AgesException(s_FailMessage, AgesAbiH.AGES_ERR_STATE, true);
+            try
+            {
+                InitializeLoader();
+                s_FailMessage = null;
+                s_Ready = true;
+            }
+            catch (Exception e)
+            {
+                string reason = e is AgesException ae ? ae.Message : $"{e.GetType().Name}: {e.Message}";
+                s_FailMessage = "the AGES loader is not initialised (" + reason + ")";
+                s_RetryAt = now + RetryMs;
+                if (s_LoggedFailure != s_FailMessage)
+                {
+                    s_LoggedFailure = s_FailMessage;
+                    Debug.LogError("[ages] " + s_FailMessage + ". No AGES system can start until this is fixed; the next attempt is in a few seconds.");
+                }
+                throw new AgesException(s_FailMessage, AgesAbiH.AGES_ERR_STATE, true);
+            }
+        }
+
+        internal static void ResetFailureForTests() { s_FailMessage = null; s_LoggedFailure = null; s_Ready = false; }
+
+        const long RetryMs = 5000;
+        static string s_FailMessage, s_LoggedFailure;
+        static long s_RetryAt;
+
+        /// <summary>Times ages_loader_init ran in this domain (tests).</summary>
+        internal static int InitCount;
+
+        /// <summary>Asks the native loader if it is initialised: clearing the parallel callbacks answers STATE only when it is not.</summary>
+        internal static Func<bool> LoaderReadyProbe = DefaultProbe;
+        static bool ProbeSafe() { try { return LoaderReadyProbe(); } catch (Exception) { return false; } }
+        static bool DefaultProbe() => AgesLoaderNative.ages_loader_set_parallel(null) >= 0;
+
+        static void InitializeLoader()
+        {
+#if UNITY_EDITOR
+            // ages_loader_init is a no-op for the same config on a ready loader, but the staging
+            // clean-up is not, so a loader that is already up is only given its callbacks.
+            if (LoaderReadyProbe())
             {
                 HostParallel.Register();
-                s_Ready = true;
+                UnityEditor.SessionState.SetBool(InitKey, true);
                 return;
             }
 #endif
@@ -68,6 +119,7 @@ namespace Ages
                 host = host,
                 log_ring_capacity = 4096,
             };
+            InitCount++;
 #if UNITY_EDITOR
             CleanStaging();
             byte[] staging = AgesCore.Utf8(StagingDirectory);
@@ -82,7 +134,6 @@ namespace Ages
             AgesCore.Check(AgesLoaderNative.ages_loader_init(&config), "ages_loader_init");
 #endif
             HostParallel.Register();
-            s_Ready = true;
         }
 
 #if UNITY_EDITOR

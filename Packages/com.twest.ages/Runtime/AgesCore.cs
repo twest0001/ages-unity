@@ -10,6 +10,8 @@ namespace Ages
     {
         public readonly int Result;
         public AgesException(string what, int result) : base($"{what} failed: {AgesCore.ResultName(result)} ({result})") => Result = result;
+        /// <summary>A message that is already complete (a repeated failure that was logged once).</summary>
+        internal AgesException(string message, int result, bool complete) : base(message) => Result = result;
     }
 
     public static unsafe class AgesCore
