@@ -20,6 +20,7 @@ namespace Ages.Cine.Editor
         Label _title, _shot, _time;
         Slider _scrub;
         Button _play;
+        Toggle _preview;
         bool _suppress;
         IVisualElementScheduledItem _poll;
 
@@ -40,7 +41,13 @@ namespace Ages.Cine.Editor
             bar.Add(_play);
             bar.Add(new Button(Stop) { text = "Stop", tooltip = "Stop the player and restore the scene (Play mode)" });
             bar.Add(new Button(() => Step(1)) { text = "▶", tooltip = "One frame forward" });
-            _root.Add(_title); _root.Add(_shot); _root.Add(_time); _root.Add(_scrub); _root.Add(bar);
+            _preview = new Toggle("Preview") { tooltip = "Scrub the scene objects in the editor; turning it off restores them. Needs a Cinematic Player in the scene that uses this sequence." };
+            _preview.RegisterValueChangedCallback(e =>
+            {
+                if (_suppress) return;
+                if (!CineEditorContext.SetPreview(e.newValue, this) && e.newValue) _preview.SetValueWithoutNotify(false);
+            });
+            _root.Add(_title); _root.Add(_shot); _root.Add(_time); _root.Add(_scrub); _root.Add(bar); _root.Add(_preview);
             CineEditorContext.Changed += OnChanged;
             _root.RegisterCallback<DetachFromPanelEvent>(_ => CineEditorContext.Changed -= OnChanged);
             _poll = _root.schedule.Execute(Refresh).Every(100);
@@ -90,6 +97,8 @@ namespace Ages.Cine.Editor
             _scrub.SetValueWithoutNotify((float)t);
             _suppress = false;
             _scrub.SetEnabled(true);
+            _preview.SetEnabled(!Application.isPlaying);
+            _suppress = true; _preview.SetValueWithoutNotify(CineEditorContext.PreviewActive); _suppress = false;
             _play.SetEnabled(player != null);
             _play.text = player != null && player.IsPlaying ? "Pause" : "Play";
             _play.tooltip = player == null ? "Enter Play mode with a Cinematic Player that uses this sequence to play it." : "Play or pause the player";

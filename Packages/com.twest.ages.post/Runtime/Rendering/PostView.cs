@@ -15,6 +15,8 @@ namespace Ages.Post.Rendering
         public readonly Action<AsyncGPUReadbackRequest> onReadback;
         public GraphicsBuffer grid, blurred; // local exposure; one element when it is off
         public GraphicsBuffer tiles, tilesDilated; // depth of field coc tiles
+        public GraphicsBuffer scatterCount, scatterArgs, scatterFgList, scatterBgList; // depth of field sprites
+        public RenderTexture bokehPos, bokehEdge; // depth of field aperture tables
         public GraphicsBuffer spectrum, kernelSpectrum, bloomStats; // convolution bloom
         public bool kernelValid;
         public float lastExposure;
@@ -38,10 +40,30 @@ namespace Ages.Post.Rendering
             Ensure(ref blurred, Mathf.Max(1, blurredCount), sizeof(float));
         }
 
-        public void EnsureDepthOfField(int tileCount)
+        /// <summary>Tiles hold four words each: farthest and nearest foreground and background coc.</summary>
+        public void EnsureDepthOfField(int tileCount, int maxSprites, int lutSize)
         {
-            Ensure(ref tiles, Mathf.Max(2, tileCount * 2), sizeof(uint));
-            Ensure(ref tilesDilated, Mathf.Max(2, tileCount * 2), sizeof(uint));
+            Ensure(ref tiles, Mathf.Max(4, tileCount * 4), sizeof(uint));
+            Ensure(ref tilesDilated, Mathf.Max(4, tileCount * 4), sizeof(uint));
+            Ensure(ref scatterCount, 2, sizeof(uint));
+            Ensure(ref scatterFgList, Mathf.Max(3, maxSprites * 3), 4 * sizeof(float));
+            Ensure(ref scatterBgList, Mathf.Max(3, maxSprites * 3), 4 * sizeof(float));
+            if (scatterArgs == null)
+                scatterArgs = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 8, sizeof(uint));
+            EnsureTable(ref bokehPos, lutSize, "AgesPostBokehPos");
+            EnsureTable(ref bokehEdge, lutSize, "AgesPostBokehEdge");
+        }
+
+        static void EnsureTable(ref RenderTexture table, int size, string name)
+        {
+            if (table != null && table.width == size) return;
+            if (table != null) table.Release();
+            table = new RenderTexture(size, size, 0, UnityEngine.Experimental.Rendering.GraphicsFormat.R32G32B32A32_SFloat)
+            {
+                name = name, enableRandomWrite = true, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Repeat,
+                hideFlags = HideFlags.HideAndDontSave,
+            };
+            table.Create();
         }
 
         /// <summary>Sizes the transform buffers; the kernel must be prepared again when they change.</summary>
@@ -79,6 +101,12 @@ namespace Ages.Post.Rendering
             blurred?.Release();
             tiles?.Release();
             tilesDilated?.Release();
+            scatterCount?.Release();
+            scatterArgs?.Release();
+            scatterFgList?.Release();
+            scatterBgList?.Release();
+            if (bokehPos != null) { bokehPos.Release(); UnityEngine.Object.DestroyImmediate(bokehPos); }
+            if (bokehEdge != null) { bokehEdge.Release(); UnityEngine.Object.DestroyImmediate(bokehEdge); }
             spectrum?.Release();
             kernelSpectrum?.Release();
             bloomStats?.Release();

@@ -24,6 +24,7 @@ namespace Ages.Post.Rendering
 #if UNITY_EDITOR
             if (shaders.Assign()) UnityEditor.EditorUtility.SetDirty(this);
 #endif
+            PostSettingsBuilder.DefaultKernel = shaders.defaultBloomKernel;
             _pass?.Dispose();
             _pass = shaders.IsComplete ? new AgesPostRenderPass(shaders) : null;
         }

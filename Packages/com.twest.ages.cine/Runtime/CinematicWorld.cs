@@ -11,6 +11,7 @@ using UnityEngine;
 namespace Ages.Cine
 {
     [AddComponentMenu("")]
+    [ExecuteAlways]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed unsafe partial class CinematicWorld : MonoBehaviour
     {
@@ -54,9 +55,21 @@ namespace Ages.Cine
             {
                 if (s_Current) return s_Current;
                 var go = new GameObject("AGES Cinematic World") { hideFlags = HideFlags.HideAndDontSave };
-                DontDestroyOnLoad(go);
+                if (Application.isPlaying) DontDestroyOnLoad(go);
                 return s_Current = go.AddComponent<CinematicWorld>();
             }
+        }
+
+        /// <summary>
+        /// A world made outside Play mode, for scrub preview: stepped by hand, and it fires no events,
+        /// raises no finished callbacks, triggers no audio cues and plays no audio clips.
+        /// </summary>
+        internal bool Preview { get; private set; }
+
+        internal static void Kill(UnityEngine.Object o)
+        {
+            if (!o) return;
+            if (Application.isPlaying) Destroy(o); else DestroyImmediate(o);
         }
 
         readonly List<Instance> _instances = new List<Instance>();
@@ -72,6 +85,7 @@ namespace Ages.Cine
 
         void Awake()
         {
+            Preview = !Application.isPlaying;
             _players = new NativeList<AgesCinePlayer>(Allocator.Persistent);
             _valueBase = new NativeList<uint>(Allocator.Persistent);
             _sampleBase = new NativeList<uint>(Allocator.Persistent);
@@ -162,7 +176,7 @@ namespace Ages.Cine
             for (int s = 0; s < inst.Slots.Length; s++) Restore(inst, s);
             ReleaseMedia(inst);
             foreach (var go in inst.Spawned)
-                if (go) Destroy(go);
+                if (go) Kill(go);
             var handle = CineSystem.Handle;
             if (!handle.IsAttached) return;
             handle.Complete();
@@ -205,20 +219,26 @@ namespace Ages.Cine
 
         void LateUpdate()
         {
+            if (Application.isPlaying) Step(Time.deltaTime);
+        }
+
+        /// <summary>One frame: advance by `dt` seconds, answer captures, evaluate and apply.</summary>
+        internal void Step(float dt)
+        {
             if (_instances.Count == 0) return;
             var handle = CineSystem.Handle;
             if (!handle.IsAttached) return;
             handle.Complete();
 
             uint count;
-            int r = handle.Api.advance(handle.Context, Time.deltaTime,
+            int r = handle.Api.advance(handle.Context, dt,
                 (AgesCineRecord*)_records.GetUnsafePtr(), (uint)_records.Length, &count);
             if (r == AgesAbiH.AGES_ERR_BUFFER_TOO_SMALL)
             {
                 // Nothing changed; grow and run the same step again.
                 _records.Dispose();
                 _records = new NativeArray<AgesCineRecord>(Mathf.NextPowerOfTwo((int)count), Allocator.Persistent);
-                r = handle.Api.advance(handle.Context, Time.deltaTime,
+                r = handle.Api.advance(handle.Context, dt,
                     (AgesCineRecord*)_records.GetUnsafePtr(), (uint)_records.Length, &count);
             }
             AgesCore.Check(r, "advance");
@@ -270,6 +290,8 @@ namespace Ages.Cine
         void Handle(in AgesCineRecord record)
         {
             if (!_byId.TryGetValue(record.player.id, out var inst)) return;
+            if (Preview && (record.type == AgesCineH.AGES_CINE_RECORD_EVENT || record.type == AgesCineH.AGES_CINE_RECORD_FINISHED
+                            || record.type == AgesCineH.AGES_CINE_RECORD_TRIGGER)) return;
             switch (record.type)
             {
                 case AgesCineH.AGES_CINE_RECORD_CAPTURE: Capture(inst, record.slot); break;
@@ -293,7 +315,7 @@ namespace Ages.Cine
                     break;
                 }
                 case AgesCineH.AGES_CINE_RECORD_DESPAWN:
-                    if (inst.Spawned[record.binding]) Destroy(inst.Spawned[record.binding]);
+                    if (inst.Spawned[record.binding]) Kill(inst.Spawned[record.binding]);
                     inst.Spawned[record.binding] = null;
                     inst.Objects[record.binding] = null;
                     break;
@@ -391,7 +413,7 @@ namespace Ages.Cine
                 if (slot.kind == AgesCineH.AGES_CINE_SLOT_CAMERA_CUT) continue;  // after every pose is written
                 if ((_flags[slotBase + s] & AgesCineH.AGES_CINE_OUT_WRITTEN) == 0)
                 {
-                    if (slot.kind == AgesCineH.AGES_CINE_SLOT_AUDIO) StopAudio(inst, s);
+                    if (slot.kind == AgesCineH.AGES_CINE_SLOT_AUDIO && !Preview) StopAudio(inst, s);
                     continue;
                 }
                 if (slot.kind == AgesCineH.AGES_CINE_SLOT_VALUE)
@@ -409,7 +431,7 @@ namespace Ages.Cine
                 }
                 else if (slot.kind == AgesCineH.AGES_CINE_SLOT_AUDIO)
                 {
-                    ApplyAudio(inst, index, s, (int)_sampleCounts[slotBase + s]);
+                    if (!Preview) ApplyAudio(inst, index, s, (int)_sampleCounts[slotBase + s]);
                 }
             }
             for (int s = 0; s < inst.Slots.Length; s++)

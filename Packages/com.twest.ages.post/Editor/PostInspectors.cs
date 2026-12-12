@@ -15,7 +15,7 @@ namespace Ages.Post.Editor
         {
             var k = (AgesBloomKernel)target;
             if (k.texture == null)
-                yield return AgesIssue.Warning("Assign a kernel texture; without one the bloom uses its built-in shape.", k).At("texture");
+                yield return AgesIssue.Warning("Assign a kernel texture; without one the bloom uses the default kernel image of the package.", k).At("texture");
         }
     }
 

@@ -11,6 +11,9 @@ namespace Ages.Post
         /// <summary>The bloom kernel image and dirt mask of the last Build; null when none is set.</summary>
         public static Texture KernelTexture, DirtTexture;
 
+        /// <summary>The kernel image used when a convolution bloom has no kernel asset; set by the renderer feature.</summary>
+        public static Texture2D DefaultKernel;
+
         /// <summary>Starts from the library's defaults; values without a component field keep them.</summary>
         public static AgesPostSettings Build(VolumeStack stack, in AgesPostSettings defaults)
         {
@@ -76,14 +79,21 @@ namespace Ages.Post
                 s.bloom.dirt_intensity = bloom.dirtMask.value != null ? bloom.dirtIntensity.value : 0f;
                 DirtTexture = s.bloom.dirt_intensity > 0f ? bloom.dirtMask.value : null;
                 var kernel = bloom.kernel.value;
-                if (kernel != null && kernel.texture != null)
+                Texture2D texture = kernel != null ? kernel.texture : null;
+                Vector2 center = kernel != null ? kernel.center : new Vector2(0.5f, 0.5f);
+                if (texture == null)
                 {
-                    KernelTexture = kernel.texture;
-                    s.bloom.kernel_id = unchecked((uint)RuntimeHelpers.GetHashCode(kernel.texture) + kernel.texture.updateCount * 397u);
-                    s.bloom.kernel_width = (uint)kernel.texture.width;
-                    s.bloom.kernel_height = (uint)kernel.texture.height;
-                    s.bloom.center_u = kernel.center.x;
-                    s.bloom.center_v = kernel.center.y;
+                    texture = DefaultKernel;
+                    center = new Vector2(0.5f, 0.5f);
+                }
+                if (texture != null)
+                {
+                    KernelTexture = texture;
+                    s.bloom.kernel_id = unchecked((uint)RuntimeHelpers.GetHashCode(texture) + texture.updateCount * 397u);
+                    s.bloom.kernel_width = (uint)texture.width;
+                    s.bloom.kernel_height = (uint)texture.height;
+                    s.bloom.center_u = center.x;
+                    s.bloom.center_v = center.y;
                 }
             }
 

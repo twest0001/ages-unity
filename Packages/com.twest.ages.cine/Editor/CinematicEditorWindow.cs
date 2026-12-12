@@ -31,7 +31,7 @@ namespace Ages.Cine.Editor
         TimelineStrip _ruler;
         VisualElement _names, _lanes, _props, _split, _dropHint;
         CineCurveView _curves;
-        Toggle _curvesToggle;
+        Toggle _curvesToggle, _previewToggle;
         string _filter = "";
         int _selTrack = -1, _selSection = -1;
         double _playhead;
@@ -65,11 +65,13 @@ namespace Ages.Cine.Editor
             Selection.selectionChanged -= OnSelection;
             Undo.undoRedoPerformed -= OnUndo;
             CineEditorContext.Changed -= OnContext;
+            CineEditorContext.StopPreview(this);
         }
 
         // The Scene view overlay moves the same playhead.
         void OnContext(object source)
         {
+            _previewToggle?.SetValueWithoutNotify(CineEditorContext.PreviewActive);
             if (source == this || _ruler == null) return;
             _playhead = CineEditorContext.Playhead;
             _ruler.Time = _playhead;
@@ -100,6 +102,17 @@ namespace Ages.Cine.Editor
             _curvesToggle = new Toggle("Curves") { value = true, tooltip = "Show the curves of the selected section, with tangent handles for keys" };
             _curvesToggle.RegisterValueChangedCallback(e => { if (_curves != null) _curves.style.display = e.newValue ? DisplayStyle.Flex : DisplayStyle.None; });
             Toolbar.Add(_curvesToggle);
+            _previewToggle = new Toggle("Preview") { tooltip = "Scrub the scene objects in the editor. Turning it off restores them. Needs a Cinematic Player in the scene that uses this sequence, with its bindings filled." };
+            _previewToggle.RegisterValueChangedCallback(e =>
+            {
+                if (Application.isPlaying) { _previewToggle.SetValueWithoutNotify(false); return; }
+                if (!CineEditorContext.SetPreview(e.newValue, this) && e.newValue)
+                {
+                    _previewToggle.SetValueWithoutNotify(false);
+                    ShowNotification(new GUIContent("Preview needs a Cinematic Player in the scene that uses this sequence."));
+                }
+            });
+            Toolbar.Add(_previewToggle);
             AddSearch(Toolbar, text => { _filter = text ?? ""; Rebuild(); });
 
             _sequenceField = new ObjectField("Sequence") { objectType = typeof(CinematicSequence), allowSceneObjects = false };
@@ -128,7 +141,7 @@ namespace Ages.Cine.Editor
             {
                 _playhead = t;
                 CineEditorContext.SetPlayhead(t, this, scrubPlayer: false);
-                Scrub(t);
+                Scrub(t);  // Play mode only; outside it the context drives the preview
                 _curves?.SetPlayhead(t * TicksPerSecond);
                 RepaintLanes();
             };

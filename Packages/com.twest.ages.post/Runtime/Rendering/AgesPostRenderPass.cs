@@ -31,6 +31,7 @@ namespace Ages.Post.Rendering
         readonly Dictionary<Camera, PostView> _views = new Dictionary<Camera, PostView>();
         readonly List<Camera> _dead = new List<Camera>();
         readonly AgesPostGpuConstants[] _constants = new AgesPostGpuConstants[1];
+        readonly Material _scatterMaterial;
         string _lastError;
 
         class PassData
@@ -41,7 +42,9 @@ namespace Ages.Post.Rendering
             public int width, height;
             public bool expose, histogram, local;
             public int gridCount, blurredWidth, blurredHeight;
-            public TextureHandle depth, gather, background, foreground, background2, foreground2;
+            public TextureHandle depth, gather, gather2, background, foreground, background2, foreground2, scatterFg, scatterBg, hole, occlusion;
+            public int maxSprites;
+            public Vector4 lens, lens2;
             public int gatherWidth, gatherHeight, tileWidth, tileHeight;
             public int fftWidth, fftHeight;
             public bool rebuildKernel;
@@ -52,6 +55,7 @@ namespace Ages.Post.Rendering
         {
             _shaders = shaders;
             if (shaders.lensFlares != null) _flares = new AgesPostLensFlarePasses(shaders.lensFlares);
+            if (shaders.dofScatter != null) _scatterMaterial = CoreUtils.CreateEngineMaterial(shaders.dofScatter);
             renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing;
             requiresIntermediateTexture = true;
             PostSystem.Closed += Forget;
@@ -64,6 +68,7 @@ namespace Ages.Post.Rendering
                 foreach (var view in _views.Values) api.view_destroy(ctx, view.handle);
             Forget();
             _flares?.Dispose();
+            CoreUtils.Destroy(_scatterMaterial);
         }
 
         // The library closed: its handles are gone with it.
@@ -200,7 +205,7 @@ namespace Ages.Post.Rendering
 
             var original = resources.activeColorTexture;
             var color = original;
-            if (dof) color = RecordDepthOfField(renderGraph, color, resources.cameraDepthTexture, view, input, output);
+            if (dof) color = RecordDepthOfField(renderGraph, color, resources.cameraDepthTexture, view, input, output, settings.depth_of_field);
             if (expose || local) color = RecordExposure(renderGraph, color, view, input, output, expose, local);
             if (bloom) color = RecordBloom(renderGraph, color, view, input, output);
             if (flares)
@@ -229,11 +234,16 @@ namespace Ages.Post.Rendering
         }
 
         TextureHandle RecordDepthOfField(RenderGraph renderGraph, TextureHandle source, TextureHandle depth, PostView view,
-            in AgesPostFrameInput input, in AgesPostFrameOutput output)
+            in AgesPostFrameInput input, in AgesPostFrameOutput output, in AgesPostDofSettings dofSettings)
         {
             var sizes = output.sizes;
             int gw = (int)sizes.dof_gather_width, gh = (int)sizes.dof_gather_height;
-            view.EnsureDepthOfField((int)(sizes.dof_tile_width * sizes.dof_tile_height));
+            int sprites = _scatterMaterial != null ? (int)sizes.dof_max_scatter_sprites : 0;
+            view.EnsureDepthOfField((int)(sizes.dof_tile_width * sizes.dof_tile_height), sprites,
+                (int)Mathf.Max(sizes.dof_bokeh_lut_size, 32u));
+            float tanHalf = input.horizontal_fov > 0f ? Mathf.Tan(0.5f * input.horizontal_fov) : 0f;
+            var lens = AgesPostLensGeometry.Compute(dofSettings.focal_distance_m, dofSettings.fstop, dofSettings.sensor_width_mm,
+                dofSettings.squeeze_factor, dofSettings.aspect_ratio_scalar, tanHalf, input.view_width, input.view_height);
             var target = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofColor", 0, 0));
             using (var builder = renderGraph.AddUnsafePass<PassData>("AGES Post Depth Of Field", out var data))
             {
@@ -248,7 +258,15 @@ namespace Ages.Post.Rendering
                 data.gatherHeight = gh;
                 data.tileWidth = (int)sizes.dof_tile_width;
                 data.tileHeight = (int)sizes.dof_tile_height;
+                data.maxSprites = sprites;
+                data.lens = lens.LensVector;
+                data.lens2 = lens.FocusVector;
                 data.gather = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofGather", gw, gh));
+                data.gather2 = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofGather2", gw, gh));
+                data.hole = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofHole", gw, gh));
+                data.occlusion = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofOcclusion", gw, gh));
+                data.scatterFg = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofScatterFg", gw, gh));
+                data.scatterBg = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofScatterBg", gw, gh));
                 data.background = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofBackground", gw, gh));
                 data.foreground = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofForeground", gw, gh));
                 data.background2 = renderGraph.CreateTexture(ComputeTexture(renderGraph, source, "AgesPostDofBackground2", gw, gh));
@@ -260,6 +278,11 @@ namespace Ages.Post.Rendering
                 builder.UseTexture(data.background, AccessFlags.ReadWrite);
                 builder.UseTexture(data.foreground, AccessFlags.ReadWrite);
                 builder.UseTexture(data.background2, AccessFlags.ReadWrite);
+                builder.UseTexture(data.gather2, AccessFlags.ReadWrite);
+                builder.UseTexture(data.scatterFg, AccessFlags.ReadWrite);
+                builder.UseTexture(data.hole, AccessFlags.ReadWrite);
+                builder.UseTexture(data.occlusion, AccessFlags.ReadWrite);
+                builder.UseTexture(data.scatterBg, AccessFlags.ReadWrite);
                 builder.UseTexture(data.foreground2, AccessFlags.ReadWrite);
                 builder.AllowPassCulling(false);
                 builder.SetRenderFunc(static (PassData d, UnsafeGraphContext context) =>
@@ -273,9 +296,16 @@ namespace Ages.Post.Rendering
             AgesPostCompute.Run(cmd, new AgesPostCompute.DepthOfField
             {
                 shader = _shaders.depthOfField,
+                scatterMaterial = _scatterMaterial,
                 constants = d.view.constants, tiles = d.view.tiles, tilesDilated = d.view.tilesDilated,
-                source = d.source, depth = d.depth, gather = d.gather, background = d.background,
-                foreground = d.foreground, background2 = d.background2, foreground2 = d.foreground2, target = d.target,
+                scatterCount = d.view.scatterCount, scatterArgs = d.view.scatterArgs,
+                scatterFgList = d.view.scatterFgList, scatterBgList = d.view.scatterBgList,
+                bokehPos = d.view.bokehPos, bokehEdge = d.view.bokehEdge,
+                source = d.source, depth = d.depth, gather = d.gather, gather2 = d.gather2, background = d.background,
+                foreground = d.foreground, background2 = d.background2, foreground2 = d.foreground2,
+                scatterFg = d.scatterFg, scatterBg = d.scatterBg, hole = d.hole, occlusion = d.occlusion,
+                occlusionTexture = (Texture)d.occlusion, target = d.target,
+                maxSprites = d.maxSprites, lens = d.lens, lens2 = d.lens2,
                 width = d.width, height = d.height, gatherWidth = d.gatherWidth, gatherHeight = d.gatherHeight,
                 tileWidth = d.tileWidth, tileHeight = d.tileHeight,
             });

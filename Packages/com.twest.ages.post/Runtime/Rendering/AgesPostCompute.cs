@@ -31,20 +31,58 @@ namespace Ages.Post.Rendering
         static readonly int s_BloomFlags = Shader.PropertyToID("_AgesBloomFlags");
         static readonly int[] s_FftArguments = new int[4];
 
+        static readonly int s_GatherLists = Shader.PropertyToID("_AgesPostScatterList");
+        static readonly int s_BokehEdgeIn = Shader.PropertyToID("_AgesPostBokehEdge");
+        static readonly int s_BokehPosIn = Shader.PropertyToID("_AgesPostBokehPos");
+        static readonly int s_BokehPosOut = Shader.PropertyToID("_AgesPostBokehPosOut");
+        static readonly int s_BokehEdgeOut = Shader.PropertyToID("_AgesPostBokehEdgeOut");
+        static readonly int s_TilesRead = Shader.PropertyToID("_AgesPostTilesRead");
+        static readonly int s_ScatterCount = Shader.PropertyToID("_AgesPostScatterCount");
+        static readonly int s_ScatterArgs = Shader.PropertyToID("_AgesPostScatterArgs");
+        static readonly int s_ScatterFgList = Shader.PropertyToID("_AgesPostScatterFgList");
+        static readonly int s_ScatterBgList = Shader.PropertyToID("_AgesPostScatterBgList");
+        static readonly int s_ScatterFg = Shader.PropertyToID("_AgesPostScatterFg");
+        static readonly int s_ScatterBg = Shader.PropertyToID("_AgesPostScatterBg");
+        static readonly int s_OcclusionOut = Shader.PropertyToID("_AgesPostOcclusionOut");
+        static readonly int s_Occlusion = Shader.PropertyToID("_AgesPostOcclusion");
+        static readonly int s_UseOcclusion = Shader.PropertyToID("_AgesPostUseOcclusion");
+        static readonly int s_Hole = Shader.PropertyToID("_AgesPostHole");
+        static readonly int s_HoleOut = Shader.PropertyToID("_AgesPostHoleOut");
+        static readonly int s_Lens = Shader.PropertyToID("_AgesPostLens");
+        static readonly int s_Lens2 = Shader.PropertyToID("_AgesPostLens2");
+        static readonly MaterialPropertyBlock s_Properties = new MaterialPropertyBlock();
+
         public struct DepthOfField
         {
             public ComputeShader shader;
-            public GraphicsBuffer constants, tiles, tilesDilated;
-            public RenderTargetIdentifier source, depth, gather, background, foreground, background2, foreground2, target;
+            /// <summary>Draws the scattered bokeh sprites; null leaves the scatter layers empty.</summary>
+            public Material scatterMaterial;
+            public GraphicsBuffer constants, tiles, tilesDilated, scatterCount, scatterArgs, scatterFgList, scatterBgList;
+            public RenderTexture bokehPos, bokehEdge;
+            /// <summary>The same texture as occlusion, as a texture object for the sprite draw.</summary>
+            public Texture occlusionTexture;
+            public RenderTargetIdentifier source, depth, gather, gather2, background, foreground, background2, foreground2,
+                scatterFg, scatterBg, hole, occlusion, target;
             public int width, height, gatherWidth, gatherHeight, tileWidth, tileHeight;
+            /// <summary>Capacity of each sprite list; 0 turns scattering off.</summary>
+            public int maxSprites;
+            public Vector4 lens, lens2;
         }
 
         public static void Run(CommandBuffer cmd, in DepthOfField d)
         {
             var cs = d.shader;
             cmd.SetComputeConstantBufferParam(cs, s_Constants, d.constants, 0, sizeof(AgesPostGpuConstants));
+            cmd.SetComputeVectorParam(cs, s_Lens, d.lens);
+            cmd.SetComputeVectorParam(cs, s_Lens2, d.lens2);
             int gx = (d.gatherWidth + 7) / 8, gy = (d.gatherHeight + 7) / 8;
             int tx = (d.tileWidth + 7) / 8, ty = (d.tileHeight + 7) / 8;
+            int lut = d.bokehPos.width;
+
+            int tables = cs.FindKernel("BuildBokehTables");
+            cmd.SetComputeTextureParam(cs, tables, s_BokehPosOut, d.bokehPos);
+            cmd.SetComputeTextureParam(cs, tables, s_BokehEdgeOut, d.bokehEdge);
+            cmd.DispatchCompute(cs, tables, (lut + 7) / 8, (lut + 7) / 8, 1);
 
             int setup = cs.FindKernel("Setup");
             cmd.SetComputeTextureParam(cs, setup, s_Source, d.source);
@@ -55,7 +93,7 @@ namespace Ages.Post.Rendering
             int clear = cs.FindKernel("TileClear");
             cmd.SetComputeBufferParam(cs, clear, s_Tiles, d.tiles);
             cmd.SetComputeBufferParam(cs, clear, s_TilesDilated, d.tilesDilated);
-            cmd.DispatchCompute(cs, clear, (d.tileWidth * d.tileHeight * 2 + 63) / 64, 1, 1);
+            cmd.DispatchCompute(cs, clear, (d.tileWidth * d.tileHeight * 4 + 63) / 64, 1, 1);
 
             int flatten = cs.FindKernel("TileFlatten");
             cmd.SetComputeTextureParam(cs, flatten, s_GatherIn, d.gather);
@@ -67,12 +105,45 @@ namespace Ages.Post.Rendering
             cmd.SetComputeBufferParam(cs, dilate, s_TilesDilated, d.tilesDilated);
             cmd.DispatchCompute(cs, dilate, tx, ty, 1);
 
-            int gather = cs.FindKernel("Gather");
-            cmd.SetComputeTextureParam(cs, gather, s_GatherIn, d.gather);
-            cmd.SetComputeBufferParam(cs, gather, s_TilesDilated, d.tilesDilated);
-            cmd.SetComputeTextureParam(cs, gather, s_BackgroundOut, d.background);
-            cmd.SetComputeTextureParam(cs, gather, s_ForegroundOut, d.foreground);
-            cmd.DispatchCompute(cs, gather, gx, gy, 1);
+            // Scatter selection moves the light of bright, widely blurred pixels from the gather input to sprites.
+            int scatterClear = cs.FindKernel("ScatterClear");
+            cmd.SetComputeBufferParam(cs, scatterClear, s_ScatterCount, d.scatterCount);
+            cmd.DispatchCompute(cs, scatterClear, 1, 1, 1);
+
+            int select = cs.FindKernel("ScatterSelect");
+            cmd.SetComputeTextureParam(cs, select, s_GatherIn, d.gather);
+            cmd.SetComputeTextureParam(cs, select, s_GatherOut, d.gather2);
+            cmd.SetComputeBufferParam(cs, select, s_ScatterCount, d.scatterCount);
+            cmd.SetComputeBufferParam(cs, select, s_ScatterFgList, d.scatterFgList);
+            cmd.SetComputeBufferParam(cs, select, s_ScatterBgList, d.scatterBgList);
+            cmd.DispatchCompute(cs, select, gx, gy, 1);
+
+            int args = cs.FindKernel("ScatterArgs");
+            cmd.SetComputeBufferParam(cs, args, s_ScatterCount, d.scatterCount);
+            cmd.SetComputeBufferParam(cs, args, s_ScatterArgs, d.scatterArgs);
+            cmd.DispatchCompute(cs, args, 1, 1, 1);
+
+            int foreground = cs.FindKernel("GatherForeground");
+            cmd.SetComputeTextureParam(cs, foreground, s_GatherIn, d.gather2);
+            cmd.SetComputeTextureParam(cs, foreground, s_BokehPosIn, d.bokehPos);
+            cmd.SetComputeBufferParam(cs, foreground, s_TilesRead, d.tilesDilated);
+            cmd.SetComputeTextureParam(cs, foreground, s_ForegroundOut, d.foreground);
+            cmd.DispatchCompute(cs, foreground, gx, gy, 1);
+
+            int background = cs.FindKernel("GatherBackground");
+            cmd.SetComputeTextureParam(cs, background, s_GatherIn, d.gather2);
+            cmd.SetComputeTextureParam(cs, background, s_BokehPosIn, d.bokehPos);
+            cmd.SetComputeBufferParam(cs, background, s_TilesRead, d.tilesDilated);
+            cmd.SetComputeTextureParam(cs, background, s_BackgroundOut, d.background);
+            cmd.SetComputeTextureParam(cs, background, s_OcclusionOut, d.occlusion);
+            cmd.DispatchCompute(cs, background, gx, gy, 1);
+
+            int holeFilling = cs.FindKernel("GatherHoleFilling");
+            cmd.SetComputeTextureParam(cs, holeFilling, s_GatherIn, d.gather2);
+            cmd.SetComputeTextureParam(cs, holeFilling, s_BokehPosIn, d.bokehPos);
+            cmd.SetComputeBufferParam(cs, holeFilling, s_TilesRead, d.tilesDilated);
+            cmd.SetComputeTextureParam(cs, holeFilling, s_HoleOut, d.hole);
+            cmd.DispatchCompute(cs, holeFilling, gx, gy, 1);
 
             int post = cs.FindKernel("Postfilter");
             cmd.SetComputeTextureParam(cs, post, s_Background, d.background);
@@ -81,13 +152,37 @@ namespace Ages.Post.Rendering
             cmd.SetComputeTextureParam(cs, post, s_ForegroundOut, d.foreground2);
             cmd.DispatchCompute(cs, post, gx, gy, 1);
 
+            DrawScatter(cmd, d, 0, d.scatterFg, d.scatterFgList);
+            DrawScatter(cmd, d, 1, d.scatterBg, d.scatterBgList);
+
             int recombine = cs.FindKernel("Recombine");
             cmd.SetComputeTextureParam(cs, recombine, s_Source, d.source);
             cmd.SetComputeTextureParam(cs, recombine, s_Depth, d.depth);
             cmd.SetComputeTextureParam(cs, recombine, s_Background, d.background2);
             cmd.SetComputeTextureParam(cs, recombine, s_Foreground, d.foreground2);
+            cmd.SetComputeTextureParam(cs, recombine, s_Hole, d.hole);
+            cmd.SetComputeTextureParam(cs, recombine, s_ScatterFg, d.scatterFg);
+            cmd.SetComputeTextureParam(cs, recombine, s_ScatterBg, d.scatterBg);
             cmd.SetComputeTextureParam(cs, recombine, s_Output, d.target);
             cmd.DispatchCompute(cs, recombine, (d.width + 7) / 8, (d.height + 7) / 8, 1);
+        }
+
+        // One additive draw of a sprite list into its layer texture; the texture is cleared first, so an empty list leaves black.
+        static void DrawScatter(CommandBuffer cmd, in DepthOfField d, int pass, RenderTargetIdentifier target, GraphicsBuffer list)
+        {
+            cmd.SetRenderTarget(target);
+            cmd.ClearRenderTarget(false, true, Color.clear);
+            if (d.scatterMaterial == null || d.maxSprites <= 0) return;
+            s_Properties.Clear();
+            s_Properties.SetConstantBuffer(s_Constants, d.constants, 0, sizeof(AgesPostGpuConstants));
+            s_Properties.SetBuffer(s_GatherLists, list);
+            s_Properties.SetTexture(s_BokehEdgeIn, d.bokehEdge);
+            s_Properties.SetTexture(s_Occlusion, d.occlusionTexture);
+            s_Properties.SetFloat(s_UseOcclusion, pass == 1 ? 1f : 0f);
+            s_Properties.SetVector(s_Lens, d.lens);
+            s_Properties.SetVector(s_Lens2, d.lens2);
+            cmd.DrawProceduralIndirect(Matrix4x4.identity, d.scatterMaterial, pass, MeshTopology.Triangles, d.scatterArgs,
+                pass * 4 * sizeof(uint), s_Properties);
         }
 
         public struct Bloom

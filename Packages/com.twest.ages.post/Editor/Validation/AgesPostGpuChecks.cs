@@ -19,6 +19,12 @@ namespace Ages.Post.Editor
         const float Near = 0.1f, Far = 100f;
 
         /// <summary>A frame's constants from the library for a small view.</summary>
+        /// <summary>Opens the library, so default settings read afterwards are valid.</summary>
+        public static void OpenLibrary()
+        {
+            if (!PostSystem.TryGet(out var api, out var ctx)) throw new InvalidOperationException(PostSystem.Error ?? "the library did not open");
+        }
+
         static AgesPostGpuConstants Constants(int width, int height, AgesPostSettings settings, out AgesPostFrameOutput output)
         {
             if (!PostSystem.TryGet(out var api, out var ctx)) throw new InvalidOperationException(PostSystem.Error ?? "the library did not open");
@@ -126,35 +132,60 @@ namespace Ages.Post.Editor
             readonly System.Collections.Generic.List<UnityEngine.Object> _objects = new System.Collections.Generic.List<UnityEngine.Object>();
             readonly System.Collections.Generic.List<GraphicsBuffer> _buffers = new System.Collections.Generic.List<GraphicsBuffer>();
 
-            public DofRun(int width, int height, Func<int, int, Color> color, Func<int, int, float> depth, float focusMeters, float fstop = 0f)
+            public int scatterSprites, maxSprites;
+            public float maxCoc;
+
+            public DofRun(int width, int height, Func<int, int, Color> color, Func<int, int, float> depth, float focusMeters, float fstop = 0f,
+                SettingsTweak tweak = null)
             {
                 var settings = PostSystem.Defaults;
                 if (fstop > 0f) settings.depth_of_field.fstop = fstop;
                 settings.features = AgesPostH.AGES_POST_FEATURE_DEPTH_OF_FIELD;
                 settings.depth_of_field.focal_distance_m = focusMeters;
+                tweak?.Invoke(ref settings);
                 var constants = Constants(width, height, settings, out var output);
                 if ((output.passes & AgesPostH.AGES_POST_PASS_DEPTH_OF_FIELD) == 0u) throw new InvalidOperationException("the library did not enable depth of field");
                 int gw = (int)output.sizes.dof_gather_width, gh = (int)output.sizes.dof_gather_height;
                 int tw = (int)output.sizes.dof_tile_width, th = (int)output.sizes.dof_tile_height;
+                int sprites = (int)output.sizes.dof_max_scatter_sprites;
+                maxCoc = output.max_background_coc_px;
+                maxSprites = sprites;
 
                 var source = Add(Image(width, height, color));
                 var depthTexture = Add(DepthImage(width, height, depth));
                 var target = Add(Target(width, height));
-                var gather = Add(Target(gw, gh));
+                var gather = Add(Target(gw, gh)); var gather2 = Add(Target(gw, gh));
                 var bg = Add(Target(gw, gh)); var fg = Add(Target(gw, gh));
                 var bg2 = Add(Target(gw, gh)); var fg2 = Add(Target(gw, gh));
+                var scatterFg = Add(Target(gw, gh)); var scatterBg = Add(Target(gw, gh));
+                var hole = Add(Target(gw, gh)); var occlusion = Add(Target(gw, gh));
                 var constantBuffer = Buffer(UploadConstants(constants));
-                var tiles = Buffer(new GraphicsBuffer(GraphicsBuffer.Target.Structured, tw * th * 2, sizeof(uint)));
-                var dilated = Buffer(new GraphicsBuffer(GraphicsBuffer.Target.Structured, tw * th * 2, sizeof(uint)));
+                var view = new PostView();
+                _views.Add(view);
+                view.EnsureDepthOfField(tw * th, sprites, (int)Mathf.Max(output.sizes.dof_bokeh_lut_size, 32u));
+                var material = new Material(AssetDatabase.LoadAssetAtPath<Shader>(Shaders + "AgesPostDofScatter.shader"));
+                Add(material);
+                float tanHalf = Mathf.Tan(0.5f * FieldOfView);
+                var lens = AgesPostLensGeometry.Compute(settings.depth_of_field.focal_distance_m, settings.depth_of_field.fstop,
+                    settings.depth_of_field.sensor_width_mm, settings.depth_of_field.squeeze_factor,
+                    settings.depth_of_field.aspect_ratio_scalar, tanHalf, width, height);
                 Execute(cmd => AgesPostCompute.Run(cmd, new AgesPostCompute.DepthOfField
                 {
-                    shader = Load("AgesPostDof.compute"), constants = constantBuffer, tiles = tiles, tilesDilated = dilated,
-                    source = source, depth = depthTexture, gather = gather, background = bg, foreground = fg,
-                    background2 = bg2, foreground2 = fg2, target = target, width = width, height = height,
-                    gatherWidth = gw, gatherHeight = gh, tileWidth = tw, tileHeight = th,
+                    shader = Load("AgesPostDof.compute"), scatterMaterial = sprites > 0 ? material : null, constants = constantBuffer,
+                    tiles = view.tiles, tilesDilated = view.tilesDilated, scatterCount = view.scatterCount, scatterArgs = view.scatterArgs,
+                    scatterFgList = view.scatterFgList, scatterBgList = view.scatterBgList, bokehPos = view.bokehPos, bokehEdge = view.bokehEdge,
+                    source = source, depth = depthTexture, gather = gather, gather2 = gather2, background = bg, foreground = fg,
+                    background2 = bg2, foreground2 = fg2, scatterFg = scatterFg, scatterBg = scatterBg, hole = hole, occlusion = occlusion, occlusionTexture = occlusion, target = target,
+                    width = width, height = height, gatherWidth = gw, gatherHeight = gh, tileWidth = tw, tileHeight = th,
+                    maxSprites = sprites, lens = lens.LensVector, lens2 = lens.FocusVector,
                 }));
                 result = Read(target);
+                var counts = new uint[2];
+                view.scatterCount.GetData(counts);
+                scatterSprites = (int)(counts[0] + counts[1]);
             }
+
+            readonly System.Collections.Generic.List<PostView> _views = new System.Collections.Generic.List<PostView>();
 
             T Add<T>(T o) where T : UnityEngine.Object { _objects.Add(o); return o; }
             GraphicsBuffer Buffer(GraphicsBuffer b) { _buffers.Add(b); return b; }
@@ -163,8 +194,13 @@ namespace Ages.Post.Editor
             {
                 foreach (var o in _objects) UnityEngine.Object.DestroyImmediate(o);
                 foreach (var b in _buffers) b.Release();
+                foreach (var v in _views) v.Dispose();
             }
         }
+
+        delegate void SettingsTweak(ref AgesPostSettings settings);
+
+        const float FieldOfView = 1.5707963f; // as Constants() sets it
 
         static float Contrast(Color[] pixels, int width, int height)
         {
@@ -225,6 +261,207 @@ namespace Ages.Post.Editor
                 if (edgeOut.b < 0.5f) return $"the background next to the subject lost its color: {edgeOut}";
             }
             return null;
+        }
+
+        // ---- scattered bokeh and lens shaping --------------------------------
+
+        // A bright block on black at one depth, so the sprite is one aperture image.
+        sealed class BokehScene : IDisposable
+        {
+            public const int W = 640, H = 384;
+            public readonly DofRun run;
+            public readonly float centerX, centerY, total;
+
+            public BokehScene(int x, int y, SettingsTweak tweak)
+            {
+                run = new DofRun(W, H, (px, py) => px >= x && px < x + 2 && py >= y && py < y + 2 ? new Color(800f, 800f, 800f, 1f) : Color.black,
+                                 (px, py) => 60f, 0.04f, 1f, tweak);
+                double sum = 0, sx = 0, sy = 0;
+                for (int j = 0; j < H; j++)
+                    for (int i = 0; i < W; i++)
+                    {
+                        float v = run.result[j * W + i].r;
+                        sum += v; sx += v * i; sy += v * j;
+                    }
+                total = (float)sum;
+                centerX = sum > 0 ? (float)(sx / sum) : 0f;
+                centerY = sum > 0 ? (float)(sy / sum) : 0f;
+            }
+
+            public float Peak { get { float m = 0; foreach (var p in run.result) m = Mathf.Max(m, p.r); return m; } }
+
+            /// <summary>Distance from the centre to the edge along an angle, where the value falls below half the peak.</summary>
+            public float Extent(float degrees, float threshold)
+            {
+                float a = degrees * Mathf.Deg2Rad, dx = Mathf.Cos(a), dy = Mathf.Sin(a);
+                float last = 0f;
+                for (float t = 0f; t < 120f; t += 0.25f)
+                {
+                    int px = Mathf.RoundToInt(centerX + dx * t), py = Mathf.RoundToInt(centerY + dy * t);
+                    if (px < 0 || py < 0 || px >= W || py >= H) break;
+                    if (run.result[py * W + px].r >= threshold) last = t;
+                    else if (t - last > 2f) break;
+                }
+                return last;
+            }
+
+            public int Area(float threshold)
+            {
+                int n = 0;
+                if (Peak <= 0f) return 0;
+                foreach (var p in run.result) if (p.r >= threshold) n++;
+                return n;
+            }
+
+            public void Dispose() => run.Dispose();
+        }
+
+        static string Shaped(SettingsTweak tweak, int x, Func<BokehScene, string> test)
+        {
+            using (var scene = new BokehScene(x, 192, tweak))
+            {
+                var bad = NotFinite(scene.run.result);
+                return bad ?? test(scene);
+            }
+        }
+
+        /// <summary>A bright, widely blurred point becomes one sprite that keeps its light.</summary>
+        public static string DepthOfFieldScatterSprite()
+        {
+            return Shaped(null, 320, scene =>
+            {
+                if (scene.run.scatterSprites == 0) return $"no sprite was drawn for a bright point of a wide blur (blur radius {scene.run.maxCoc:0.0} px, sprite budget {scene.run.maxSprites})";
+                float input = 4f * 800f;
+                if (scene.total < 0.6f * input || scene.total > 1.4f * input)
+                    return $"the sprite carries {scene.total:0} of {input:0} units of light";
+                if (scene.Peak > 100f) return $"the light was not spread: peak {scene.Peak:0}";
+                if (scene.Area(0.2f * scene.Peak) < 60) return $"the sprite covers only {scene.Area(0.2f * scene.Peak)} pixels";
+                return null;
+            });
+        }
+
+        /// <summary>Blades give a polygon that is wider at the corners; a wide-open lens gives a disc.</summary>
+        public static string DepthOfFieldBokehShape()
+        {
+            Func<BokehScene, float> roundness = scene =>
+            {
+                float t = 0.5f * scene.Peak, min = float.MaxValue, max = 0f;
+                for (float a = 0f; a < 360f; a += 4f)
+                {
+                    float e = scene.Extent(a, t);
+                    min = Mathf.Min(min, e); max = Mathf.Max(max, e);
+                }
+                return min > 0f ? max / min : 99f;
+            };
+            string error = Shaped((ref AgesPostSettings s) => { s.depth_of_field.blade_count = 6; s.depth_of_field.min_fstop = 0f; s.depth_of_field.fstop = 2f; }, 320, scene =>
+            {
+                float r = roundness(scene);
+                return r > 1.08f ? null : $"six blades gave a round bokeh: widest over narrowest {r:0.000}";
+            });
+            if (error != null) return error;
+            return Shaped((ref AgesPostSettings s) => { s.depth_of_field.blade_count = 6; s.depth_of_field.min_fstop = 4f; s.depth_of_field.fstop = 2f; }, 320, scene =>
+            {
+                float r = roundness(scene);
+                return r < 1.07f ? null : $"a wide open lens gave a polygon: widest over narrowest {r:0.000}";
+            });
+        }
+
+        /// <summary>Anamorphic squeeze makes the bokeh narrower than it is tall.</summary>
+        public static string DepthOfFieldSqueeze()
+        {
+            return Shaped((ref AgesPostSettings s) => s.depth_of_field.squeeze_factor = 2f, 320, scene =>
+            {
+                float t = 0.5f * scene.Peak;
+                float width = scene.Extent(0f, t) + scene.Extent(180f, t), height = scene.Extent(90f, t) + scene.Extent(270f, t);
+                float ratio = width / Mathf.Max(height, 1f);
+                return ratio > 0.35f && ratio < 0.7f ? null : $"squeeze 2 gave a bokeh {width:0} wide and {height:0} tall (ratio {ratio:0.00}, expected near 0.5)";
+            });
+        }
+
+        /// <summary>Swirl shapes the bokeh away from the centre of the image, one way or the other with the sign.</summary>
+        public static string DepthOfFieldSwirl()
+        {
+            Func<BokehScene, float> radialOverTangential = scene =>
+            {
+                float t = 0.5f * scene.Peak;
+                return (scene.Extent(0f, t) + scene.Extent(180f, t)) / Mathf.Max(scene.Extent(90f, t) + scene.Extent(270f, t), 1f);
+            };
+            string none = Shaped(null, 560, scene =>
+            {
+                float r = radialOverTangential(scene);
+                return r > 0.9f && r < 1.1f ? null : $"without swirl the off-center bokeh is not round: {r:0.00}";
+            });
+            if (none != null) return none;
+            string positive = Shaped((ref AgesPostSettings s) => { s.depth_of_field.petzval_bokeh = 6f; s.depth_of_field.petzval_falloff = 1f; }, 560, scene =>
+            {
+                float r = radialOverTangential(scene);
+                return r < 0.85f ? null : $"swirl +6 did not narrow the bokeh across the image: radial over tangential {r:0.00}";
+            });
+            if (positive != null) return positive;
+            return Shaped((ref AgesPostSettings s) => { s.depth_of_field.petzval_bokeh = -6f; s.depth_of_field.petzval_falloff = 1f; }, 560, scene =>
+            {
+                float r = radialOverTangential(scene);
+                return r > 1.15f ? null : $"swirl -6 did not narrow the bokeh along the image: radial over tangential {r:0.00}";
+            });
+        }
+
+        /// <summary>The lens barrel cuts the bokeh of off-center lights (cat's eye) and leaves the centre alone.</summary>
+        public static string DepthOfFieldBarrel()
+        {
+            SettingsTweak barrel = (ref AgesPostSettings s) => { s.depth_of_field.barrel_radius = 10f; s.depth_of_field.barrel_length = 20f; };
+            int plainOff, plainCenter, cutOff, cutCenter;
+            using (var scene = new BokehScene(560, 192, null)) { plainOff = scene.Area(0.2f * scene.Peak); }
+            using (var scene = new BokehScene(320, 192, null)) { plainCenter = scene.Area(0.2f * scene.Peak); }
+            using (var scene = new BokehScene(560, 192, barrel)) { cutOff = scene.Area(0.2f * scene.Peak); }
+            using (var scene = new BokehScene(320, 192, barrel)) { cutCenter = scene.Area(0.2f * scene.Peak); }
+            if (plainOff < 60) return $"the plain off-center bokeh covers only {plainOff} pixels";
+            if (cutOff > 0.92f * plainOff) return $"the barrel did not cut the off-center bokeh: {cutOff} of {plainOff} pixels";
+            if (cutCenter < 0.9f * plainCenter) return $"the barrel cut the center bokeh: {cutCenter} of {plainCenter} pixels";
+            return null;
+        }
+
+        /// <summary>A sprite of a far light does not shine over a sharp object in front of it.</summary>
+        public static string DepthOfFieldScatterOcclusion()
+        {
+            const int w = 640, h = 384;
+            // Left half: a sharp grey wall at the focus. Right half: far away, with a bright point near the seam.
+            using (var run = new DofRun(w, h,
+                       (x, y) => x >= 322 && x < 324 && y >= 191 && y < 193 ? new Color(800f, 800f, 800f, 1f) : new Color(0.5f, 0.5f, 0.5f, 1f),
+                       (x, y) => x < 320 ? 0.04f : 60f, 0.04f, 1f))
+            {
+                var bad = NotFinite(run.result);
+                if (bad != null) return bad;
+                if (run.scatterSprites == 0) return "no sprite was drawn for the bright point";
+                double sum = 0; int n = 0;
+                for (int y = 176; y < 208; y++)
+                    for (int x = 306; x < 316; x++) { sum += run.result[y * w + x].r; n++; }
+                float wall = (float)(sum / n);
+                // Without occlusion the sprite adds several units of light over the wall.
+                return wall < 0.65f ? null : $"the sprite shines over the sharp wall in front of it: wall brightness {wall:0.00} (expected 0.5)";
+            }
+        }
+
+        /// <summary>The soft edge of a blurred foreground shows the background behind it, not a dark rim.</summary>
+        public static string DepthOfFieldForegroundHoleFilling()
+        {
+            const int w = 640, h = 384;
+            Func<int, int, bool> near = (x, y) => x >= 200 && x < 440 && y >= 80 && y < 304;
+            using (var run = new DofRun(w, h, (x, y) => near(x, y) ? Color.black : Color.white, (x, y) => near(x, y) ? 0.02f : 60f, 0.04f, 1f))
+            {
+                var bad = NotFinite(run.result);
+                if (bad != null) return bad;
+                float dark = 1f;
+                for (int x = 196; x < 212; x++)
+                {
+                    double sum = 0;
+                    for (int y = 180; y < 204; y++) sum += run.result[y * w + x].r;
+                    dark = Mathf.Min(dark, (float)(sum / 24));
+                }
+                float edge = 0f;
+                for (int y = 180; y < 204; y++) edge += run.result[y * w + 200].r / 24f;
+                // Halfway across the soft edge the picture is about half way between black and white.
+                return edge > 0.3f ? null : $"the foreground edge is dark: {edge:0.00} at the edge pixel (darkest column {dark:0.00})";
+            }
         }
 
         // ---- convolution bloom ------------------------------------------------

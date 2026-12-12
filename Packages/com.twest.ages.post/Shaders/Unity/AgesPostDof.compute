@@ -1,33 +1,50 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
-// Depth of field, gather only. The pass order follows the diaphragm depth of
-// field of the reference engine (setup, coc tiles, flatten and dilate, gather,
-// recombine); the code is our own. The lens model and aperture shape numbers
-// come from the library's constant block (circle of confusion and blade shape
-// are ported on the native side). Not taken yet: scatter sprites for bright
-// highlights, swirl, barrel and anamorphic squeeze shaping.
+// Depth of field. Pass order follows the diaphragm depth of field of the
+// reference engine: setup, coc tiles (flatten, dilate), bokeh tables, scatter
+// selection, gather of the foreground and background layers, post filter and
+// recombine. The gather kernels and the scatter maths are the derived include
+// (EpicDerived/AgesPostDofGather.hlsl); the passes around them are ours.
 #pragma kernel Setup
 #pragma kernel TileClear
 #pragma kernel TileFlatten
 #pragma kernel TileDilate
-#pragma kernel Gather
+#pragma kernel BuildBokehTables
+#pragma kernel ScatterClear
+#pragma kernel ScatterSelect
+#pragma kernel ScatterArgs
+#pragma kernel GatherForeground
+#pragma kernel GatherBackground
+#pragma kernel GatherHoleFilling
 #pragma kernel Postfilter
 #pragma kernel Recombine
 
 #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
 #include "../../ShaderLibrary/ages_post_bindings.hlsl"
 #include "AgesPostDofCommon.hlsl"
+#include "../EpicDerived/AgesPostDofGather.hlsl"
 
 Texture2D<float4> _AgesPostSource;
 Texture2D<float> _AgesPostDepth;
 RWTexture2D<float4> _AgesPostOutput;
-Texture2D<float4> _AgesPostGatherIn;
 RWTexture2D<float4> _AgesPostGatherOut;
 Texture2D<float4> _AgesPostBackground;
 Texture2D<float4> _AgesPostForeground;
 RWTexture2D<float4> _AgesPostBackgroundOut;
 RWTexture2D<float4> _AgesPostForegroundOut;
-RWStructuredBuffer<uint> _AgesPostTiles;       // per tile: farthest foreground, farthest background (float bits)
+Texture2D<float4> _AgesPostScatterFg;
+Texture2D<float4> _AgesPostScatterBg;
+RWTexture2D<float4> _AgesPostOcclusionOut;
+Texture2D<float4> _AgesPostHole;
+RWTexture2D<float4> _AgesPostHoleOut;
+RWTexture2D<float4> _AgesPostBokehPosOut;
+RWTexture2D<float4> _AgesPostBokehEdgeOut;
+RWStructuredBuffer<uint> _AgesPostTiles;
 RWStructuredBuffer<uint> _AgesPostTilesDilated;
+StructuredBuffer<uint> _AgesPostTilesRead;
+RWStructuredBuffer<uint> _AgesPostScatterCount;     // sprites written: foreground, background
+RWStructuredBuffer<uint> _AgesPostScatterArgs;      // two indirect draws of 4 words
+RWStructuredBuffer<float4> _AgesPostScatterFgList;  // three float4 per sprite: centre and radius, colour, barrel
+RWStructuredBuffer<float4> _AgesPostScatterBgList;
 SamplerState sampler_LinearClamp;
 
 float SceneCoc(uint2 pixel)
@@ -71,11 +88,12 @@ void Setup(uint3 id : SV_DispatchThreadID)
 [numthreads(64, 1, 1)]
 void TileClear(uint3 id : SV_DispatchThreadID)
 {
-    const uint count = dof_tiles.x * dof_tiles.y * 2u;
+    const uint count = dof_tiles.x * dof_tiles.y * AGES_DOF_TILE_STRIDE;
     if (id.x >= count)
         return;
-    _AgesPostTiles[id.x] = 0u;
-    _AgesPostTilesDilated[id.x] = 0u;
+    const bool minimum = (id.x % AGES_DOF_TILE_STRIDE) >= 2u;
+    _AgesPostTiles[id.x] = minimum ? asuint(AGES_DOF_EXTREME_COC) : 0u;
+    _AgesPostTilesDilated[id.x] = minimum ? asuint(AGES_DOF_EXTREME_COC) : 0u;
 }
 
 [numthreads(8, 8, 1)]
@@ -84,10 +102,14 @@ void TileFlatten(uint3 id : SV_DispatchThreadID)
     if (any(id.xy >= dof_gather.xy))
         return;
     const float coc = _AgesPostGatherIn.Load(int3(id.xy, 0)).a;
-    const uint2 tile = min(id.xy * max(dof_gather.w, 1u) / AGES_POST_DOF_TILE, dof_tiles.xy - 1u);
-    const uint index = (tile.y * dof_tiles.x + tile.x) * 2u;
+    if (coc == 0.0f)
+        return;
+    const uint2 tile = min(id.xy * max(dof_gather.w, 1u) / AGES_DOF_TILE, dof_tiles.xy - 1u);
+    const uint index = (tile.y * dof_tiles.x + tile.x) * AGES_DOF_TILE_STRIDE;
+    const uint side = coc < 0.0f ? 0u : 1u;
     // Positive floats order like their bits.
-    InterlockedMax(_AgesPostTiles[index + (coc < 0.0f ? 0u : 1u)], asuint(abs(coc)));
+    InterlockedMax(_AgesPostTiles[index + side], asuint(abs(coc)));
+    InterlockedMin(_AgesPostTiles[index + 2u + side], asuint(abs(coc)));
 }
 
 [numthreads(8, 8, 1)]
@@ -95,128 +117,200 @@ void TileDilate(uint3 id : SV_DispatchThreadID)
 {
     if (any(id.xy >= dof_tiles.xy))
         return;
-    const int radius = (int)min(ceil(max(dof_coc.z, dof_coc.w) / AGES_POST_DOF_TILE) + 1.0f, 40.0f);
-    float2 result = 0.0f;
+    const int radius = (int)min(ceil(max(dof_coc.z, dof_coc.w) / AGES_DOF_TILE) + 1.0f, 40.0f);
+    float2 maxima = 0.0f;
+    float2 minima = AGES_DOF_EXTREME_COC;
     for (int dy = -radius; dy <= radius; ++dy)
         for (int dx = -radius; dx <= radius; ++dx)
         {
             const int2 other = (int2)id.xy + int2(dx, dy);
             if (any(other < 0) || any(other >= (int2)dof_tiles.xy))
                 continue;
-            const uint index = ((uint)other.y * dof_tiles.x + (uint)other.x) * 2u;
+            const uint index = ((uint)other.y * dof_tiles.x + (uint)other.x) * AGES_DOF_TILE_STRIDE;
             // A tile reaches its neighbours by its radius minus the gap between tile edges.
-            const float reach = (max(abs(dx), abs(dy)) - 1) * AGES_POST_DOF_TILE;
-            const float2 coc = float2(asfloat(_AgesPostTiles[index]), asfloat(_AgesPostTiles[index + 1u]));
-            result = max(result, coc * (coc > reach ? 1.0f : 0.0f));
+            const float reach = (max(abs(dx), abs(dy)) - 1) * (float)AGES_DOF_TILE;
+            const float2 big = float2(asfloat(_AgesPostTiles[index]), asfloat(_AgesPostTiles[index + 1u]));
+            const float2 small = float2(asfloat(_AgesPostTiles[index + 2u]), asfloat(_AgesPostTiles[index + 3u]));
+            const float2 reaches = (float2)(big > reach);
+            maxima = max(maxima, big * reaches);
+            minima = min(minima, lerp(float2(AGES_DOF_EXTREME_COC, AGES_DOF_EXTREME_COC), small, reaches));
         }
-    const uint own = (id.y * dof_tiles.x + id.x) * 2u;
-    _AgesPostTilesDilated[own] = asuint(result.x);
-    _AgesPostTilesDilated[own + 1u] = asuint(result.y);
+    const uint own = (id.y * dof_tiles.x + id.x) * AGES_DOF_TILE_STRIDE;
+    _AgesPostTilesDilated[own] = asuint(maxima.x);
+    _AgesPostTilesDilated[own + 1u] = asuint(maxima.y);
+    _AgesPostTilesDilated[own + 2u] = asuint(minima.x);
+    _AgesPostTilesDilated[own + 3u] = asuint(minima.y);
 }
 
-float InterleavedNoise(float2 p)
-{
-    return frac(52.9829189f * frac(dot(p, float2(0.06711056f, 0.00583715f))));
-}
-
+// Both aperture tables, every frame: they are tiny and follow the lens settings with no dirty tracking.
 [numthreads(8, 8, 1)]
-void Gather(uint3 id : SV_DispatchThreadID)
+void BuildBokehTables(uint3 id : SV_DispatchThreadID)
+{
+    const uint size = AgesDofLutSize();
+    if (any(id.xy >= size))
+        return;
+    _AgesPostBokehPosOut[id.xy] = float4(AgesBokehSamplePosition(id.xy), 0.0f, 0.0f);
+    _AgesPostBokehEdgeOut[id.xy] = float4(AgesBokehEdgeFactor(id.xy), 0.0f, 0.0f, 0.0f);
+}
+
+[numthreads(1, 1, 1)]
+void ScatterClear(uint3 id : SV_DispatchThreadID)
+{
+    _AgesPostScatterCount[0] = 0u;
+    _AgesPostScatterCount[1] = 0u;
+}
+
+// Bright pixels with a wide blur become sprites; their light leaves the gather input.
+[numthreads(8, 8, 1)]
+void ScatterSelect(uint3 id : SV_DispatchThreadID)
 {
     if (any(id.xy >= dof_gather.xy))
         return;
-    const float divisor = (float)max(dof_gather.w, 1u);
-    const float4 center = _AgesPostGatherIn.Load(int3(id.xy, 0));
-    const uint2 tile = min(id.xy * max(dof_gather.w, 1u) / AGES_POST_DOF_TILE, dof_tiles.xy - 1u);
-    const uint index = (tile.y * dof_tiles.x + tile.x) * 2u;
-    const float2 reach = float2(asfloat(_AgesPostTilesDilated[index]), asfloat(_AgesPostTilesDilated[index + 1u])) / divisor;
-    const float radius = max(reach.x, reach.y);
-
-    if (radius < 0.5f)
+    const float4 input = _AgesPostGatherIn.Load(int3(id.xy, 0));
+    const float coc = input.a / AgesDofDivisor();
+    const float absCoc = abs(coc);
+    float factor = 0.0f;
+    const uint maxSprites = dof_tiles.z;
+    if (maxSprites > 0u && absCoc > AGES_DOF_MIN_SCATTER_COC)
     {
-        _AgesPostBackgroundOut[id.xy] = float4(center.rgb, 1.0f);
-        _AgesPostForegroundOut[id.xy] = 0.0f;
-        return;
-    }
-
-    const int rings = (int)max(dof_gather.z, 1u);
-    const float2 texel = 1.0f / (float2)dof_gather.xy;
-    const float2 position = (float2)id.xy + 0.5f;
-    const float angle0 = InterleavedNoise(position + (float)dof_frame_index()) * 6.2831853f;
-
-    float3 backgroundSum = 0.0f, foregroundSum = 0.0f;
-    float backgroundWeight = 0.0f, foregroundWeight = 0.0f;
-    float samples = 0.0f;
-
-    // The centre pixel is a sample of its own.
-    {
-        const float c = abs(center.a) / divisor;
-        const float w = 1.0f / (c * c + 1.0f);
-        if (center.a < 0.0f) { foregroundSum += center.rgb * w; foregroundWeight += w; }
-        else { backgroundSum += center.rgb * w; backgroundWeight += w; }
-        samples += 1.0f;
-    }
-
-    for (int ring = 1; ring <= rings; ++ring)
-    {
-        const int count = 6 * ring;
-        const float ringRadius = radius * (float)ring / (float)rings;
-        const float angleStep = 6.2831853f / (float)count;
-        for (int i = 0; i < count; ++i)
+        const float2 invSize = 1.0f / (float2)dof_gather.xy;
+        const float2 position = (float2)id.xy + 0.5f;
+        factor = AgesScatterLumaFactor(input.rgb) * saturate(absCoc - AGES_DOF_MIN_SCATTER_COC);
+        // Not when the sprite would reach outside the view.
+        const float edge = min(min(position.x, position.y), min((float)dof_gather.x - position.x, (float)dof_gather.y - position.y));
+        factor *= saturate(edge - absCoc);
+        if (factor > 0.5f)
+            factor *= AgesScatterNeighborFactor(input.rgb, position * invSize);
+        // Sharpen: sprites that would add little are not worth drawing.
+        factor = saturate(factor * 2.0f - 1.0f);
+        if (factor > 0.01f)
         {
-            float s, c;
-            sincos(angle0 + angleStep * (float)i + (float)ring * 0.7f, s, c);
-            const float2 offset = float2(c, s) * ringRadius;
-            const float4 tap = _AgesPostGatherIn.SampleLevel(sampler_LinearClamp, (position + offset) * texel, 0);
-            const float tapRadius = abs(tap.a) / divisor;
-            // Inside the tap's own blur disc, with a one pixel soft edge.
-            const float coverage = saturate(tapRadius - ringRadius + 0.5f) *
-                                   AgesPostBokehMask(offset / max(tapRadius, 1.0e-3f));
-            const float w = coverage / (tapRadius * tapRadius + 1.0f);
-            if (tap.a < 0.0f) { foregroundSum += tap.rgb * w; foregroundWeight += w; }
-            else { backgroundSum += tap.rgb * w; backgroundWeight += w; }
-            samples += 1.0f;
+            const uint list = coc < 0.0f ? 0u : 1u;
+            uint slot;
+            InterlockedAdd(_AgesPostScatterCount[list], 1u, slot);
+            if (slot < maxSprites)
+            {
+                const float intensityLoss = min(1.0f, AgesSafeRcp(AGES_DOF_PI * absCoc * absCoc) * AgesDofSqueeze());
+                const float2 clip = position * invSize * 2.0f - 1.0f;
+                const float4 barrel = dof_barrel.z > 0.0f ? AgesProjectCylinder(coc, clip) : float4(0.0f, 0.0f, 0.0f, 0.0f);
+                const float4 a = float4(position, absCoc, 0.0f);
+                const float4 b = float4(input.rgb * (factor * intensityLoss), 0.0f);
+                if (list == 0u)
+                {
+                    _AgesPostScatterFgList[slot * 3u + 0u] = a;
+                    _AgesPostScatterFgList[slot * 3u + 1u] = b;
+                    _AgesPostScatterFgList[slot * 3u + 2u] = barrel;
+                }
+                else
+                {
+                    _AgesPostScatterBgList[slot * 3u + 0u] = a;
+                    _AgesPostScatterBgList[slot * 3u + 1u] = b;
+                    _AgesPostScatterBgList[slot * 3u + 2u] = barrel;
+                }
+            }
+            else
+                factor = 0.0f;
         }
+        else
+            factor = 0.0f;
     }
-
-    // One sample stands for this much of the disc; the sum is the share of the pixel it covers.
-    const float area = radius * radius * 3.14159265f / samples;
-    const float areaUnit = area / 3.14159265f;
-    float4 background = float4(center.rgb, 0.0f);
-    if (backgroundWeight > 1.0e-6f)
-        background = float4(backgroundSum / backgroundWeight, saturate(backgroundWeight * areaUnit));
-    float4 foreground = 0.0f;
-    if (foregroundWeight > 1.0e-6f)
-        foreground = float4(foregroundSum / foregroundWeight, saturate(foregroundWeight * areaUnit));
-    _AgesPostBackgroundOut[id.xy] = background;
-    _AgesPostForegroundOut[id.xy] = foreground;
+    _AgesPostGatherOut[id.xy] = float4(input.rgb * (1.0f - factor), input.a);
 }
 
-// Smooths the gather noise: a 3x3 average weighted by coverage.
+// Indirect draw arguments: six vertices per sprite.
+[numthreads(1, 1, 1)]
+void ScatterArgs(uint3 id : SV_DispatchThreadID)
+{
+    const uint maxSprites = dof_tiles.z;
+    _AgesPostScatterArgs[0] = 6u;
+    _AgesPostScatterArgs[1] = min(_AgesPostScatterCount[0], maxSprites);
+    _AgesPostScatterArgs[2] = 0u;
+    _AgesPostScatterArgs[3] = 0u;
+    _AgesPostScatterArgs[4] = 6u;
+    _AgesPostScatterArgs[5] = min(_AgesPostScatterCount[1], maxSprites);
+    _AgesPostScatterArgs[6] = 0u;
+    _AgesPostScatterArgs[7] = 0u;
+}
+
+[numthreads(8, 8, 1)]
+void GatherForeground(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= dof_gather.xy))
+        return;
+    const uint2 tile = min(id.xy * max(dof_gather.w, 1u) / AGES_DOF_TILE, dof_tiles.xy - 1u);
+    float2 unused;
+    _AgesPostForegroundOut[id.xy] = AgesGatherLayer(id.xy, 0u, AgesLoadTile(_AgesPostTilesRead, tile), unused);
+}
+
+[numthreads(8, 8, 1)]
+void GatherBackground(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= dof_gather.xy))
+        return;
+    const uint2 tile = min(id.xy * max(dof_gather.w, 1u) / AGES_DOF_TILE, dof_tiles.xy - 1u);
+    float2 occlusion;
+    _AgesPostBackgroundOut[id.xy] = AgesGatherLayer(id.xy, 1u, AgesLoadTile(_AgesPostTilesRead, tile), occlusion);
+    _AgesPostOcclusionOut[id.xy] = float4(occlusion, 0.0f, 0.0f);
+}
+
+[numthreads(8, 8, 1)]
+void GatherHoleFilling(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= dof_gather.xy))
+        return;
+    const uint2 tile = min(id.xy * max(dof_gather.w, 1u) / AGES_DOF_TILE, dof_tiles.xy - 1u);
+    float2 unused;
+    _AgesPostHoleOut[id.xy] = AgesGatherLayer(id.xy, 2u, AgesLoadTile(_AgesPostTilesRead, tile), unused);
+}
+
+// Smooths the gather noise with a 3x3 filter. Background: colour weighted by coverage; foreground: premultiplied, averaged.
 [numthreads(8, 8, 1)]
 void Postfilter(uint3 id : SV_DispatchThreadID)
 {
     if (any(id.xy >= dof_gather.xy))
         return;
-    float4 backgroundSum = 0.0f, foregroundSum = 0.0f;
-    float backgroundW = 0.0f, foregroundW = 0.0f;
+    float3 backgroundSum = 0.0f;
+    float backgroundW = 0.0f;
+    float4 foregroundSum = 0.0f;
     for (int y = -1; y <= 1; ++y)
         for (int x = -1; x <= 1; ++x)
         {
             const int2 p = clamp((int2)id.xy + int2(x, y), 0, (int2)dof_gather.xy - 1);
             const float4 b = _AgesPostBackground.Load(int3(p, 0));
-            const float4 f = _AgesPostForeground.Load(int3(p, 0));
-            const float wb = 0.05f + b.a, wf = f.a + 1.0e-5f;
-            backgroundSum += float4(b.rgb, b.a) * wb;
-            backgroundW += wb;
-            foregroundSum += float4(f.rgb, f.a) * wf;
-            foregroundW += wf;
+            backgroundSum += b.rgb * b.a;
+            backgroundW += b.a;
+            foregroundSum += _AgesPostForeground.Load(int3(p, 0));
         }
-    const float4 own = _AgesPostForeground.Load(int3(id.xy, 0));
     const float4 ownB = _AgesPostBackground.Load(int3(id.xy, 0));
-    _AgesPostBackgroundOut[id.xy] = float4(backgroundSum.rgb / backgroundW, ownB.a);
-    // Keep fully empty foreground empty.
-    _AgesPostForegroundOut[id.xy] = own.a <= 0.0f && foregroundSum.a <= 1.0e-4f ? 0.0f
-        : float4(foregroundSum.rgb / max(foregroundW, 1.0e-5f), foregroundSum.a / 9.0f);
+    const float4 ownF = _AgesPostForeground.Load(int3(id.xy, 0));
+    // Coverage never grows: an empty pixel stays empty.
+    _AgesPostBackgroundOut[id.xy] = ownB.a > 0.0f ? float4(backgroundSum / max(backgroundW, 1.0e-5f), 1.0f) : 0.0f;
+    _AgesPostForegroundOut[id.xy] = ownF.a > 0.0f ? lerp(ownF, foregroundSum / 9.0f, 0.5f) : foregroundSum / 9.0f * 0.5f;
+}
+
+// Slight blur, up to the recombine radius: a small disc of full-resolution taps weighted by their own coc.
+float3 SlightOutOfFocus(int2 pixel, float coc, float3 center)
+{
+    const float radius = min(abs(coc), AGES_DOF_MAX_RECOMBINE_COC);
+    if (radius < 0.35f)
+        return center;
+    const int2 maxPixel = (int2)view_view_size.xy - 1;
+    float3 sum = center;
+    float weight = 1.0f;
+    [unroll]
+    for (uint i = 0u; i < 8u; ++i)
+    {
+        const float angle = (float)i * 0.78539816f + 0.3f;
+        const int2 tapPixel = clamp(pixel + (int2)round(float2(cos(angle), sin(angle)) * radius), 0, maxPixel);
+        const float tapCoc = SceneCoc((uint2)tapPixel);
+        // A tap only spreads its light as far as its own blur reaches, and not over a nearer object.
+        const float reach = saturate(abs(tapCoc) - radius * 0.5f + 0.5f);
+        const float behind = (tapCoc < coc - 1.0f) ? 0.0f : 1.0f;
+        const float w = reach * behind;
+        sum += _AgesPostSource.Load(int3(tapPixel, 0)).rgb * w;
+        weight += w;
+    }
+    return sum / weight;
 }
 
 [numthreads(8, 8, 1)]
@@ -230,10 +324,27 @@ void Recombine(uint3 id : SV_DispatchThreadID)
     const float4 background = _AgesPostBackground.SampleLevel(sampler_LinearClamp, uv, 0);
     const float4 foreground = _AgesPostForeground.SampleLevel(sampler_LinearClamp, uv, 0);
 
-    // Sharp up to half a pixel of blur, fully blurred from two pixels on.
-    const float blend = smoothstep(0.5f, 2.0f, max(coc, 0.0f));
-    const float3 blurred = lerp(source.rgb, background.rgb, background.a);
-    float3 color = lerp(source.rgb, blurred, blend);
-    color = lerp(color, foreground.rgb, foreground.a);
+    float3 color = SlightOutOfFocus((int2)id.xy, coc, source.rgb);
+    // The background layer takes over between one and two pixels of blur.
+    const float bgOpacity = background.a * saturate(coc - 1.0f);
+    color = lerp(color, background.rgb, bgOpacity);
+    // Background sprites carry their own occlusion by nearer geometry.
+    color += _AgesPostScatterBg.SampleLevel(sampler_LinearClamp, uv, 0).rgb;
+    // Where the foreground is see-through at its edge, what shows through is the blurred background around it.
+    if (foreground.a > 0.0f)
+    {
+        float4 hole = _AgesPostHole.SampleLevel(sampler_LinearClamp, uv, 0);
+        float translucency = hole.a;
+        if (bgOpacity <= 0.001f && translucency < 1.0f)
+        {
+            const float maxTranslucency = min(1.0f - AgesForegroundFading(coc / AgesDofDivisor()), bgOpacity);
+            const float amended = min(translucency, maxTranslucency);
+            hole.rgb *= (1.0f - amended) / (1.0f - translucency);
+            translucency = amended;
+        }
+        color = color * translucency + hole.rgb;
+    }
+    color = color * (1.0f - foreground.a) + foreground.rgb;
+    color += _AgesPostScatterFg.SampleLevel(sampler_LinearClamp, uv, 0).rgb;
     _AgesPostOutput[id.xy] = float4(color, source.a);
 }

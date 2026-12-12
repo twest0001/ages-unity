@@ -14,4 +14,8 @@ Rules: `docs/EDITOR-UX.md`. State: the debugger and the Cinematic Editor window 
 | Scene overlay | Scene view overlay menu > AGES Cinematics | shot at the playhead (highest-order camera cut), time and frame, scrub bar, step, Play, Pause, Stop for the player in Play mode; shares the playhead with the editor window |
 | Validator | `-executeMethod Ages.Cine.Tests.CineValidator.Run` | cook and link, editor audit, open each window |
 
-Not built: scrub preview outside Play mode (the playhead and shot update, the scene objects do not). The curve view draws weighted tangents as unweighted and cycling extrapolation as constant; the library plays them correctly.
+Scrub preview outside Play mode: the **Preview** toggle in the editor toolbar and the overlay starts a preview of the sequence on the Cinematic Player in the scene that uses it (the selected one first). Moving the playhead evaluates the sequence and writes the bound scene objects; events, finished callbacks and audio do not run. Turning it off, saving or closing the scene, entering Play mode, a script reload or editing another sequence restores every value. Editing the sequence while previewing re-cooks it on the next scrub.
+
+The curve view draws weighted tangents as unweighted and cycling extrapolation as constant; the library plays them correctly.
+
+Batch tests: `-executeMethod Ages.Cine.Tests.CineTestRunner.Run` (no `-quit`; the package must be under `testables`) runs the validator, every edit-mode test and every play-mode test, stepping nested coroutines and spacing frames 20 ms apart.

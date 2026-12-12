@@ -45,4 +45,4 @@ Package tests run from the Test Runner (**Window > General > Test Runner**) once
 
 ## Not yet
 
-Scrub preview outside Play mode, animation layer masks and additive layers, light and material properties.
+Animation layer masks and additive layers, light and material properties.

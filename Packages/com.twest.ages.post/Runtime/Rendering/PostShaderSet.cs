@@ -16,6 +16,10 @@ namespace Ages.Post.Rendering
         public ComputeShader bloom;
         [Tooltip("Shader that draws lens flares.")]
         public Shader lensFlares;
+        [Tooltip("Shader that draws the scattered bokeh sprites of depth of field.")]
+        public Shader dofScatter;
+        [Tooltip("Kernel image the convolution bloom uses when no kernel asset is set.")]
+        public Texture2D defaultBloomKernel;
 
         public bool IsComplete => exposure != null;
 
@@ -36,6 +40,18 @@ namespace Ages.Post.Rendering
                 lensFlares = UnityEditor.AssetDatabase.LoadAssetAtPath<Shader>(
                     "Packages/com.twest.ages.post/Shaders/Unity/AgesPostLensFlares.shader");
                 changed |= lensFlares != null;
+            }
+            if (dofScatter == null)
+            {
+                dofScatter = UnityEditor.AssetDatabase.LoadAssetAtPath<Shader>(
+                    "Packages/com.twest.ages.post/Shaders/Unity/AgesPostDofScatter.shader");
+                changed |= dofScatter != null;
+            }
+            if (defaultBloomKernel == null)
+            {
+                defaultBloomKernel = UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(
+                    "Packages/com.twest.ages.post/Textures/AgesDefaultBloomKernel.exr");
+                changed |= defaultBloomKernel != null;
             }
             return changed;
         }

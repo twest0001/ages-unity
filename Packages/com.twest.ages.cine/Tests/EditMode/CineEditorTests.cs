@@ -218,6 +218,98 @@ namespace Ages.Cine.Tests
             Object.DestroyImmediate(a);
         }
 
+        // ---- scrub preview outside Play mode --------------------------------------
+
+        (CinematicPlayer player, GameObject hero) PreviewScene(out int fired)
+        {
+            var move = new CineSection { endTick = 24000 };
+            for (int c = 0; c < 9; c++) move.channels.Add(new CineChannel());
+            move.channels[0].keys.Add(new CineKey { tick = 0, value = 0, interpolation = CineInterpolation.Linear });
+            move.channels[0].keys.Add(new CineKey { tick = 24000, value = 10, interpolation = CineInterpolation.Linear });
+            for (int c = 6; c < 9; c++) { move.channels[c].hasDefault = true; move.channels[c].defaultValue = 1; }
+            _sequence.endTick = 24000;
+            _sequence.tracks.Add(new CineTrack { type = CineTrackType.Transform, binding = 0, sections = { move } });
+            var events = new CineSection { endTick = 24000 };
+            events.events.Add(new CineEventKey { tick = 6000, eventName = "go" });
+            _sequence.tracks.Add(new CineTrack { type = CineTrackType.Event, sections = { events } });
+
+            var hero = new GameObject("preview hero");
+            hero.transform.localPosition = new Vector3(2, 0, 0);
+            var host = new GameObject("preview player");
+            var player = host.AddComponent<CinematicPlayer>();
+            player.sequence = _sequence;
+            player.playOnEnable = false;
+            player.bindings.Add(new CinematicPlayer.Binding { name = "hero", target = hero });
+            int count = 0;
+            player.eventFired.AddListener((n, i, f) => count++);
+            fired = 0;
+            _fired = () => count;
+            return (player, hero);
+        }
+
+        System.Func<int> _fired;
+
+        [Test]
+        public void PreviewScrubsTheSceneAndStopRestoresIt()
+        {
+            var (player, hero) = PreviewScene(out _);
+            try
+            {
+                Assert.IsTrue(CinematicPreview.Start(player), "the preview started");
+                CinematicPreview.Scrub(0.5);
+                Assert.AreEqual(5f, hero.transform.localPosition.x, 1e-3f);
+                CinematicPreview.Scrub(1.0);
+                Assert.AreEqual(10f, hero.transform.localPosition.x, 1e-3f);
+                CinematicPreview.Scrub(0.0);
+                Assert.AreEqual(0f, hero.transform.localPosition.x, 1e-3f);
+                Assert.AreEqual(0, _fired(), "events do not fire in a preview");
+                CinematicPreview.Stop();
+                Assert.IsFalse(CinematicPreview.Active);
+                Assert.AreEqual(2f, hero.transform.localPosition.x, 1e-4f, "stopping restores the original value");
+            }
+            finally
+            {
+                CinematicPreview.Stop();
+                Object.DestroyImmediate(hero); Object.DestroyImmediate(player.gameObject);
+            }
+        }
+
+        [Test]
+        public void EditorContextDrivesThePreviewAndStaleEditsRestart()
+        {
+            var (player, hero) = PreviewScene(out _);
+            try
+            {
+                CineEditorContext.SetSequence(_sequence, this);
+                Assert.IsTrue(CineEditorContext.SetPreview(true, this));
+                CineEditorContext.SetPlayhead(0.5, this);
+                Assert.AreEqual(5f, hero.transform.localPosition.x, 1e-3f);
+                // an edit makes the cooked copy stale; the next scrub shows the edited sequence
+                _sequence.tracks[0].sections[0].channels[0].keys[1] = new CineKey
+                { tick = 24000, value = 20, interpolation = CineInterpolation.Linear };
+                _sequence.MarkEdited();
+                CineEditorContext.SetPlayhead(0.5, this);
+                Assert.AreEqual(10f, hero.transform.localPosition.x, 1e-3f);
+                CineEditorContext.StopPreview(this);
+                Assert.IsFalse(CineEditorContext.PreviewActive);
+                Assert.AreEqual(2f, hero.transform.localPosition.x, 1e-4f);
+            }
+            finally
+            {
+                CineEditorContext.StopPreview(this);
+                CineEditorContext.SetSequence(null, this);
+                Object.DestroyImmediate(hero); Object.DestroyImmediate(player.gameObject);
+            }
+        }
+
+        [Test]
+        public void PreviewNeedsAScenePlayer()
+        {
+            CineEditorContext.SetSequence(_sequence, this);
+            try { Assert.IsFalse(CineEditorContext.SetPreview(true, this), "no player uses the sequence"); }
+            finally { CineEditorContext.SetSequence(null, this); }
+        }
+
         // ---- window ---------------------------------------------------------
 
         [Test]

@@ -187,9 +187,9 @@ namespace Ages.Cine
             {
                 if (sources == null) continue;
                 foreach (var source in sources)
-                    if (source) Destroy(source.gameObject);
+                    if (source) Kill(source.gameObject);
             }
-            if (_triggers.TryGetValue(inst, out var trigger) && trigger) Destroy(trigger.gameObject);
+            if (_triggers.TryGetValue(inst, out var trigger) && trigger) Kill(trigger.gameObject);
             _triggers.Remove(inst);
         }
 
