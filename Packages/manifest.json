@@ -39,6 +39,8 @@
     "com.twest.ages.sockets",
     "com.twest.ages.props",
     "com.twest.ages.neighborhood",
+    "com.twest.ages.clips",
+    "com.twest.ages.playtest",
     "com.twest.ages.storm",
     "com.twest.ages.looks"
   ]

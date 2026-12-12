@@ -112,6 +112,19 @@
         "com.unity.mathematics": "1.4.0"
       }
     },
+    "com.twest.ages.clips": {
+      "version": "file:com.twest.ages.clips",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.inputsystem": "6.7.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.screencapture": "1.0.0"
+      }
+    },
     "com.twest.ages.cloth": {
       "version": "file:com.twest.ages.cloth",
       "depth": 0,
@@ -423,6 +436,17 @@
         "com.unity.modules.physics": "1.0.0"
       }
     },
+    "com.twest.ages.neighborhood": {
+      "version": "file:com.twest.ages.neighborhood",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.sockets": "0.1.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
     "com.twest.ages.netcode": {
       "version": "file:com.twest.ages.netcode",
       "depth": 0,
@@ -477,6 +501,19 @@
         "com.unity.modules.terrainphysics": "1.0.0"
       }
     },
+    "com.twest.ages.playtest": {
+      "version": "file:com.twest.ages.playtest",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.inputsystem": "6.7.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.screencapture": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      }
+    },
     "com.twest.ages.post": {
       "version": "file:com.twest.ages.post",
       "depth": 0,
@@ -488,6 +525,16 @@
         "com.unity.collections": "6.7.0",
         "com.unity.mathematics": "1.4.0",
         "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.props": {
+      "version": "file:com.twest.ages.props",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.modules.physics": "1.0.0"
       }
     },
     "com.twest.ages.replay": {
@@ -577,6 +624,15 @@
         "com.unity.burst": "2.0.0",
         "com.unity.collections": "6.7.0",
         "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.sockets": {
+      "version": "file:com.twest.ages.sockets",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0"
       }
     },
     "com.twest.ages.sslight": {
@@ -726,6 +782,8 @@
       "depth": 0,
       "source": "embedded",
       "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
         "com.unity.render-pipelines.universal": "17.7.0"
       }
     },
@@ -1020,6 +1078,14 @@
       "source": "builtin",
       "dependencies": {}
     },
+    "com.unity.modules.screencapture": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.modules.imageconversion": "1.0.0"
+      }
+    },
     "com.unity.modules.terrain": {
       "version": "1.0.0",
       "depth": 0,
@@ -1066,7 +1132,7 @@
     },
     "com.unity.modules.unitywebrequest": {
       "version": "1.0.0",
-      "depth": 4,
+      "depth": 1,
       "source": "builtin",
       "dependencies": {}
     },

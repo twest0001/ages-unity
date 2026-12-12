@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Playtest.Clips",
+    "rootNamespace": "Ages.Playtest.Bridges",
+    "references": ["Ages.Playtest", "Ages.Clips"],
+    "autoReferenced": true,
+    "defineConstraints": ["AGES_PLAYTEST_CLIPS"],
+    "versionDefines": [
+        { "name": "com.twest.ages.clips", "expression": "", "define": "AGES_PLAYTEST_CLIPS" }
+    ]
+}

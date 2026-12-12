@@ -1,0 +1,19 @@
+{
+  "name": "com.twest.ages.playtest",
+  "version": "0.1.0",
+  "displayName": "AGES Playtest Kit",
+  "description": "Playtest kit: run 2 to 4 local copies for co-op testing, an fps, frame time and memory HUD, a one-key bug report (screenshot, log tail, scene, position, settings, last clip), an in-game feedback button and end-of-session survey, uploads to a Discord webhook or a small self-hosted receiver, opt-in telemetry as JSON, and a build script for Windows and Linux playtest builds with a build id. AGES's own code (MIT), no Unreal Engine code.",
+  "unity": "6000.7",
+  "license": "MIT",
+  "dependencies": {
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.inputsystem": "6.7.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.screencapture": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

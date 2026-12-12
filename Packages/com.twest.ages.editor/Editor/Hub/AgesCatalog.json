@@ -179,6 +179,21 @@
       "sampleMenu": ""
     },
     {
+      "name": "com.twest.ages.clips",
+      "displayName": "AGES Clips",
+      "description": "Clip and replay capture: a runtime ring buffer keeps the last 30 seconds at under 1 ms per frame",
+      "category": "Tools",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages.editor"
+      ],
+      "gettingStarted": "1. Choose GameObject > AGES > Clips > Clip Recorder, and assign the player as Subject. 2. Press Play. F9 saves a clip; Shift+F9 asks for a caption first. Clips go to your Videos folder, in AGES Clips. 3. Install ffmpeg (or set its path on the recorder) to get MP4; without it the clip is saved as an .avi.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.clips/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
+    },
+    {
       "name": "com.twest.ages.cloth",
       "displayName": "AGES Cloth",
       "description": "Skinned-mesh cloth simulation with collision, wind, weight painting and live preview",
@@ -675,6 +690,21 @@
       "docsPath": "Documentation~/index.md",
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.physics/Documentation~/index.md",
       "hasSamples": true,
+      "sampleMenu": ""
+    },
+    {
+      "name": "com.twest.ages.playtest",
+      "displayName": "AGES Playtest Kit",
+      "description": "Playtest kit: run 2 to 4 local copies for co-op testing, an fps, frame time and memory HUD, a one-key bug report (screenshot, log tail, scene",
+      "category": "Tools",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages.editor"
+      ],
+      "gettingStarted": "1. Choose GameObject > AGES > Playtest Kit > Playtest Kit, then open Window > AGES > Playtest Kit > Playtest Kit. 2. Press Play: F3 fps display, F8 bug report, F7 feedback. 3. To send reports from friends' builds, paste a Discord webhook in the window's Where reports go section and press Build playtest builds. The address is saved outside the project and only written into the builds.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.playtest/Documentation~/index.md",
+      "hasSamples": false,
       "sampleMenu": ""
     },
     {

@@ -1,0 +1,25 @@
+{
+    "name": "Ages.Clips.Tests.Editor",
+    "rootNamespace": "Ages.Clips.Tests",
+    "references": [
+        "Ages.Clips",
+        "Unity.Collections",
+        "Ages.Clips.Editor",
+        "Ages.EditorKit",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

@@ -81,6 +81,8 @@ CATEGORY = {
     "com.twest.ages.sockets": "Tools",
     "com.twest.ages.props": "Tools",
     "com.twest.ages.neighborhood": "Tools",
+    "com.twest.ages.clips": "Tools",
+    "com.twest.ages.playtest": "Tools",
 }
 
 # Sentences that are legal boilerplate, not a description.

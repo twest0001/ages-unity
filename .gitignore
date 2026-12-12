@@ -23,3 +23,8 @@ MemoryCaptures/
 native/out/
 native/build*/
 __pycache__/
+
+# Playtest endpoint files hold webhook addresses and tokens: never commit them
+ages-playtest*.json
+endpoint.json
+Builds/

@@ -1,0 +1,19 @@
+{
+  "name": "com.twest.ages.clips",
+  "version": "0.1.0",
+  "displayName": "AGES Clips",
+  "description": "Clip and replay capture: a runtime ring buffer keeps the last 30 seconds at under 1 ms per frame, one key saves a clip as MP4 (horizontal and a vertical 9:16 crop that follows the subject) with an optional caption, and a replay camera (free camera, follow object) works with AGES Replay when installed. AGES's own code (MIT), no Unreal Engine code.",
+  "unity": "6000.7",
+  "license": "MIT",
+  "dependencies": {
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.inputsystem": "6.7.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.screencapture": "1.0.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

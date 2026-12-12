@@ -31,6 +31,10 @@ scan "no home path or username" '(/home/[a-z][a-z0-9_-]*/|/var/home/|/Users/[A-Z
 # 2. Secrets
 scan "no secret-looking strings" '(AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{32,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(?i:api[_-]?key|secret|passwd|password|auth[_-]?token|access[_-]?token)["'"'"']?\s*[:=]\s*["'"'"'][A-Za-z0-9/+_=.-]{16,}["'"'"'])' "$list.scan"
 
+# 2b. Webhook addresses of chat services and playtest endpoint files (they come from the developer's own config, never the repository)
+scan "no webhook address" '(?i)(discord(app)?\.com/api/webhooks/\d+/[\w-]{10,}|hooks\.slack\.com/services/[\w/-]{10,})' "$list.scan"
+if grep -E '(^|/)ages-playtest[^/]*\.json$' "$list" | grep -q .; then fail "playtest endpoint file is tracked"; else ok "no playtest endpoint file tracked"; fi
+
 # 3. Banned licence wording (EULA files and third_party excluded above)
 scan "no banned licence wording" '(?i)clean[ -]?room|royalty[ -]?free' "$list.scan"
 
@@ -53,7 +57,7 @@ for p in Packages/com.twest.*/; do
     derived=0
     find "$p" \( -name EpicDerived -o -name epic \) -type d 2>/dev/null | grep -q . && derived=1
     # Every other package ships native libraries built from or linking Epic-derived code (or depends on one that does).
-    case "$n" in com.twest.ages.editor|com.twest.virtualgeometry|com.twest.ages.sockets|com.twest.ages.props|com.twest.ages.neighborhood|com.twest.ages.credits|com.twest.ages.assetfetch) ;; *) derived=1 ;; esac
+    case "$n" in com.twest.ages.editor|com.twest.virtualgeometry|com.twest.ages.sockets|com.twest.ages.props|com.twest.ages.neighborhood|com.twest.ages.credits|com.twest.ages.assetfetch|com.twest.ages.clips|com.twest.ages.playtest) ;; *) derived=1 ;; esac
     if [ $derived = 1 ]; then
         if [ ! -f "$p/$EULA" ]; then bad="$bad no-EULA-copy"
         elif [ "$(sha256sum "$p/$EULA" | cut -d' ' -f1)" != "$epic_sha" ]; then bad="$bad EULA-copy-differs-from-root"; fi

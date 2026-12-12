@@ -1,0 +1,23 @@
+{
+    "name": "Ages.Playtest.Tests.Editor",
+    "rootNamespace": "Ages.Playtest.Tests",
+    "references": [
+        "Ages.Playtest",
+        "Ages.Playtest.Editor",
+        "Ages.EditorKit",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

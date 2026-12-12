@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Clips",
+    "rootNamespace": "Ages.Clips",
+    "references": ["Ages.EditorKit.Runtime", "Unity.InputSystem", "Unity.Collections"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

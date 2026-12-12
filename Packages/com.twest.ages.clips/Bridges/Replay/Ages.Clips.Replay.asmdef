@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Clips.Replay",
+    "rootNamespace": "Ages.Clips.Bridges",
+    "references": ["Ages.Clips", "Ages.Replay"],
+    "autoReferenced": true,
+    "defineConstraints": ["AGES_CLIPS_REPLAY"],
+    "versionDefines": [
+        { "name": "com.twest.ages.replay", "expression": "", "define": "AGES_CLIPS_REPLAY" }
+    ]
+}

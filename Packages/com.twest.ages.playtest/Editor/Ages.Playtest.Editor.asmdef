@@ -1,0 +1,14 @@
+{
+    "name": "Ages.Playtest.Editor",
+    "rootNamespace": "Ages.Playtest.Editor",
+    "references": [
+        "Ages.Playtest",
+        "Ages.EditorKit",
+        "Ages.EditorKit.Runtime",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true
+}
