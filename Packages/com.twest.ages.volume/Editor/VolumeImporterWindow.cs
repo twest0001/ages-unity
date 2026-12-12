@@ -53,7 +53,7 @@ namespace Ages.Volumetrics.Editor
             if (asset == null)
             {
                 asset = CreateInstance<AgesSparseVolumeAsset>();
-                var path = AssetDatabase.GenerateUniqueAssetPath("Assets/SparseVolume.asset");
+                var path = Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Volumetrics"), "SparseVolume");
                 AssetDatabase.CreateAsset(asset, path);
                 m_Target.value = asset;
             }

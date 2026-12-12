@@ -5,6 +5,7 @@ namespace Ages.Nav
 {
     /// <summary>Tuning for avoiding other agents and walls. Metres, seconds, m/s^2.</summary>
     [CreateAssetMenu(menuName = "AGES/Navigation/Avoidance Profile", fileName = "NavAvoidanceProfile")]
+    [Ages.EditorKit.AgesDefaultAsset("Navigation")]
     public sealed class NavAvoidanceProfile : ScriptableObject
     {
         [Min(0f)] public float detectionDistance = 4f;

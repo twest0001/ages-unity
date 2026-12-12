@@ -33,11 +33,18 @@ namespace Ages.ManyLight.Editor
                     deferred |= renderer.renderingMode == RenderingMode.Deferred ||
                                 renderer.renderingMode == RenderingMode.DeferredPlus;
                     if (!deferred)
-                        issues.Add(AgesIssue.Error("The renderer is not Deferred or Deferred+. Many Lights reads the G-buffer and does nothing otherwise.", renderer));
+                        issues.Add(AgesIssue.Error("The renderer is not Deferred or Deferred+. Many Lights reads the G-buffer and does nothing otherwise.", renderer)
+                            .WithFix("Switch to Deferred", () =>
+                            {
+                                var so = new SerializedObject(renderer);
+                                so.FindProperty("m_RenderingMode").intValue = (int)RenderingMode.Deferred;
+                                so.ApplyModifiedProperties();
+                            }));
                 }
             }
             if (!found)
-                issues.Add(AgesIssue.Warning("No active AGES Many Lights feature on the URP renderers. Add it with Add Renderer Feature.", urp));
+                issues.Add(AgesIssue.Warning("No active AGES Many Lights feature on the URP renderers. Add it with Add Renderer Feature.", urp)
+                    .WithFix("Add to default renderer", () => AgesFixes.AddRendererFeature(AgesFixes.DefaultRendererData(), typeof(AgesManyLightRendererFeature))));
             if (!SystemInfo.supportsComputeShaders)
                 issues.Add(AgesIssue.Error("This device has no compute shader support."));
             if (!SystemInfo.supportsInlineRayTracing)

@@ -182,7 +182,12 @@ namespace Ages.Cloth.EditorTools
         {
             var issues = new List<AgesIssue>();
             if (!cloth) return issues;
-            if (!cloth.asset) issues.Add(AgesIssue.Error("Assign a cloth asset.", cloth));
+            if (!cloth.asset) issues.Add(AgesIssue.Error("Assign a cloth asset.", cloth).WithFix("Build cloth asset", () =>
+            {
+                var path = AgesPaths.Unique(AgesPaths.ForObject(cloth, "Cloth"), cloth.name + "Cloth");
+                var built = CreateClothAssetWindow.Create(cloth.Renderer, ClothBuildOptions.Default, ClothPreset.Default, path);
+                AgesUndo.Modify(cloth, "Assign cloth asset", () => cloth.asset = built);
+            }));
             else
             {
                 issues.AddRange(Check(cloth.asset));

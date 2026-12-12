@@ -67,6 +67,19 @@ namespace Ages.EditorKit
                 gate.RegisterValueChangedCallback(e => AgesLicenseGate.blockBuildsUntilAccepted = e.newValue);
                 root.Add(gate);
                 root.schedule.Execute(Update).Every(1000);
+
+                var generated = new Label("Generated files");
+                generated.AddToClassList("ages-header__title");
+                generated.style.marginTop = 10;
+                root.Add(generated);
+                var folder = new TextField("Shared assets root") { value = AgesPaths.Root, isDelayed = true,
+                    tooltip = "Settings and quality assets go to <root>/<System>/. Must be a folder below Assets." };
+                folder.RegisterValueChangedCallback(e => { AgesPaths.Root = e.newValue; folder.SetValueWithoutNotify(AgesPaths.Root); });
+                root.Add(folder);
+                var next = new Toggle("Scene data next to the scene") { value = AgesPaths.SceneDataNextToScene,
+                    tooltip = "On: GI cards, bakes and caches go to <scene folder>/<SceneName>/AGES/<System>/. Off: <root>/Scenes/<SceneName>/<System>/." };
+                next.RegisterValueChangedCallback(e => AgesPaths.SceneDataNextToScene = e.newValue);
+                root.Add(next);
             },
         };
 

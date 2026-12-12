@@ -25,7 +25,7 @@ namespace Ages.Ephem.Editor
         public static void AssignNewProfile(AgesEphemWorld world)
         {
             var profile = ScriptableObject.CreateInstance<AgesDayProfile>();
-            AssetDatabase.CreateAsset(profile, AssetDatabase.GenerateUniqueAssetPath("Assets/DayProfile.asset"));
+            AssetDatabase.CreateAsset(profile, Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Ephemeris"), "DayProfile"));
             Undo.RecordObject(world, "Assign day profile");
             world.profile = profile;
             PrefabUtility.RecordPrefabInstancePropertyModifications(world);

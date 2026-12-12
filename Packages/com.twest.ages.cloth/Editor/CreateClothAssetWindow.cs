@@ -91,7 +91,7 @@ namespace Ages.Cloth.EditorTools
                 options.pinBand = _pinBand;
                 options.maxDistance = _maxDistance;
                 options.colorChannel = _channel;
-                string path = AssetDatabase.GenerateUniqueAssetPath("Assets/" + _renderer.name + "Cloth.asset");
+                string path = Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.ForObject(_renderer, "Cloth"), _renderer.name + "Cloth");
                 var asset = Create(_renderer, options, _preset, path);
                 if (_addComponent)
                 {

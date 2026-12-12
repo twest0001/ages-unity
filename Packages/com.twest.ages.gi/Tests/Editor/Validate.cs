@@ -51,6 +51,7 @@ namespace Ages.Gi.Tests
                 SetupPipeline();
                 var volume = BuildScene();
                 var world = new GameObject("GI World").AddComponent<AgesGIWorld>();
+                world.AutomaticObjects = false; // this check places its GI Objects itself
                 world.DistanceFieldsRequested += (camera, data) =>
                 {
                     data.DistanceFields[0] = volume;

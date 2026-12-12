@@ -1,0 +1,12 @@
+{
+    "name": "Ages.Gi.SdfBridge.Editor",
+    "rootNamespace": "Ages.Gi.Editor.SdfBridge",
+    "references": ["Ages.Gi.Runtime", "Ages.Gi.SdfBridge", "Ages.Sdf.Runtime", "Ages.Sdf.Editor", "Ages.Runtime", "Ages.EditorKit", "Ages.EditorKit.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true,
+    "defineConstraints": ["AGES_GI_SDF"],
+    "versionDefines": [
+        { "name": "com.twest.ages.sdf", "expression": "0.1.0", "define": "AGES_GI_SDF" }
+    ]
+}

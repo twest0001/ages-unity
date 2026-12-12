@@ -62,6 +62,7 @@ namespace Ages.Water
     }
 
     [CreateAssetMenu(menuName = "AGES/Water/Buoyancy Preset", fileName = "Buoyancy")]
+    [Ages.EditorKit.AgesDefaultAsset("Water")]
     public sealed class AgesBuoyancyPreset : ScriptableObject
     {
         public BuoyancySettings settings = BuoyancySettings.Default;

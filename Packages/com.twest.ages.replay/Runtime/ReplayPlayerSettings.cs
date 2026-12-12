@@ -8,6 +8,7 @@ namespace Ages.Replay
     [CreateAssetMenu(menuName = "AGES/Replay/Player Settings", fileName = "ReplayPlayerSettings")]
     [Icon("Packages/com.twest.ages.replay/Editor/Icons/ReplaySettings.png")]
     [HelpURL(ReplayDocs.Url)]
+    [Ages.EditorKit.AgesDefaultAsset("Replay")]
     public sealed class ReplayPlayerSettings : ScriptableObject
     {
         [Tooltip("File sources: how far ahead of the playhead data is requested."), Min(0.5f), AgesUnit("s")]

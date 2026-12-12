@@ -8,6 +8,7 @@ namespace Ages.ScreenSpace
     /// ages_sslight_profile_desc; lengths are centimetres so values carry over.
     /// </summary>
     [CreateAssetMenu(menuName = "AGES/Screen Space/Subsurface Profile", fileName = "AgesSubsurfaceProfile")]
+    [Ages.EditorKit.AgesDefaultAsset("Subsurface")]
     public sealed class AgesSubsurfaceProfile : ScriptableObject
     {
         public Color surfaceAlbedo = new Color(0.91058f, 0.338275f, 0.2718f);

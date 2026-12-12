@@ -15,7 +15,12 @@ namespace Ages.Nav.Editor
                 yield return AgesIssue.Error("No agent type.", w).At("agentType")
                     .WithFix("Create one", () => AssignNewAgentType(w));
             if (w.data != null && !w.data.IsCooked)
-                yield return AgesIssue.Warning("The NavData is empty; bake the surface.", w).At("data");
+                {
+                var issue = AgesIssue.Warning("The NavData is empty; bake the surface.", w).At("data");
+                var surface = Object.FindAnyObjectByType<NavSurface>();
+                if (surface != null) issue.WithFix("Bake", () => NavBaking.Bake(surface));
+                yield return issue;
+            }
             if (w.data != null && w.data.agentType != null && w.data.agentType != w.agentType)
                 yield return AgesIssue.Warning("The NavData was baked for another agent type.", w).At("data");
         }
@@ -43,7 +48,7 @@ namespace Ages.Nav.Editor
         static void AssignNewAgentType(NavWorld w)
         {
             var type = ScriptableObject.CreateInstance<NavAgentType>();
-            AssetDatabase.CreateAsset(type, AssetDatabase.GenerateUniqueAssetPath("Assets/NavAgentType.asset"));
+            AssetDatabase.CreateAsset(type, Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Navigation"), "NavAgentType"));
             AgesUndo.Modify(w, "Assign agent type", () => w.agentType = type);
         }
     }

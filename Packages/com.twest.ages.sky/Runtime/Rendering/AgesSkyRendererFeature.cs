@@ -31,7 +31,7 @@ namespace Ages.Sky.Rendering
             var env = AgesSkyEnvironment.Active;
             var camera = renderingData.cameraData.camera;
             if (_pass == null || env == null || !env.IsReady || camera.cameraType == CameraType.Preview ||
-                !SystemInfo.supportsComputeShaders)
+                !AgesGraphics.CanRun("Sky"))
             {
                 AgesSkyRenderPass.ClearGlobals();
                 return;

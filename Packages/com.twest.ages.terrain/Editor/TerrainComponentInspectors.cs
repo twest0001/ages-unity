@@ -21,7 +21,8 @@ namespace Ages.Terrain.Editor
         {
             var c = (AgesTerrainComponent)target;
             var so = new SerializedObject(c);
-            if (!so.FindProperty("asset").objectReferenceValue) yield return AgesIssue.Error("No terrain asset assigned.", c).At("asset");
+            if (!so.FindProperty("asset").objectReferenceValue) yield return AgesIssue.Error("No terrain asset assigned.", c).At("asset")
+                .WithFix("Create flat terrain", () => AgesFixes.Assign(c, "asset", TerrainMenus.CreateFlatAsset()));
         }
     }
 

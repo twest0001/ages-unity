@@ -109,7 +109,7 @@ namespace Ages.Hair.Editor
             if (Mathf.Abs(s.x - s.y) > 1e-4f || Mathf.Abs(s.x - s.z) > 1e-4f || s.x <= 0f)
                 yield return AgesIssue.Error("The scale must be uniform and positive.", hair);
             if (hair.physics == null)
-                yield return AgesIssue.Info("No physics profile: the library defaults are used.", hair);
+                yield return AgesIssue.Info("No physics profile: the library defaults are used.", hair).WithCreateDefault(hair, "physics", "Create physics profile");
         }
     }
 

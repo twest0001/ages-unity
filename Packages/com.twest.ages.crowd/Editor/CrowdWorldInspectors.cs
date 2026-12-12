@@ -16,7 +16,8 @@ namespace Ages.Crowd.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var w = (CrowdWorld)target;
-            if (!w.graph) yield return AgesIssue.Error("No lane graph assigned: agents have nowhere to walk.", w).At("graph");
+            if (!w.graph) yield return AgesIssue.Error("No lane graph assigned: agents have nowhere to walk.", w).At("graph")
+                .WithFix("Create lane graph", () => AgesFixes.Assign(w, "graph", AgesFixes.CreateAsset<LaneGraphAsset>("Crowd")));
             else if (!w.graph.IsCooked) yield return AgesIssue.Warning("The lane graph is empty: bake a Lane Graph Builder into it.", w).At("graph");
         }
     }
@@ -28,12 +29,13 @@ namespace Ages.Crowd.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var s = (CrowdSpawner)target;
-            if (!s.agentType) yield return AgesIssue.Error("No agent type assigned.", s).At("agentType");
+            if (!s.agentType) yield return AgesIssue.Error("No agent type assigned.", s).At("agentType")
+                .WithFix("Create agent type", () => AgesFixes.Assign(s, "agentType", AgesFixes.CreateAsset<CrowdAgentType>("Crowd")));
             if (!s.world)
             {
                 var world = Object.FindAnyObjectByType<CrowdWorld>();
                 var issue = AgesIssue.Error("No crowd world assigned.", s).At("world");
-                if (world) issue = issue.WithFix("Use " + world.name, () => AgesUndo.Modify(s, "Assign crowd world", () => s.world = world));
+                issue = issue.WithAssignOrCreateInScene<CrowdWorld>(s, "world");
                 yield return issue;
             }
         }
@@ -54,7 +56,7 @@ namespace Ages.Crowd.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var g = (LaneGate)target;
-            if (!g.world) yield return AgesIssue.Error("No crowd world assigned.", g).At("world");
+            if (!g.world) yield return AgesIssue.Error("No crowd world assigned.", g).WithAssignOrCreateInScene<CrowdWorld>(g, "world");
             if (!g.builder && !g.shape) yield return AgesIssue.Warning("Neither a lane graph builder nor a lane shape is assigned: the gate has no lane.", g).At("shape");
         }
     }

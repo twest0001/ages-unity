@@ -8,6 +8,7 @@ namespace Ages.Gi
     /// and the shading settings of the passes. Distances are in metres.
     /// </summary>
     [HelpURL("Packages/com.twest.ages.gi/Documentation~/index.md")]
+    [Ages.EditorKit.AgesDefaultAsset("GI")]
     [CreateAssetMenu(menuName = "AGES/Global Illumination/Quality", fileName = "GI Quality")]
     public sealed class AgesGIQuality : ScriptableObject
     {

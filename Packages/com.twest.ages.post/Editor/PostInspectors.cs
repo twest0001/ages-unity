@@ -31,7 +31,7 @@ namespace Ages.Post.Editor
         {
             var f = (AgesPostRendererFeature)target;
             if (f.quality == null)
-                yield return AgesIssue.Info("No quality asset assigned; the Desktop preset is used.", f).At("quality");
+                yield return AgesIssue.Info("No quality asset assigned; the Desktop preset is used.", f).WithAssignOrCreateAsset<AgesPostQualityAsset>(f, "quality", "Create quality asset");
         }
     }
 }

@@ -221,7 +221,7 @@ namespace Ages.Vehicles.EditorTools
             var create = new Button(() =>
             {
                 string asset = AssetDatabase.GetAssetPath(target);
-                string folder = string.IsNullOrEmpty(asset) ? "Assets" : System.IO.Path.GetDirectoryName(asset).Replace('\\', '/');
+                string folder = Ages.EditorKit.AgesPaths.NextTo(asset, "Vehicles");
                 var part = CreateInstance<T>();
                 AssetDatabase.CreateAsset(part, AssetDatabase.GenerateUniqueAssetPath($"{folder}/{target.name} {label}.asset"));
                 Undo.RegisterCreatedObjectUndo(part, "Create " + label);

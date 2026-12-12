@@ -24,6 +24,7 @@ namespace Ages.Shadows
     [CreateAssetMenu(menuName = "AGES/Shadows/Shadow Settings", fileName = "AgesShadowSettings")]
     [Icon("Packages/com.twest.ages.shadows/Editor/Icons/AgesShadowSettings.png")]
     [HelpURL("https://github.com/twest0001/ages-unity/blob/main/docs/systems/vsm/EDITOR.md")]
+    [Ages.EditorKit.AgesDefaultAsset("Shadows")]
     public sealed class AgesShadowSettings : ScriptableObject
     {
         [Tooltip("Physical pages in the shared pool. Each page is 128x128 texels; a static slice doubles the memory.")]

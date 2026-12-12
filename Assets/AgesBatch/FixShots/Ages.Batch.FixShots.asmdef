@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Batch.FixShots",
+    "rootNamespace": "Ages.Batch",
+    "references": ["Ages.EditorKit", "Ages.Gi.Runtime", "Ages.Crowd", "Ages.Cameras.Runtime", "Ages.Replay", "Ages.Hair", "Ages.Post.Runtime", "Ages.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

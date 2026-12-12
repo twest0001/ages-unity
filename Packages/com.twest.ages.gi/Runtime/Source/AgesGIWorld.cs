@@ -13,7 +13,7 @@ namespace Ages.Gi
     [ExecuteAlways, DisallowMultipleComponent]
     [HelpURL("Packages/com.twest.ages.gi/Documentation~/index.md")]
     [AddComponentMenu("AGES/Global Illumination/GI World")]
-    public sealed unsafe class AgesGIWorld : MonoBehaviour, IAgesGiSource
+    public sealed unsafe partial class AgesGIWorld : MonoBehaviour, IAgesGiSource
     {
         [Tooltip("Budgets and shading. Empty: the library defaults.")] [SerializeField] AgesGIQuality quality;
 
@@ -69,11 +69,13 @@ namespace Ages.Gi
             if (shader != null) CaptureMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             AgesGIRendererFeature.ProbePointsReady += OnProbePoints;
             GiSystem.Handle.Closed += Forget;
+            AutomaticEnable();
         }
 
         void OnDisable()
         {
             if (Active != this) return;
+            AutomaticDisable();
             AgesGIRendererFeature.ProbePointsReady -= OnProbePoints;
             GiSystem.Handle.Closed -= Forget;
             ReleaseAll(true);
@@ -136,6 +138,7 @@ namespace Ages.Gi
                 if (!Application.isPlaying || _syncedFrame != Time.renderedFrameCount)
                 {
                     _syncedFrame = Time.renderedFrameCount;
+                    UpdateAutomatic();
                     Sync();
                     PruneViews();
                 }

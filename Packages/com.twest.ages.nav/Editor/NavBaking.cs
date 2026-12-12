@@ -48,8 +48,7 @@ namespace Ages.Nav.Editor
             {
                 data = ScriptableObject.CreateInstance<NavData>();
                 string scene = world.gameObject.scene.path;
-                string folder = string.IsNullOrEmpty(scene) ? "Assets" : System.IO.Path.GetDirectoryName(scene);
-                string path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/{world.name}-NavData.asset");
+                string path = Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.ForScenePath(scene, "Navigation"), $"{world.name}-NavData");
                 AssetDatabase.CreateAsset(data, path);
                 AgesUndo.Record(world, "Bake navigation");
                 world.data = data;

@@ -12,7 +12,7 @@ namespace Ages.Terrain.Editor
         {
             var asset = ScriptableObject.CreateInstance<AgesTerrainAsset>();
             asset.SetData(Flat(asset));
-            Save(asset, "Assets/AgesTerrain.asset");
+            Save(asset, Ages.EditorKit.AgesPaths.Shared("Terrain") + "/AgesTerrain.asset");
             Place(asset, command.context as GameObject);
         }
 
@@ -22,7 +22,7 @@ namespace Ages.Terrain.Editor
             var source = Selection.activeGameObject != null ? Selection.activeGameObject.GetComponent<UnityEngine.Terrain>() : null;
             if (source == null) return;
             var asset = Convert(source.terrainData);
-            Save(asset, $"Assets/{source.terrainData.name} (AGES).asset");
+            Save(asset, $"{Ages.EditorKit.AgesPaths.Shared("Terrain")}/{source.terrainData.name} (AGES).asset");
             Place(asset, null).transform.position = source.transform.position;
         }
 
@@ -33,8 +33,18 @@ namespace Ages.Terrain.Editor
         static void Save(AgesTerrainAsset asset, string path)
         {
             _ = asset.Id; // assigned before the first save
+            Ages.EditorKit.AgesPaths.Ensure(System.IO.Path.GetDirectoryName(path).Replace('\\', '/'));
             AssetDatabase.CreateAsset(asset, AssetDatabase.GenerateUniqueAssetPath(path));
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>A flat terrain asset saved in the shared Terrain folder.</summary>
+        internal static AgesTerrainAsset CreateFlatAsset()
+        {
+            var asset = ScriptableObject.CreateInstance<AgesTerrainAsset>();
+            asset.SetData(Flat(asset));
+            Save(asset, Ages.EditorKit.AgesPaths.Shared("Terrain") + "/AgesTerrain.asset");
+            return asset;
         }
 
         static GameObject Place(AgesTerrainAsset asset, GameObject parent)

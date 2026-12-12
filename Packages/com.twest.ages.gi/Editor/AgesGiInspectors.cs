@@ -68,6 +68,11 @@ namespace Ages.Gi.Editor
         }
     }
 
+    [CustomEditor(typeof(AgesGIOptOut)), CanEditMultipleObjects]
+    public sealed class AgesGIOptOutEditor : AgesInspector
+    {
+    }
+
     [CustomEditor(typeof(AgesGIQuality))]
     public sealed class AgesGIQualityEditor : AgesInspector
     {

@@ -30,4 +30,17 @@ namespace Ages.EditorKit
             order = -1;
         }
     }
+
+    /// <summary>
+    /// On a ScriptableObject type that is valid with its default values (settings, quality,
+    /// profiles). An inspector field of this type that is None gets a "Create default" button
+    /// that saves a new asset under Assets/AGES/&lt;System&gt;/ and assigns it.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Class)]
+    public sealed class AgesDefaultAssetAttribute : Attribute
+    {
+        /// <summary>Folder name under Assets/AGES, for example "GI".</summary>
+        public readonly string System;
+        public AgesDefaultAssetAttribute(string system) => System = system;
+    }
 }

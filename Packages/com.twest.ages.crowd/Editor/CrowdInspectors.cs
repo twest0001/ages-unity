@@ -126,7 +126,7 @@ namespace Ages.Crowd.EditorTools
             {
                 var world = Object.FindAnyObjectByType<CrowdWorld>();
                 var issue = AgesIssue.Error("No crowd world assigned: nothing is presented.", p).At("world");
-                if (world) issue = issue.WithFix("Use " + world.name, () => AgesUndo.Modify(p, "Assign crowd world", () => p.world = world));
+                issue = issue.WithAssignOrCreateInScene<CrowdWorld>(p, "world");
                 yield return issue;
             }
             if ((p.instanceMesh != null) != (p.instanceMaterial != null))

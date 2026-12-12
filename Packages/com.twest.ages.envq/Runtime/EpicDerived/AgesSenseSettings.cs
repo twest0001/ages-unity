@@ -28,6 +28,7 @@ namespace Ages.Envq
     /// <summary>A listener's senses and what it does with old stimuli.</summary>
     [CreateAssetMenu(menuName = "AGES/Environment Queries/Sense Settings", fileName = "Senses")]
     [Icon("Packages/com.twest.ages.envq/Editor/Icons/Perception.png")]
+    [Ages.EditorKit.AgesDefaultAsset("Environment Query")]
     public sealed class AgesSenseSettings : ScriptableObject
     {
         public AgesSense dominantSense = AgesSense.Sight;

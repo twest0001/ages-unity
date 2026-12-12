@@ -183,7 +183,7 @@ namespace Ages.Water.Editor
         {
             var map = ScriptableObject.CreateInstance<AgesWaterHeightmap>();
             map.Bake(terrain, 1f);
-            AssetDatabase.CreateAsset(map, AssetDatabase.GenerateUniqueAssetPath($"Assets/{terrain.name}WaterHeightmap.asset"));
+            AssetDatabase.CreateAsset(map, Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.ForObject(v, "Water"), $"{terrain.name}WaterHeightmap"));
             AssetDatabase.SaveAssetIfDirty(map);
             AgesUndo.Modify(v, "Assign water heightmap", () => { v.heightmap = map; v.MarkDirty(); });
         }

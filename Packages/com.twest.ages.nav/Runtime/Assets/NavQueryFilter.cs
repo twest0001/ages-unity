@@ -5,6 +5,7 @@ namespace Ages.Nav
 {
     /// <summary>Which areas paths may use and what each costs per unit length (never below 1).</summary>
     [CreateAssetMenu(menuName = "AGES/Navigation/Query Filter", fileName = "NavQueryFilter")]
+    [Ages.EditorKit.AgesDefaultAsset("Navigation")]
     public sealed class NavQueryFilter : ScriptableObject
     {
         public NavAreaTable areaTable;

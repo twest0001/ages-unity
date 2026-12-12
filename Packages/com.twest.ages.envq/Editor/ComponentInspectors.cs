@@ -40,7 +40,7 @@ namespace Ages.Envq.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var listener = (AgesPerception)target;
-            if (listener.settings == null) yield return AgesIssue.Error("Assign Sense Settings: without them it senses nothing.", listener);
+            if (listener.settings == null) yield return AgesIssue.Error("Assign Sense Settings: without them it senses nothing.", listener).WithAssignOrCreateAsset<AgesSenseSettings>(listener, "settings");
         }
     }
 

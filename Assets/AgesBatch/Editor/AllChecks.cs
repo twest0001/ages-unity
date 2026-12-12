@@ -64,6 +64,7 @@ namespace Ages.Batch
             if (graphics == null || AssetDatabase.GetAssetPath(graphics) != "Assets/Settings/VG_URP.asset")
             { _failures++; Debug.LogError($"AGES-FAIL batch.default_urp | Graphics default is {(graphics == null ? "none" : AssetDatabase.GetAssetPath(graphics))}"); }
             else Debug.Log("AGES-PASS batch.default_urp | Assets/Settings/VG_URP.asset");
+            if (!skip.Contains("audit")) Step("audit", "FixShotChecks", "Audit");
             if (!skip.Contains("animgraph")) Step("animgraph", "AnimGraphDemoRun", "RunChecks");
             if (!skip.Contains("nav")) Step("nav", "NavValidation", "RunChecks");
             if (!skip.Contains("volume")) Step("volume", "VolumeDemoRun", "Run");

@@ -133,7 +133,7 @@ namespace Ages.Gi.Editor
     }
 
     /// <summary>The reasons GI would show nothing, shared by the window and the inspectors.</summary>
-    internal static class AgesGiChecks
+    public static class AgesGiChecks
     {
         // Not inside the iterator: rendererDataList is a span.
         static void FindFeature(UniversalRenderPipelineAsset pipeline, out bool found, out bool deferred)
@@ -156,11 +156,17 @@ namespace Ages.Gi.Editor
             if (world == null)
             {
                 yield return AgesIssue.Warning("No enabled GI World in the open scenes. Add one to get global illumination.")
-                    .WithFix("Add GI World", AgesGiMenus.CreateWorld);
+                    .WithFix("Add GI World", () => AgesGiMenus.CreateWorldObject());
                 yield break;
             }
             if (AgesGIObject.Enabled.Count == 0)
-                yield return AgesIssue.Warning("No GI Objects: select mesh renderers and use Tools > AGES > Global Illumination > Add Selection.");
+            {
+                if (!world.AutomaticObjects)
+                    yield return AgesIssue.Warning("No mesh takes part in global illumination yet. Turn on automatic objects to include every mesh in the scene.", world)
+                        .WithFix("Turn on automatic objects", () => AgesGiMenus.EnableAutomatic(world));
+                else
+                    yield return AgesIssue.Warning("Automatic objects is on, but no mesh qualifies. Check the layer mask, the minimum size and any GI Opt Out components.", world);
+            }
 
             var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (pipeline == null)
@@ -169,11 +175,29 @@ namespace Ages.Gi.Editor
             {
                 FindFeature(pipeline, out bool found, out bool deferred);
                 if (!found)
-                    yield return AgesIssue.Error("No URP renderer has the AGES Global Illumination feature. Add it on the renderer asset.", pipeline);
+                    yield return AgesIssue.Error("No URP renderer has the AGES Global Illumination feature. Add it on the renderer asset.", pipeline)
+                        .WithFix("Add to default renderer", () => AgesFixes.AddRendererFeature(AgesFixes.DefaultRendererData(), typeof(AgesGIRendererFeature)));
                 else if (!deferred)
-                    yield return AgesIssue.Warning("The renderer with the GI feature is not deferred: GI is computed but not composited.", pipeline);
+                    yield return AgesIssue.Warning("The renderer with the GI feature is not deferred: GI is computed but not composited.", pipeline)
+                        .WithFix("Switch to Deferred", () => SetDeferred(pipeline));
             }
-            yield return AgesIssue.Info("World-space rays need distance field volumes (AgesGIWorld.DistanceFieldsRequested); without them they only reach the sky, so interiors are too bright.");
+            if (world.Quality == null)
+                yield return AgesIssue.Info("No quality asset: the library defaults are used. Create one to tune memory and speed.", world)
+                    .WithCreateDefault(world, "quality", "Create quality asset");
+            foreach (var issue in AgesGiSdf.Issues(world)) yield return issue;
+            foreach (var issue in AgesGiSceneSetup.ProjectIssues()) yield return issue;
+        }
+
+        static void SetDeferred(UniversalRenderPipelineAsset pipeline)
+        {
+            foreach (var data in pipeline.rendererDataList)
+            {
+                var renderer = data as UniversalRendererData;
+                if (renderer == null || !renderer.rendererFeatures.Any(f => f is AgesGIRendererFeature && f.isActive)) continue;
+                var so = new SerializedObject(renderer);
+                so.FindProperty("m_RenderingMode").intValue = (int)RenderingMode.Deferred;
+                so.ApplyModifiedProperties();
+            }
         }
     }
 }

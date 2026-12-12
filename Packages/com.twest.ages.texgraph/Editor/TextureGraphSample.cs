@@ -34,7 +34,7 @@ namespace Ages.Texgraph.Editor
             asset.outputs.Add(new TextureGraphOutput { name = "BaseColor", node = 4 });
             asset.outputs.Add(new TextureGraphOutput { name = "Normal", node = 5, sRGB = false, normalMap = true });
 
-            var path = AssetDatabase.GenerateUniqueAssetPath("Assets/SampleBricks.asset");
+            var path = Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Texture Graph"), "SampleBricks");
             AssetDatabase.CreateAsset(asset, path);
             TextureGraphEditorKernels.Collect(asset);
             AssetDatabase.SaveAssets();

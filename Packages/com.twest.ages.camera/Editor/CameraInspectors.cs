@@ -51,7 +51,7 @@ namespace Ages.Cameras.Editor
             {
                 var brain = Object.FindAnyObjectByType<AgesCameraBrain>();
                 var issue = AgesIssue.Warning("No camera brain assigned: nothing drives this subject.", s).At("brain");
-                if (brain) issue = issue.WithFix("Use " + brain.name, () => AgesUndo.Modify(s, "Assign camera brain", () => s.brain = brain));
+                issue = issue.WithAssignOrCreateInScene<AgesCameraBrain>(s, "brain");
                 yield return issue;
             }
             if (s.tags != null && s.tags.Count > MaxTags)
@@ -127,6 +127,7 @@ namespace Ages.Cameras.Editor
                 var local = i.GetComponent<AgesCameraBrain>() ?? Object.FindAnyObjectByType<AgesCameraBrain>();
                 var issue = AgesIssue.Warning("No camera brain assigned: look and move input goes nowhere.", i).At("brain");
                 if (local) issue = issue.WithFix("Use " + local.name, () => AgesUndo.Modify(i, "Assign camera brain", () => i.brain = local));
+                else issue = issue.WithAssignOrCreateInScene<AgesCameraBrain>(i, "brain");
                 yield return issue;
             }
         }

@@ -147,9 +147,7 @@ namespace Ages.Vehicles.EditorTools
         static string FolderFor(Object asset)
         {
             string path = asset != null ? AssetDatabase.GetAssetPath(asset) : null;
-            if (!string.IsNullOrEmpty(path)) return System.IO.Path.GetDirectoryName(path)?.Replace('\\', '/');
-            if (!AssetDatabase.IsValidFolder("Assets/AGES Vehicles")) AssetDatabase.CreateFolder("Assets", "AGES Vehicles");
-            return "Assets/AGES Vehicles";
+return Ages.EditorKit.AgesPaths.NextTo(path, "Vehicles");
         }
 
         static T CreateAsset<T>(Object near, string name) where T : ScriptableObject

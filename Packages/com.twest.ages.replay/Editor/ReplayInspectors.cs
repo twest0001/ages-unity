@@ -138,7 +138,7 @@ namespace Ages.Replay.Editor
                 }
             }
             if (recorder.settings == null)
-                yield return AgesIssue.Info("No settings asset: defaults are used.", recorder);
+                yield return AgesIssue.Info("No settings asset: defaults are used.", recorder).WithCreateDefault(recorder, "settings", "Create settings asset");
         }
     }
 
@@ -180,6 +180,8 @@ namespace Ages.Replay.Editor
                 var issue = AgesIssue.Warning("No proxy catalog: every object is shown as a capsule.", player);
                 if (found != null)
                     issue.WithFix($"Use {found.name}", () => AgesUndo.Modify(player, "Set replay catalog", () => player.catalog = found));
+                else
+                    issue.WithCreateDefault(player, "catalog", "Create catalog");
                 yield return issue;
             }
         }
@@ -296,7 +298,7 @@ namespace Ages.Replay.Editor
         {
             var camera = (ReplaySpectatorCamera)target;
             if (camera.player == null)
-                yield return AgesIssue.Warning("No player assigned.", camera);
+                yield return AgesIssue.Warning("No player assigned.", camera).WithAssignOrCreateInScene<ReplayPlayer>(camera, "player");
         }
     }
 
@@ -307,7 +309,7 @@ namespace Ages.Replay.Editor
         {
             var ui = (ReplayTimelineUI)target;
             if (ui.player == null)
-                yield return AgesIssue.Warning("No player assigned: the bar stays disabled.", ui);
+                yield return AgesIssue.Warning("No player assigned: the bar stays disabled.", ui).WithAssignOrCreateInScene<ReplayPlayer>(ui, "player");
         }
     }
 
@@ -318,7 +320,7 @@ namespace Ages.Replay.Editor
         {
             var kill = (KillCam)target;
             if (kill.recorder == null)
-                yield return AgesIssue.Error("No recorder assigned.", kill);
+                yield return AgesIssue.Error("No recorder assigned.", kill).WithAssignOrCreateInScene<ReplayRecorder>(kill, "recorder");
             else
             {
                 var s = kill.recorder.settings;
@@ -330,7 +332,7 @@ namespace Ages.Replay.Editor
                             () => s.ringSeconds = Mathf.Ceil((kill.seconds + kill.tail) * 1.5f)));
             }
             if (kill.killCamera == null) yield return AgesIssue.Error("No kill camera assigned.", kill);
-            if (kill.catalog == null) yield return AgesIssue.Warning("No proxy catalog: objects show as capsules.", kill);
+            if (kill.catalog == null) yield return AgesIssue.Warning("No proxy catalog: objects show as capsules.", kill).WithAssignOrCreateAsset<ReplayProxyCatalog>(kill, "catalog", null);
         }
     }
 }

@@ -25,7 +25,13 @@ namespace Ages.Sdf.Editor
             foreach (string n in new[] { "upload", "globalField" })
             {
                 var p = so.FindProperty(n);
-                if (p != null && !p.objectReferenceValue) yield return AgesIssue.Error($"Compute shader '{n}' is not assigned.", f).At(n);
+                if (p != null && !p.objectReferenceValue)
+                {
+                    string file = n == "upload" ? "AgesSdfUpload" : "AgesSdfGlobal";
+                    yield return AgesIssue.Error($"The {ObjectNames.NicifyVariableName(n).ToLowerInvariant()} compute shader is not assigned.", f).At(n)
+                        .WithFix("Assign from package", () => AgesFixes.Assign(f, n,
+                            AssetDatabase.LoadAssetAtPath<ComputeShader>($"Packages/com.twest.ages.sdf/Shaders/Unity/{file}.compute")));
+                }
             }
         }
     }

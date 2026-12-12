@@ -13,6 +13,7 @@ namespace Ages.Envq
     /// </summary>
     [CreateAssetMenu(menuName = "AGES/Environment Queries/Team Table", fileName = "Teams")]
     [Icon("Packages/com.twest.ages.envq/Editor/Icons/Perception.png")]
+    [Ages.EditorKit.AgesDefaultAsset("Environment Query")]
     public sealed class AgesTeamTable : ScriptableObject
     {
         [Serializable]

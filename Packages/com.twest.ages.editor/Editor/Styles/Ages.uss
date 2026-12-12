@@ -191,7 +191,9 @@
 .ages-issue:hover { background-color: var(--unity-colors-highlight-background-hover, rgba(255,255,255,0.06)); }
 .ages-issue__icon { width: 16px; height: 16px; margin-right: 4px; flex-shrink: 0; }
 .ages-issue__text { flex-grow: 1; flex-shrink: 1; white-space: normal; }
-.ages-issue__fix { flex-shrink: 0; }
+.ages-issue__fix { flex-shrink: 0; margin-left: 4px; }
+.ages-issues__fixall { align-self: flex-end; margin: 2px 4px; }
+.ages-create-default { flex-direction: row; justify-content: flex-end; margin-bottom: 2px; }
 
 /* ---- log view ---- */
 .ages-log__list { flex-grow: 1; min-height: 80px; }

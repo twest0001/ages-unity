@@ -10,6 +10,7 @@ namespace Ages.Ability
     /// </summary>
     [CreateAssetMenu(menuName = "AGES/Abilities/Ability Database")]
     [Icon("Packages/com.twest.ages.ability/Editor/Icons/AbilityDatabase.png")]
+    [Ages.EditorKit.AgesDefaultAsset("Ability")]
     public sealed class AbilityDatabase : ScriptableObject
     {
         public TagRegistry tags;

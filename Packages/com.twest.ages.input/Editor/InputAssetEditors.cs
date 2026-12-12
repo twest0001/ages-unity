@@ -107,7 +107,16 @@ namespace Ages.InputMapping.EditorTools
             var p = (AgesPlayerInput)target;
             var contexts = new UnityEditor.SerializedObject(p).FindProperty("contexts");
             if (contexts != null && contexts.arraySize == 0)
-                yield return Ages.EditorKit.AgesIssue.Warning("No mapping context is assigned, so this player produces no actions. Add one under Contexts.", p);
+                yield return Ages.EditorKit.AgesIssue.Warning("No mapping context is assigned, so this player produces no actions. Add one under Contexts.", p)
+                    .WithFix("Create mapping context", () =>
+                    {
+                        var context = Ages.EditorKit.AgesFixes.CreateAsset<AgesInputContext>("Input");
+                        var so = new UnityEditor.SerializedObject(p);
+                        var list = so.FindProperty("contexts");
+                        list.arraySize++;
+                        list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = context;
+                        so.ApplyModifiedProperties();
+                    });
         }
     }
 }

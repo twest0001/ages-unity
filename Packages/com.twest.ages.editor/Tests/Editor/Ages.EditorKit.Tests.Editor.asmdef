@@ -1,7 +1,7 @@
 {
     "name": "Ages.EditorKit.Tests.Editor",
     "rootNamespace": "Ages.EditorKit.Tests",
-    "references": ["Ages.Runtime", "Ages.EditorKit", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.EditorKit.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],

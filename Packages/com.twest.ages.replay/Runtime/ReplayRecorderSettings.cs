@@ -22,6 +22,7 @@ namespace Ages.Replay
     [CreateAssetMenu(menuName = "AGES/Replay/Recorder Settings", fileName = "ReplayRecorderSettings")]
     [Icon("Packages/com.twest.ages.replay/Editor/Icons/ReplaySettings.png")]
     [HelpURL(ReplayDocs.Url)]
+    [Ages.EditorKit.AgesDefaultAsset("Replay")]
     public sealed class ReplayRecorderSettings : ScriptableObject
     {
         [Tooltip("File: write an .agrp file while recording. Memory ring: keep the last seconds in memory (kill-cam, clips).")]

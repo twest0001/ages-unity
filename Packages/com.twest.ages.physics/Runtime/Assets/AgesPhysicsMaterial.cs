@@ -18,6 +18,7 @@ namespace Ages.Physics
     /// </summary>
     [CreateAssetMenu(menuName = "AGES/Physics/Physics Material", fileName = "PhysicsMaterial")]
     [Icon("Packages/com.twest.ages.physics/Editor/Icons/Material.png")]
+    [Ages.EditorKit.AgesDefaultAsset("Physics")]
     public sealed class AgesPhysicsMaterial : ScriptableObject
     {
         [Tooltip("Sliding friction coefficient."), Min(0)] public float friction = 0.5f;

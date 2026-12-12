@@ -29,6 +29,7 @@ namespace Ages.InputMapping
 
     /// <summary>A set of mappings added to a player at a priority.</summary>
     [CreateAssetMenu(menuName = "AGES/Input/Mapping Context", fileName = "InputContext")]
+    [Ages.EditorKit.AgesDefaultAsset("Input")]
     public sealed class AgesInputContext : ScriptableObject
     {
         [SerializeField, HideInInspector] uint id;

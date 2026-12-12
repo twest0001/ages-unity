@@ -115,8 +115,21 @@ namespace Ages.Wind.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var r = (WindFoliageRenderer)target;
-            if (!r.species) yield return AgesIssue.Error("No wind species assigned.", r).At("species");
-            if (!r.material) yield return AgesIssue.Error("No material: use one with the AGES/Wind/Foliage Lit shader.", r).At("material");
+            if (!r.species) yield return AgesIssue.Error("No wind species assigned.", r).At("species")
+                .WithFix("Create wind species", () => AgesFixes.Assign(r, "species", AgesFixes.CreateAsset<WindSpecies>("Wind")));
+            if (!r.material)
+            {
+                var issue = AgesIssue.Error("No material: use one with the AGES/Wind/Foliage Lit shader.", r).At("material");
+                var shader = Shader.Find("AGES/Wind/Foliage Lit");
+                if (shader != null)
+                    issue.WithFix("Create material", () =>
+                    {
+                        var m = new Material(shader) { name = "Foliage" };
+                        AssetDatabase.CreateAsset(m, AgesPaths.Unique(AgesPaths.Shared("Wind"), "Foliage", "mat"));
+                        AgesFixes.Assign(r, "material", m);
+                    });
+                yield return issue;
+            }
         }
     }
 
@@ -165,7 +178,8 @@ namespace Ages.Wind.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var p = (FoliagePatch)target;
-            if (!p.ecosystem) yield return AgesIssue.Error("No ecosystem assigned: Generate has nothing to plant.", p).At("ecosystem");
+            if (!p.ecosystem) yield return AgesIssue.Error("No ecosystem assigned: Generate has nothing to plant.", p).At("ecosystem")
+                .WithFix("Create ecosystem", () => AgesFixes.Assign(p, "ecosystem", AgesFixes.CreateAsset<FoliageEcosystem>("Wind")));
         }
     }
 

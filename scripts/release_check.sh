@@ -79,6 +79,7 @@ grep -q -F 'ages-disclosure' Packages/com.twest.ages.editor/Editor/Windows/AgesW
 
 # 7. Every Unity package an asmdef references is declared in that package's package.json
 if out=$(python3 -I scripts/check_package_deps.py 2>&1); then ok "asmdef references match declared package dependencies"; else fail "undeclared Unity package dependency"; echo "$out" | sed 's/^/        /'; fi
+if out=$(python3 -I scripts/check_asset_roots.py 2>&1); then ok "no AGES code writes a default asset path at the Assets root"; else fail "asset written at the Assets root"; echo "$out" | sed 's/^/        /'; fi
 
 echo
 if [ $fails = 0 ]; then echo "release_check: PASS"; else echo "release_check: $fails check(s) FAILED"; exit 1; fi

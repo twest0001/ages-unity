@@ -33,6 +33,6 @@ namespace Ages.Pcg.Editor
 
         /// <summary>Creates the starter next to the other assets, without asking for a name.</summary>
         public static ProceduralGraphAsset CreateStarterInAssets(string name) =>
-            CreateStarter(AssetDatabase.GenerateUniqueAssetPath($"Assets/{name}.procgraph"));
+            CreateStarter(Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Procedural"), name, "procgraph"));
     }
 }

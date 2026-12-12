@@ -35,6 +35,7 @@ namespace Ages.Physics
     [CreateAssetMenu(menuName = "AGES/Physics/Collision Settings", fileName = "CollisionSettings")]
     [Icon("Packages/com.twest.ages.physics/Editor/Icons/CollisionSettings.png")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [Ages.EditorKit.AgesDefaultAsset("Physics")]
     public sealed class AgesCollisionSettings : ScriptableObject
     {
         public const int ChannelCount = 64;

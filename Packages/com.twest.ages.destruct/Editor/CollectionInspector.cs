@@ -58,7 +58,8 @@ namespace Ages.Destruct.Editor
         {
             var asset = (DestructCollectionAsset)target;
             if (!asset.sourceMesh) yield return AgesIssue.Error("Assign a source mesh to fracture.", asset).At("sourceMesh");
-            else if (!asset.IsBuilt) yield return AgesIssue.Warning("Not built: press Fracture.", asset);
+            else if (!asset.IsBuilt) yield return AgesIssue.Warning("Not built: press Fracture.", asset)
+                .WithFix("Fracture", () => CollectionBuilder.Build(asset));
             if (!string.IsNullOrEmpty(_error)) yield return AgesIssue.Error(_error, asset);
         }
 

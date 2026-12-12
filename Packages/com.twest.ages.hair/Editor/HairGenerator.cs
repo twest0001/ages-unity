@@ -25,7 +25,7 @@ namespace Ages.Hair.Editor
                 return;
             }
             var groom = Grow(mesh, 4000, 0.05f, 8, 1);
-            string path = AssetDatabase.GenerateUniqueAssetPath($"Assets/{mesh.name}_Hair.asset");
+            string path = Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Hair"), mesh.name + "_Hair");
             AssetDatabase.CreateAsset(groom, path);
             HairEditing.Cook(groom, groom.Cook);
             Selection.activeObject = groom;

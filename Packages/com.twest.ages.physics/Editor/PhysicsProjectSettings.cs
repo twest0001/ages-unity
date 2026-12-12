@@ -35,7 +35,7 @@ namespace Ages.Physics.EditorTools
         public static AgesCollisionSettings Create()
         {
             var settings = ScriptableObject.CreateInstance<AgesCollisionSettings>();
-            string path = AssetDatabase.GenerateUniqueAssetPath($"Assets/{AssetName}.asset");
+            string path = Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Physics"), AssetName);
             AssetDatabase.CreateAsset(settings, path);
             AssetDatabase.SaveAssets();
             Assign(settings);

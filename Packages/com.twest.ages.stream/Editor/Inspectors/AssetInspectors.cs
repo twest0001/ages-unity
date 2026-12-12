@@ -120,7 +120,7 @@ namespace Ages.Stream.Editor
 
         void PickFolder()
         {
-            string full = EditorUtility.OpenFolderPanel("Output folder", "Assets", "");
+            string full = EditorUtility.OpenFolderPanel("Output folder", Ages.EditorKit.AgesPaths.Ensure(Ages.EditorKit.AgesPaths.Shared("Streaming")), "");
             string data = Application.dataPath;
             if (string.IsNullOrEmpty(full) || !full.StartsWith(data)) return;
             serializedObject.FindProperty("outputFolder").stringValue = "Assets" + full.Substring(data.Length);

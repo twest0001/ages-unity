@@ -55,7 +55,12 @@ namespace Ages.Sdf.Editor
         {
             var o = (SdfOccluder)target;
             if (o.Asset == null)
-                yield return AgesIssue.Error("No distance field asset.", o).At("asset");
+            {
+                var mesh = o.GetComponent<MeshFilter>() != null ? o.GetComponent<MeshFilter>().sharedMesh : null;
+                var issue = AgesIssue.Error("No distance field asset.", o).At("asset");
+                if (mesh != null) issue.WithFix("Create and bake", () => AgesFixes.Assign(o, "asset", SdfMenus.AssetFor(mesh)));
+                yield return issue;
+            }
             else if (!o.Asset.HasData)
                 yield return AgesIssue.Error("The asset is not baked.", o).WithFix("Bake", () => SdfBaker.Enqueue(o.Asset));
             var s = o.transform.lossyScale;

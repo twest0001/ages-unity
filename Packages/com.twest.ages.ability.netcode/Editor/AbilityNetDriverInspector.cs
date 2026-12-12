@@ -12,7 +12,8 @@ namespace Ages.Ability.Netcode.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             if (((AbilityNetDriver)target).database == null)
-                yield return AgesIssue.Warning("Without a database no content is registered; every peer needs the same one", target);
+                yield return AgesIssue.Warning("Without a database no content is registered; every peer needs the same one", target)
+                    .WithAssignOrCreateAsset<Ages.Ability.AbilityDatabase>(target, "database");
         }
     }
 }

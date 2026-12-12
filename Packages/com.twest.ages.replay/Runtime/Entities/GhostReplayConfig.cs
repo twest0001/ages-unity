@@ -23,6 +23,7 @@ namespace Ages.Replay.Entities
     [CreateAssetMenu(menuName = "AGES/Replay/Ghost Replay Config", fileName = "GhostReplayConfig")]
     [Icon("Packages/com.twest.ages.replay/Editor/Icons/ReplaySettings.png")]
     [HelpURL(ReplayDocs.Url)]
+    [Ages.EditorKit.AgesDefaultAsset("Replay")]
     public sealed class GhostReplayConfig : ScriptableObject
     {
         public const int MaxComponentBytes = 4096;

@@ -71,7 +71,24 @@ namespace Ages.EditorKit
             scroll.AddToClassList("ages-grow");
             content.Add(scroll);
 
-            // Licence: the EULA acceptance step of ARCHITECTURE section 1a.
+            // Graphics: a new Linux project starts on OpenGL Core, where the AGES GPU features stay off.
+            if (AgesGraphicsSetup.LinuxNeedsVulkan || AgesGraphics.IsOpenGL)
+            {
+                var gfx = new AgesCard("Graphics");
+                var text = new Label(AgesGraphics.IsOpenGL
+                    ? $"This editor runs {SystemInfo.graphicsDeviceType}. The AGES GPU features (sky, GI, shadows and others) need Vulkan on Linux, so they stay off."
+                    : "Linux player builds of this project do not use Vulkan first, so the AGES GPU features would stay off in them.");
+                text.AddToClassList("ages-hub__notice");
+                gfx.Add(text);
+                gfx.Add(new Button(AgesGraphicsSetup.UseVulkanOnLinux)
+                {
+                    text = AgesGraphics.IsOpenGL ? "Use Vulkan (restarts the editor)" : "Use Vulkan",
+                    tooltip = "Sets Vulkan as the first Linux graphics API in Player Settings (OpenGL Core stays as a fallback).",
+                });
+                scroll.Add(gfx);
+            }
+
+            // Licence:the EULA acceptance step of ARCHITECTURE section 1a.
             var licence = new AgesCard("Licence");
             var notice = new Label(AgesLicense.ForkNotice);
             notice.AddToClassList("ages-hub__notice");

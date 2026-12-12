@@ -124,7 +124,8 @@
         "com.unity.mathematics": "1.4.0",
         "com.unity.modules.cloth": "1.0.0",
         "com.unity.modules.physics": "1.0.0",
-        "com.unity.modules.imgui": "1.0.0"
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
       }
     },
     "com.twest.ages.crowd": {
@@ -415,7 +416,8 @@
       "depth": 0,
       "source": "embedded",
       "dependencies": {
-        "com.unity.netcode.gameobjects": "3.2.1"
+        "com.unity.netcode.gameobjects": "3.2.1",
+        "com.unity.collections": "6.7.0"
       }
     },
     "com.twest.ages.pcg": {
@@ -429,7 +431,8 @@
         "com.unity.collections": "6.7.0",
         "com.unity.mathematics": "1.4.0",
         "com.unity.modules.physics": "1.0.0",
-        "com.unity.modules.terrain": "1.0.0"
+        "com.unity.modules.terrain": "1.0.0",
+        "com.unity.splines": "2.9.2"
       }
     },
     "com.twest.ages.physanim": {

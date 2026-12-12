@@ -64,7 +64,7 @@ namespace Ages.ScreenSpace.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var s = (AgesSubsurface)target;
-            if (!s.profile) yield return AgesIssue.Error("No subsurface profile assigned.", s).At("profile");
+            if (!s.profile) yield return AgesIssue.Error("No subsurface profile assigned.", s).WithAssignOrCreateAsset<AgesSubsurfaceProfile>(s, "profile");
         }
     }
 

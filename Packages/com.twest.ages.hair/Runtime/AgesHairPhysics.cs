@@ -5,6 +5,7 @@ namespace Ages.Hair
 {
     /// <summary>Simulation parameters of a groom. Defaults match ages_hair's default_params.</summary>
     [CreateAssetMenu(menuName = "AGES/Hair/Physics", fileName = "HairPhysics")]
+    [Ages.EditorKit.AgesDefaultAsset("Hair")]
     public sealed class AgesHairPhysics : ScriptableObject
     {
         [Tooltip("Off: strands follow the skinned rest shape.")]

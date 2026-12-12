@@ -1,0 +1,14 @@
+{
+    "name": "Ages.Gi.SdfBridge.Tests",
+    "rootNamespace": "Ages.Gi.Tests",
+    "references": ["Ages.Gi.Runtime", "Ages.Gi.Editor", "Ages.Gi.SdfBridge", "Ages.Gi.SdfBridge.Editor", "Ages.Sdf.Runtime", "Ages.Runtime", "Ages.EditorKit", "Ages.EditorKit.Runtime",
+                   "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "AGES_GI_SDF"],
+    "versionDefines": [
+        { "name": "com.twest.ages.sdf", "expression": "0.1.0", "define": "AGES_GI_SDF" }
+    ]
+}

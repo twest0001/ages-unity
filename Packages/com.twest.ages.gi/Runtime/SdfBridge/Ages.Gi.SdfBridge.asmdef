@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Gi.SdfBridge",
+    "rootNamespace": "Ages.Gi.Sdf",
+    "references": ["Ages.Gi.Runtime", "Ages.Sdf.Runtime", "Ages.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true,
+    "defineConstraints": ["AGES_GI_SDF"],
+    "versionDefines": [
+        { "name": "com.twest.ages.sdf", "expression": "0.1.0", "define": "AGES_GI_SDF" }
+    ]
+}

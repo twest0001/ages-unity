@@ -24,7 +24,7 @@ namespace Ages.Anim.EditorTools
             if (path == null)
             {
                 string source = AssetDatabase.GetAssetPath(model);
-                string folder = string.IsNullOrEmpty(source) ? "Assets" : Path.GetDirectoryName(source);
+                string folder = Ages.EditorKit.AgesPaths.NextTo(source, "Animation");
                 path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/{model.name} Skeleton.asset");
             }
             var skeleton = ScriptableObject.CreateInstance<AgesSkeleton>();

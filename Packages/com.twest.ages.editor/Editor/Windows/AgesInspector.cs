@@ -90,7 +90,36 @@ namespace Ages.EditorKit
                 var field = new PropertyField(it.Copy());
                 field.Bind(serializedObject);
                 parent.Add(field);
+                AddCreateDefault(parent, it.propertyPath);
             }
+        }
+
+        /// <summary>
+        /// Under an asset field whose type has [AgesDefaultAsset]: a "Create default" button, shown while the
+        /// field is None. It saves a new asset under Assets/AGES/&lt;System&gt;/ and assigns it to every target.
+        /// </summary>
+        protected void AddCreateDefault(VisualElement parent, string path)
+        {
+            var prop = serializedObject.FindProperty(path);
+            var type = prop == null ? null : AgesFixes.DefaultableType(prop);
+            if (type == null) return;
+            var row = new VisualElement();
+            row.AddToClassList("ages-create-default");
+            row.Add(new Button(() =>
+            {
+                using (AgesUndo.Group("Create default " + ObjectNames.NicifyVariableName(type.Name)))
+                {
+                    var asset = AgesFixes.CreateAsset(type, null);
+                    serializedObject.Update();
+                    serializedObject.FindProperty(path).objectReferenceValue = asset;
+                    serializedObject.ApplyModifiedProperties();
+                }
+                Revalidate();
+            }) { text = "Create default", tooltip = $"Save a new {ObjectNames.NicifyVariableName(type.Name)} with default values under {AgesFixes.Folder(AgesFixes.SystemOf(type))} and assign it" });
+            void Update() => row.style.display = serializedObject.FindProperty(path)?.objectReferenceValue == null ? DisplayStyle.Flex : DisplayStyle.None;
+            Update();
+            row.TrackPropertyValue(prop, _ => Update());
+            parent.Add(row);
         }
 
         /// <summary>A PropertyField for one field by path, bound.</summary>

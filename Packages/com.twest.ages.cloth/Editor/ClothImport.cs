@@ -168,7 +168,7 @@ namespace Ages.Cloth.EditorTools
             var smr = source.GetComponent<SkinnedMeshRenderer>();
             var options = ClothBuildOptions.Default;
             options.pin = ClothPinMode.None;
-            string path = AssetDatabase.GenerateUniqueAssetPath("Assets/" + source.name + "Cloth.asset");
+            string path = Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.ForObject(source, "Cloth"), source.name + "Cloth");
             var asset = CreateClothAssetWindow.Create(smr, options, ClothPreset.Default, path);
             try
             {

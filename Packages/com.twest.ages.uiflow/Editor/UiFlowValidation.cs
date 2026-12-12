@@ -52,7 +52,8 @@ namespace Ages.UiFlow.EditorTools
 
         public static IEnumerable<AgesIssue> Check(AgesUiFlowPlayer player)
         {
-            if (player.actions == null) yield return AgesIssue.Warning("No action set: screens get no keys.", player);
+            if (player.actions == null) yield return AgesIssue.Warning("No action set: screens get no keys.", player)
+                .WithFix("Create action set", () => AgesFixes.Assign(player, "actions", AgesFixes.CreateAsset<UiActionSet>("UI Flow")));
             else if (!string.IsNullOrEmpty(player.backAction) && !player.actions.actions.Exists(a => a.name == player.backAction))
                 yield return AgesIssue.Error($"The action set has no '{player.backAction}' action.", player).WithFix("Add it", () =>
                 {

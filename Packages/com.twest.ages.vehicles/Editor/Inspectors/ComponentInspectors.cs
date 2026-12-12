@@ -131,7 +131,7 @@ namespace Ages.Vehicles.EditorTools
         {
             var input = (AgesVehicleInputSystem)target;
             if (input.vehicle == null && input.GetComponent<AgesWheeledVehicle>() == null)
-                yield return AgesIssue.Error("No vehicle: set Vehicle or add this next to a Wheeled Vehicle.", input);
+                yield return AgesIssue.Error("No vehicle: set Vehicle or add this next to a Wheeled Vehicle.", input).WithAssignFromScene<AgesWheeledVehicle>(input, "vehicle");
         }
     }
 #endif

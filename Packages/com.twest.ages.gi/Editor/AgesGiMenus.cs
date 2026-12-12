@@ -11,11 +11,46 @@ namespace Ages.Gi.Editor
         [MenuItem("GameObject/AGES/Global Illumination/GI World", false, 10)]
         public static void CreateWorld()
         {
+            Selection.activeGameObject = CreateWorldObject().gameObject;
+        }
+
+        /// <summary>A GI World with automatic objects on, so every mesh in the scene takes part without further steps.</summary>
+        public static AgesGIWorld CreateWorldObject()
+        {
             var go = new GameObject("GI World");
             AgesUndo.Created(go, "Create GI World");
-            go.AddComponent<AgesGIWorld>();
-            Selection.activeGameObject = go;
+            var world = go.AddComponent<AgesGIWorld>();
+            world.AutomaticObjects = true;
+            return world;
         }
+
+        /// <summary>Adds a GI Object to every mesh renderer of the open scenes. For worlds with automatic objects off.</summary>
+        [MenuItem("Tools/AGES/Global Illumination/Add All Scene Meshes")]
+        public static int AddSceneMeshes()
+        {
+            int added = 0;
+            using (AgesUndo.Group("Add GI Objects"))
+                foreach (var renderer in AgesFixes.FindAllInScene<MeshRenderer>())
+                {
+                    var go = renderer.gameObject;
+                    if (go.GetComponent<AgesGIObject>() != null || go.GetComponent<MeshFilter>()?.sharedMesh == null) continue;
+                    Undo.AddComponent<AgesGIObject>(go);
+                    added++;
+                }
+            Debug.Log($"[ages:gi] added GI Object to {added} renderer(s)");
+            return added;
+        }
+
+        /// <summary>Turns automatic objects on for a world (Undo recorded).</summary>
+        public static void EnableAutomatic(AgesGIWorld world)
+        {
+            var so = new SerializedObject(world);
+            so.FindProperty("automaticObjects").boolValue = true;
+            so.ApplyModifiedProperties();
+        }
+
+        [MenuItem("Tools/AGES/Global Illumination/Set Up All Scenes")]
+        public static void SetUpAllScenes() => AgesGiScenesWindow.Open();
 
         [MenuItem("Tools/AGES/Global Illumination/Add Selection")]
         static void AddSelection()
@@ -41,8 +76,7 @@ namespace Ages.Gi.Editor
         {
             var mesh = obj.Mesh;
             if (mesh == null) return null;
-            string source = AssetDatabase.GetAssetPath(mesh);
-            string folder = source.StartsWith("Assets/") ? Path.GetDirectoryName(source) : "Assets";
+            string folder = AgesPaths.ForObject(obj, "GI");
             var set = ScriptableObject.CreateInstance<AgesGICardSet>();
             set.mesh = mesh;
             set.twoSided = obj.twoSided;
@@ -52,8 +86,7 @@ namespace Ages.Gi.Editor
                 Object.DestroyImmediate(set);
                 return null;
             }
-            string path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/{mesh.name} GI Cards.asset");
-            AssetDatabase.CreateAsset(set, path);
+            AgesPaths.Create(set, folder, $"{mesh.name} GI Cards");
             AgesUndo.Record(obj, "Assign GI Card Set");
             obj.cardSet = set;
             AgesUndo.Changed(obj);

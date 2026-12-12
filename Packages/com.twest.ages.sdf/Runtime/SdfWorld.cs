@@ -36,6 +36,13 @@ namespace Ages.Sdf
 
         [Tooltip("0 uses the library default.")]
         [SerializeField, Min(0)] int maxInstances;
+        [Tooltip("Editor: every static mesh in the scene gets a baked distance field and an occluder by itself, and stays current as objects are added. Turn it off to place occluders by hand.")]
+        [SerializeField] bool automaticOccluders;
+
+        /// <summary>Editor only: keep an occluder on every static mesh. The editor adds and bakes them as objects appear.</summary>
+        public bool AutomaticOccluders { get => automaticOccluders; set => automaticOccluders = value; }
+
+        void Reset() => automaticOccluders = true; // new worlds start in automatic mode
 
         readonly Dictionary<SdfMeshAsset, MeshEntry> _meshes = new Dictionary<SdfMeshAsset, MeshEntry>();
         readonly Dictionary<SdfOccluder, InstanceEntry> _instances = new Dictionary<SdfOccluder, InstanceEntry>();

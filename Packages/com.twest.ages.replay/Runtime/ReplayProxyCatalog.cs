@@ -24,6 +24,7 @@ namespace Ages.Replay
     [CreateAssetMenu(menuName = "AGES/Replay/Proxy Catalog", fileName = "ReplayProxyCatalog")]
     [Icon("Packages/com.twest.ages.replay/Editor/Icons/ReplayCatalog.png")]
     [HelpURL(ReplayDocs.Url)]
+    [Ages.EditorKit.AgesDefaultAsset("Replay")]
     public sealed class ReplayProxyCatalog : ScriptableObject
     {
         public List<ReplayProxyEntry> entries = new List<ReplayProxyEntry>();
@@ -32,7 +33,7 @@ namespace Ages.Replay
         public GameObject fallback;
 
         [Tooltip("Where Generate Proxies writes prefab variants.")]
-        public string generatedFolder = "Assets/ReplayProxies";
+        public string generatedFolder = "Assets/AGES/Replay/Proxies";
 
         readonly Dictionary<ulong, GameObject> _runtimeByKey = new Dictionary<ulong, GameObject>();
         readonly Dictionary<string, GameObject> _runtimeByName = new Dictionary<string, GameObject>();

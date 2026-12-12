@@ -54,7 +54,7 @@ namespace Ages.Sky.Editor
 
         public static string OutputRoot => Path.Combine(SystemPaths.ProjectRoot, "native", "out", "video");
 
-        [MenuItem("Tools/AGES/Sky/Render sample sequences")]
+        // Development tool, not a menu item: it enters Play mode and writes frames into the project.
         public static void Render() => RecordThen(null);
 
         /// <summary>

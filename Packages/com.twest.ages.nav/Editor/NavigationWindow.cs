@@ -70,7 +70,7 @@ namespace Ages.Nav.Editor
             _body.Add(new Button(() =>
             {
                 var asset = CreateInstance<T>();
-                AssetDatabase.CreateAsset(asset, AssetDatabase.GenerateUniqueAssetPath($"Assets/{typeof(T).Name}.asset"));
+                AssetDatabase.CreateAsset(asset, Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Navigation"), typeof(T).Name));
                 AgesUndo.Created(asset, "Create " + typeof(T).Name);
                 Rebuild();
             }) { text = "New " + ObjectNames.NicifyVariableName(typeof(T).Name) });

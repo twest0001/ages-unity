@@ -125,7 +125,7 @@ namespace Ages.Shadows.Editor
             if (prop.objectReferenceValue == null && GUILayout.Button("Create settings asset"))
             {
                 var s = CreateInstance<AgesShadowSettings>();
-                AssetDatabase.CreateAsset(s, AssetDatabase.GenerateUniqueAssetPath("Assets/AgesShadowSettings.asset"));
+                AssetDatabase.CreateAsset(s, Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Shadows"), "AgesShadowSettings"));
                 prop.objectReferenceValue = s;
             }
             else if (prop.objectReferenceValue != null && GUILayout.Button("Edit settings"))

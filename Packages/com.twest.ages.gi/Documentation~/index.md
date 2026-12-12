@@ -11,9 +11,22 @@ One bounce and more of dynamic diffuse lighting for URP: a surface cache of mesh
 1. Add **AGES Global Illumination** to the URP renderer asset. The renderer must
    be Deferred for the result to be composited.
 2. **GameObject > AGES > Global Illumination > GI World** (one per scene).
-3. Select the meshes that should give and receive bounce light and run
-   **Tools > AGES > Global Illumination > Add Selection**.
-4. Open **Window > AGES > Global Illumination > Debugger** to see what is missing.
+3. Nothing else is needed: a new GI World has **Automatic objects** on, so every
+   enabled mesh renderer in the scene takes part and stays current as objects are
+   added, removed or changed. Put **GI Opt Out** on a renderer (or a parent) to leave
+   it out; use the layer mask, the minimum size and **Static only** (editor) to narrow
+   the set. With Automatic objects off, add GI Objects by hand with
+   **Tools > AGES > Global Illumination > Add Selection** or **Add All Scene Meshes**.
+   **Tools > AGES > Global Illumination > Set Up All Scenes** adds a GI World to every
+   scene of the project.
+4. Open **Window > AGES > Global Illumination > Debugger** to see what is missing. Each
+   problem has a button that fixes it (add the renderer feature, switch to Deferred,
+   create the quality asset, set up distance fields); **Fix all** runs every fix of
+   errors and warnings as one undo step.
+
+Generated files (card sets, quality assets) go to `Assets/AGES/GI/` or, for data that
+belongs to one scene, to a folder next to that scene. The root is set in
+**Project Settings > AGES > Generated files**.
 
 ## Assets
 
@@ -29,12 +42,15 @@ One bounce and more of dynamic diffuse lighting for URP: a surface cache of mesh
   the per-frame budget.
 - `AgesGIWorld.Active.InvalidateLighting()` after lights jump.
 - `AgesGIWorld.DistanceFieldsRequested`: supply up to four distance field
-  volumes per camera.
+  volumes per camera. When the Distance Fields package is installed, the **Distance
+  Field Bridge** component does it for you (the inspector's "Set up distance fields"
+  button adds it, a Distance Field World and occluders). GI does not depend on that package.
 
 ## Limits
 
-- Without distance field volumes, world-space rays only reach the sky, so closed
-  rooms are too bright. Screen-space rays still work.
+- Without distance fields, rays that leave the screen only reach the sky, so closed
+  rooms are too bright. Screen-space rays still work. Install the Distance Fields package
+  and press "Set up distance fields" in the GI World inspector.
 - Card captures read the base colour, base map, emission colour and emission map
   of URP and legacy material properties. Other shaders capture as white.
 - Skinned meshes and terrain are not supported.

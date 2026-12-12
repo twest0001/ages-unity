@@ -194,7 +194,7 @@ namespace Ages.Facerig.EditorTools
         void SavePose()
         {
             if (face == null || face.rig == null) return;
-            string path = EditorUtility.SaveFilePanel("Save pose", "Assets", "pose", "json");
+            string path = EditorUtility.SaveFilePanel("Save pose", Ages.EditorKit.AgesPaths.Ensure(Ages.EditorKit.AgesPaths.Shared("Face Rig")), "pose", "json");
             if (string.IsNullOrEmpty(path)) return;
             var names = face.ControlNames;
             var pose = new Pose { gui = face.controlKind == AgesFaceRig.ControlKind.Gui };
@@ -209,7 +209,7 @@ namespace Ages.Facerig.EditorTools
         void LoadPose()
         {
             if (face == null || face.rig == null) return;
-            string path = EditorUtility.OpenFilePanel("Load pose", "Assets", "json");
+            string path = EditorUtility.OpenFilePanel("Load pose", Ages.EditorKit.AgesPaths.Ensure(Ages.EditorKit.AgesPaths.Shared("Face Rig")), "json");
             if (string.IsNullOrEmpty(path)) return;
             var pose = JsonUtility.FromJson<Pose>(File.ReadAllText(path));
             if (pose == null) return;

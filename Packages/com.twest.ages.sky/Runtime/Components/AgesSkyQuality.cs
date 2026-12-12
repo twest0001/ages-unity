@@ -12,6 +12,7 @@ namespace Ages.Sky.Components
     [CreateAssetMenu(menuName = "AGES/Sky/Quality", fileName = "SkyQuality")]
     [Icon("Packages/com.twest.ages.sky/Editor/Icons/AgesSkyQuality.png")]
     [HelpURL("Packages/com.twest.ages.sky/Documentation~/index.md")]
+    [Ages.EditorKit.AgesDefaultAsset("Sky")]
     public sealed class AgesSkyQuality : ScriptableObject
     {
         [Tooltip("The preset these values started from.")]

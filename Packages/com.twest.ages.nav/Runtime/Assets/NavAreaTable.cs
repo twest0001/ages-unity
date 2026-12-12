@@ -7,6 +7,7 @@ namespace Ages.Nav
 {
     /// <summary>The project's area types. Id 0 is not walkable, 1 is the default, 2..63 are these.</summary>
     [CreateAssetMenu(menuName = "AGES/Navigation/Area Table", fileName = "NavAreaTable")]
+    [Ages.EditorKit.AgesDefaultAsset("Navigation")]
     public sealed class NavAreaTable : ScriptableObject
     {
         [Serializable]

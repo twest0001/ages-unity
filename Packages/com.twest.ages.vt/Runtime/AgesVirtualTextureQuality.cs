@@ -5,6 +5,7 @@ namespace Ages.Vt
 {
     /// <summary>How much work virtual texturing may do per frame. The defaults are the library's.</summary>
     [CreateAssetMenu(menuName = "AGES/Virtual Texture Quality", fileName = "VirtualTextureQuality")]
+    [Ages.EditorKit.AgesDefaultAsset("Virtual Textures")]
     public sealed class AgesVirtualTextureQuality : ScriptableObject
     {
         [Header("Budgets (game / edit mode)")]

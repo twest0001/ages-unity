@@ -71,7 +71,7 @@ namespace Ages.PhysAnim.EditorTools
             var asset = ScriptableObject.CreateInstance<AgesRagdollAsset>();
             asset.skeleton = skeleton;
             Build(asset, animator);
-            var path = AssetDatabase.GenerateUniqueAssetPath($"Assets/{go.name} Ragdoll.asset");
+            var path = Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Physical Animation"), $"{go.name} Ragdoll");
             AssetDatabase.CreateAsset(asset, path);
             RagdollIssues.Cook(asset);
             AssetDatabase.SaveAssets();

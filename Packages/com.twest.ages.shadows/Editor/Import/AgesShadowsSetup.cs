@@ -133,7 +133,16 @@ namespace Ages.Shadows.Editor
             {
                 var main = MainDirectionalLight();
                 if (main == null)
-                    issues.Add(AgesIssue.Info("The open scene has no directional light."));
+                    issues.Add(AgesIssue.Info("The open scene has no directional light.")
+                        .WithFix("Add directional light", () =>
+                        {
+                            var go = new GameObject("Directional Light");
+                            var light = go.AddComponent<Light>();
+                            light.type = LightType.Directional;
+                            light.shadows = LightShadows.Soft;
+                            go.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+                            Undo.RegisterCreatedObjectUndo(go, "Add directional light");
+                        }));
                 else if (main.GetComponent<AgesShadowLight>() == null)
                     issues.Add(AgesIssue.Warning($"The main light '{main.name}' has no Shadow Light component, so it keeps URP shadows.", main)
                         .WithFix("Add", () => Undo.AddComponent<AgesShadowLight>(main.gameObject)));

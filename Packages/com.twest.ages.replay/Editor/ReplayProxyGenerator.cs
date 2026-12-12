@@ -56,7 +56,7 @@ namespace Ages.Replay.Editor
                 log.Add("No recorded prefabs found.");
                 return log;
             }
-            string folder = string.IsNullOrEmpty(catalog.generatedFolder) ? "Assets/ReplayProxies" : catalog.generatedFolder.TrimEnd('/');
+            string folder = string.IsNullOrEmpty(catalog.generatedFolder) ? "Assets/AGES/Replay/Proxies" : catalog.generatedFolder.TrimEnd('/');
             Directory.CreateDirectory(folder);
             AssetDatabase.Refresh();
 
@@ -184,7 +184,7 @@ namespace Ages.Replay.Editor
             if (catalog == null)
             {
                 catalog = ScriptableObject.CreateInstance<ReplayProxyCatalog>();
-                AssetDatabase.CreateAsset(catalog, AssetDatabase.GenerateUniqueAssetPath("Assets/ReplayProxyCatalog.asset"));
+                AssetDatabase.CreateAsset(catalog, Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Replay"), "ReplayProxyCatalog"));
                 Undo.RegisterCreatedObjectUndo(catalog, "Create replay catalog");
             }
             foreach (var line in Generate(catalog)) Debug.Log("[ages:replay] " + line, catalog);

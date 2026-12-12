@@ -63,7 +63,8 @@ namespace Ages.Ability.EditorTools
         {
             var database = (AbilityDatabase)target;
             if (database.assets.Any(a => a == null)) yield return AgesIssue.Error("The list has an empty entry", database);
-            if (database.tags == null) yield return AgesIssue.Warning("No tag registry: tags have no names and parents are unchecked", database);
+            if (database.tags == null) yield return AgesIssue.Warning("No tag registry: tags have no names and parents are unchecked", database)
+                .WithFix("Create tag registry", () => AgesFixes.Assign(database, "tags", AgesFixes.CreateAsset<TagRegistry>("Ability")));
             foreach (var p in AbilityProject.Link(AssetStore.Closure(database.assets), database.tags, database.cues))
             {
                 var context = p.Asset != null ? (Object)p.Asset : database;
@@ -138,7 +139,8 @@ namespace Ages.Ability.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             if (((AbilityWorldHost)target).database == null)
-                yield return AgesIssue.Info("Without a database, assets register when actors first use them", target);
+                yield return AgesIssue.Info("Without a database, assets register when actors first use them", target)
+                    .WithAssignOrCreateAsset<AbilityDatabase>(target, "database");
         }
     }
 

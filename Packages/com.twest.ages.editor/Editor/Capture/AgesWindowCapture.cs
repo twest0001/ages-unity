@@ -34,11 +34,16 @@ namespace Ages.EditorKit
             public bool Dark;
             /// <summary>For an inspector shot: the inspected type; Type is then the AgesInspector class.</summary>
             public Type Inspected;
+            /// <summary>A before/after inspector shot: the [AgesFixShot] method that builds the broken state.</summary>
+            public MethodInfo Shot;
             /// <summary>For a free-form shot: builds the content into the host; Label is the file name stem.</summary>
             public Action<VisualElement, bool> Build;
             public string Label;
             public int W, H;
         }
+
+        static AgesFixShot s_ShotData;
+        static int s_ShotStage;
 
         const string ModeKey = "Ages.Capture.Mode";
         const string InspectorWidthKey = "Ages.Capture.InspectorWidth";
@@ -92,6 +97,21 @@ namespace Ages.EditorKit
         {
             SessionState.SetString(ModeKey, "hubinstall");
             SessionState.SetBool(FailedKey, alreadyFailed);
+            SessionState.SetBool(PendingKey, true);
+            EditorApplication.update -= Update;
+            EditorApplication.update += Update;
+            EditorApplication.EnterPlaymode();
+        }
+
+        /// <summary>
+        /// Batch entry point for before/after shots of inspectors with fix buttons: every static method marked
+        /// [AgesFixShot] builds an object with problems and names the fixes to press. Dark skin; one PNG before and
+        /// one after, written to -agesShotDir as &lt;name&gt;-before-dark.png and &lt;name&gt;-after-dark.png.
+        /// </summary>
+        public static void CaptureFixShots()
+        {
+            SessionState.SetString(ModeKey, "fixshots");
+            SessionState.SetBool(FailedKey, false);
             SessionState.SetBool(PendingKey, true);
             EditorApplication.update -= Update;
             EditorApplication.update += Update;
@@ -266,6 +286,9 @@ namespace Ages.EditorKit
             {
                 s_Jobs = new List<Job>();
                 bool fixes = SessionState.GetString(ModeKey, "") == "fixes";
+                if (SessionState.GetString(ModeKey, "") == "fixshots")
+                    foreach (var m in TypeCache.GetMethodsWithAttribute<AgesFixShotAttribute>().OrderBy(m => m.Name))
+                        s_Jobs.Add(new Job { Type = m.DeclaringType, Dark = true, Shot = m });
                 bool hubInstall = SessionState.GetString(ModeKey, "") == "hubinstall";
                 if (hubInstall) s_Jobs.AddRange(HubInstallJobs());
                 var wanted = Arg("-agesShotWindows").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
@@ -287,7 +310,25 @@ namespace Ages.EditorKit
                 return;
             }
             if (++s_Frame < 12) return;
-            Save();
+            if (s_Jobs[s_Index].Shot != null && s_ShotStage == 0)
+            {
+                Save("-before");
+                try
+                {
+                    var list = s_Content?.Q<IssueList>();
+                    foreach (var label in s_ShotData.FixLabels)
+                        if (list == null || !list.RunFixByLabel(label))
+                        {
+                            SessionState.SetBool(FailedKey, true);
+                            Debug.Log($"AGES-FAIL editor.fixshot {s_ShotData.Name}: no fix button '{label}'");
+                        }
+                }
+                catch (Exception e) { SessionState.SetBool(FailedKey, true); Debug.LogError($"AGES-FAIL editor.fixshot {s_ShotData.Name}: {e}"); }
+                s_ShotStage = 1;
+                s_Frame = 0;
+                return;
+            }
+            Save(s_Jobs[s_Index].Shot != null ? "-after" : "");
             Next();
         }
 
@@ -327,7 +368,9 @@ namespace Ages.EditorKit
 
         static void Setup(Job job)
         {
-            int w = job.W > 0 ? job.W : job.Attr?.Width ?? (job.Build != null ? 980 : 440), h = job.H > 0 ? job.H : job.Attr?.Height ?? (job.Build != null ? 1100 : 900);
+            int w = job.W > 0 ? job.W : job.Attr?.Width ?? (job.Shot != null ? 520 : job.Build != null ? 980 : 440), h = job.H > 0 ? job.H : job.Attr?.Height ?? (job.Build != null ? 1100 : 900);
+            s_ShotStage = 0;
+            s_ShotData = job.Shot != null ? (AgesFixShot)job.Shot.Invoke(null, null) : null;
             s_CropHeight = 0;
             s_Content = null;
             s_Rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "AGES capture" };
@@ -354,7 +397,8 @@ namespace Ages.EditorKit
             AgesWindow.s_ThemeOverride = job.Dark;
             try
             {
-                if (job.Build != null) { job.Build(host, job.Dark); s_Content = host; }
+                if (s_ShotData != null) BuildShot(host, job.Dark);
+                else if (job.Build != null) { job.Build(host, job.Dark); s_Content = host; }
                 else if (job.Inspected != null) BuildInspector(job, host);
                 else
                 {
@@ -364,6 +408,25 @@ namespace Ages.EditorKit
             }
             finally { AgesWindow.s_ThemeOverride = null; }
             doc.rootVisualElement.Add(host);
+        }
+
+        static void BuildShot(VisualElement host, bool dark)
+        {
+            s_Target = null; // the scenario owns the object and cleans it up
+            s_Editor = UnityEditor.Editor.CreateEditor(s_ShotData.Target);
+            var header = new Label(ObjectNames.NicifyVariableName(s_ShotData.Target.GetType().Name));
+            header.style.unityFontStyleAndWeight = FontStyle.Bold;
+            header.style.paddingLeft = header.style.paddingTop = header.style.paddingBottom = 6;
+            header.style.fontSize = 13;
+            host.style.backgroundColor = dark ? (Color)new Color32(56, 56, 56, 255) : (Color)new Color32(200, 200, 200, 255);
+            host.Add(header);
+            var body = s_Editor.CreateInspectorGUI();
+            body.style.flexGrow = 0;
+            body.style.minHeight = 0;
+            body.style.marginLeft = body.style.marginRight = 6;
+            body.Bind(s_Editor.serializedObject);
+            host.Add(body);
+            s_Content = host;
         }
 
         /// <summary>An inspector as the Inspector window shows it: a header with the type name, then the inspector.</summary>
@@ -400,7 +463,7 @@ namespace Ages.EditorKit
             s_Content = host;
         }
 
-        static void Save()
+        static void Save(string suffix = "")
         {
             var job = s_Jobs[s_Index];
             if (s_Rt == null) return;
@@ -420,7 +483,7 @@ namespace Ages.EditorKit
             tex.ReadPixels(new Rect(0, s_Rt.height - cropped, s_Rt.width, cropped), 0, 0);
             tex.Apply();
             RenderTexture.active = prev;
-            string name = job.Label != null ? job.Label + (job.Dark ? "-dark" : "-light") + ".png" : (job.Inspected != null ? "inspector-" + job.Inspected.Name : job.Attr.Name ?? job.Type.Name) + (job.Dark ? "-dark" : "-light") + ".png";
+            string name = job.Shot != null ? s_ShotData.Name + suffix + (job.Dark ? "-dark" : "-light") + ".png" : job.Label != null ? job.Label + (job.Dark ? "-dark" : "-light") + ".png" : (job.Inspected != null ? "inspector-" + job.Inspected.Name : job.Attr.Name ?? job.Type.Name) + (job.Dark ? "-dark" : "-light") + ".png";
             string path = Path.Combine(OutputFolder, name);
             File.WriteAllBytes(path, tex.EncodeToPNG());
             var mid = (Color32)tex.GetPixel(tex.width / 2, tex.height / 2);
@@ -439,6 +502,7 @@ namespace Ages.EditorKit
             s_Editor = null;
             s_Target = null;
             s_Content = null;
+            if (s_ShotData != null) { s_ShotData.Cleanup?.Invoke(); s_ShotData = null; }
             if (s_Go != null) UnityEngine.Object.DestroyImmediate(s_Go);
             if (s_Panel != null) UnityEngine.Object.DestroyImmediate(s_Panel);
             if (s_Rt != null) { s_Rt.Release(); UnityEngine.Object.DestroyImmediate(s_Rt); }
