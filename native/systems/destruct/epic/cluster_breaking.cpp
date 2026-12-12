@@ -7,7 +7,8 @@
 //
 // Differences from 5.9: contact strain goes to the piece whose shape was hit (5.9
 // gives it to the child nearest the contact with propagation on, or every child
-// touching it with propagation off); no maximum simulated level.
+// touching it with propagation off); no maximum simulated level. A forced release
+// (BreakParams::forced) is ours: it replays breaks decided elsewhere.
 
 #include "ages/epic/ages_destruct_epic.h"
 
@@ -102,6 +103,11 @@ uint32_t evaluate_cluster(const Asset& asset, NodeState& state, uint32_t cluster
     // out_members[i] holds a temporary "released" mark.
     for (uint32_t i = 0; i < member_count; ++i) {
         const uint32_t m = members[i];
+        if (params.forced) {
+            out_members[i] = !leaf_body && params.forced[m] && !(state.flags[m] & NODE_STATE_RELEASED) ? 1u : 0u;
+            releases += out_members[i];
+            continue;
+        }
         const float strain = state.strain[m] > state.damage[m] ? state.strain[m] : state.damage[m];
         state.strain[m] = strain;
         state.damage[m] = 0.0f;
@@ -125,7 +131,7 @@ uint32_t evaluate_cluster(const Asset& asset, NodeState& state, uint32_t cluster
     const uint32_t edge_begin = first_edge(asset, lowest);
 
     // Propagation through the connection graph, before connections are cut.
-    if (params.cook_flags & AGES_DESTRUCT_COOK_PROPAGATION) {
+    if ((params.cook_flags & AGES_DESTRUCT_COOK_PROPAGATION) && !params.forced) {
         for (uint32_t i = 0; i < member_count; ++i) {
             const uint32_t m = members[i];
             const float strain = state.strain[m];

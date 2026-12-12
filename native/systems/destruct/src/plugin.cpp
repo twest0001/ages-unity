@@ -263,6 +263,42 @@ ages_result AGES_CALL debug_snapshot(ages_plugin_ctx* ctx, ages_destruct_world w
     return count && (out || !capacity) ? debug_edges(*w, object, out, capacity, count) : AGES_ERR_INVALID_ARG;
 }
 
+ages_result AGES_CALL object_release_fn(ages_plugin_ctx* ctx, ages_destruct_world world, const ages_destruct_release_desc* desc)
+{
+    AGES_WORLD(w);
+    return versioned(desc, AGES_DESTRUCT_RELEASE_DESC_VERSION) ? release_nodes(*w, *desc) : AGES_ERR_INVALID_ARG;
+}
+
+ages_result AGES_CALL object_node_bits_fn(ages_plugin_ctx* ctx, ages_destruct_world world, ages_destruct_object object, int32_t kind,
+                                          uint32_t* out, uint32_t capacity, uint32_t* count)
+{
+    AGES_WORLD(w);
+    return count && (out || !capacity) ? node_bits(*w, object, kind, out, capacity, count) : AGES_ERR_INVALID_ARG;
+}
+
+ages_result AGES_CALL world_set_budget_fn(ages_plugin_ctx* ctx, ages_destruct_world world, const ages_destruct_budget_desc* desc)
+{
+    AGES_WORLD(w);
+    if (!desc) {
+        w->budget = ages_destruct_budget_desc{};
+        return AGES_OK;
+    }
+    if (!versioned(desc, AGES_DESTRUCT_BUDGET_DESC_VERSION) || (desc->flags & ~AGES_DESTRUCT_BUDGET_FREEZE_OVER_CAP) ||
+        !(desc->freeze_after_sleep >= 0.0f) || !(desc->min_volume >= 0.0f) || !(desc->removal_duration >= 0.0f) ||
+        !__builtin_isfinite(desc->freeze_after_sleep) || !__builtin_isfinite(desc->min_volume) ||
+        !__builtin_isfinite(desc->removal_duration))
+        return AGES_ERR_INVALID_ARG;
+    w->budget = *desc;
+    w->budget._pad0 = 0;
+    return AGES_OK;
+}
+
+ages_result AGES_CALL world_stats_fn(ages_plugin_ctx* ctx, ages_destruct_world world, ages_destruct_world_stats* out)
+{
+    AGES_WORLD(w);
+    return out ? world_stats(*w, out) : AGES_ERR_INVALID_ARG;
+}
+
 const ages_destruct_api kApi = {
     sizeof(ages_destruct_api),
     AGES_DESTRUCT_API_MINOR,
@@ -305,6 +341,10 @@ const ages_destruct_api kApi = {
     cache_play,
     cache_stop,
     debug_snapshot,
+    object_release_fn,
+    object_node_bits_fn,
+    world_set_budget_fn,
+    world_stats_fn,
 };
 
 void AGES_CALL shutdown(ages_plugin_ctx* ctx)
@@ -359,7 +399,7 @@ ages_result AGES_CALL query_key(ages_plugin_ctx*, const char* key, int64_t* out)
 const ages_plugin_desc kDesc = {
     sizeof(ages_plugin_desc), AGES_PLUGIN_DESC_VERSION, AGES_ABI_MAJOR, AGES_ABI_MINOR,
     "destruct", AGES_BUILD_ID, AGES_DESTRUCT_API_MAJOR, AGES_DESTRUCT_API_MINOR,
-    AGES_DESTRUCT_STATE_SCHEMA, AGES_DESTRUCT_STATE_SCHEMA,
+    AGES_DESTRUCT_STATE_SCHEMA, 1u,
     AGES_CAP_STATE_SAVE | AGES_CAP_BATCH_JOBS | AGES_CAP_DEBUG_SNAPSHOT,
     init, shutdown, state_save, state_load, query_key, &kApi,
 };

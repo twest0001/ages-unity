@@ -61,6 +61,17 @@
         "com.unity.mathematics": "1.4.0"
       }
     },
+    "com.twest.ages.assetfetch": {
+      "version": "file:com.twest.ages.assetfetch",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.credits": "0.1.0",
+        "com.unity.cloud.gltfast": "6.22.0"
+      }
+    },
     "com.twest.ages.audiograph": {
       "version": "file:com.twest.ages.audiograph",
       "depth": 0,
@@ -98,6 +109,18 @@
         "com.unity.burst": "2.0.0",
         "com.unity.collections": "6.7.0",
         "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.charactersetup": {
+      "version": "file:com.twest.ages.charactersetup",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.wind": "0.1.0",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.physics": "1.0.0"
       }
     },
     "com.twest.ages.cine": {
@@ -139,6 +162,15 @@
         "com.unity.modules.physics": "1.0.0",
         "com.unity.modules.imgui": "1.0.0",
         "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.credits": {
+      "version": "file:com.twest.ages.credits",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0"
       }
     },
     "com.twest.ages.crowd": {
@@ -322,18 +354,6 @@
         "com.unity.mathematics": "1.4.0"
       }
     },
-    "com.twest.ages.looks": {
-      "version": "file:com.twest.ages.looks",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {
-        "com.twest.ages": "0.1.0",
-        "com.twest.ages.editor": "0.1.0",
-        "com.twest.ages.storm": "0.1.0",
-        "com.twest.ages.sky": "0.1.0",
-        "com.unity.render-pipelines.universal": "17.7.0"
-      }
-    },
     "com.twest.ages.input": {
       "version": "file:com.twest.ages.input",
       "depth": 0,
@@ -345,6 +365,18 @@
         "com.unity.collections": "6.7.0",
         "com.unity.inputsystem": "6.7.0",
         "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.looks": {
+      "version": "file:com.twest.ages.looks",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.storm": "0.1.0",
+        "com.twest.ages.sky": "0.1.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
       }
     },
     "com.twest.ages.manylight": {
@@ -595,6 +627,7 @@
       "dependencies": {
         "com.twest.ages": "0.1.0",
         "com.twest.ages.editor": "0.1.0",
+        "com.twest.virtualgeometry": "0.1.0",
         "com.unity.render-pipelines.universal": "17.7.0",
         "com.unity.burst": "2.0.0",
         "com.unity.collections": "6.7.0",
@@ -642,6 +675,19 @@
       "dependencies": {
         "com.twest.ages": "0.1.0",
         "com.twest.ages.editor": "0.1.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.storm": {
+      "version": "file:com.twest.ages.storm",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.sky": "0.1.0",
+        "com.twest.ages.wind": "0.1.0",
+        "com.twest.ages.water": "0.1.0",
         "com.unity.render-pipelines.universal": "17.7.0"
       }
     },
@@ -708,6 +754,17 @@
         "com.unity.modules.imgui": "1.0.0",
         "com.unity.modules.physics": "1.0.0",
         "com.unity.modules.vehicles": "1.0.0"
+      }
+    },
+    "com.twest.ages.vehiclesetup": {
+      "version": "file:com.twest.ages.vehiclesetup",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.vehicles": "0.1.0",
+        "com.unity.modules.physics": "1.0.0"
       }
     },
     "com.twest.ages.vfx": {
@@ -792,6 +849,19 @@
       "depth": 1,
       "source": "builtin",
       "dependencies": {}
+    },
+    "com.unity.cloud.gltfast": {
+      "version": "6.22.0",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.burst": "1.8.30",
+        "com.unity.collections": "2.6.8",
+        "com.unity.mathematics": "1.3.3",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "url": "https://packages.unity.com"
     },
     "com.unity.collections": {
       "version": "6.7.0",
@@ -1149,19 +1219,6 @@
       "depth": 1,
       "source": "builtin",
       "dependencies": {}
-    },
-    "com.twest.ages.storm": {
-      "version": "file:com.twest.ages.storm",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {
-        "com.twest.ages": "0.1.0",
-        "com.twest.ages.editor": "0.1.0",
-        "com.twest.ages.sky": "0.1.0",
-        "com.twest.ages.wind": "0.1.0",
-        "com.twest.ages.water": "0.1.0",
-        "com.unity.render-pipelines.universal": "17.7.0"
-      }
     }
   }
 }

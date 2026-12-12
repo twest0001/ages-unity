@@ -146,6 +146,17 @@ void test_hulls()
         fold(view.content_hash);
     }
 
+    // A 20 m box: unit-density inertia near 1e17 cm^5 must still validate.
+    n = 0;
+    for (int x = -1; x <= 1; x += 2) {
+        for (int y = -1; y <= 1; y += 2) {
+            for (int z = -1; z <= 1; z += 2) points[n++] = Vec3f(Vec3(x * 1000.0, y * 1000.0, z * 1000.0));
+        }
+    }
+    ConvexCookInput big_in = {points, n, -1, 0};
+    EXPECT(cook_convex(&g_host.api, big_in, blob) == AGES_OK, "20 m box cook");
+    EXPECT(geometry_blob_open(&g_host.api, blob.data(), blob.size(), view) == AGES_OK, "20 m box opens");
+
     // Degenerate input: collinear, coincident, too few.
     for (uint32_t i = 0; i < 32; ++i) points[i] = Vec3f(Vec3(i * 3.0, i * 6.0, i * 9.0));
     ConvexCookInput line = {points, 32, -1, 0};

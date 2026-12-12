@@ -53,6 +53,8 @@ struct BreakParams {
     uint32_t cook_flags;           // AGES_DESTRUCT_COOK_*
     uint32_t max_releases;         // 0 = unlimited
     bool split_unreleased;         // find islands even if nothing is released (ours, not 5.9)
+    const uint8_t* forced;         // non-null: release exactly the members marked here, no threshold and no
+                                   // propagation; strain and damage are left as they are (ours, for replication)
 };
 
 // Strain threshold of a node (5.9 damage models), times damage_scale. For

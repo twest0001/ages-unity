@@ -25,7 +25,8 @@ void AgesPlaceVertex(float2 node, float3 positionOS, float3 normalOS, out float3
 {
     AgesPiece piece = _AgesPieces[(uint)(node.x + 0.5)];
     positionWS = piece.pos + AgesQuatRotate(piece.rot, positionOS * piece.scale);
-    normalWS = AgesQuatRotate(piece.rot, normalOS);
+    // Inverse-transpose of a per-axis scale (a removed piece has scale 0 and no area).
+    normalWS = AgesQuatRotate(piece.rot, normalize(normalOS / max(piece.scale, 1e-6)));
 }
 
 // Shader Graph custom function: world-space position and normal.

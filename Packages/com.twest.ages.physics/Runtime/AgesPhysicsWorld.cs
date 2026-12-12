@@ -91,6 +91,10 @@ namespace Ages.Physics
 
         /// <summary>Every event the library reported, after the per-component callbacks.</summary>
         public event Action<AgesPhysEvent> onEvent;
+        /// <summary>Each step, after moved transforms are synced and before commands are sent: set kinematic targets here.</summary>
+        public event Action<AgesPhysicsWorld, float> beforeStep;
+        /// <summary>Each step, after the step's events were dispatched.</summary>
+        public event Action<AgesPhysicsWorld, float> afterStep;
         /// <summary>The character query provider's pointers changed (before a swap or destroy, and again after re-creation).</summary>
         public event Action<AgesPhysicsWorld> ProviderInvalidated;
 
@@ -165,6 +169,7 @@ namespace Ages.Physics
             _found = new NativeList<Pose>(64, Allocator.Persistent);
             _events = new NativeArray<AgesPhysEvent>(512, Allocator.Persistent);
             StepCount = 0;
+            _stepContactsAt = -1;
             PhysSystem.ProviderInvalidated += OnProviderInvalidated;
             PhysSystem.Swapped += OnSwapped;
             Collect();
@@ -734,6 +739,7 @@ namespace Ages.Physics
             if (!IsBuilt) Build();
             if (dt <= 0) return;
             SyncTransforms();
+            beforeStep?.Invoke(this, dt);
             Flush();
             ApplyDesc();
             PhysSystem.Handle.Complete();
@@ -752,6 +758,7 @@ namespace Ages.Physics
             ReadMoved();
             Write(1f, !Application.isPlaying);
             DispatchEvents();
+            afterStep?.Invoke(this, dt);
         }
 
         /// <summary>Teleports (or targets) bodies whose transform a script or the user moved.</summary>
@@ -999,6 +1006,29 @@ namespace Ages.Physics
             var s = new AgesPhysStats { size = (uint)sizeof(AgesPhysStats), version = AgesPhysH.AGES_PHYS_STATS_VERSION };
             if (IsBuilt) AgesCore.Check(Api.world_stats(PhysSystem.Context, _world, &s), "world_stats");
             return s;
+        }
+
+        AgesPhysContact[] _stepContacts = Array.Empty<AgesPhysContact>();
+        int _stepContactCount;
+        long _stepContactsAt = -1;
+
+        /// <summary>
+        /// The last step's contacts, read once per step and shared by every caller
+        /// without allocating. Valid until the next step.
+        /// </summary>
+        public ReadOnlySpan<AgesPhysContact> StepContacts()
+        {
+            if (!IsBuilt) return ReadOnlySpan<AgesPhysContact>.Empty;
+            if (_stepContactsAt == StepCount) return new ReadOnlySpan<AgesPhysContact>(_stepContacts, 0, _stepContactCount);
+            uint count = 0;
+            int r = Api.contacts_get(PhysSystem.Context, _world, null, 0, &count);
+            if (r < 0 && r != AgesAbiH.AGES_ERR_BUFFER_TOO_SMALL) AgesCore.Check(r, "contacts_get");
+            if (_stepContacts.Length < count) _stepContacts = new AgesPhysContact[Mathf.NextPowerOfTwo((int)count)];
+            if (count > 0)
+                fixed (AgesPhysContact* p = _stepContacts) AgesCore.Check(Api.contacts_get(PhysSystem.Context, _world, p, count, &count), "contacts_get");
+            _stepContactCount = (int)count;
+            _stepContactsAt = StepCount;
+            return new ReadOnlySpan<AgesPhysContact>(_stepContacts, 0, _stepContactCount);
         }
 
         public AgesPhysContact[] Contacts()

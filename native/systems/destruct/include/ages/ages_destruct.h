@@ -13,13 +13,24 @@
  * Model. A cooked collection is a tree of NODES (breadth-first, root first). A
  * BODY is one rigid body: a cluster node plus the MEMBERS still attached to it
  * (children of the cluster node, or the node itself for a leaf). Collision
- * shapes are the members' hulls, one per member, in body_shapes order. A new
- * object is one body: cluster = root, members = the root's children.
+ * shapes are the members' hulls in body_shapes order: one per member, except
+ * that a member marked NODE_CONCAVE (its hull would over-fill it, as for a house
+ * shell) is stood for by its children's hulls, level by level while the body
+ * stays within max_shapes_per_body. A new object is one body: cluster = root,
+ * members = the root's children.
  *
- * Body frame. A body's transform places the whole collection's coordinate space:
- * an unmoved body has the object's transform, and node n of it is at
- * body.transform * node[n].rest. Render vertices are stored in collection space,
- * so a vertex is placed by its node's output transform alone.
+ * Determinism. Fracture and cooking give the same bytes for the same mesh,
+ * recipe and settings. The breaking step is deterministic for the same inputs
+ * in the same order (body states, contacts, strain, fields) on the same build;
+ * the physics engine feeding it usually is not, so a networked game should run
+ * breaking on the server only and send the released nodes (object_node_bits or
+ * the BREAK events) to clients, which apply them with object_release.
+ *
+ * Body frame. A body's transform places the whole collection's coordinate space,
+ * scaled per axis by the object's scale S: an unmoved body has the object's
+ * position and rotation, and node n of it is at body.transform * (S * node[n].rest).
+ * Render vertices are stored in collection space, so a vertex is placed by its
+ * node's output transform alone (that transform carries S in its scale).
  *
  * Units are the host's (ages_space). Mass kg, time s, angles rad. Strain and
  * contact impulses are in kg * host units / s.
@@ -45,8 +56,8 @@
 AGES_BEGIN_C
 
 #define AGES_DESTRUCT_API_MAJOR 1u
-#define AGES_DESTRUCT_API_MINOR 0u
-#define AGES_DESTRUCT_STATE_SCHEMA 1u
+#define AGES_DESTRUCT_API_MINOR 1u
+#define AGES_DESTRUCT_STATE_SCHEMA 2u /* 1 still loads */
 
 /* Limits (also answered by desc->query, keys "max_worlds" etc.). */
 #define AGES_DESTRUCT_MAX_WORLDS       16u
@@ -172,6 +183,7 @@ AGES_ASSERT_SIZE(ages_destruct_edit_desc, 40);
 #define AGES_DESTRUCT_NODE_LEAF     1u
 #define AGES_DESTRUCT_NODE_ANCHORED 2u /* a body holding it (or a descendant) is kinematic */
 #define AGES_DESTRUCT_NODE_NO_BREAK 4u /* never released from its parent */
+#define AGES_DESTRUCT_NODE_CONCAVE  8u /* its hull over-fills it: a body holding it collides with its children's hulls */
 
 /* Breadth-first: parent < index, and a node's children are contiguous. */
 typedef struct ages_destruct_node {
@@ -294,12 +306,13 @@ AGES_ASSERT_SIZE(ages_destruct_world_desc, 32);
 #define AGES_DESTRUCT_OBJECT_SLEEPING      2u /* bodies are created asleep */
 #define AGES_DESTRUCT_OBJECT_NO_IMPACT     4u /* contacts add no strain */
 #define AGES_DESTRUCT_OBJECT_NO_REMOVAL    8u
+#define AGES_DESTRUCT_OBJECT_REPLICA      16u /* breaks only through object_release (a network client's copy) */
 
 typedef struct ages_destruct_object_desc {
     uint32_t size; uint32_t version; /* AGES_DESTRUCT_OBJECT_DESC_VERSION */
     uint64_t asset_id;
     uint64_t user;                   /* returned in BODY_CREATE ops */
-    ages_transform transform;        /* scale must be 1 (bake scale into the asset) */
+    ages_transform transform;        /* scale: per axis, > 0; scales pieces, hulls, mass (strain thresholds stay) */
     uint32_t flags;                  /* AGES_DESTRUCT_OBJECT_* */
     float damage_scale;              /* multiplies thresholds; 0 = 1 */
 } ages_destruct_object_desc;
@@ -339,11 +352,13 @@ AGES_ASSERT_SIZE(ages_destruct_body_info, 80);
 
 #define AGES_DESTRUCT_SHAPE_CLUSTER_HULL 1u /* one hull standing for all members */
 
-/* Shape i of a body = hull of `node` (asset_hull points), placed at `local` in the body frame. */
+/* Shape i of a body = hull of `node` (asset_hull points), placed at `local` in the
+ * body frame and scaled by local.scale (the object's scale). Contacts on shape i
+ * strain the body member whose subtree holds `node`. */
 typedef struct ages_destruct_body_shape {
     uint32_t node;
     uint32_t flags;                  /* AGES_DESTRUCT_SHAPE_* */
-    ages_transform local;            /* = node.rest */
+    ages_transform local;            /* pos = S * node.rest.pos, rot = identity, scale = S */
 } ages_destruct_body_shape;
 AGES_ASSERT_SIZE(ages_destruct_body_shape, 56);
 
@@ -507,6 +522,9 @@ AGES_ASSERT_SIZE(ages_destruct_op, 136);
 #define AGES_DESTRUCT_EVENT_REMOVED         4
 #define AGES_DESTRUCT_EVENT_OBJECT_GONE     5
 #define AGES_DESTRUCT_EVENT_RECORDING_ENDED 6
+#define AGES_DESTRUCT_EVENT_FROZEN          7 /* a released body turned static (budget freeze_after_sleep or the cap) */
+
+#define AGES_DESTRUCT_EVENT_FORCED 1u /* BREAK: released by object_release, not by strain */
 
 typedef struct ages_destruct_event {
     int32_t kind;                    /* AGES_DESTRUCT_EVENT_* */
@@ -514,7 +532,7 @@ typedef struct ages_destruct_event {
     ages_destruct_object object;
     ages_destruct_body body;         /* the node's new body for BREAK */
     uint32_t level;
-    uint32_t _pad0;
+    uint32_t flags;                  /* AGES_DESTRUCT_EVENT_FORCED */
     ages_vec3 position; float strain;
     ages_vec3 velocity; float mass;
 } ages_destruct_event;
@@ -571,13 +589,64 @@ typedef struct ages_destruct_debug_edge {
 } ages_destruct_debug_edge;
 AGES_ASSERT_SIZE(ages_destruct_debug_edge, 24);
 
+/* ---- networking ------------------------------------------------------------- */
+
+/* Release exactly these nodes, as if their strain had broken them: no threshold,
+ * no propagation, no strain left on neighbours. Ancestors not yet released are
+ * released first; already released or removed nodes are skipped. What is left of
+ * each body splits into connected islands as in a normal break. Nodes are
+ * applied in ascending order (breadth-first: parents first), so a whole
+ * released bitmask can be given at once. Queues ops and BREAK events (FORCED). */
+typedef struct ages_destruct_release_desc {
+    uint32_t size; uint32_t version; /* AGES_DESTRUCT_RELEASE_DESC_VERSION */
+    ages_destruct_object object;
+    ages_cview nodes;                /* uint32_t node indices */
+    ages_vec3 impulse;               /* world; each released body gains impulse / its mass of velocity */
+    uint32_t flags;                  /* reserved, 0 */
+} ages_destruct_release_desc;
+#define AGES_DESTRUCT_RELEASE_DESC_VERSION 1u
+AGES_ASSERT_SIZE(ages_destruct_release_desc, 56);
+
+#define AGES_DESTRUCT_BITS_RELEASED 1 /* bit n: node n is no longer part of its parent's body */
+#define AGES_DESTRUCT_BITS_REMOVED  2 /* bit n: node n was removed (killed, culled or shrunk away) */
+
+/* ---- budget ----------------------------------------------------------------- *
+ * Keeps debris affordable. Only released (broken-off) bodies are touched; an
+ * intact object never is. Applied at the end of each step, oldest bodies first. */
+#define AGES_DESTRUCT_BUDGET_FREEZE_OVER_CAP 1u /* over the cap, freeze (static) instead of removing */
+
+typedef struct ages_destruct_budget_desc {
+    uint32_t size; uint32_t version; /* AGES_DESTRUCT_BUDGET_DESC_VERSION */
+    uint32_t max_dynamic_bodies;     /* 0 = no cap; over it the oldest released dynamic bodies are removed (or frozen) */
+    uint32_t flags;                  /* AGES_DESTRUCT_BUDGET_* */
+    float freeze_after_sleep;        /* s asleep before a released body turns static for good; 0 = never */
+    float min_volume;                /* L^3: released bodies smaller than this are removed once asleep; 0 = off */
+    float removal_duration;          /* s culled bodies take to shrink away; 0 = at once */
+    uint32_t _pad0;
+} ages_destruct_budget_desc;
+#define AGES_DESTRUCT_BUDGET_DESC_VERSION 1u
+AGES_ASSERT_SIZE(ages_destruct_budget_desc, 32);
+
+typedef struct ages_destruct_world_stats {
+    uint32_t size; uint32_t version; /* AGES_DESTRUCT_WORLD_STATS_VERSION */
+    uint32_t objects;
+    uint32_t bodies;
+    uint32_t dynamic_bodies;         /* awake or asleep */
+    uint32_t sleeping_bodies;
+    uint32_t frozen_bodies;          /* released bodies made static by the budget */
+    uint32_t culled_total;           /* bodies removed or frozen by the budget since the world was made */
+} ages_destruct_world_stats;
+#define AGES_DESTRUCT_WORLD_STATS_VERSION 1u
+AGES_ASSERT_SIZE(ages_destruct_world_stats, 32);
+
 /* ---- function table --------------------------------------------------------- */
 
 typedef struct ages_destruct_api {
     uint32_t size; uint32_t version; /* sizeof(ages_destruct_api), AGES_DESTRUCT_API_MINOR */
 
-    /* MAIN: copies the mesh. AGES_DESTRUCT_ERR_NOT_CLOSED for open meshes,
-     * AGES_ERR_UNSUPPORTED for concave ones (not yet supported). */
+    /* MAIN: copies the mesh. AGES_DESTRUCT_ERR_NOT_CLOSED for open meshes. Any
+     * closed shape fractures, concave or with cavities; a mesh of several solids
+     * becomes a compound (root = cluster, one child part per solid). */
     ages_result (AGES_CALL *builder_create)(ages_plugin_ctx* ctx, const ages_destruct_mesh_desc* mesh, ages_destruct_builder* out_builder);
     /* MAIN */
     ages_result (AGES_CALL *builder_destroy)(ages_plugin_ctx* ctx, ages_destruct_builder builder);
@@ -681,6 +750,18 @@ typedef struct ages_destruct_api {
     /* READ: connection edges of one object (or all, with a null object). */
     ages_result (AGES_CALL *debug_snapshot)(ages_plugin_ctx* ctx, ages_destruct_world world, ages_destruct_object object,
                                             ages_destruct_debug_edge* out_edges, uint32_t capacity, uint32_t* out_count);
+
+    /* ---- minor 1 ---- */
+    /* MAIN: see ages_destruct_release_desc. */
+    ages_result (AGES_CALL *object_release)(ages_plugin_ctx* ctx, ages_destruct_world world, const ages_destruct_release_desc* desc);
+    /* READ: a bitmask over the object's nodes (AGES_DESTRUCT_BITS_*), 32 nodes per word,
+     * node n in word n / 32, bit n % 32. *out_count = (node_count + 31) / 32. */
+    ages_result (AGES_CALL *object_node_bits)(ages_plugin_ctx* ctx, ages_destruct_world world, ages_destruct_object object,
+                                              int32_t kind, uint32_t* out_words, uint32_t capacity, uint32_t* out_count);
+    /* MAIN: null desc = no budget. */
+    ages_result (AGES_CALL *world_set_budget)(ages_plugin_ctx* ctx, ages_destruct_world world, const ages_destruct_budget_desc* desc);
+    /* READ */
+    ages_result (AGES_CALL *world_stats)(ages_plugin_ctx* ctx, ages_destruct_world world, ages_destruct_world_stats* out_stats);
 } ages_destruct_api;
 
 AGES_END_C

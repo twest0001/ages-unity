@@ -41,106 +41,6 @@ Bounds bounds_of(const Piece& p)
     return b;
 }
 
-bool copy_piece(const Piece& from, Piece* to)
-{
-    to->verts.clear();
-    to->polys.clear();
-    return to->verts.append(from.verts.data(), from.verts.size()) && to->polys.append(from.polys.data(), from.polys.size());
-}
-
-// Monotonic in the angle of (x, y), without libm.
-double pseudo_angle(double x, double y)
-{
-    const double s = __builtin_fabs(x) + __builtin_fabs(y);
-    if (s <= 0.0) return 0.0;
-    const double r = 1.0 - x / s;    // 0..2
-    return y < 0.0 ? -r : r;
-}
-
-struct CutStyle {
-    uint32_t material;
-    double uv_scale;                 // uv units per host unit
-};
-
-// Keeps the part of `in` with dot(n, x) <= d and caps the cut. `out` is empty if
-// nothing is left.
-bool clip(const Builder& b, const Piece& in, D3 n, double d, const CutStyle& style, Piece* out)
-{
-    const double eps = b.tolerance;
-    bool outside = false, inside = false;
-    for (const Vtx& v : in.verts) {
-        const double dist = dot(n, v.p) - d;
-        if (dist > eps) outside = true;
-        else if (dist < -eps) inside = true;
-    }
-    if (!outside) return copy_piece(in, out);
-    out->verts.clear();
-    out->polys.clear();
-    if (!inside) return true;
-
-    Array<Vtx> cap(b.host);
-    for (const Poly& poly : in.polys) {
-        const uint32_t first = out->verts.size();
-        for (uint32_t i = 0; i < poly.count; ++i) {
-            const Vtx& a = in.verts[poly.first + i];
-            const Vtx& c = in.verts[poly.first + (i + 1) % poly.count];
-            const double da = dot(n, a.p) - d, dc = dot(n, c.p) - d;
-            if (da <= eps) {
-                if (!out->verts.push(a)) return false;
-                if (da >= -eps && !cap.push(a)) return false;
-            }
-            if ((da < -eps && dc > eps) || (da > eps && dc < -eps)) {
-                const double t = da / (da - dc);
-                Vtx m;
-                m.p = add(a.p, mul(sub(c.p, a.p), t));
-                m.n = normalize(add(a.n, mul(sub(c.n, a.n), t)));
-                m.u = a.u + (c.u - a.u) * t;
-                m.v = a.v + (c.v - a.v) * t;
-                if (!out->verts.push(m) || !cap.push(m)) return false;
-            }
-        }
-        const uint32_t count = out->verts.size() - first;
-        bool flat = true;            // lies in the cut plane
-        for (uint32_t i = first; i < out->verts.size(); ++i)
-            if (__builtin_fabs(dot(n, out->verts[i].p) - d) > eps) flat = false;
-        if (count < 3 || flat) out->verts.resize(first);
-        else if (!out->polys.push(Poly{first, count, poly.material})) return false;
-    }
-
-    // The cut section of a convex solid is a convex polygon: order by angle.
-    uint32_t unique = 0;
-    for (uint32_t i = 0; i < cap.size(); ++i) {
-        bool seen = false;
-        for (uint32_t k = 0; k < unique; ++k)
-            if (length(sub(cap[i].p, cap[k].p)) <= 4.0 * eps) seen = true;
-        if (!seen) cap[unique++] = cap[i];
-    }
-    cap.resize(unique);
-    if (unique < 3) return true;
-    D3 centre{0.0, 0.0, 0.0};
-    for (const Vtx& v : cap) centre = add(centre, v.p);
-    centre = mul(centre, 1.0 / double(unique));
-    const D3 abs_n{__builtin_fabs(n.x), __builtin_fabs(n.y), __builtin_fabs(n.z)}; // AGES-AXIS-OK: any perpendicular
-    const D3 helper = abs_n.x <= abs_n.y && abs_n.x <= abs_n.z ? D3{1, 0, 0} : abs_n.y <= abs_n.z ? D3{0, 1, 0} : D3{0, 0, 1}; // AGES-AXIS-OK: any perpendicular
-    const D3 u = normalize(cross(helper, n));
-    const D3 w = cross(n, u);
-    // Counter-clockwise about n gives a cross product along n.
-    const double turn = b.orientation;
-    sort(cap.data(), unique, [&](const Vtx& a, const Vtx& c) {
-        const double ka = turn * pseudo_angle(dot(sub(a.p, centre), u), dot(sub(a.p, centre), w));
-        const double kc = turn * pseudo_angle(dot(sub(c.p, centre), u), dot(sub(c.p, centre), w));
-        return ka < kc;
-    });
-    const uint32_t first = out->verts.size();
-    for (Vtx v : cap) {
-        v.n = n;
-        v.u = dot(v.p, u) * style.uv_scale;
-        v.v = dot(v.p, w) * style.uv_scale;
-        if (!out->verts.push(v)) return false;
-    }
-    return out->polys.push(Poly{first, unique, style.material});
-}
-
 bool clip_in_place(const Builder& b, Piece* piece, D3 n, double d, const CutStyle& style, Piece* scratch)
 {
     if (piece->verts.empty()) return true;
@@ -200,7 +100,7 @@ uint32_t append_node(Builder& b, uint32_t parent)
 {
     const uint32_t id = b.nodes.size();
     const uint32_t level = parent == kNone ? 0 : b.nodes[parent].level + 1;
-    if (!b.nodes.push(Node{parent, kNone, kNone, kNone, level, 0, 0, 0})) return kNone;
+    if (!b.nodes.push(Node{parent, kNone, kNone, kNone, level, 0, 0, 0, 0})) return kNone;
     if (parent != kNone) {
         if (b.nodes[parent].first_child == kNone) b.nodes[parent].first_child = id;
         else b.nodes[b.nodes[parent].last_child].next_sibling = id;
@@ -219,7 +119,44 @@ bool set_geometry(Builder& b, uint32_t node, const Piece& p)
     }
     b.nodes[node].poly_first = poly_base;
     b.nodes[node].poly_count = p.polys.size();
+    b.nodes[node].concave = convex(b, p) ? 0u : 1u;
     return true;
+}
+
+// Splits every piece of `in` into its solids (a cut through a concave piece can
+// leave several), appending them to `out`.
+ages_result split_islands(const Builder& b, const PieceList& in, PieceList* out)
+{
+    Piece piece(b.host), part(b.host);
+    Array<uint32_t> group(b.host);
+    for (uint32_t i = 0; i < in.ranges.size(); ++i) {
+        if (!in.get(i, &piece)) return AGES_ERR_OUT_OF_MEMORY;
+        uint32_t count = 0;
+        const ages_result r = islands(b, piece, &group, &count);
+        if (r != AGES_OK) return r;
+        if (count == 1) {
+            bool all = true;
+            for (uint32_t g : group) all = all && g == 0;
+            if (all) {
+                if (!out->push(piece)) return AGES_ERR_OUT_OF_MEMORY;
+                continue;
+            }
+        }
+        for (uint32_t s = 0; s < count; ++s) {
+            part.verts.clear();
+            part.polys.clear();
+            for (uint32_t k = 0; k < piece.polys.size(); ++k) {
+                if (group[k] != s) continue;
+                Poly poly = piece.polys[k];
+                const uint32_t first = part.verts.size();
+                if (!part.verts.append(piece.verts.data() + poly.first, poly.count)) return AGES_ERR_OUT_OF_MEMORY;
+                poly.first = first;
+                if (!part.polys.push(poly)) return AGES_ERR_OUT_OF_MEMORY;
+            }
+            if (!part.polys.empty() && !out->push(part)) return AGES_ERR_OUT_OF_MEMORY;
+        }
+    }
+    return AGES_OK;
 }
 
 D3 random_in(Rng& rng, const Bounds& box)
@@ -492,7 +429,10 @@ ages_result targets_of(const Builder& b, const ages_cview& view, bool leaves_by_
     return AGES_OK;
 }
 
-// Validates the source mesh (closed and convex) and makes the root piece.
+// Validates the source mesh (closed) and makes the root piece. A mesh made of
+// several solids (a post with a box on it, a trunk and a crown) becomes a
+// compound: the root is a cluster and each solid one part under it, so a recipe
+// step can target each part.
 ages_result import_mesh(Builder& b, const ages_destruct_mesh_desc& m)
 {
     const uint64_t nv = m.positions.count, ni = m.indices.count;
@@ -572,15 +512,12 @@ ages_result import_mesh(Builder& b, const ages_destruct_mesh_desc& m)
     b.orientation = volume > 0.0 ? 1.0 : -1.0;
 
     Piece root(b.host);
-    const double convex_tolerance = 1e-4 * diagonal;
     for (uint32_t t = 0; t < triangles; ++t) {
         const uint32_t* tri = &idx[3 * t];
         const D3 a = p[tri[0]];
         D3 face = cross(sub(p[tri[1]], a), sub(p[tri[2]], a));
         if (!(length(face) > 1e-12 * diagonal * diagonal)) continue;
         face = mul(normalize(face), b.orientation);
-        for (uint32_t i = 0; i < nv; ++i)
-            if (dot(face, sub(p[i], a)) > convex_tolerance) return AGES_ERR_UNSUPPORTED; // concave
         const uint32_t first = root.verts.size();
         for (int k = 0; k < 3; ++k) {
             Vtx v{p[welded[tri[k]]], face, 0.0, 0.0}; // welded: no cracks wider than the clip tolerance
@@ -597,7 +534,20 @@ ages_result import_mesh(Builder& b, const ages_destruct_mesh_desc& m)
         const uint32_t material = m.materials.count ? read<uint16_t>(m.materials, t) : 0u;
         if (!root.polys.push(Poly{first, 3, material})) return AGES_ERR_OUT_OF_MEMORY;
     }
-    if (append_node(b, kNone) == kNone || !set_geometry(b, 0, root)) return AGES_ERR_OUT_OF_MEMORY;
+    if (append_node(b, kNone) == kNone) return AGES_ERR_OUT_OF_MEMORY;
+    PieceList whole(b.host), parts(b.host);
+    if (!whole.push(root)) return AGES_ERR_OUT_OF_MEMORY;
+    const ages_result r = split_islands(b, whole, &parts);
+    if (r != AGES_OK) return r;
+    if (parts.ranges.empty()) return AGES_ERR_INVALID_ARG;
+    if (parts.ranges.size() == 1) return set_geometry(b, 0, root) ? AGES_OK : AGES_ERR_OUT_OF_MEMORY;
+    if (parts.ranges.size() > kMaxCells) return AGES_DESTRUCT_ERR_TOO_MANY;
+    b.nodes[0].concave = 1;
+    Piece part(b.host);
+    for (uint32_t i = 0; i < parts.ranges.size(); ++i) {
+        const uint32_t child = append_node(b, 0);
+        if (child == kNone || !parts.get(i, &part) || !set_geometry(b, child, part)) return AGES_ERR_OUT_OF_MEMORY;
+    }
     return AGES_OK;
 }
 
@@ -779,6 +729,14 @@ ages_result AGES_CALL builder_fracture(ages_plugin_ctx* ctx, ages_destruct_build
         default: r = grid(*b, source, *desc, rng, style, &pieces); break;
         }
         if (r != AGES_OK) return r;
+        {
+            PieceList solids(b->host);
+            r = split_islands(*b, pieces, &solids);
+            if (r != AGES_OK) return r;
+            pieces.all.verts.swap(solids.all.verts);
+            pieces.all.polys.swap(solids.all.polys);
+            pieces.ranges.swap(solids.ranges);
+        }
 
         // Drop slivers.
         const double whole = moments(*b, source.verts.data(), source.polys.data(), source.polys.size()).volume;
@@ -804,6 +762,8 @@ ages_result AGES_CALL builder_fracture(ages_plugin_ctx* ctx, ages_destruct_build
             ++report.pieces_created;
         }
     }
+    if (b->open_caps) report.warnings |= AGES_DESTRUCT_WARN_CUT_SKIPPED;
+    b->open_caps = 0;
     if (out_report) *out_report = report;
     return report.pieces_created ? AGES_OK : AGES_DESTRUCT_ERR_CUT_FAILED;
 }
@@ -900,6 +860,7 @@ ages_result AGES_CALL builder_cluster(ages_plugin_ctx* ctx, ages_destruct_builde
             if (members < 2) continue; // a group of one is not wrapped
             const uint32_t cluster = append_node(*b, target);
             if (cluster == kNone) return AGES_ERR_OUT_OF_MEMORY;
+            b->nodes[cluster].concave = b->nodes[target].concave;
             for (uint32_t i = 0; i < n; ++i) {
                 if (group[i] != c) continue;
                 const uint32_t child = children[i];

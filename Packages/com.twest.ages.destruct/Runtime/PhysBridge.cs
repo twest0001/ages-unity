@@ -81,6 +81,7 @@ namespace Ages.Destruct
                     linear_velocity = op.linear_velocity,
                     angular_velocity = op.angular_velocity,
                     mass = op.mass,
+                    sleep_threshold_scale = collection.settings != null ? collection.settings.sleepThresholdScale : 0,
                     shape_count = (uint)descs.Length,
                     shapes = p,
                     user = op.body.id,
@@ -171,7 +172,7 @@ namespace Ages.Destruct
         public void ReadContacts(List<AgesDestructContact> into)
         {
             into.Clear();
-            foreach (var c in _world.Contacts())
+            foreach (ref readonly var c in _world.StepContacts())
             {
                 Add(into, c.body0.id, c.shape0, c.body1.id, c);
                 Add(into, c.body1.id, c.shape1, c.body0.id, c);
@@ -223,7 +224,8 @@ namespace Ages.Destruct
             if (!_toDestruct.TryGetValue(phys, out ulong body)) return;
             // A contact can be older than the last change of the body's shapes.
             if (shape >= _shapeCounts[body]) return;
-            bool restore = TryVelocityBefore(other, out var before);
+            AgesVec3 before = default;
+            bool restore = _before.Count > 0 && TryVelocityBefore(other, out before);
             into.Add(new AgesDestructContact
             {
                 body = new AgesDestructBody { id = body },

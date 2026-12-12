@@ -12,11 +12,19 @@
 namespace ages::destruct {
 
 struct Body {
-    explicit Body(Host host) : members(host) {}
+    explicit Body(Host host) : members(host), shape_nodes(host), shape_members(host) {}
     uint64_t id = 0;
     uint64_t object = 0;
     uint32_t cluster_node = 0;
-    Array<uint32_t> members;          // shape order
+    Array<uint32_t> members;
+    Array<uint32_t> shape_nodes;      // shape order (refresh_shapes after members change)
+    Array<uint32_t> shape_members;    // index into members per shape
+    bool cluster_hull = false;        // one shape: the cluster node's hull
+    uint64_t born = 0;                // creation order, for oldest-first culling
+    float asleep_time = 0.0f;         // s asleep without a break (budget)
+    float cull_time = -1.0f;          // >= 0: shrinking away under the budget, s left
+    float cull_duration = 0.0f;
+    bool frozen = false;              // made static by the budget
     int32_t type = AGES_DESTRUCT_BODY_DYNAMIC;
     uint32_t state_flags = 0;         // AGES_DESTRUCT_STATE_*
     ages_transform transform{};
@@ -37,7 +45,9 @@ struct Object {
     uint32_t flags = 0;               // AGES_DESTRUCT_OBJECT_*
     uint32_t state_flags = 0;         // AGES_DESTRUCT_OBJECT_STATE_*
     float damage_scale = 1.0f;
-    ages_transform transform{};
+    ages_transform transform{};       // scale 1; the object's scale is `scale`
+    ages_vec3 scale{1.0f, 1.0f, 1.0f};
+    float volume_scale = 1.0f;        // scale.x * scale.y * scale.z
     Array<uint8_t> node_flags;        // epic::NODE_STATE_*
     Array<float> damage;              // propagated strain waiting
     Array<float> strain;              // applied this step (maximum)
@@ -66,6 +76,9 @@ struct World {
     Array<ages_destruct_op> ops;
     Array<ages_destruct_event> events;
     Array<Momentum> momentum;         // contacts since the last step
+    ages_destruct_budget_desc budget{}; // size 0: none
+    uint64_t next_born = 0;
+    uint32_t culled_total = 0;
 
     Object* object(uint64_t id) const;
     Body* body(uint64_t id) const;
@@ -83,6 +96,12 @@ ages_result add_contacts(World& w, const ages_destruct_contact* contacts, uint32
 ages_result apply_strain(World& w, const ages_destruct_strain* strains, uint32_t count);
 ages_result apply_field(World& w, const ages_destruct_field_cmd& cmd);
 ages_result step(World& w, float dt);
+ages_result release_nodes(World& w, const ages_destruct_release_desc& desc);
+ages_result node_bits(const World& w, ages_destruct_object object, int32_t kind, uint32_t* out, uint32_t capacity,
+                      uint32_t* out_count);
+ages_result world_stats(const World& w, ages_destruct_world_stats* out);
+// After members change or a world is loaded. False on OOM.
+bool refresh_shapes(const World& w, const Object& o, Body& b);
 // RANGE: no world, no allocation.
 ages_result field_sample(const ages_destruct_field_batch& batch, uint32_t begin, uint32_t end);
 

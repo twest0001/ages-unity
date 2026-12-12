@@ -22,6 +22,9 @@ namespace phys {
 namespace {
 
 constexpr Real kHuge = Real(1e12);
+// Volume (cm^3) and unit-density inertia (cm^5) grow as size^3 and size^5: a 4 m
+// hull already has inertia near 1e12. They only need to be finite and positive.
+constexpr Real kHugeMass = Real(1e30);
 
 struct Payload {
     const uint8_t* data;
@@ -56,8 +59,9 @@ bool check_convex(const Payload& p)
         !p.section(c.vertex_planes_offset, uint64_t(c.vertex_count) * 3, 1, 1)) {
         return false;
     }
-    if (!(c.margin >= 0 && c.margin < kHuge) || !(c.volume > 0 && c.volume < kHuge) || !finite(c.center_of_mass) ||
-        !finite(c.inertia) || !finite(c.bounds) || !(c.inertia.x > 0 && c.inertia.y > 0 && c.inertia.z > 0)) {
+    if (!(c.margin >= 0 && c.margin < kHuge) || !(c.volume > 0 && c.volume < kHugeMass) || !finite(c.center_of_mass) ||
+        !finite(c.bounds) || !(c.inertia.x > 0 && c.inertia.y > 0 && c.inertia.z > 0) ||
+        !(c.inertia.x < kHugeMass && c.inertia.y < kHugeMass && c.inertia.z < kHugeMass)) {
         return false;
     }
     const Rotation3& q = c.rotation_of_mass;

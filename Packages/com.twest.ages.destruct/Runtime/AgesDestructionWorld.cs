@@ -25,6 +25,18 @@ namespace Ages.Destruct
         [Range(0, 1), Tooltip("How much of its speed a body keeps when what it hits breaks. Set before the world is built.")]
         public float breakingMomentumKeep;
 
+        [Header("Debris budget")]
+        [Min(0), Tooltip("Most broken-off pieces simulated at once; over it the oldest are removed (or frozen). 0: no limit.")]
+        public int maxDebrisBodies;
+        [Tooltip("Over the limit, freeze the oldest pieces in place (static) instead of removing them.")]
+        public bool freezeOverCap;
+        [Min(0), Tooltip("Seconds asleep before a broken-off piece turns static for good. 0: never.")]
+        public float freezeAfterSleep;
+        [Min(0), Tooltip("Broken-off pieces smaller than this (m³) are removed once asleep. 0: keep them.")]
+        public float minDebrisVolume;
+        [Min(0), Tooltip("Seconds removed pieces take to shrink away. 0: at once.")]
+        public float cullDuration = 0.5f;
+
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         static readonly List<AgesDestructionWorld> s_Worlds = new List<AgesDestructionWorld>();
         public static IReadOnlyList<AgesDestructionWorld> Worlds => s_Worlds;
@@ -33,13 +45,26 @@ namespace Ages.Destruct
         IDestructPhysics _bridge;
         ulong _nextUser = 1;
         readonly Dictionary<ulong, AgesDestructible> _objects = new Dictionary<ulong, AgesDestructible>();
+        readonly Dictionary<ulong, AgesDestructible> _byHandle = new Dictionary<ulong, AgesDestructible>();
+        readonly List<AgesDestructible> _ended = new List<AgesDestructible>();
         readonly List<AgesDestructBodyState> _states = new List<AgesDestructBodyState>();
         readonly List<AgesDestructContact> _contacts = new List<AgesDestructContact>();
         readonly List<Action> _afterStep = new List<Action>();
         readonly AgesDestructOp[] _ops = new AgesDestructOp[64];
+        AgesDestructBodyState[] _stateArray = Array.Empty<AgesDestructBodyState>();
+        AgesDestructContact[] _contactArray = Array.Empty<AgesDestructContact>();
+
+        static T[] Grow<T>(ref T[] array, List<T> list)
+        {
+            if (array.Length < list.Count) array = new T[Mathf.NextPowerOfTwo(list.Count)];
+            list.CopyTo(array);
+            return array;
+        }
         readonly AgesDestructEvent[] _events = new AgesDestructEvent[64];
 
         public bool IsBuilt => _world.id != 0;
+        /// <summary>Milliseconds the last Simulate took (feeding states and contacts, the step, applying its ops).</summary>
+        public double LastStepMilliseconds { get; private set; }
         public AgesDestructWorld Handle => _world;
         public event Action<AgesDestructEvent> onEvent;
 
@@ -88,6 +113,74 @@ namespace Ages.Destruct
             _world = created;
             _bridge = new PhysBridge(physicsWorld);
             s_Worlds.Add(this);
+            ApplyBudget();
+        }
+
+        /// <summary>Sends the Debris budget fields to the library; call after changing them at runtime.</summary>
+        public void ApplyBudget()
+        {
+            if (!IsBuilt) return;
+            if (maxDebrisBodies <= 0 && freezeAfterSleep <= 0 && minDebrisVolume <= 0)
+            {
+                AgesCore.Check(Api.world_set_budget(Ctx, _world, null), "world_set_budget");
+                return;
+            }
+            var b = new AgesDestructBudgetDesc
+            {
+                size = (uint)sizeof(AgesDestructBudgetDesc),
+                version = AgesDestructH.AGES_DESTRUCT_BUDGET_DESC_VERSION,
+                max_dynamic_bodies = (uint)Mathf.Max(0, maxDebrisBodies),
+                flags = freezeOverCap ? AgesDestructH.AGES_DESTRUCT_BUDGET_FREEZE_OVER_CAP : 0u,
+                freeze_after_sleep = Mathf.Max(0, freezeAfterSleep),
+                min_volume = Mathf.Max(0, minDebrisVolume),
+                removal_duration = Mathf.Max(0, cullDuration),
+            };
+            AgesCore.Check(Api.world_set_budget(Ctx, _world, &b), "world_set_budget");
+        }
+
+        /// <summary>Objects, bodies, dynamic, sleeping and frozen bodies now.</summary>
+        public AgesDestructWorldStats Stats()
+        {
+            var st = new AgesDestructWorldStats
+            {
+                size = (uint)sizeof(AgesDestructWorldStats),
+                version = AgesDestructH.AGES_DESTRUCT_WORLD_STATS_VERSION,
+            };
+            if (IsBuilt) AgesCore.Check(Api.world_stats(Ctx, _world, &st), "world_stats");
+            return st;
+        }
+
+        /// <summary>
+        /// Releases exactly `nodes` of `d` (and their unreleased ancestors), as the
+        /// server's break did: no strain, no propagation. `impulse` (N·s, world) is
+        /// shared by the released bodies. The ops apply now; events arrive at once.
+        /// </summary>
+        public void Release(AgesDestructible d, ReadOnlySpan<uint> nodes, Vector3 impulse = default)
+        {
+            if (!IsBuilt || d.Handle.id == 0 || nodes.Length == 0) return;
+            fixed (uint* p = nodes)
+            {
+                var desc = new AgesDestructReleaseDesc
+                {
+                    size = (uint)sizeof(AgesDestructReleaseDesc),
+                    version = AgesDestructH.AGES_DESTRUCT_RELEASE_DESC_VERSION,
+                    @object = d.Handle,
+                    nodes = new AgesCview { data = p, count = (ulong)nodes.Length, stride = sizeof(uint) },
+                    impulse = impulse.ToAges(),
+                };
+                AgesCore.Check(Api.object_release(Ctx, _world, &desc), "object_release");
+            }
+            Flush();
+        }
+
+        /// <summary>Node bitmask of `d` (AGES_DESTRUCT_BITS_*): node n is word n / 32, bit n % 32. Returns the word count.</summary>
+        public int NodeBits(AgesDestructible d, int kind, uint[] words)
+        {
+            if (!IsBuilt || d.Handle.id == 0) return 0;
+            uint count = 0;
+            fixed (uint* p = words)
+                AgesCore.Check(Api.object_node_bits(Ctx, _world, d.Handle, kind, p, (uint)(words?.Length ?? 0), &count), "object_node_bits");
+            return (int)count;
         }
 
         public void Teardown()
@@ -99,6 +192,7 @@ namespace Ages.Destruct
             AgesCore.Check(Api.world_destroy(Ctx, _world), "world_destroy");
             _world = default;
             _objects.Clear();
+            _byHandle.Clear();
             s_Worlds.Remove(this);
         }
 
@@ -108,21 +202,26 @@ namespace Ages.Destruct
             d.collection.Register();
             ulong user = _nextUser++;
             var t = d.transform;
-            if ((t.lossyScale - Vector3.one).sqrMagnitude > 1e-4f)
-                Debug.LogWarning($"[ages:destruct] {d.name}: scale is ignored. Bake it into the collection's mesh.", d);
+            var scale = t.lossyScale;
+            if (scale.x < 0 || scale.y < 0 || scale.z < 0)
+                Debug.LogWarning($"[ages:destruct] {d.name}: negative scale is not supported; its size is used.", d);
+            scale = new Vector3(Mathf.Max(Mathf.Abs(scale.x), 1e-4f), Mathf.Max(Mathf.Abs(scale.y), 1e-4f), Mathf.Max(Mathf.Abs(scale.z), 1e-4f));
+            var pose = DestructConvert.Pose(t.position, t.rotation);
+            pose.scale = scale.ToAges();
             var desc = new AgesDestructObjectDesc
             {
                 size = (uint)sizeof(AgesDestructObjectDesc),
                 version = AgesDestructH.AGES_DESTRUCT_OBJECT_DESC_VERSION,
                 asset_id = d.collection.AssetId,
                 user = user,
-                transform = DestructConvert.Pose(t.position, t.rotation),
+                transform = pose,
                 flags = d.Flags,
                 damage_scale = d.damageScale,
             };
             AgesDestructObject created;
             AgesCore.Check(Api.object_create(Ctx, _world, &desc, &created), "object_create");
             _objects[user] = d;
+            _byHandle[created.id] = d;
             d.Bind(this, created, user);
             Flush();
         }
@@ -133,6 +232,7 @@ namespace Ages.Destruct
             AgesCore.Check(Api.object_destroy(Ctx, _world, d.Handle), "object_destroy");
             Flush();
             _objects.Remove(d.User);
+            _byHandle.Remove(d.Handle.id);
             d.Bind(null, default, 0);
         }
 
@@ -140,17 +240,18 @@ namespace Ages.Destruct
         public void Simulate(float dt)
         {
             if (!IsBuilt || physicsWorld == null || !physicsWorld.IsBuilt) return;
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
             _bridge.ReadStates(_states);
             if (_states.Count > 0)
             {
-                var a = _states.ToArray();
-                fixed (AgesDestructBodyState* p = a) AgesCore.Check(Api.bodies_set_state(Ctx, _world, p, (uint)a.Length), "bodies_set_state");
+                var a = Grow(ref _stateArray, _states);
+                fixed (AgesDestructBodyState* p = a) AgesCore.Check(Api.bodies_set_state(Ctx, _world, p, (uint)_states.Count), "bodies_set_state");
             }
             _bridge.ReadContacts(_contacts);
             if (_contacts.Count > 0)
             {
-                var a = _contacts.ToArray();
-                fixed (AgesDestructContact* p = a) AgesCore.Check(Api.contacts_add(Ctx, _world, p, (uint)a.Length), "contacts_add");
+                var a = Grow(ref _contactArray, _contacts);
+                fixed (AgesDestructContact* p = a) AgesCore.Check(Api.contacts_add(Ctx, _world, p, (uint)_contacts.Count), "contacts_add");
             }
             var step = new AgesDestructStepDesc
             {
@@ -160,6 +261,10 @@ namespace Ages.Destruct
             };
             AgesCore.Check(Api.step(Ctx, _world, &step), "step");
             Flush();
+            // Handlers may add or remove destructibles: walk a copy.
+            _ended.Clear();
+            _ended.AddRange(_byHandle.Values);
+            foreach (var d in _ended) d.EndStep();
             if (_afterStep.Count > 0)
             {
                 foreach (var action in _afterStep) action();
@@ -167,6 +272,7 @@ namespace Ages.Destruct
                 Flush();
             }
             if (breakingMomentumKeep > 0) _bridge.RememberOthers();
+            LastStepMilliseconds = (System.Diagnostics.Stopwatch.GetTimestamp() - started) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         }
 
         /// <summary>Strains every piece within `radius` of `position`, in N·s.</summary>
@@ -220,12 +326,7 @@ namespace Ages.Destruct
                 for (int i = 0; i < count; i++)
                 {
                     onEvent?.Invoke(_events[i]);
-                    foreach (var d in _objects.Values)
-                        if (d.Handle.id == _events[i].@object.id)
-                        {
-                            d.Notify(_events[i]);
-                            break;
-                        }
+                    if (_byHandle.TryGetValue(_events[i].@object.id, out var d)) d.Notify(_events[i]);
                 }
             } while (remaining > 0 && count > 0 && IsBuilt);
         }

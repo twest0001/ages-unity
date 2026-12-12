@@ -88,6 +88,7 @@ ages_result cook_nodes(const Builder& b, double density, uint32_t max_points, do
         n.first_child = children ? next_child : 0;
         next_child += children;
         if (!children) n.flags |= AGES_DESTRUCT_NODE_LEAF;
+        if (source.concave) n.flags |= AGES_DESTRUCT_NODE_CONCAVE;
     }
 
     // Children have larger BFS indices than their parents: go backwards.

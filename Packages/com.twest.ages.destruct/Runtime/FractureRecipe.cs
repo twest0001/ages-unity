@@ -78,5 +78,25 @@ namespace Ages.Destruct
         [Tooltip("Seconds asleep before removal, min and max.")] public Vector2 sleepTime = new Vector2(5, 10);
         [Tooltip("Seconds after breaking before removal, min and max.")] public Vector2 breakTime = new Vector2(5, 10);
         [Tooltip("Seconds a piece takes to shrink away, min and max.")] public Vector2 removalDuration = new Vector2(2.5f, 5);
+        [Min(0), Tooltip("Multiplies AGES Physics' sleep thresholds for the pieces: above 1 they fall asleep sooner. 0: 1.")]
+        public float sleepThresholdScale;
+    }
+
+    /// <summary>
+    /// Another mesh fractured with the source as one collection: a compound (a mailbox
+    /// on its post, a tree's trunk and crown). Each closed solid of the combined mesh
+    /// becomes a part under the root, so recipe steps can target parts.
+    /// </summary>
+    [Serializable]
+    public sealed class DestructSourcePart
+    {
+        [Tooltip("Closed mesh of this part.")] public Mesh mesh;
+        [Tooltip("Placement in the source mesh's space.")] public Vector3 position;
+        [Tooltip("Placement in the source mesh's space.")] public Quaternion rotation = Quaternion.identity;
+        [Tooltip("Placement in the source mesh's space.")] public Vector3 scale = Vector3.one;
+        [Tooltip("One material per submesh of this part. Empty: the collection's first material.")]
+        public Material[] materials = Array.Empty<Material>();
+
+        public Matrix4x4 Matrix => Matrix4x4.TRS(position, rotation, scale);
     }
 }

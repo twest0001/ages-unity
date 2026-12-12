@@ -13,7 +13,25 @@ namespace {
 
 constexpr uint32_t kHeadTag = AGES_FOURCC('D', 'S', 'H', 'D');
 constexpr uint32_t kWorldTag = AGES_FOURCC('D', 'S', 'W', 'D');
-constexpr uint32_t kChunkVersion = 1;
+constexpr uint32_t kChunkVersion = 1;  // DSHD
+constexpr uint32_t kWorldVersion = 2;  // DSWD: 2 adds the extras below; 1 still loads
+
+struct WorldExtra {
+    ages_destruct_budget_desc budget;
+    uint64_t next_born;
+    uint32_t culled_total, _pad0;
+};
+
+struct ObjectExtra {
+    ages_vec3 scale;
+    float _pad0;
+};
+
+struct BodyExtra {
+    uint64_t born;
+    float asleep_time, cull_time, cull_duration;
+    uint32_t frozen;
+};
 
 struct ObjectRecord {
     uint64_t asset_id, user, content_hash;
@@ -59,8 +77,12 @@ ages_result get_list(BlobReader& r, Array<T>* out)
 
 bool save_world(BlobWriter& out, uint64_t id, const World& w)
 {
-    if (!out.begin_chunk(kWorldTag, kChunkVersion, AGES_CHUNK_REQUIRED)) return false;
-    if (!out.put(id) || !out.put(w.desc) || !w.object_ids.save(out) || !w.body_ids.save(out)) return false;
+    if (!out.begin_chunk(kWorldTag, kWorldVersion, AGES_CHUNK_REQUIRED)) return false;
+    WorldExtra extra{};
+    extra.budget = w.budget;
+    extra.next_born = w.next_born;
+    extra.culled_total = w.culled_total;
+    if (!out.put(id) || !out.put(w.desc) || !out.put(extra) || !w.object_ids.save(out) || !w.body_ids.save(out)) return false;
     for (uint32_t i = 0; i < w.object_ids.size(); ++i) {
         const Object& o = *w.objects[w.object_ids.index_at(i)];
         ObjectRecord r{};
@@ -73,7 +95,8 @@ bool save_world(BlobWriter& out, uint64_t id, const World& w)
         r.released_count = o.released_count;
         r.node_count = o.asset->view.node_count;
         r.damage_scale = o.damage_scale;
-        if (!out.put(r) || !out.write(o.node_flags.data(), r.node_count) ||
+        const ObjectExtra x{o.scale, 0.0f};
+        if (!out.put(r) || !out.put(x) || !out.write(o.node_flags.data(), r.node_count) ||
             !out.write(o.damage.data(), uint64_t(r.node_count) * sizeof(float)) ||
             !out.write(o.strain.data(), uint64_t(r.node_count) * sizeof(float)) ||
             !out.write(o.impulse.data(), uint64_t(r.node_count) * sizeof(float)) ||
@@ -94,7 +117,9 @@ bool save_world(BlobWriter& out, uint64_t id, const World& w)
         r.type = b.type;
         r.scale = b.scale;
         r.removal = b.removal;
-        if (!out.put(r) || (r.member_count && !out.write(b.members.data(), uint64_t(r.member_count) * sizeof(uint32_t))))
+        const BodyExtra x{b.born, b.asleep_time, b.cull_time, b.cull_duration, b.frozen ? 1u : 0u};
+        if (!out.put(r) || !out.put(x) ||
+            (r.member_count && !out.write(b.members.data(), uint64_t(r.member_count) * sizeof(uint32_t))))
             return false;
     }
     return put_list(out, w.ops) && put_list(out, w.events) && put_list(out, w.momentum) && out.end_chunk();
@@ -102,8 +127,20 @@ bool save_world(BlobWriter& out, uint64_t id, const World& w)
 
 // Objects and bodies are stored in their slot arrays as soon as they exist, so a
 // failure anywhere is cleaned up by destroying the world.
-ages_result load_world(ages_plugin_ctx& ctx, BlobReader& in, World& w)
+ages_result load_world(ages_plugin_ctx& ctx, BlobReader& in, World& w, uint32_t version)
 {
+    if (version >= 2) {
+        WorldExtra extra{};
+        if (in.get(&extra) < 0) return AGES_ERR_CORRUPT_DATA;
+        const ages_destruct_budget_desc& g = extra.budget;
+        if (g.size && (g.size != sizeof(g) || g.version != AGES_DESTRUCT_BUDGET_DESC_VERSION || !(g.freeze_after_sleep >= 0.0f) ||
+                       !(g.min_volume >= 0.0f) || !(g.removal_duration >= 0.0f) || !finite(g.freeze_after_sleep) ||
+                       !finite(g.min_volume) || !finite(g.removal_duration)))
+            return AGES_ERR_CORRUPT_DATA;
+        w.budget = g.size ? g : ages_destruct_budget_desc{};
+        w.next_born = extra.next_born;
+        w.culled_total = extra.culled_total;
+    }
     ages_result res = w.object_ids.load(in);
     if (res >= 0) res = w.body_ids.load(in);
     if (res < 0) return res;
@@ -114,6 +151,10 @@ ages_result load_world(ages_plugin_ctx& ctx, BlobReader& in, World& w)
         const uint64_t id = w.object_ids.id_at(i);
         ObjectRecord r{};
         if (in.get(&r) < 0) return AGES_ERR_CORRUPT_DATA;
+        ObjectExtra x{{1.0f, 1.0f, 1.0f}, 0.0f};
+        if (version >= 2 && in.get(&x) < 0) return AGES_ERR_CORRUPT_DATA;
+        if (!finite3(x.scale) || !(x.scale.x > 0.0f) || !(x.scale.y > 0.0f) || !(x.scale.z > 0.0f)) // AGES-AXIS-OK: per-axis scale
+            return AGES_ERR_CORRUPT_DATA;
         AssetData* asset = find_asset(ctx, r.asset_id);
         if (!asset) return AGES_ERR_NOT_FOUND;
         if (asset->content_hash != r.content_hash) return AGES_ERR_STATE;
@@ -133,6 +174,8 @@ ages_result load_world(ages_plugin_ctx& ctx, BlobReader& in, World& w)
         o->released_count = r.released_count;
         o->damage_scale = r.damage_scale;
         o->transform = r.transform;
+        o->scale = x.scale;
+        o->volume_scale = x.scale.x * x.scale.y * x.scale.z; // AGES-AXIS-OK: per-axis scale
         res = in.read_array(&o->node_flags, r.node_count);
         if (res >= 0) res = in.read_array(&o->damage, r.node_count);
         if (res >= 0) res = in.read_array(&o->strain, r.node_count);
@@ -147,6 +190,10 @@ ages_result load_world(ages_plugin_ctx& ctx, BlobReader& in, World& w)
         const uint64_t id = w.body_ids.id_at(i);
         BodyRecord r{};
         if (in.get(&r) < 0) return AGES_ERR_CORRUPT_DATA;
+        BodyExtra x{i, 0.0f, -1.0f, 0.0f, 0};
+        if (version >= 2 && in.get(&x) < 0) return AGES_ERR_CORRUPT_DATA;
+        if (!finite(x.asleep_time) || !finite(x.cull_time) || !(x.cull_duration >= 0.0f) || !finite(x.cull_duration) || x.frozen > 1)
+            return AGES_ERR_CORRUPT_DATA;
         Object* o = r.object ? w.object(r.object) : nullptr;
         if (r.object && !o) return AGES_ERR_CORRUPT_DATA;
         const uint32_t nodes = o ? o->asset->view.node_count : 0;
@@ -169,12 +216,21 @@ ages_result load_world(ages_plugin_ctx& ctx, BlobReader& in, World& w)
         b->scale = r.scale;
         b->dirty = (r.dirty & 1u) != 0;
         b->severed = (r.dirty & 2u) != 0;
+        b->born = x.born;
+        b->asleep_time = x.asleep_time;
+        b->cull_time = x.cull_time;
+        b->cull_duration = x.cull_duration;
+        b->frozen = x.frozen != 0;
         res = in.read_array(&b->members, r.member_count);
         if (res < 0) return res;
         for (uint32_t m : b->members)
             if (m >= nodes) return AGES_ERR_CORRUPT_DATA;
-        if (o) ++o->body_count;
+        if (o) {
+            ++o->body_count;
+            if (!refresh_shapes(w, *o, *b)) return AGES_ERR_OUT_OF_MEMORY;
+        }
     }
+    if (version < 2) w.next_born = w.body_ids.size();
 
     // Every owned node names a live body of the same object.
     for (const Object* o : w.objects) {
@@ -211,7 +267,7 @@ ages_result load_chunks(ages_plugin_ctx& ctx, BlobReader& in)
             if (chunk.flags & AGES_CHUNK_REQUIRED) return AGES_ERR_VERSION;
             continue;
         }
-        if (chunk.version != kChunkVersion) return AGES_ERR_VERSION;
+        if (chunk.version < 1 || chunk.version > kWorldVersion) return AGES_ERR_VERSION;
         uint64_t id = 0;
         ages_destruct_world_desc desc{};
         if (in.get(&id) < 0 || in.get(&desc) < 0) return AGES_ERR_CORRUPT_DATA;
@@ -223,7 +279,7 @@ ages_result load_chunks(ages_plugin_ctx& ctx, BlobReader& in)
         World* w = host.create<World>(host, desc);
         if (!w) return AGES_ERR_OUT_OF_MEMORY;
         ctx.worlds[HandlePool::index(id)] = w;
-        res = load_world(ctx, in, *w);
+        res = load_world(ctx, in, *w, chunk.version);
         if (res < 0) return res;
         ++loaded;
     }
@@ -248,7 +304,7 @@ ages_result load_state(ages_plugin_ctx& ctx, const void* data, uint64_t size)
     BlobReader in;
     ages_result res = in.open(data, size, "destruct");
     if (res < 0) return res;
-    if (in.schema() != AGES_DESTRUCT_STATE_SCHEMA) return AGES_ERR_VERSION;
+    if (in.schema() < 1 || in.schema() > AGES_DESTRUCT_STATE_SCHEMA) return AGES_ERR_VERSION;
     res = load_chunks(ctx, in);
     if (res < 0) { // leave the context empty
         for (World*& w : ctx.worlds) {

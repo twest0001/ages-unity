@@ -10,10 +10,11 @@ namespace Ages.Destruct.Editor
     /// <summary>
     /// Batch check: -executeMethod Ages.Destruct.Editor.DestructValidation.Run.
     /// Builds a collection from a cube and breaks it with a strain field, without
-    /// physics or Play mode. Prints AGES-PASS / AGES-FAIL lines.
+    /// physics or Play mode; then concave, compound, scale, replication, budget and
+    /// two-way PhysX checks (DestructValidationGaps.cs). Prints AGES-PASS / AGES-FAIL lines.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public static unsafe class DestructValidation
+    public static unsafe partial class DestructValidation
     {
         static int s_Failures;
 
@@ -56,6 +57,7 @@ namespace Ages.Destruct.Editor
                 if (asset.renderMesh != null) Object.DestroyImmediate(asset.renderMesh);
                 Object.DestroyImmediate(asset);
             }
+            Gaps();
             return s_Failures;
         }
 
