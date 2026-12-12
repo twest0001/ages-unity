@@ -12,6 +12,7 @@ REF=${2:-main}
 EXCLUDE=(
     docs/dev/status
     docs/dev/geom
+    UnityProjects
 )
 
 if [ -e "$OUT" ] && [ -n "$(ls -A "$OUT" 2>/dev/null)" ]; then echo "public_snapshot: $OUT is not empty" >&2; exit 2; fi

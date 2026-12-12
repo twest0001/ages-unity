@@ -157,7 +157,7 @@ Everything in `Packages/com.twest.ages.replay/` (C#, UXML, USS, icons) is AGES's
 
 ### Replay merge review (lead), 2026-12-10
 
-No new sources. The review fixes (MIT headers, `sample_channel` by pointer, the incompatible-state test, the package path lookup in `SystemPaths`) use only the design, the contracts and the tracks' own code.
+No new sources. The review fixes (MIT headers, `sample_channel` by pointer, the incompatible-state test, the package path lookup in `SystemPaths`, the ReplayTest test chaining) use only the design, the contracts and the tracks' own code.
 
 ## AGES Track A (native core, loader, CLI host, toolchain), 2026-12-10
 
