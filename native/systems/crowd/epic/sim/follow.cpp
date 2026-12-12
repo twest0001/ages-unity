@@ -11,7 +11,9 @@
 // lane span with a start and an end offset, sampled from the graph each tick;
 // the offset clamps and the stop-while-falling-behind rule are kept. Lane
 // choice is uniform (density weights are milestone 2), and at a dead end only
-// an adjacent lane flagged opposite is taken.
+// an adjacent lane flagged opposite is taken. Agents stopped by a closed lane
+// queue one behind the other (see queue_stop_distance) instead of sharing the
+// lane's end point.
 
 #include "src/sim/sim_world.h"
 
@@ -88,6 +90,14 @@ void request_path(const World& w, AgentRow& row)
     }
 }
 
+// Where an agent stops in front of a closed lane: the queue slot it holds, or the
+// tail of the queue when it has none yet, counted back from the lane's end.
+float queue_stop_distance(const World& w, const AgentRow& row, float end)
+{
+    const uint32_t queued = row.wait_slot >= 0 ? uint32_t(row.wait_slot) : w.sim->wait_count[row.lane];
+    return maxf(0.0f, end - float(queued) * kQueueSpacing * type_of(w, row).radius);
+}
+
 void begin_action(const World& w, AgentRow& row, uint32_t action)
 {
     if (row.target.action == action) return;
@@ -123,6 +133,17 @@ void follow(const World& w, AgentRow& row)
     const bool falling_behind = (row.steer_flags & 4u) != 0 && row.lod != AGES_CROWD_LOD_OFF;
     const float speed = row.goal.desired_speed > 0.0f ? row.goal.desired_speed : row.speed;
     if (!falling_behind) row.distance += speed * row.tick_dt;
+
+    if (row.path.next_lane != AGES_CROWD_NO_LANE && w.lane_closed[row.path.next_lane]) {
+        const float stop = queue_stop_distance(w, row, row.path.points[1].lane_distance);
+        if (row.distance >= stop) {
+            row.distance = stop;
+            row.flags |= AGES_CROWD_AGENT_WAITING;
+            stand(w, row);
+            choose_next(w, row);  // look again: another way may have opened
+            return;
+        }
+    }
 
     for (int hop = 0; hop < 8; ++hop) {
         const float end = row.path.points[1].lane_distance;

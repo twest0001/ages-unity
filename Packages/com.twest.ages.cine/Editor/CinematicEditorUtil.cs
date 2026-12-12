@@ -1,4 +1,5 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+using System;
 using System.Collections.Generic;
 using Ages.EditorKit;
 using UnityEditor;
@@ -12,9 +13,21 @@ namespace Ages.Cine.Editor
         public static IEnumerable<AgesIssue> Sequence(CinematicSequence s)
         {
             if (s.TicksPerSecond <= 0)
-                yield return AgesIssue.Error("The tick rate must be positive, for example 24000 / 1.", s).At("tickRate");
+                yield return AgesIssue.Error("The tick rate must be positive, for example 24000 / 1.", s).At("tickRate")
+                    .WithFix("Use 24000 / 1", () =>
+                    {
+                        Undo.RecordObject(s, "Fix tick rate");
+                        s.tickRate = new Vector2Int(24000, 1);
+                        EditorUtility.SetDirty(s);
+                    });
             if (s.endTick <= s.startTick)
-                yield return AgesIssue.Error("The end tick must be after the start tick.", s).At("endTick");
+                yield return AgesIssue.Error("The end tick must be after the start tick.", s).At("endTick")
+                    .WithFix("End one second after the start", () =>
+                    {
+                        Undo.RecordObject(s, "Fix sequence range");
+                        s.endTick = s.startTick + (int)Math.Max(1, s.TicksPerSecond);
+                        EditorUtility.SetDirty(s);
+                    });
             for (int b = 0; b < s.bindings.Count; b++)
                 if (s.bindings[b].parent >= b)
                     yield return AgesIssue.Error($"Binding '{s.bindings[b].name}' needs a parent listed before it, or -1.", s)
@@ -30,7 +43,13 @@ namespace Ages.Cine.Editor
                     var section = track.sections[i];
                     string where = $"Track {t} ({track.type}), section {i}";
                     if (section.endTick <= section.startTick)
-                        yield return AgesIssue.Error($"{where} ends before it starts.", s).At("tracks");
+                        yield return AgesIssue.Error($"{where} ends before it starts.", s).At("tracks")
+                            .WithFix("Make it one second long", () =>
+                            {
+                                Undo.RecordObject(s, "Fix section length");
+                                section.endTick = section.startTick + (int)Math.Max(1, s.TicksPerSecond);
+                                EditorUtility.SetDirty(s);
+                            });
                     if (track.type == CineTrackType.Animation && !section.animationClip)
                         yield return AgesIssue.Warning($"{where} has no animation clip.", s).At("tracks");
                     if (track.type == CineTrackType.Audio && !section.audioClip)
@@ -43,7 +62,14 @@ namespace Ages.Cine.Editor
                         for (int k = 1; k < channel.keys.Count; k++)
                             if (channel.keys[k].tick <= channel.keys[k - 1].tick)
                             {
-                                yield return AgesIssue.Error($"{where} has keys out of order.", s).At("tracks");
+                                var keys = channel.keys;
+                                yield return AgesIssue.Error($"{where} has keys out of order.", s).At("tracks")
+                                    .WithFix("Sort keys by time", () =>
+                                    {
+                                        Undo.RecordObject(s, "Sort cinematic keys");
+                                        keys.Sort((a, b) => a.tick.CompareTo(b.tick));
+                                        EditorUtility.SetDirty(s);
+                                    });
                                 break;
                             }
                 }

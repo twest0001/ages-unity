@@ -3,6 +3,7 @@
 // Everything the simulation does outside the RANGE phases: world and agent
 // bookkeeping, events and state checks.
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "src/sim/sim_world.h"
@@ -54,9 +55,12 @@ bool sim_world_create(World& w)
     s->items.init(w.host);
     s->head.init(w.host);
     s->order.init(w.host);
+    s->wait_count.init(w.host);
+    s->waiters.init(w.host);
     w.sim = s;
     const uint32_t items = w.rows.size() > 0 ? w.rows.size() : 1u;
-    return s->items.reserve(items + w.obstacle_capacity) && s->order.reserve(items);
+    return s->items.reserve(items + w.obstacle_capacity) && s->order.reserve(items) && s->waiters.reserve(items)
+        && s->wait_count.resize(w.graph->lanes.size());
 }
 
 void sim_world_destroy(World& w)
@@ -120,7 +124,51 @@ void sim_agent_teleport(World& w, uint32_t slot, const ages_vec3& position)
     settle(w, row);
 }
 
-ages_result sim_step_begin(World& w) { return sim_grid_build(w) ? AGES_OK : AGES_ERR_OUT_OF_MEMORY; }
+ages_result sim_step_begin(World& w)
+{
+    SimWorld& s = *w.sim;
+    for (uint32_t i = 0; i < s.wait_count.size(); ++i) s.wait_count[i] = 0;
+    for (uint32_t i = 0; i < w.slot_count; ++i) {
+        const AgentRow& row = w.rows[i];
+        if ((row.flags & AGES_CROWD_AGENT_ALIVE) != 0 && row.wait_slot >= 0 && row.lane < s.wait_count.size())
+            ++s.wait_count[row.lane];
+    }
+    return sim_grid_build(w) ? AGES_OK : AGES_ERR_OUT_OF_MEMORY;
+}
+
+namespace {
+
+int by_queue_order(const void* a, const void* b)
+{
+    const WaitKey& x = *static_cast<const WaitKey*>(a);
+    const WaitKey& y = *static_cast<const WaitKey*>(b);
+    if (x.lane != y.lane) return x.lane < y.lane ? -1 : 1;
+    if (x.distance != y.distance) return x.distance > y.distance ? -1 : 1;  // front of the queue first
+    return x.slot < y.slot ? -1 : (x.slot > y.slot ? 1 : 0);
+}
+
+// Waiting agents on a lane take queue slots 0, 1, 2 ... from the lane's end backwards.
+void assign_queue_slots(World& w)
+{
+    SimWorld& s = *w.sim;
+    s.waiters.clear();
+    for (uint32_t i = 0; i < w.slot_count; ++i) {
+        const AgentRow& row = w.rows[i];
+        if ((row.flags & AGES_CROWD_AGENT_ALIVE) != 0 && (row.flags & AGES_CROWD_AGENT_WAITING) != 0
+            && row.lane != AGES_CROWD_NO_LANE)
+            s.waiters.push({ row.lane, row.distance, i });
+    }
+    if (s.waiters.size() > 1) qsort(s.waiters.data(), s.waiters.size(), sizeof(WaitKey), by_queue_order);
+    uint32_t lane = AGES_CROWD_NO_LANE, index = 0;
+    for (uint32_t k = 0; k < s.waiters.size(); ++k) {
+        const WaitKey& key = s.waiters[k];
+        index = key.lane == lane ? index + 1u : 0u;
+        lane = key.lane;
+        w.rows[key.slot].wait_slot = int32_t(index);
+    }
+}
+
+}  // namespace
 
 void sim_step_end(World& w)
 {
@@ -134,7 +182,7 @@ void sim_step_end(World& w)
             world_push_event(w, AGES_CROWD_EVENT_ARRIVED, row.lane, i);
         if ((row.pending & AGES_CROWD_PENDING_GOAL_FAILED) != 0)
             world_push_event(w, AGES_CROWD_EVENT_GOAL_FAILED, row.lane, i);
-        // wait_slot doubles as "was waiting" until waiting slots exist (milestone 2).
+        // wait_slot >= 0 means "was waiting"; the queue slots are renumbered below.
         const bool waiting = (row.flags & AGES_CROWD_AGENT_WAITING) != 0;
         if (waiting && row.wait_slot < 0) {
             world_push_event(w, AGES_CROWD_EVENT_WAIT_BEGIN, row.path.next_lane, i);
@@ -145,6 +193,7 @@ void sim_step_end(World& w)
         }
         row.pending = 0;
     }
+    assign_queue_slots(w);
 }
 
 ages_result sim_lanes_set_open(World& w, const uint32_t* lanes, uint32_t count, uint32_t open)
@@ -201,7 +250,7 @@ bool sim_row_valid(const World& w, const AgentRow& row)
         if (!__builtin_isfinite(v)) return false;
     return (row.lane == AGES_CROWD_NO_LANE || row.lane < lanes)
         && (row.path.next_lane == AGES_CROWD_NO_LANE || row.path.next_lane < lanes)
-        && row.path.point_count <= 3 && row.lod < AGES_CROWD_LOD_COUNT && row.prev_lod < AGES_CROWD_LOD_COUNT
+        && row.wait_slot >= -1 && row.path.point_count <= 3 && row.lod < AGES_CROWD_LOD_COUNT && row.prev_lod < AGES_CROWD_LOD_COUNT
         && row.representation <= AGES_CROWD_REP_INSTANCE && finite3(row.position) && finite3(row.velocity)
         && finite3(row.desired_velocity) && finite3(row.steering_force) && finite3(row.ghost_position)
         && finite3(row.ghost_velocity) && finite3(row.target.center) && finite3(row.target.forward)

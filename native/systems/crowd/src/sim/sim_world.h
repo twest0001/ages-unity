@@ -16,6 +16,8 @@ namespace crowd {
 #define AGES_CROWD_NEIGHBOR_AGENT  4u  // can step aside (obstacles cannot)
 
 constexpr uint32_t kMaxNeighbors = 16;
+// Queue spacing at a closed lane, in agent radii (a little over two, so neighbours do not overlap).
+constexpr float kQueueSpacing = 2.2f;
 
 struct Neighbor {
     ages_vec3 position, velocity, forward, ghost, center;
@@ -31,7 +33,15 @@ struct LodKey {
     uint32_t slot;
 };
 
+struct WaitKey {
+    uint32_t lane;
+    float distance;
+    uint32_t slot;
+};
+
 struct SimWorld {
+    Array<uint32_t> wait_count;  // per lane: agents holding a queue slot, from the last step_end
+    Array<WaitKey> waiters;      // scratch for slot assignment
     Array<Neighbor> items;
     Array<uint32_t> head;
     Array<LodKey> order;  // scratch for the LOD count caps

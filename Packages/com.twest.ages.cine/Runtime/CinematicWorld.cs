@@ -26,10 +26,21 @@ namespace Ages.Cine
             public double[][] Saved;               // per slot: the value to restore
             public Camera[] SavedCameras;          // per slot: Camera.main when the cut began
             public Camera[] CutCameras;            // per slot: the camera the cut switched to
+            public CameraBlend[] Blends;           // per slot: pose override of an eased cut in progress
+            public float Fade;                     // 0 clear, 1 fully covered
             public AnimationSlot[] Animations;     // per slot, created on first sample
             public AudioSource[][] Sources;        // per slot, one per sample
             public uint ValueCount, SampleCount;
             public double TicksPerSecond;
+        }
+
+        /// <summary>The authored pose of a camera that an eased cut moved, kept so the next frame can undo it.</summary>
+        internal struct CameraBlend
+        {
+            public Camera Camera;
+            public Vector3 Position;
+            public Quaternion Rotation;
+            public float FieldOfView;
         }
 
         static CinematicWorld s_Current;
@@ -135,6 +146,7 @@ namespace Ages.Cine
             inst.Saved = new double[info.slot_count][];
             inst.SavedCameras = new Camera[info.slot_count];
             inst.CutCameras = new Camera[info.slot_count];
+            inst.Blends = new CameraBlend[info.slot_count];
             inst.Animations = new AnimationSlot[info.slot_count];
             inst.Sources = new AudioSource[info.slot_count][];
 
@@ -339,6 +351,12 @@ namespace Ages.Cine
         void Restore(Instance inst, int s)
         {
             var slot = inst.Slots[s];
+            UnwindBlend(inst, s);
+            if (slot.kind == AgesCineH.AGES_CINE_SLOT_VALUE && (CineTrackType)slot.track_type == CineTrackType.Fade)
+            {
+                inst.Fade = 0f;
+                return;
+            }
             if (slot.kind == AgesCineH.AGES_CINE_SLOT_ANIMATION)
             {
                 // Dropping the graph hands the Animator back to its controller.
@@ -365,9 +383,12 @@ namespace Ages.Cine
         void Apply(Instance inst, int index)
         {
             int slotBase = (int)_slotBase[index];
+            // Undo last frame's eased-cut pose first, so the tracks below write the authored pose.
+            for (int s = 0; s < inst.Slots.Length; s++) UnwindBlend(inst, s);
             for (int s = 0; s < inst.Slots.Length; s++)
             {
                 var slot = inst.Slots[s];
+                if (slot.kind == AgesCineH.AGES_CINE_SLOT_CAMERA_CUT) continue;  // after every pose is written
                 if ((_flags[slotBase + s] & AgesCineH.AGES_CINE_OUT_WRITTEN) == 0)
                 {
                     if (slot.kind == AgesCineH.AGES_CINE_SLOT_AUDIO) StopAudio(inst, s);
@@ -377,11 +398,10 @@ namespace Ages.Cine
                 {
                     int at = (int)(_valueBase[index] + slot.value_offset);
                     for (int c = 0; c < slot.component_count; c++) _scratch[c] = _values[at + c];
-                    Write(inst, slot, _scratch, 0);
-                }
-                else if (slot.kind == AgesCineH.AGES_CINE_SLOT_CAMERA_CUT)
-                {
-                    ApplyCamera(inst, index, s, (int)_sampleCounts[slotBase + s]);
+                    if ((CineTrackType)slot.track_type == CineTrackType.Fade)
+                        inst.Fade = Mathf.Clamp01((float)_scratch[0]);
+                    else
+                        Write(inst, slot, _scratch, 0);
                 }
                 else if (slot.kind == AgesCineH.AGES_CINE_SLOT_ANIMATION)
                 {
@@ -391,6 +411,12 @@ namespace Ages.Cine
                 {
                     ApplyAudio(inst, index, s, (int)_sampleCounts[slotBase + s]);
                 }
+            }
+            for (int s = 0; s < inst.Slots.Length; s++)
+            {
+                if (inst.Slots[s].kind != AgesCineH.AGES_CINE_SLOT_CAMERA_CUT) continue;
+                if ((_flags[slotBase + s] & AgesCineH.AGES_CINE_OUT_WRITTEN) == 0) continue;
+                ApplyCamera(inst, index, s, (int)_sampleCounts[slotBase + s]);
             }
         }
 
@@ -420,21 +446,85 @@ namespace Ages.Cine
             }
         }
 
-        // Hard switch to the heavier camera; eased blends are track D step 5.
+        // The heavier camera is the active one. While another camera still has weight (an eased cut), the
+        // active camera's pose and field of view are moved toward it by that camera's share of the weight.
+        // The authored pose is kept and put back at the start of the next frame (UnwindBlend).
         void ApplyCamera(Instance inst, int index, int s, int count)
         {
             int at = (int)_sampleBase[index] + inst.Slots[s].sample_offset;
-            int best = -1;
+            int best = -1, second = -1;
             for (int i = 0; i < count; i++)
-                if (best < 0 || _samples[at + i].weight > _samples[at + best].weight) best = i;
+            {
+                if (best < 0 || _samples[at + i].weight > _samples[at + best].weight) { second = best; best = i; }
+                else if (second < 0 || _samples[at + i].weight > _samples[at + second].weight) second = i;
+            }
             if (best < 0) return;
-            var go = inst.Objects[_samples[at + best].clip_id];
-            var camera = go ? go.GetComponent<Camera>() : null;
+            var camera = CameraOf(inst, _samples[at + best].clip_id);
             if (!camera) return;
             var from = inst.CutCameras[s] ? inst.CutCameras[s] : inst.SavedCameras[s];
-            if (camera == from && camera.enabled) return;
-            SwitchCamera(from, camera);
-            inst.CutCameras[s] = camera;
+            if (camera != from || !camera.enabled)
+            {
+                SwitchCamera(from, camera);
+                inst.CutCameras[s] = camera;
+            }
+            if (second < 0) return;
+            var other = CameraOf(inst, _samples[at + second].clip_id);
+            if (!other || other == camera) return;
+            float wb = _samples[at + best].weight, wo = _samples[at + second].weight;
+            if (wb + wo <= 1e-6f) return;
+            float t = Mathf.Clamp01(wo / (wb + wo));
+            var tr = camera.transform;
+            inst.Blends[s] = new CameraBlend
+            {
+                Camera = camera, Position = tr.position, Rotation = tr.rotation, FieldOfView = camera.fieldOfView,
+            };
+            tr.SetPositionAndRotation(Vector3.Lerp(tr.position, other.transform.position, t),
+                                      Quaternion.Slerp(tr.rotation, other.transform.rotation, t));
+            if (!camera.orthographic && !other.orthographic)
+                camera.fieldOfView = Mathf.Lerp(camera.fieldOfView, other.fieldOfView, t);
+        }
+
+        static Camera CameraOf(Instance inst, uint binding)
+        {
+            if (binding >= inst.Objects.Length) return null;
+            var go = inst.Objects[binding];
+            return go ? go.GetComponent<Camera>() : null;
+        }
+
+        static void UnwindBlend(Instance inst, int s)
+        {
+            var blend = inst.Blends[s];
+            if (!blend.Camera) { inst.Blends[s] = default; return; }
+            blend.Camera.transform.SetPositionAndRotation(blend.Position, blend.Rotation);
+            blend.Camera.fieldOfView = blend.FieldOfView;
+            inst.Blends[s] = default;
+        }
+
+        // ---- fade -----------------------------------------------------------
+
+        /// <summary>The strongest fade of any playing sequence, 0 to 1.</summary>
+        internal float FadeAmount
+        {
+            get
+            {
+                float fade = 0f;
+                foreach (var inst in _instances) fade = Mathf.Max(fade, inst.Fade);
+                return fade;
+            }
+        }
+
+        void OnGUI()
+        {
+            float fade = 0f;
+            Color color = Color.black;
+            foreach (var inst in _instances)
+                if (inst.Fade > fade) { fade = inst.Fade; color = inst.Owner.fadeColor; }
+            if (fade <= 0.001f || Event.current.type != EventType.Repaint) return;
+            var previous = GUI.color;
+            GUI.depth = -10000;
+            GUI.color = new Color(color.r, color.g, color.b, fade);
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = previous;
         }
 
         static void SwitchCamera(Camera from, Camera to)

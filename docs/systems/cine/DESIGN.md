@@ -168,7 +168,8 @@ Library limits (also from `query`): `max_players` 4096, `max_assets` 4096, `max_
 - Appliers: transforms through `TransformAccessArray`; active state; `Light`, `Camera` and material (`MaterialPropertyBlock`) properties; user types through `ICinematicPropertyTarget`. No reflection on the per-frame path.
 - Animation: one `PlayableGraph` per animated object (`AnimationLayerMixerPlayable` of `AnimationClipPlayable`s, time set each frame; avatar masks from the layer's mask id).
 - Audio: pooled `AudioSource`s scheduled from the samples.
-- Camera cuts: enable the target camera; during an eased cut, blend pose and field of view on a dedicated output camera.
+- Camera cuts: enable the heavier camera; during an eased cut its pose and field of view are moved toward the other camera by that camera's weight, and the authored pose is restored at the start of the next frame (no extra output camera, so any render pipeline setup on the camera applies).
+- Fade: the master fade track's value is the opacity of a full-screen cover drawn by the world after the scene; the colour is a player field.
 - Restore: the binding saves each captured value and writes it back on `RESTORE`, `Stop` and component disable.
 
 **Editor** (`docs/EDITOR-UX.md`; all windows derive from `AgesWindow`, inspectors from `AgesInspector`)
@@ -190,7 +191,7 @@ Overlap with Unity Timeline is real (SCOPE row 37): the value is deterministic, 
 
 Native (`native/systems/cine/tests/`, ctest `ages_cine_<name>`): `curve_eval`, `tangents`, `extrapolation`, `easing`, `blend_rules` (section 3, one case per rule), `time_nested`, `events_sweep` (forward, backward, loop, jump), `player_lifecycle` (captures and restores), `cook_validate`, `anim_mapping`, `state_roundtrip`, `fuzz_asset`, `fuzz_state`. CLI scenario `cine` for swap tests. Header check `native/tests/headers/check_cine_headers.sh`.
 
-Unity: EditMode validator `Ages.Cine.Tests.CineValidator.Run` printing `AGES-PASS`/`AGES-FAIL`: layout dump against bindings, cook and evaluate a built sequence, restore on stop, nested loop, events once, editor audit (`AgesEditorAudit`), windows open (`AgesWindowCapture.OpenEachWindow`), undo.
+Unity package tests (`Tests/EditMode`, `Tests/PlayMode`): cooking (hash stability, event names, nested sequences, cycle refused), issue fixes, the validator, fade values, eased camera blend poses, event and finished callbacks. Unity: EditMode validator `Ages.Cine.Tests.CineValidator.Run` printing `AGES-PASS`/`AGES-FAIL`: layout dump against bindings, cook and evaluate a built sequence, restore on stop, nested loop, events once, editor audit (`AgesEditorAudit`), windows open (`AgesWindowCapture.OpenEachWindow`), undo.
 
 ## 9. Licence
 

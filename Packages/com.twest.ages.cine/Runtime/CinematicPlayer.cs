@@ -47,6 +47,8 @@ namespace Ages.Cine
         public CineLoopMode loopMode;
         [Tooltip("Extra passes; -1 loops forever.")]
         public int loopCount = -1;
+        [Tooltip("Color a fade track covers the screen with; black by default.")]
+        public Color fadeColor = Color.black;
         [Tooltip("Keep the last frame instead of restoring when playback finishes.")]
         public bool holdOnFinish;
 
@@ -91,6 +93,9 @@ namespace Ages.Cine
         {
             if (Instance != null) CinematicWorld.Current.SetTime(Instance, seconds, scrub);
         }
+
+        /// <summary>How far a fade track covers the screen right now, 0 (clear) to 1 (covered).</summary>
+        public float CurrentFade => Instance != null ? Instance.Fade : 0f;
 
         public GameObject Resolve(uint nameId)
         {

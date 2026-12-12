@@ -19,6 +19,10 @@ namespace Ages.Cine.Editor
             transport.Add(new Button(player.Stop) { text = "Stop", tooltip = "Stop and restore (play mode)" });
             transport.SetEnabled(Application.isPlaying);
             header.Add(transport);
+            header.Add(new Button(() => CinematicEditorWindow.Open(player.sequence))
+            {
+                text = "Open in Cinematic Editor", tooltip = "Edit this player's sequence on a timeline",
+            });
         }
 
         protected override IEnumerable<AgesIssue> Validate(Object target) =>
@@ -34,6 +38,10 @@ namespace Ages.Cine.Editor
             if (s.TicksPerSecond > 0)
                 header.Add(new Label($"{(s.endTick - s.startTick) / s.TicksPerSecond:0.###} s, {s.tracks.Count} tracks, " +
                                      $"{s.bindings.Count} bindings"));
+            header.Add(new Button(() => CinematicEditorWindow.Open(s))
+            {
+                text = "Open in Cinematic Editor", tooltip = "Edit this sequence on a timeline",
+            });
         }
 
         protected override IEnumerable<AgesIssue> Validate(Object target) =>

@@ -29,7 +29,7 @@ Source: Unreal Engine **5.9.0, tag `5.9.0-release`, commit `3eff67728f3af0559233
 | M | Content |
 |---|---|
 | **M1** | Lane graph from spline shapes (lane profiles, tags, tessellation, in/out/adjacent links); graph queries; agents that wander and go to a point; lane following; steering; agent and obstacle avoidance; orientation smoothing; viewer-based LOD with hysteresis and count caps; representation choice; hot-swap; Unity authoring, spawning and rendering |
-| **M2** | Polygon shapes (intersections, with curved turn lanes); lane open/closed state; crossings with waiting slots; density-weighted lane choice; A* lane paths (`find_path`) |
+| **M2** | Queue slots at closed lanes (done, native `queue` test); polygon shapes (intersections, with curved turn lanes); lane open/closed state; crossings with waiting slots; density-weighted lane choice; A* lane paths (`find_path`) |
 | **M3** | Disturbances (danger areas, escape lanes, fleeing); moving-obstacle lane blocking; several graphs per world (streaming); optional DOTS adapter sample |
 
 **Left out, and why**
@@ -175,6 +175,7 @@ The scope also lists `nav`. Nothing here needs it: agents move on lanes, and off
 | `graph` | build from shapes; point counts, progressions, links (in, out, adjacent, left/right); corrupt blobs rejected |
 | `query` | nearest lane, location at distance, advance across links, A* on a grid of streets |
 | `follow` | one agent wanders 10,000 frames without leaving its lane width |
+| `queue` | agents stopped by a closed lane hold queue slots, stay a diameter apart, and leave when it opens |
 | `avoid` | head-on and crossing pairs never overlap by more than 10 % of a radius; standing agents yield |
 | `lod` | hysteresis does not flicker at a boundary; count caps hold; off agents still progress |
 | `determinism` | same result with 1, 3 and 17 range splits, in any range order |
