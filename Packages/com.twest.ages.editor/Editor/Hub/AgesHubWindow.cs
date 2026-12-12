@@ -72,7 +72,7 @@ namespace Ages.EditorKit
             content.Add(scroll);
 
             // Graphics: a new Linux project starts on OpenGL Core, where the AGES GPU features stay off.
-            if (AgesGraphicsSetup.LinuxNeedsVulkan || AgesGraphics.IsOpenGL)
+            if (Application.platform == RuntimePlatform.LinuxEditor && (AgesGraphicsSetup.LinuxNeedsVulkan || AgesGraphics.IsOpenGL))
             {
                 var gfx = new AgesCard("Graphics");
                 var text = new Label(AgesGraphics.IsOpenGL

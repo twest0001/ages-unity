@@ -44,9 +44,11 @@ namespace Ages
         /// <summary>The warning text for an unsupported device.</summary>
         public static string UnsupportedMessage(string system)
         {
+            string apis = Application.platform == RuntimePlatform.OSXEditor ? "Metal"
+                : Application.platform == RuntimePlatform.WindowsEditor ? "Direct3D 12 or Vulkan" : "Vulkan";
             string fix = Application.platform == RuntimePlatform.LinuxEditor
                 ? " To use them, open Window > AGES > Hub and press Use Vulkan (or Tools > AGES > Use Vulkan on Linux)."
-                : " To use them, choose Vulkan, Direct3D 12 or Metal under Project Settings > Player > Other Settings > Graphics APIs.";
+                : $" To use them, choose {apis} under Project Settings > Player > Other Settings > Graphics APIs.";
             string what = SystemInfo.supportsComputeShaders ? $"the {SystemInfo.graphicsDeviceType} graphics API" : "a graphics device without compute shaders";
             return $"[ages] AGES GPU features ({system} and others) are off: this editor runs {what}, and they need Vulkan, Direct3D or Metal." + fix;
         }

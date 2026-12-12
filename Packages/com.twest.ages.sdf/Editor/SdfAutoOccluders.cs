@@ -28,7 +28,7 @@ namespace Ages.Sdf.Editor
         {
             int added = 0;
             using (Ages.EditorKit.AgesUndo.Group("Add distance field occluders"))
-                foreach (var filter in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                foreach (var filter in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude))
                     if (Qualifies(filter) && SdfMenus.AddOccluder(filter) != null) added++;
             return added;
         }

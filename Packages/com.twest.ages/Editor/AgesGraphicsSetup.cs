@@ -34,7 +34,9 @@ namespace Ages.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+#if UNITY_EDITOR_LINUX
         [MenuItem("Tools/AGES/Use Vulkan on Linux", false, 200)]
+#endif
         public static void UseVulkanOnLinux()
         {
             SetVulkanFirst();
@@ -50,7 +52,9 @@ namespace Ages.EditorTools
                 Debug.Log("[ages] Restart the editor to run it on Vulkan.");
         }
 
+#if UNITY_EDITOR_LINUX
         [MenuItem("Tools/AGES/Use Vulkan on Linux", true)]
-        static bool UseVulkanOnLinuxValidate() => LinuxNeedsVulkan || (Application.platform == RuntimePlatform.LinuxEditor && AgesGraphics.IsOpenGL);
+        static bool UseVulkanOnLinuxValidate() => LinuxNeedsVulkan || AgesGraphics.IsOpenGL;
+#endif
     }
 }

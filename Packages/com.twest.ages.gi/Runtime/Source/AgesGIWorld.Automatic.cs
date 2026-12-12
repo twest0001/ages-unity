@@ -127,10 +127,10 @@ namespace Ages.Gi
 
         void ScanAll()
         {
-            foreach (var existing in Object.FindObjectsByType<AgesGIObject>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var existing in Object.FindObjectsByType<AgesGIObject>(FindObjectsInactive.Include))
                 if ((existing.hideFlags & HideFlags.DontSave) != 0) // survived a script reload: adopt it
                     _auto[existing.Renderer != null ? existing.Renderer.GetEntityId() : existing.GetEntityId()] = existing;
-            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
                 Evaluate(r);
             Revalidate(int.MaxValue);
         }
@@ -138,7 +138,7 @@ namespace Ages.Gi
         // A scan after the first one only has to look at renderers it has not seen.
         void ScanNew()
         {
-            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
                 if (!_auto.ContainsKey(r.GetEntityId())) Evaluate(r);
         }
 
@@ -210,7 +210,7 @@ namespace Ages.Gi
             for (var t = go.transform; t != null; t = t.parent)
                 if (t.TryGetComponent<AgesGIOptOut>(out var opt) && (t == go.transform || opt.includeChildren)) return false;
 #if UNITY_EDITOR
-            if (automaticStaticOnly && !GameObjectUtility.AreStaticEditorFlagsSet(go, StaticEditorFlags.ContributeGI)) return false;
+            if (automaticStaticOnly && !GameObjectUtility.AllStaticEditorFlagsSet(go, StaticEditorFlags.ContributeGI)) return false;
 #endif
             return true;
         }
