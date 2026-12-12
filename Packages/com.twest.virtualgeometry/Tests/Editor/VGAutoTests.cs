@@ -80,8 +80,19 @@ namespace VirtualGeometry.Tests
         {
             var go = new GameObject(name) { isStatic = isStatic };
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = material ?? new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+            go.AddComponent<MeshRenderer>().sharedMaterial = material ?? DefaultMaterial();
             return go;
+        }
+
+        // A material asset, so that prefabs saved from the objects keep their reference.
+        static Material DefaultMaterial()
+        {
+            string path = Folder + "/Default.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m != null) return m;
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+            AssetDatabase.CreateAsset(m, path);
+            return m;
         }
 
         static void WriteObj(string path, int rings, int segments)
@@ -248,6 +259,136 @@ namespace VirtualGeometry.Tests
             Assert.IsTrue(VGFeatureSetup.Install(data));
             Assert.AreEqual(1, data.rendererFeatures.OfType<VirtualGeometryRendererFeature>().Count());
             Assert.IsTrue(VGFeatureSetup.FeatureOf(data).isActive);
+        }
+
+        // A sphere whose upper half is submesh 0 and lower half submesh 1.
+        static Mesh TwoSubmeshSphereAsset(string name)
+        {
+            var m = BuildSphere(name, 24, 32);
+            var all = m.triangles;
+            var top = new System.Collections.Generic.List<int>();
+            var bottom = new System.Collections.Generic.List<int>();
+            var v = m.vertices;
+            for (int i = 0; i < all.Length; i += 3)
+            {
+                float y = (v[all[i]].y + v[all[i + 1]].y + v[all[i + 2]].y) / 3f;
+                (y >= 0 ? top : bottom).AddRange(new[] { all[i], all[i + 1], all[i + 2] });
+            }
+            m.subMeshCount = 2;
+            m.SetTriangles(top, 0);
+            m.SetTriangles(bottom, 1);
+            AssetDatabase.CreateAsset(m, $"{Folder}/{name}.asset");
+            return m;
+        }
+
+        static Material Lit(Color c)
+        {
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            return m;
+        }
+
+        [Test]
+        public void MultiMaterial_MeshGetsOneMaterialPerSlot()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var go = Object("two", TwoSubmeshSphereAsset("VGTestTwo"));
+            go.GetComponent<MeshRenderer>().sharedMaterials = new[] { Lit(Color.red), Lit(Color.blue) };
+            VGJobs.RunNow(VGAuto.ConvertScene(scene, new VGResult()));
+            var r = go.GetComponent<VirtualGeometryRenderer>();
+            Assert.IsNotNull(r);
+            Assert.AreEqual(2, r.mesh.materialSlotCount);
+            Assert.AreEqual(1, r.slotMaterials.Length);
+            Assert.AreEqual(Color.red, r.baseColor);
+            Assert.AreEqual(Color.blue, r.slotMaterials[0].baseColor);
+        }
+
+        [Test]
+        public void SkippedObjectsAreListedWithReasons()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var mesh = SphereAsset("VGTestWhy", 24, 32);
+            var moving = Object("moving", mesh, isStatic: false);
+            var clip = Lit(Color.white);
+            clip.SetFloat("_AlphaClip", 1f);
+            var cut = Object("cut", mesh, true, clip);
+            var result = new VGResult();
+            VGJobs.RunNow(VGAuto.ConvertScene(scene, result));
+            Assert.IsTrue(result.details.Any(d => d.obj == moving && d.why == VGSkip.NotStatic));
+            Assert.IsTrue(result.details.Any(d => d.obj == cut && d.why == VGSkip.AlphaTested));
+            StringAssert.Contains("Static", VGResult.Explain(VGSkip.NotStatic));
+        }
+
+        static string MakePrefab(string name, GameObject source)
+        {
+            string path = $"{Folder}/{name}.prefab";
+            PrefabUtility.SaveAsPrefabAsset(source, path);
+            UnityEngine.Object.DestroyImmediate(source);
+            return path;
+        }
+
+        [Test]
+        public void Prefabs_NestedAndVariantsGetRenderersOnTheirOwnObjects()
+        {
+            var mesh = SphereAsset("VGTestPrefab", 24, 32);
+            string inner = MakePrefab("VGTestInner", Object("inner", mesh));
+            var outerRoot = new GameObject("outer") { isStatic = true };
+            var nested = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(inner), outerRoot.transform);
+            var own = Object("own", mesh);
+            own.transform.SetParent(outerRoot.transform);
+            string outer = MakePrefab("VGTestOuter", outerRoot);
+            var variantSource = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(inner));
+            string variant = PrefabUtility.SaveAsPrefabAsset(variantSource, $"{Folder}/VGTestVariant.prefab") != null ? $"{Folder}/VGTestVariant.prefab" : null;
+            UnityEngine.Object.DestroyImmediate(variantSource);
+
+            var result = new VGResult();
+            var paths = new System.Collections.Generic.List<string> { outer, inner, variant };
+            VGJobs.RunNow(VGAuto.ForEachProjectPrefab(true, result, null, paths));
+
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<GameObject>(inner).GetComponent<VirtualGeometryRenderer>(), "the inner prefab has its renderer");
+            var o = AssetDatabase.LoadAssetAtPath<GameObject>(outer);
+            Assert.AreEqual(2, o.GetComponentsInChildren<VirtualGeometryRenderer>(true).Length, "own object plus the nested prefab's");
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<GameObject>(variant).GetComponent<VirtualGeometryRenderer>(), "the variant inherits it");
+            Assert.AreEqual(2, result.added, "one renderer per object that the prefab itself owns: inner, and the own child of outer");
+            Assert.IsTrue(AssetDatabase.GetAssetPath(o.GetComponentInChildren<VirtualGeometryRenderer>().mesh).StartsWith(VGProjectSettings.DataFolder));
+
+            // An instance in a scene needs nothing: the prefab already has the renderers.
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(o);
+            var again = new VGResult();
+            VGJobs.RunNow(VGAuto.ConvertScene(scene, again));
+            Assert.AreEqual(0, again.added);
+            Assert.AreEqual(2, instance.GetComponentsInChildren<VirtualGeometryRenderer>(true).Length);
+
+            // Removing from the project takes them out of the prefabs again.
+            var removed = new VGResult();
+            VGJobs.RunNow(VGAuto.ForEachProjectPrefab(false, removed, null, paths));
+            Assert.AreEqual(0, AssetDatabase.LoadAssetAtPath<GameObject>(outer).GetComponentsInChildren<VirtualGeometryRenderer>(true).Length);
+        }
+
+        [Test]
+        public void SceneInstancesOfPrefabs_GetOverridesOnlyWhenAllowed()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            string prefab = MakePrefab("VGTestPlain", Object("plain", SphereAsset("VGTestOverride", 24, 32)));
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(prefab));
+            var s = VGProjectSettings.instance;
+            try
+            {
+                s.overridePrefabInstances = false;
+                var result = new VGResult();
+                VGJobs.RunNow(VGAuto.ConvertScene(scene, result));
+                Assert.IsNull(instance.GetComponent<VirtualGeometryRenderer>());
+                Assert.IsTrue(result.details.Any(d => d.why == VGSkip.PrefabInstance));
+
+                s.overridePrefabInstances = true;
+                VGJobs.RunNow(VGAuto.ConvertScene(scene, new VGResult()));
+                Assert.IsNotNull(instance.GetComponent<VirtualGeometryRenderer>());
+                Assert.IsTrue(PrefabUtility.IsAddedComponentOverride(instance.GetComponent<VirtualGeometryRenderer>()), "recorded as a prefab override");
+                Assert.IsNull(AssetDatabase.LoadAssetAtPath<GameObject>(prefab).GetComponent<VirtualGeometryRenderer>(), "the prefab asset is untouched");
+                Assert.AreEqual(1, VGAuto.RemoveFromScene(scene));
+            }
+            finally { s.overridePrefabInstances = false; }
         }
     }
 }

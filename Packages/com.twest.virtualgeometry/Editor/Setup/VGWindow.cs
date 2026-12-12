@@ -1,4 +1,6 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+using System;
+using System.Collections;
 using System.Linq;
 using Ages.EditorKit;
 using UnityEditor;
@@ -19,9 +21,11 @@ namespace VirtualGeometry.EditorTools
         protected override int RefreshMs => 2000;
 
         Label _result, _status;
-        Button _scene, _project, _removeScene, _removeProject;
+        Button _scene, _project, _prefabs, _removeScene, _removeProject;
+        VisualElement _skipped;
         bool _confirmProject;
         string _lastSummary;
+        System.Collections.Generic.List<VGSkipped> _details = new System.Collections.Generic.List<VGSkipped>();
 
         [AgesTool(Package, "Virtual Geometry", Description = "Use virtual geometry for this scene or the whole project in one click.", Order = 10)]
         [MenuItem("Window/AGES/Virtual Geometry/Virtual Geometry")]
@@ -41,7 +45,7 @@ namespace VirtualGeometry.EditorTools
         protected override void BuildContent(VisualElement content)
         {
             var intro = new Label("Builds virtual geometry data for every large static mesh and adds a Virtual Geometry Renderer to the objects that use it. " +
-                                  "Data is saved below " + VGProjectSettings.DataFolder + ". Skinned, tiny, alpha-tested and multi-material meshes are left alone.");
+                                  "Data is saved below " + VGProjectSettings.DataFolder + ". Skinned, tiny and alpha-tested meshes are left alone, and the window lists them with the reason.");
             intro.AddToClassList("ages-muted");
             intro.style.whiteSpace = WhiteSpace.Normal;
             content.Add(intro);
@@ -51,13 +55,17 @@ namespace VirtualGeometry.EditorTools
             row.AddToClassList("ages-row");
             _scene = new Button(() => RunConvert(false, this)) { text = "Use VG for this scene", tooltip = "Convert the open scenes' eligible objects. One Undo step." };
             _scene.AddToClassList("ages-primary");
-            _project = new Button(() => RunConvert(true, this)) { text = "Use VG for the whole project", tooltip = "Open, convert and save every scene under Assets." };
+            _project = new Button(() => RunConvert(true, this)) { text = "Use VG for the whole project", tooltip = "Convert every prefab asset, then open, convert and save every scene under Assets." };
+            _prefabs = new Button(() => RunPrefabs(this)) { text = "Use VG for prefab assets", tooltip = "Edit every prefab asset under Assets (nested prefabs and variants included). Prefab assets have no Undo; Remove undoes it." };
             row.Add(_scene);
+            row.Add(_prefabs);
             row.Add(_project);
             use.Add(row);
             _result = new Label();
             _result.style.whiteSpace = WhiteSpace.Normal;
             use.Add(_result);
+            _skipped = new VisualElement();
+            use.Add(_skipped);
             content.Add(use);
 
             var remove = new AgesSection("Remove", "vg-remove");
@@ -76,6 +84,7 @@ namespace VirtualGeometry.EditorTools
             min.RegisterValueChangedCallback(e => { s.minTriangles = Mathf.Max(1, e.newValue); s.Persist(); Refresh(); });
             settings.Add(min);
             AddToggle(settings, "Static objects only", s.staticOnly, "Only objects marked Static are converted.", v => s.staticOnly = v);
+            AddToggle(settings, "Add overrides to prefab instances in scenes", s.overridePrefabInstances, "Scene conversion also adds renderers to objects that belong to prefab instances, as prefab overrides. Off: convert the prefab assets instead.", v => s.overridePrefabInstances = v);
             AddToggle(settings, "Enable on new model imports", s.enableOnNewImports, "New models start with Enable Virtual Geometry ticked in the importer.", v => s.enableOnNewImports = v);
             AddToggle(settings, "Rebuild stale data automatically", s.autoRebuild, "Rebuild data when a model is reimported or a scene opens.", v => s.autoRebuild = v);
             content.Add(settings);
@@ -99,13 +108,39 @@ namespace VirtualGeometry.EditorTools
             var result = new VGResult();
             var scene = SceneManager.GetActiveScene();
             VGJobs.Start(project ? "Virtual Geometry: project" : "Virtual Geometry: scene",
-                cancel => project ? VGAuto.ForEachProjectScene(true, result, cancel) : VGAuto.ConvertScene(scene, result, cancel),
-                () =>
-                {
-                    string text = result.Summary();
-                    Debug.Log("[ages:vg] " + text);
-                    if (window != null) window.Report(text);
-                });
+                cancel => project ? ProjectConvert(result, cancel) : VGAuto.ConvertScene(scene, result, cancel),
+                () => Finished(result, window));
+        }
+
+        static IEnumerator ProjectConvert(VGResult result, Func<bool> cancel)
+        {
+            var prefabs = VGAuto.ForEachProjectPrefab(true, result, cancel);
+            while (prefabs.MoveNext()) yield return prefabs.Current;
+            var scenes = VGAuto.ForEachProjectScene(true, result, cancel);
+            while (scenes.MoveNext()) yield return scenes.Current;
+        }
+
+        static IEnumerator ProjectRemove(VGResult result, Func<bool> cancel)
+        {
+            var scenes = VGAuto.ForEachProjectScene(false, result, cancel);
+            while (scenes.MoveNext()) yield return scenes.Current;
+            var prefabs = VGAuto.ForEachProjectPrefab(false, result, cancel);
+            while (prefabs.MoveNext()) yield return prefabs.Current;
+        }
+
+        static void RunPrefabs(VGWindow window)
+        {
+            if (VGJobs.Busy) return;
+            VGFeatureSetup.Install();
+            var result = new VGResult();
+            VGJobs.Start("Virtual Geometry: prefabs", cancel => VGAuto.ForEachProjectPrefab(true, result, cancel), () => Finished(result, window));
+        }
+
+        static void Finished(VGResult result, VGWindow window)
+        {
+            string text = result.Summary();
+            Debug.Log("[ages:vg] " + text);
+            if (window != null) { window._details = result.details; window.Report(text); }
         }
 
         void RemoveScene()
@@ -126,7 +161,7 @@ namespace VirtualGeometry.EditorTools
             _removeProject.text = "Remove VG from the whole project";
             if (VGJobs.Busy) return;
             var result = new VGResult();
-            VGJobs.Start("Virtual Geometry: remove", cancel => VGAuto.ForEachProjectScene(false, result, cancel), () =>
+            VGJobs.Start("Virtual Geometry: remove", cancel => ProjectRemove(result, cancel), () =>
             {
                 int files = VGAuto.RemoveProjectData();
                 Report($"{result.removed} renderers and {files} data files removed.");
@@ -142,13 +177,33 @@ namespace VirtualGeometry.EditorTools
         protected override void OnRefresh()
         {
             bool busy = VGJobs.Busy;
-            foreach (var b in new[] { _scene, _project, _removeScene, _removeProject }) b?.SetEnabled(!busy);
+            foreach (var b in new[] { _scene, _project, _prefabs, _removeScene, _removeProject }) b?.SetEnabled(!busy);
             if (_result != null) _result.text = busy ? "Working… see Window > General > Background Tasks to cancel." : _lastSummary ?? "";
+            ShowSkipped();
             if (busy) return;
             var scene = SceneManager.GetActiveScene();
             int renderers = VGAuto.Renderers(scene).Count();
             _status.text = $"{renderers} Virtual Geometry Renderer{(renderers == 1 ? "" : "s")} in the active scene.";
             Issues.Set(CollectIssues(scene));
+        }
+
+        // One row per object left alone, with the reason; a click selects the object.
+        void ShowSkipped()
+        {
+            if (_skipped == null || _skipped.userData == (object)_details) return;
+            _skipped.userData = _details;
+            _skipped.Clear();
+            if (_details.Count == 0) return;
+            var fold = new Foldout { text = $"{_details.Count} object{(_details.Count == 1 ? "" : "s")} left as ordinary meshes", value = false };
+            foreach (var d in _details)
+            {
+                var obj = d.obj;
+                var row = new Label($"{d.name}: {VGResult.Explain(d.why)}");
+                row.style.whiteSpace = WhiteSpace.Normal;
+                row.RegisterCallback<ClickEvent>(_ => { if (obj != null) { Selection.activeGameObject = obj; EditorGUIUtility.PingObject(obj); } });
+                fold.Add(row);
+            }
+            _skipped.Add(fold);
         }
 
         static System.Collections.Generic.IEnumerable<AgesIssue> CollectIssues(Scene scene)

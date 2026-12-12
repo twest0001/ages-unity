@@ -16,6 +16,8 @@ namespace VirtualGeometry.EditorTools
         public int minTriangles = 1024;
         [Tooltip("Convert only objects marked Static. Moving objects are drawn as ordinary meshes.")]
         public bool staticOnly = true;
+        [Tooltip("When converting a scene, also add renderers to objects that belong to prefab instances, as prefab overrides. Off: convert the prefab assets instead.")]
+        public bool overridePrefabInstances;
         [Tooltip("New model imports start with Enable Virtual Geometry ticked.")]
         public bool enableOnNewImports;
         [Tooltip("Rebuild stale virtual geometry data when a scene opens or a model is reimported.")]

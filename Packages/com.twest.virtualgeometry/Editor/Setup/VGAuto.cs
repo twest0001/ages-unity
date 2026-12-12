@@ -14,7 +14,16 @@ using Object = UnityEngine.Object;
 namespace VirtualGeometry.EditorTools
 {
     /// <summary>Why an object was not converted.</summary>
-    public enum VGSkip { None, NoMesh, NotAsset, Skinned, Tiny, NotStatic, SeveralMaterials, AlphaTested, NoMaterial, BuildFailed }
+    public enum VGSkip { None, NoMesh, NotAsset, Skinned, Tiny, NotStatic, AlphaTested, NoMaterial, BuildFailed, PrefabInstance }
+
+    /// <summary>An object left alone, and why.</summary>
+    public readonly struct VGSkipped
+    {
+        public readonly GameObject obj;
+        public readonly string name;
+        public readonly VGSkip why;
+        public VGSkipped(GameObject obj, VGSkip why) { this.obj = obj; name = obj.name; this.why = why; }
+    }
 
     /// <summary>One step of a conversion: how far it is (0 to 1) and what it is doing.</summary>
     public readonly struct VGStep
@@ -30,8 +39,32 @@ namespace VirtualGeometry.EditorTools
         public int added, updated, built, rebuilt, removed, scenes;
         public readonly Dictionary<VGSkip, int> skipped = new Dictionary<VGSkip, int>();
         public bool cancelled;
+        /// <summary>One entry per skipped object, with the reason; the window lists them.</summary>
+        public readonly List<VGSkipped> details = new List<VGSkipped>();
 
-        public void Skip(VGSkip why) { skipped.TryGetValue(why, out int n); skipped[why] = n + 1; }
+        public void Skip(VGSkip why, GameObject obj = null)
+        {
+            skipped.TryGetValue(why, out int n);
+            skipped[why] = n + 1;
+            if (obj != null && details.Count < 500) details.Add(new VGSkipped(obj, why));
+        }
+
+        /// <summary>A sentence for one object: why it was left as an ordinary mesh and what to do about it.</summary>
+        public static string Explain(VGSkip s)
+        {
+            switch (s)
+            {
+                case VGSkip.Tiny: return "fewer triangles than the threshold (lower Minimum triangles to include it)";
+                case VGSkip.NotStatic: return "not marked Static (mark it Static, or turn off Static objects only)";
+                case VGSkip.Skinned: return "skinned meshes are not supported";
+                case VGSkip.AlphaTested: return "a material is alpha tested; masked materials need a hand-tuned build";
+                case VGSkip.NotAsset: return "its mesh is not a project asset (a procedural or built-in mesh)";
+                case VGSkip.BuildFailed: return "building its data failed (see the Console)";
+                case VGSkip.PrefabInstance: return "part of a prefab instance: convert the prefab asset (Use VG for prefab assets) or allow overrides";
+                case VGSkip.NoMaterial: return "a material slot has no material";
+                default: return "no mesh";
+            }
+        }
 
         public static string Describe(VGSkip s)
         {
@@ -40,7 +73,7 @@ namespace VirtualGeometry.EditorTools
                 case VGSkip.Tiny: return "below the triangle threshold";
                 case VGSkip.NotStatic: return "not marked Static";
                 case VGSkip.Skinned: return "skinned";
-                case VGSkip.SeveralMaterials: return "with several materials";
+                case VGSkip.PrefabInstance: return "in prefab instances";
                 case VGSkip.AlphaTested: return "alpha tested";
                 case VGSkip.NotAsset: return "using a mesh that is not an asset";
                 case VGSkip.BuildFailed: return "that failed to build";
@@ -99,9 +132,12 @@ namespace VirtualGeometry.EditorTools
             if (settings.staticOnly && !go.isStatic) return VGSkip.NotStatic;
             if (TriangleCount(mesh) < Mathf.Max(1, settings.minTriangles)) return VGSkip.Tiny;
             var mats = mr.sharedMaterials;
-            if (mats.Length > 1) return VGSkip.SeveralMaterials;
-            if (mats.Length == 0 || mats[0] == null) return VGSkip.NoMaterial;
-            if (mats[0].HasProperty("_AlphaClip") && mats[0].GetFloat("_AlphaClip") > 0.5f) return VGSkip.AlphaTested;
+            if (mats.Length == 0) return VGSkip.NoMaterial;
+            foreach (var m in mats)
+            {
+                if (m == null) return VGSkip.NoMaterial;
+                if (m.HasProperty("_AlphaClip") && m.GetFloat("_AlphaClip") > 0.5f) return VGSkip.AlphaTested;
+            }
             return VGSkip.None;
         }
 
@@ -258,14 +294,38 @@ namespace VirtualGeometry.EditorTools
         {
             int group = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Use Virtual Geometry");
+            var steps = ConvertFilters(Filters(scene).ToList(), result, cancelled, true);
+            while (steps.MoveNext()) yield return steps.Current;
+            if (scene.IsValid() && result.added + result.updated > 0) EditorSceneManager.MarkSceneDirty(scene);
+            Undo.CollapseUndoOperations(group);
+        }
+
+        /// <summary>
+        /// True when the object may get its renderer here. An object that belongs to a (non-model) prefab instance is changed
+        /// where the prefab is defined; changing it here makes a prefab override, which only happens when the user allows it.
+        /// Models are not prefabs the project edits, so their instances count as plain objects.
+        /// </summary>
+        public static bool OwnedHere(GameObject go, bool allowOverrides)
+        {
+            if (!PrefabUtility.IsPartOfPrefabInstance(go)) return true;
+            if (allowOverrides) return true;
+            var outer = PrefabUtility.GetOutermostPrefabInstanceRoot(go);
+            return outer == null || PrefabUtility.GetPrefabAssetType(outer) == PrefabAssetType.Model;
+        }
+
+        static IEnumerator ConvertFilters(List<MeshFilter> filters, VGResult result, Func<bool> cancelled, bool undo)
+        {
             var wanted = new List<(MeshFilter filter, VGMeshAsset data)>();
             var byMesh = new Dictionary<Mesh, VGMeshAsset>();
-            var filters = Filters(scene).ToList();
+            bool overrides = VGProjectSettings.instance.overridePrefabInstances;
             for (int i = 0; i < filters.Count; i++)
             {
                 var f = filters[i];
                 var why = Check(f);
-                if (why != VGSkip.None) { if (why != VGSkip.NoMesh) result.Skip(why); continue; }
+                if (why == VGSkip.NoMesh) continue;
+                if (why == VGSkip.None && f.GetComponent<VirtualGeometryRenderer>() == null && !OwnedHere(f.gameObject, overrides))
+                    why = VGSkip.PrefabInstance;
+                if (why != VGSkip.None) { result.Skip(why, f.gameObject); continue; }
                 if (!byMesh.TryGetValue(f.sharedMesh, out var data))
                 {
                     yield return new VGStep((float)i / filters.Count, f.sharedMesh.name);
@@ -273,41 +333,115 @@ namespace VirtualGeometry.EditorTools
                     byMesh[f.sharedMesh] = data;
                     if (cancelled != null && cancelled()) { result.cancelled = true; break; }
                 }
-                if (data == null) result.Skip(VGSkip.BuildFailed);
+                if (data == null) result.Skip(VGSkip.BuildFailed, f.gameObject);
                 else wanted.Add((f, data));
             }
-            foreach (var (filter, data) in wanted) Apply(filter, data, result);
-            if (wanted.Count > 0 && scene.IsValid()) EditorSceneManager.MarkSceneDirty(scene);
-            Undo.CollapseUndoOperations(group);
+            foreach (var (filter, data) in wanted) Apply(filter, data, result, undo);
         }
 
-        static void Apply(MeshFilter filter, VGMeshAsset data, VGResult result)
+        static void Apply(MeshFilter filter, VGMeshAsset data, VGResult result, bool undo)
         {
             var go = filter.gameObject;
             var mr = go.GetComponent<MeshRenderer>();
+            var mats = mr.sharedMaterials;
             var r = go.GetComponent<VirtualGeometryRenderer>();
             bool added = r == null;
             if (!added && r.mesh != null && !IsGenerated(r)) return; // set up by hand: leave it alone
-            if (added) r = Undo.AddComponent<VirtualGeometryRenderer>(go);
-            else if (r.mesh == data && r.fallbackRenderer == mr) return;
-            else Undo.RecordObject(r, "Update Virtual Geometry Renderer");
+            if (added) r = undo ? Undo.AddComponent<VirtualGeometryRenderer>(go) : go.AddComponent<VirtualGeometryRenderer>();
+            else if (r.mesh == data && r.fallbackRenderer == mr && (r.slotMaterials?.Length ?? 0) == mats.Length - 1) return;
+            else if (undo) Undo.RecordObject(r, "Update Virtual Geometry Renderer");
             r.mesh = data;
             r.fallbackRenderer = mr;
-            if (added) CopyMaterial(r, mr.sharedMaterial);
+            if (added || r.slotMaterials == null || r.slotMaterials.Length != mats.Length - 1) CopyMaterials(r, mats);
             PrefabUtility.RecordPrefabInstancePropertyModifications(r);
             EditorUtility.SetDirty(r);
             if (added) result.added++; else result.updated++;
         }
 
-        static void CopyMaterial(VirtualGeometryRenderer r, Material m)
+        // Slot 0 goes into the renderer's own fields, the other slots into slotMaterials.
+        static void CopyMaterials(VirtualGeometryRenderer r, Material[] mats)
         {
-            if (m == null) return;
+            var m = mats[0];
             if (m.HasProperty("_BaseColor")) r.baseColor = m.GetColor("_BaseColor");
             else if (m.HasProperty("_Color")) r.baseColor = m.GetColor("_Color");
             if (m.HasProperty("_Metallic")) r.metallic = m.GetFloat("_Metallic");
             if (m.HasProperty("_Smoothness")) r.smoothness = m.GetFloat("_Smoothness");
             if (m.HasProperty("_Cull")) r.twoSided = m.GetFloat("_Cull") < 0.5f;
             if (m.HasProperty("_BaseMap")) { var st = m.GetTextureScale("_BaseMap"); var of = m.GetTextureOffset("_BaseMap"); r.tilingOffset = new Vector4(st.x, st.y, of.x, of.y); }
+            r.slotMaterials = new VGSlotMaterial[mats.Length - 1];
+            for (int i = 1; i < mats.Length; i++)
+            {
+                var slot = new VGSlotMaterial();
+                m = mats[i];
+                if (m.HasProperty("_BaseColor")) slot.baseColor = m.GetColor("_BaseColor");
+                else if (m.HasProperty("_Color")) slot.baseColor = m.GetColor("_Color");
+                if (m.HasProperty("_Metallic")) slot.metallic = m.GetFloat("_Metallic");
+                if (m.HasProperty("_Smoothness")) slot.smoothness = m.GetFloat("_Smoothness");
+                if (m.HasProperty("_Cull")) slot.twoSided = m.GetFloat("_Cull") < 0.5f;
+                if (m.HasProperty("_BaseMap")) { var st = m.GetTextureScale("_BaseMap"); var of = m.GetTextureOffset("_BaseMap"); slot.tilingOffset = new Vector4(st.x, st.y, of.x, of.y); }
+                r.slotMaterials[i - 1] = slot;
+            }
+        }
+
+        // ---------------------------------------------------------------- prefab assets
+
+        /// <summary>Prefab assets under Assets that the project edits (not model files).</summary>
+        public static List<string> ProjectPrefabs() =>
+            AssetDatabase.FindAssets("t:Prefab", new[] { "Assets" }).Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => p.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)).ToList();
+
+        /// <summary>
+        /// Edits a prefab asset: its own objects get renderers. Objects that come from a nested prefab or a base prefab are
+        /// changed in that prefab, which is converted on its own, so nested prefabs and variants pick the renderers up.
+        /// Returns true when the asset changed. Prefab assets have no Undo; Remove undoes this.
+        /// </summary>
+        public static IEnumerator ConvertPrefab(string path, VGResult result, Func<bool> cancelled = null)
+        {
+            var root = PrefabUtility.LoadPrefabContents(path);
+            int before = result.added + result.updated;
+            try
+            {
+                var filters = root.GetComponentsInChildren<MeshFilter>(true).ToList();
+                var steps = ConvertFilters(filters, result, cancelled, false);
+                while (steps.MoveNext()) yield return steps.Current;
+                if (result.added + result.updated != before) PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
+        /// <summary>Converts (or, with convert false, cleans) every prefab asset of the project.</summary>
+        public static IEnumerator ForEachProjectPrefab(bool convert, VGResult result, Func<bool> cancelled = null, IList<string> only = null)
+        {
+            var paths = only ?? ProjectPrefabs();
+            for (int i = 0; i < paths.Count; i++)
+            {
+                if (cancelled != null && cancelled()) { result.cancelled = true; yield break; }
+                yield return new VGStep((float)i / paths.Count, paths[i]);
+                if (convert)
+                {
+                    var steps = ConvertPrefab(paths[i], result, cancelled);
+                    while (steps.MoveNext()) { }
+                }
+                else RemoveFromPrefab(paths[i], result);
+            }
+        }
+
+        static void RemoveFromPrefab(string path, VGResult result)
+        {
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var generated = root.GetComponentsInChildren<VirtualGeometryRenderer>(true).Where(IsGenerated).ToList();
+                if (generated.Count == 0) return;
+                foreach (var r in generated)
+                {
+                    if (r.fallbackRenderer != null) r.fallbackRenderer.enabled = true;
+                    UnityEngine.Object.DestroyImmediate(r, true);
+                }
+                result.removed += generated.Count;
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
         }
 
         /// <summary>Rebuilds stale data used by renderers of a scene. Returns how many meshes were rebuilt.</summary>
@@ -346,6 +480,8 @@ namespace VirtualGeometry.EditorTools
             int n = 0;
             foreach (var r in Renderers(scene).Where(IsGenerated).ToList())
             {
+                // A renderer that comes from a prefab asset is removed in the prefab (Remove from the whole project).
+                if (PrefabUtility.IsPartOfPrefabInstance(r) && !PrefabUtility.IsAddedComponentOverride(r)) continue;
                 if (r.fallbackRenderer != null && !r.fallbackRenderer.enabled)
                 {
                     Undo.RecordObject(r.fallbackRenderer, "Remove Virtual Geometry");

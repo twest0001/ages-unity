@@ -35,6 +35,9 @@ namespace VirtualGeometry
         [Tooltip("UV0 tiling (xy) and offset (zw), as URP's _BaseMap_ST.")]
         public Vector4 tilingOffset = new Vector4(1f, 1f, 0f, 0f);
 
+        [Tooltip("Materials of the mesh's second and further material slots (submeshes). Slot 0 uses the fields above; a slot past the end of this list uses the last entry.")]
+        public VGSlotMaterial[] slotMaterials = System.Array.Empty<VGSlotMaterial>();
+
         [Tooltip("Optional ordinary renderer shown instead when VGScene.Enabled is false (compare toggle / unsupported GPU).")]
         public Renderer fallbackRenderer;
 
@@ -42,7 +45,7 @@ namespace VirtualGeometry
 
         void OnEnable()
         {
-            if (mesh != null) m_Handle = VGScene.AddInstance(mesh, transform.localToWorldMatrix, new[] { Material() });
+            if (mesh != null) m_Handle = VGScene.AddInstance(mesh, transform.localToWorldMatrix, Materials());
             transform.hasChanged = false;
         }
 
@@ -71,6 +74,27 @@ namespace VirtualGeometry
 
         static uint Slice(int s) => s < 0 ? VGConstants.InvalidIndex : (uint)s;
 
+        VGMaterial[] Materials()
+        {
+            int n = slotMaterials == null ? 0 : slotMaterials.Length;
+            var result = new VGMaterial[1 + n];
+            result[0] = Material();
+            for (int i = 0; i < n; i++)
+            {
+                var slot = slotMaterials[i] ?? new VGSlotMaterial();
+                var m = VGMaterial.Default;
+                m.baseColor = VGMaterial.ShaderColor(slot.baseColor);
+                m.metallic = slot.metallic;
+                m.smoothness = slot.smoothness;
+                m.TwoSided = slot.twoSided;
+                m.AlphaClip = slot.alphaClip;
+                m.AlphaCutoff = slot.alphaCutoff;
+                m.uvScaleOffset = slot.tilingOffset;
+                result[1 + i] = m;
+            }
+            return result;
+        }
+
         VGMaterial Material()
         {
             var m = VGMaterial.Default;
@@ -88,5 +112,25 @@ namespace VirtualGeometry
             m.uvScaleOffset = tilingOffset;
             return m;
         }
+    }
+
+    /// <summary>Surface values of one extra material slot of a <see cref="VirtualGeometryRenderer"/> (no texture maps).</summary>
+    [System.Serializable]
+    public sealed class VGSlotMaterial
+    {
+        [Tooltip("Base color; the alpha multiplies the alpha for the alpha test.")]
+        public Color baseColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+        [Tooltip("Metallic amount, 0 to 1.")]
+        [Range(0, 1)] public float metallic;
+        [Tooltip("Smoothness, 0 to 1; higher is shinier.")]
+        [Range(0, 1)] public float smoothness = 0.5f;
+        [Tooltip("Draw both faces.")]
+        public bool twoSided;
+        [Tooltip("Pixels whose alpha is below the cutoff are not drawn.")]
+        public bool alphaClip;
+        [Tooltip("Alpha value, 0 to 1, below which pixels are not drawn when alpha clip is on.")]
+        [Range(0, 1)] public float alphaCutoff = 0.5f;
+        [Tooltip("UV0 tiling (xy) and offset (zw).")]
+        public Vector4 tilingOffset = new Vector4(1f, 1f, 0f, 0f);
     }
 }
