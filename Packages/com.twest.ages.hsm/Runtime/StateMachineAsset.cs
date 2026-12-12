@@ -302,7 +302,8 @@ namespace Ages.Hsm
             catch (InvalidOperationException e)
             {
                 cooked = null;
-                Debug.LogWarning(e.Message, this);
+                // A machine with no states yet is a new asset, not a mistake: say nothing until it has content.
+                if (states.Count > 0) Debug.LogWarning(e.Message, this);
             }
         }
 #endif

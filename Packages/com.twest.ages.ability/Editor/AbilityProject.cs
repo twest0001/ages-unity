@@ -181,9 +181,9 @@ namespace Ages.Ability.EditorTools
             {
                 var asset = AssetDatabase.LoadAssetAtPath<AbilityAsset>(path);
                 if (asset == null) continue;
-                // The error is kept on the asset and shown by its inspector.
+                // The error is kept on the asset and shown by its inspector; a new, empty asset is not logged.
                 try { asset.Cook(); }
-                catch (Exception e) { Debug.LogWarning($"{path}: {e.Message}", asset); }
+                catch (Exception) { }
             }
             return paths;
         }

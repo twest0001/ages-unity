@@ -46,10 +46,10 @@ namespace Ages.Gameplay
                     id = (Convert.ToUInt64(hex.Substring(0, 16), 16) ^ Convert.ToUInt64(hex.Substring(16), 16)) | 1UL;
             }
             try { Recook(); }
-            catch (InvalidOperationException e)
+            catch (InvalidOperationException)
             {
+                // The inspector shows the reason; a half-built asset is not a Console warning.
                 cooked = null;
-                Debug.LogWarning(e.Message, this);
             }
         }
 #endif

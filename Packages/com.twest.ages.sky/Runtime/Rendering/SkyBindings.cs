@@ -63,8 +63,31 @@ namespace Ages.Sky.Rendering
         static Texture3D s_Clear3D;
         static Cubemap s_BlackCube;
 
+        static GraphicsBuffer s_Fallback;
+
+        /// <summary>
+        /// Binds a small zeroed buffer as the global of every sky structured buffer, so a draw that reads
+        /// them before (or without) the sky passes gets zeros instead of a "none provided" warning.
+        /// </summary>
+        public static void BindFallbackBuffers()
+        {
+            if (s_Fallback == null)
+            {
+                s_Fallback = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 256, 16) { name = "AGES sky fallback" };
+                s_Fallback.SetData(new Vector4[256]);
+                Application.quitting += () => { s_Fallback?.Release(); s_Fallback = null; };
+#if UNITY_EDITOR
+                UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += () => { s_Fallback?.Release(); s_Fallback = null; };
+#endif
+            }
+            Shader.SetGlobalBuffer(DistantSkyLight, s_Fallback);
+            Shader.SetGlobalBuffer(LocalInstances, s_Fallback);
+            Shader.SetGlobalBuffer(LocalTileList, s_Fallback);
+        }
+
         static void EnsureDummies()
         {
+            BindFallbackBuffers();
             if (s_Clear3D == null)
             {
                 s_Clear3D = new Texture3D(1, 1, 1, TextureFormat.RGBAHalf, false) { hideFlags = HideFlags.HideAndDontSave };

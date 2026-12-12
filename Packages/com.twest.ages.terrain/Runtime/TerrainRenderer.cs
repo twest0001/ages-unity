@@ -29,6 +29,7 @@ namespace Ages.Terrain
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     sealed unsafe class TerrainRenderer : IDisposable
     {
         sealed class CameraData : IDisposable
@@ -69,6 +70,7 @@ namespace Ages.Terrain
         {
             _owner = owner;
             if (shader != null) _material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            BindFallbackBuffers();
         }
 
         public void RebuildAll()
@@ -252,6 +254,24 @@ namespace Ages.Terrain
                 };
                 Graphics.RenderPrimitivesIndexedIndirect(rp, MeshTopology.Triangles, _indices[lod], d.args, 1, lod);
             }
+        }
+
+        static GraphicsBuffer s_Fallback;
+
+        // Passes that draw the terrain material without the per-camera buffers (shadow, depth, previews) read zeros.
+        static void BindFallbackBuffers()
+        {
+            if (s_Fallback == null)
+            {
+                s_Fallback = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 256, 16) { name = "AGES terrain fallback" };
+                s_Fallback.SetData(new Vector4[256]);
+                Application.quitting += () => { s_Fallback?.Release(); s_Fallback = null; };
+#if UNITY_EDITOR
+                UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += () => { s_Fallback?.Release(); s_Fallback = null; };
+#endif
+            }
+            Shader.SetGlobalBuffer(k_Instances, s_Fallback);
+            Shader.SetGlobalBuffer(k_SectionLod, s_Fallback);
         }
 
         void Bind(MaterialPropertyBlock b, CameraData d, Vector3 origin, int first)

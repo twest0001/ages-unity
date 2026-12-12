@@ -68,7 +68,11 @@ namespace Ages.Sky.Rendering
             _localLights.Dispose();
         }
 
-        public static void ClearGlobals() => Shader.SetGlobalVector(s_TranslucencyParams, Vector4.zero);
+        public static void ClearGlobals()
+        {
+            Shader.SetGlobalVector(s_TranslucencyParams, Vector4.zero);
+            SkyBindings.BindFallbackBuffers();
+        }
 
         // ---- recording (main thread) ------------------------------------------
 
