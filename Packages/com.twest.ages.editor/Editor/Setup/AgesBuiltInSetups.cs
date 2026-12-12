@@ -68,6 +68,7 @@ namespace Ages.EditorKit
             yield return Assets("ability", "Ability", "AbilityDatabase", "AttributeSchema");
             yield return Assets("crowd", "Crowd", "LaneProfile", "CrowdAgentType");
             yield return Assets("envq", "Environment Query", "AgesSenseSettings", "AgesTeamTable");
+            yield return Assets("ephem", "Ephem", "AgesDayProfile");
             yield return Assets("move", "Movement", "AgesMovementSet");
             yield return Assets("nav", "Navigation", "NavAgentType", "NavAreaTable", "NavQueryFilter");
             yield return Assets("physics", "Physics", "AgesCollisionSettings", "AgesPhysicsMaterial");

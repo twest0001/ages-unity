@@ -32,14 +32,16 @@ namespace Ages.ManyLight.Editor
         [MenuItem("Tools/AGES/Many Lights/Convert Unity Lights")]
         static void Convert() => AgesLightConverter.ConvertOpenScenes();
 
+        // No confirmation box (docs/EDITOR-UX.md rule 15): a copy of every changed scene is kept and the Undo command below
+        // restores them, so the command runs at once and says how to take it back.
         [MenuItem("Tools/AGES/Many Lights/Convert Unity Lights In All Scenes")]
         static void ConvertProject()
         {
-            if (!Application.isBatchMode && !EditorUtility.DisplayDialog("Convert Unity lights in all scenes",
-                    "Every scene under Assets is opened, its point, spot and rectangle lights are converted, and the scene is saved. " +
-                    "A copy of each changed scene is kept, so Tools > AGES > Many Lights > Undo Convert In All Scenes can restore them.",
-                    "Convert", "Cancel")) return;
             AgesProjectLightConverter.ConvertProject();
+            const string note = "Converted the lights of every scene. A copy of each changed scene is kept: Tools > AGES > Many Lights > Undo Convert In All Scenes restores them.";
+            Debug.Log("[ages:manylight] " + note);
+            if (!Application.isBatchMode && SceneView.lastActiveSceneView != null)
+                SceneView.lastActiveSceneView.ShowNotification(new GUIContent(note), 8);
         }
 
         [MenuItem("Tools/AGES/Many Lights/Undo Convert In All Scenes")]

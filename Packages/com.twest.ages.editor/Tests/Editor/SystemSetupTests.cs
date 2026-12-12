@@ -21,7 +21,7 @@ namespace Ages.EditorKit.Tests
         /// <summary>Systems that have steps; every other system shows Ready with no button.</summary>
         static readonly string[] WithSetup =
         {
-            "gi", "manylight", "sdf", "sslight", "volume", "vt", "camera", "wind", "input", "ability", "crowd", "envq", "move", "nav",
+            "gi", "manylight", "sdf", "sslight", "volume", "vt", "camera", "wind", "input", "ability", "crowd", "envq", "ephem", "move", "nav",
             "physics", "replay", "stream", "uiflow", "sky", "shadows", "post", "water",
         };
 
