@@ -11,6 +11,7 @@ using UnityEngine.Rendering;
 
 namespace Ages.ScreenSpace.Editor
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class AgesScreenSpaceDemo
     {
         const int Fps = 30, Settle = 12;

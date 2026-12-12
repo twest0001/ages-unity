@@ -13,6 +13,7 @@ namespace Ages.Sky.Editor
     /// engine's units (Z up, centimetres, linear or 8-bit colours). Applying them
     /// converts to this package's units.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ComponentText
     {
         public enum Kind { Unknown, Atmosphere, HeightFog, Clouds, FogVolume, Light }

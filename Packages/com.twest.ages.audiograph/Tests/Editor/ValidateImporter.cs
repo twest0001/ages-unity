@@ -14,6 +14,7 @@ namespace Ages.Audiograph.Tests
     /// output variable, subgraph), saved, imported and checked by the library:
     ///   -executeMethod Ages.Audiograph.Tests.ValidateImporter.Run
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ValidateImporter
     {
         const string Folder = "Assets/AgesAudioGraphImportTest";

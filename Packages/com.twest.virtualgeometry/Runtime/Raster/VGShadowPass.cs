@@ -8,6 +8,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace VirtualGeometry.Raster
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class VGShadowPass : ScriptableRenderPass
     {
         const int MaxCascades = 4;

@@ -13,6 +13,7 @@ namespace Ages.Volumetrics
     /// The native world and its GPU resources: one atlas pool per format pair, the page
     /// buffer, and the per-frame streaming loop in the order of DESIGN section 5.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe class AgesVolumetricsWorld : IDisposable, IHotSwapParticipant
     {
         const int PageEntries = 1 << 22;

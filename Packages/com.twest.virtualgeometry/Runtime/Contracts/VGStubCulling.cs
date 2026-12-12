@@ -9,6 +9,7 @@ namespace VirtualGeometry
 {
     public enum VGStubRasterSplit { AllSoftware, AllHardware, Alternate }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class VGStubCulling : IVGCullingBackend
     {
         public static VGStubRasterSplit Split = VGStubRasterSplit.Alternate;

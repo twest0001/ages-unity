@@ -114,7 +114,7 @@ namespace Ages.InputMapping.EditorTools
                         var so = new UnityEditor.SerializedObject(p);
                         var list = so.FindProperty("contexts");
                         list.arraySize++;
-                        list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = context;
+                        list.GetArrayElementAtIndex(list.arraySize - 1).FindPropertyRelative("context").objectReferenceValue = context;
                         so.ApplyModifiedProperties();
                     });
         }

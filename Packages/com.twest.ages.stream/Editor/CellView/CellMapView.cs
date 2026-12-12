@@ -9,7 +9,7 @@ namespace Ages.Stream.Editor
     /// <summary>Top-down map of cells and sources. Drag pans, wheel zooms, F frames, click picks a cell.</summary>
     internal sealed class CellMapView : VisualElement
     {
-        public StreamingLayout layout;
+        public new StreamingLayout layout;
         public Func<int, Color> colorOf;
         public IReadOnlyList<AgesStreamSource> sources;
         public IReadOnlyList<AgesStreamShape> shapes;

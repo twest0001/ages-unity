@@ -18,6 +18,7 @@ namespace Ages.Stream.Editor.Validation
     /// Generates the demo, splits it, builds proxies, flies through it three times and
     /// checks the editor tools. Prints AGES-PASS / AGES-FAIL lines; exits 1 on a FAIL.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class StreamingDemoValidator
     {
         const string Package = "com.twest.ages.stream";

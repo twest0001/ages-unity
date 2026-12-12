@@ -62,7 +62,9 @@ namespace Ages.Hair.Editor
                     yield return AgesIssue.Error($"Strand {i} has fewer than 2 points.", groom);
                     break;
                 }
-            if (groom.Cooked == null || groom.Cooked.Length == 0)
+            if (groom.CurveCount == 0)
+                yield return AgesIssue.Info("The groom has no strands yet. Import a groom file, or add strands in code.", groom);
+            else if (groom.Cooked == null || groom.Cooked.Length == 0)
                 yield return AgesIssue.Warning("Not cooked.", groom)
                     .WithFix("Cook", () => HairEditing.Cook(groom, groom.Cook));
         }

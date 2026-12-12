@@ -3,6 +3,7 @@ using UnityEngine;
 namespace VirtualGeometry.Culling
 {
     /// <summary>Test hooks for <see cref="VGGpuCulling"/>. All defaults are inert.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class VGCullingDebug
     {
         /// <summary>Overwrite the vis buffer before each HZB build (for use without a raster backend).</summary>

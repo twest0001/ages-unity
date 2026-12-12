@@ -90,7 +90,7 @@ namespace Ages.Dialog.EditorTools
                     label.AddToClassList("ages-ellipsis");
                     return label;
                 },
-                bindItem = (e, i) => ((Label)e).text = i < _instances.Count ? Title(_instances[i]) : "",
+                bindItem = (e, i) => ((Label)e).text = i < _instances.Count ? TitleOf(_instances[i]) : "",
             };
             _list.selectionChanged += picked =>
             {
@@ -134,7 +134,7 @@ namespace Ages.Dialog.EditorTools
 
         // ---- text ----------------------------------------------------------------
 
-        string Title(AgesDialogInstance instance)
+        string TitleOf(AgesDialogInstance instance)
         {
             if (!DialogueWorld.TryGetInfo(instance, out var info)) return "(gone)";
             string owner = _runners.TryGetValue(instance.id, out var r) && r != null ? r.name : $"instance {instance.id:x}";
@@ -164,7 +164,7 @@ namespace Ages.Dialog.EditorTools
             foreach (var runner in UnityEngine.Object.FindObjectsByType<DialogueRunner>(FindObjectsInactive.Include))
                 if (runner.Instance.id != 0) _runners[runner.Instance.id] = runner;
             if (search.Length > 0)
-                _instances.RemoveAll(i => Title(i).IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0);
+                _instances.RemoveAll(i => TitleOf(i).IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0);
 
             bool any = _instances.Count > 0;
             _empty.style.display = any ? DisplayStyle.None : DisplayStyle.Flex;

@@ -74,6 +74,7 @@ namespace Ages.Gi.Editor
     }
 
     [CustomEditor(typeof(AgesGIQuality))]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesGIQualityEditor : AgesInspector
     {
         // Budgets only; shading settings stay as they are.

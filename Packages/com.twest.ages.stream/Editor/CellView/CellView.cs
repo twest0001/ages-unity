@@ -110,7 +110,7 @@ namespace Ages.Stream.Editor
             if (world != null) return world.layout;
             if (Preview != null) return Preview;
             if (Selection.activeObject is StreamingLayout selected) return selected;
-            var found = UnityEngine.Object.FindFirstObjectByType<StreamingWorld>();
+            var found = UnityEngine.Object.FindAnyObjectByType<StreamingWorld>();
             return found != null ? found.layout : null;
         }
 

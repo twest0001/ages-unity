@@ -15,6 +15,7 @@ namespace Ages.Rigvm
     /// Trace queries are not wired up yet.
     /// </summary>
     [DefaultExecutionOrder(1000)]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     sealed unsafe class RigGraphSystem : MonoBehaviour
     {
         static RigGraphSystem s_Instance;

@@ -296,6 +296,7 @@ namespace Ages.Music.EditorTools
     }
 
     /// <summary>Plays a rendered buffer through a hidden source, in Edit mode and Play mode.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal static class MusicAudition
     {
         static AudioSource s_Source;

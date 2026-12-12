@@ -57,6 +57,7 @@ namespace Ages.InputMapping
     /// <summary>One local player: mapping contexts, devices, action events and key remapping.</summary>
     [AddComponentMenu("AGES/Input/Input Player")]
     [DisallowMultipleComponent]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe class AgesPlayerInput : MonoBehaviour
     {
         [Tooltip("Contexts added when the player is created")]

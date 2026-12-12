@@ -90,6 +90,7 @@ namespace Ages.Pcg.Editor
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal partial class MeshSpawnerNode
     {
         partial void DefineCustomSettings(IOptionDefinitionContext context)
@@ -122,6 +123,7 @@ namespace Ages.Pcg.Editor
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal partial class PrefabSpawnerNode
     {
         partial void DefineCustomSettings(IOptionDefinitionContext context)

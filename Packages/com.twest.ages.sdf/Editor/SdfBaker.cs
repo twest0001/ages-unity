@@ -28,6 +28,7 @@ namespace Ages.Sdf.Editor
     }
 
     [InitializeOnLoad]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class SdfBaker
     {
         const int CellsPerSlice = 512;

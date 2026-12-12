@@ -11,6 +11,7 @@ namespace Ages.Rigvm.EditorTools.Tests
     /// -executeMethod Ages.Rigvm.EditorTools.Tests.RigVmValidator.Run
     /// Prints one AGES-PASS or AGES-FAIL line per check.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class RigVmValidator
     {
         static int s_Failures;

@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace VirtualGeometry
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class VGScene
     {
         /// <summary>Global on/off (compare toggle). When false the feature records nothing and components show their fallback.</summary>

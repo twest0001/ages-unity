@@ -5,6 +5,7 @@ using UnityEngine;
 namespace Ages.Vehicles.EditorTools
 {
     /// <summary>The setup curves as charts, shared by the inspectors and the Vehicle Setup window.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     static class VehicleCharts
     {
         const int Samples = 64;

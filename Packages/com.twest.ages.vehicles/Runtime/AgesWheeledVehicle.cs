@@ -18,6 +18,7 @@ namespace Ages.Vehicles
     [DisallowMultipleComponent]
     [Icon("Packages/com.twest.ages.vehicles/Editor/Icons/AgesWheeledVehicle.png")]
     [HelpURL("Packages/com.twest.ages.vehicles/Documentation~/index.md")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe class AgesWheeledVehicle : MonoBehaviour
     {
         public VehicleSetupAsset setup;

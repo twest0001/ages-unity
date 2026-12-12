@@ -25,6 +25,7 @@ namespace Ages.InputMapping
         public string Control => Path.Substring(Path.IndexOf('/') + 1);
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class InputKeys
     {
         public const uint Analog = 1, ButtonAxis = 2, Gamepad = 4, Touch = 8, Gesture = 16, Delta = 32, NotAny = 64;

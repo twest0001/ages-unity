@@ -11,6 +11,7 @@ using Debug = UnityEngine.Debug;
 
 namespace VirtualGeometry.EditorTools
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class VGBuilderValidation
     {
         const string TempFolder = "Assets/VGSamples/Builder/ValidationTemp";

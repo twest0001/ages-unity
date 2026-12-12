@@ -6,6 +6,7 @@ namespace Ages.Post.Rendering
 {
     /// <summary>Runs the AGES post effects before URP's post processing (RenderGraph).</summary>
     [DisallowMultipleRendererFeature("AGES Post")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesPostRendererFeature : ScriptableRendererFeature
     {
         /// <summary>When above zero, the seconds every frame advances exposure adaptation by. For offline renders, where the wall clock is not the frame time.</summary>

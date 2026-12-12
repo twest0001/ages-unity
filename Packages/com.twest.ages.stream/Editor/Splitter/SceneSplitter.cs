@@ -19,6 +19,7 @@ namespace Ages.Stream.Editor
     /// StreamingLayout (DESIGN §10.3). The source scene is never changed. Running it
     /// again on the same input changes no file.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class SceneSplitter
     {
         // Opening a scene in Single mode unloads assets that only locals refer to. The

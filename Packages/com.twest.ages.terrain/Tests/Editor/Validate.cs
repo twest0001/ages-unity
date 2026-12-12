@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace Ages.Terrain.Tests
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class Validate
     {
         static int s_Failures;

@@ -11,6 +11,7 @@ namespace Ages.Sky.Editor
     /// the units check. It opens the same file the loader runs and calls its one
     /// exported entry point.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed unsafe class CentimetreBackend : IDisposable
     {
         [StructLayout(LayoutKind.Sequential)]

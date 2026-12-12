@@ -13,6 +13,7 @@ using UnityEngine.PlayerLoop;
 
 namespace Ages.Cameras
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class AgesCameraWorld
     {
         static readonly List<AgesCameraBrain> s_Brains = new List<AgesCameraBrain>();

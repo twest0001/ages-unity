@@ -11,6 +11,7 @@ namespace Ages.Gi
     [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(MeshRenderer), typeof(MeshFilter))]
     [HelpURL("Packages/com.twest.ages.gi/Documentation~/index.md")]
     [AddComponentMenu("AGES/Global Illumination/GI Object")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesGIObject : MonoBehaviour
     {
         [Tooltip("Baked cards of this object's mesh. Empty: built at load from the mesh.")]

@@ -6,6 +6,7 @@ using UnityEngine;
 
 namespace VirtualGeometry.EditorTools
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class VGValidationExit
     {
         /// <summary>Set by a chain runner: receives (validator name, exit code) instead of the editor quitting.</summary>

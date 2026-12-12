@@ -9,6 +9,7 @@ using UnityEngine;
 namespace Ages.Sdf.Editor
 {
     [InitializeOnLoad]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     static class SdfAutoOccluders
     {
         static readonly HashSet<EntityId> s_Pending = new HashSet<EntityId>();

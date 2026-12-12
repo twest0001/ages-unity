@@ -77,7 +77,7 @@ namespace Ages.Sky.Components
         /// Time in seconds that drives histories and the wind clock. Null: real time.
         /// Set it to render a sequence frame by frame (videos, tests).
         /// </summary>
-        public double? TimeOverride;
+        [System.NonSerialized] public double? TimeOverride;
         internal double Now => TimeOverride ?? Time.realtimeSinceStartupAsDouble;
         public AgesSky SkyHandle => _sky;
         internal SkyBackend Backend => _backend;

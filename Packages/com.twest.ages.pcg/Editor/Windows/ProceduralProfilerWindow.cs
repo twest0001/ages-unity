@@ -80,7 +80,7 @@ namespace Ages.Pcg.Editor
             content.Add(pickers);
 
             Toolbar.Add(new Button(() => { if (_generator != null) _generator.Regenerate(); }) { text = "Regenerate" });
-            Toolbar.Add(new Button(Reset) { text = "Reset", tooltip = "Count from now" });
+            Toolbar.Add(new Button(ResetBaseline) { text = "Reset", tooltip = "Count from now" });
 
             _empty = new Label("No Procedural Generator with a graph in the open scene.");
             _empty.AddToClassList("ages-pcg-empty");
@@ -171,7 +171,7 @@ namespace Ages.Pcg.Editor
             if (node != default) GraphDebug.Highlight(graph, node);
         }
 
-        void Reset()
+        void ResetBaseline()
         {
             _baseline.Clear();
             if (Inspection.TryResolve(_generator, out _, out var handle))

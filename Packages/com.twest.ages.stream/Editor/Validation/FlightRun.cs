@@ -40,7 +40,7 @@ namespace Ages.Stream.Editor.Validation
             var run = new FlightRun();
             var clock = Stopwatch.StartNew();
             var scene = EditorSceneManager.OpenScene(split.persistentScenePath, OpenSceneMode.Single);
-            var world = Object.FindFirstObjectByType<StreamingWorld>();
+            var world = Object.FindAnyObjectByType<StreamingWorld>();
             var sources = Object.FindObjectsByType<StreamingSource>()
                 .OrderBy(s => s.name, StringComparer.Ordinal).ToList();
             // Sources register in OnEnable, which Edit mode does not call.

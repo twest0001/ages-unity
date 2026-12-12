@@ -21,7 +21,6 @@ namespace Ages.Sky.Editor
         protected override string SystemPackage => SkySystem.Package;
         protected override string DocsUrl => "Packages/com.twest.ages.sky/Documentation~/index.md#paste-component-text";
 
-        [MenuItem("Tools/AGES/Sky/Paste component text…")]
         void OnEnable() => titleContent = new GUIContent("Paste component text");
 
         [AgesTool(SkySystem.Package, "Paste component text…", Description = "Read sky settings copied as Key=Value lines", Order = 5)]

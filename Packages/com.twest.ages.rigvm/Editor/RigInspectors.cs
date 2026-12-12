@@ -33,7 +33,9 @@ namespace Ages.Rigvm.EditorTools
                 else if (e.kind == RigElementKind.Bone && e.parent >= 0 && asset.elements[e.parent].kind != RigElementKind.Bone)
                     yield return AgesIssue.Error($"{e.name}: a bone's parent must be a bone.", asset);
             }
-            if (asset.Cooked == null || asset.Cooked.Length == 0)
+            if (asset.elements.Count == 0)
+                yield return AgesIssue.Info("The hierarchy is empty. Add a root bone, or import one from a skeleton.", asset);
+            else if (asset.Cooked == null || asset.Cooked.Length == 0)
                 yield return AgesIssue.Warning("Not cooked.", asset).WithFix("Cook", () => RigImport.Cook(asset));
         }
     }

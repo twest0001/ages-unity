@@ -9,6 +9,7 @@ using UnityEngine;
 namespace Ages.Wind.Editor
 {
     /// <summary>Bakes a species' skeleton blob and the mesh its shader skins.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class WindSpeciesCooker
     {
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]

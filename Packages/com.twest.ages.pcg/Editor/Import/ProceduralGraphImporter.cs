@@ -14,6 +14,7 @@ namespace Ages.Pcg.Editor
     /// plus an editor-only import report. Local subgraphs become sub-assets.
     /// </summary>
     [ScriptedImporter(Version, ProceduralGraph.AssetExtension, importQueueOffset: 1100)] // after meshes and prefabs
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed class ProceduralGraphImporter : ScriptedImporter
     {
         const int Version = 1;

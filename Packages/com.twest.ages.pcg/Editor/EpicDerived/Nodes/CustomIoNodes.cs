@@ -76,6 +76,7 @@ namespace Ages.Pcg.Editor
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal unsafe partial class GetSourcesNode
     {
         static readonly (string option, string label, uint mask, bool on)[] s_Kinds =
@@ -129,6 +130,7 @@ namespace Ages.Pcg.Editor
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal partial class GetParamNode
     {
         public override void Check(Action<bool, string> report)
@@ -137,6 +139,7 @@ namespace Ages.Pcg.Editor
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal unsafe partial class CreatePointsNode
     {
         partial void DefineCustomSettings(IOptionDefinitionContext context)
@@ -182,6 +185,7 @@ namespace Ages.Pcg.Editor
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal partial class CreateAttributeNode
     {
         partial void DefineCustomSettings(IOptionDefinitionContext context)

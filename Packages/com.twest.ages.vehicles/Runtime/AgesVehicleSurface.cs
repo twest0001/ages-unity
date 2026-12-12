@@ -12,6 +12,7 @@ namespace Ages.Vehicles
     [AddComponentMenu("AGES/Vehicles/Vehicle Surface")]
     [Icon("Packages/com.twest.ages.vehicles/Editor/Icons/AgesVehicleSurface.png")]
     [HelpURL("Packages/com.twest.ages.vehicles/Documentation~/index.md")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesVehicleSurface : MonoBehaviour
     {
         [Min(0), Tooltip("Surface friction coefficient. 0.7 is ordinary road; 0.1 to 0.2 is ice.")]

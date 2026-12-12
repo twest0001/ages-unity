@@ -86,6 +86,7 @@ namespace Ages.InputMapping
     }
 
     /// <summary>Stable 32-bit ids for assets: from the GUID in the editor, kept in the asset for players.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal static class AssetIds
     {
         static int s_Runtime;

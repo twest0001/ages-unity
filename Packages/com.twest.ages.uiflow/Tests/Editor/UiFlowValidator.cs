@@ -9,6 +9,7 @@ using UnityEngine;
 
 namespace Ages.UiFlow.Tests
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class UiFlowValidator
     {
         static bool s_Failed;

@@ -11,6 +11,7 @@ namespace Ages.Move.EditorTools
 {
     [CustomEditor(typeof(AgesLayeredMoveAsset))]
     [CanEditMultipleObjects]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     sealed class LayeredMoveEditor : AgesInspector
     {
         static readonly Dictionary<AgesLayeredMoveKind, string[]> s_Fields = new Dictionary<AgesLayeredMoveKind, string[]>

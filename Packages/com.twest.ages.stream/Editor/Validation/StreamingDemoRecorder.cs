@@ -63,7 +63,7 @@ namespace Ages.Stream.Editor.Validation
             var scene = EditorSceneManager.OpenScene(split.persistentScenePath, OpenSceneMode.Single);
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.55f, 0.58f, 0.65f);
-            var world = Object.FindFirstObjectByType<StreamingWorld>();
+            var world = Object.FindAnyObjectByType<StreamingWorld>();
             var sources = Object.FindObjectsByType<StreamingSource>().OrderBy(s => s.name, StringComparer.Ordinal).ToList();
             foreach (var s in sources) FlightRun.Call(s, "OnEnable");
             var moving = sources.First(s => s.targetState == StreamTargetState.Activated).transform;

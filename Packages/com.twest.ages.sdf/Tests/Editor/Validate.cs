@@ -13,6 +13,7 @@ namespace Ages.Sdf.Tests
     ///   -executeMethod Ages.Sdf.Tests.Validate.Run
     /// Needs a GPU device for the kernel check (no -nographics).
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class Validate
     {
         const string Shaders = "Packages/com.twest.ages.sdf/Shaders/Unity/";

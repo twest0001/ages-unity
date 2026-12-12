@@ -10,6 +10,7 @@ namespace Ages.Materials.Editor
     /// AGES-PASS or AGES-FAIL line per check and exits non-zero on a failure. The picture
     /// checks of DESIGN section 7 are still to be written.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class AgesMaterialsValidators
     {
         static int s_Failures;

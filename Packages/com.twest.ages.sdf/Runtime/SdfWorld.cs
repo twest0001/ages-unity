@@ -15,6 +15,7 @@ namespace Ages.Sdf
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(100)] // after scripts have moved things
     [AddComponentMenu("AGES/Distance Field World")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe class SdfWorld : MonoBehaviour
     {
         struct MeshEntry

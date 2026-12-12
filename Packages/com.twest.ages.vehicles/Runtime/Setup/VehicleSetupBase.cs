@@ -5,6 +5,7 @@ using UnityEngine;
 namespace Ages.Vehicles
 {
     /// <summary>Base of the setup assets: raises <see cref="Edited"/> so live vehicles retune.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public abstract class VehicleSetupBase : ScriptableObject
     {
         public static event Action<VehicleSetupBase> Edited;

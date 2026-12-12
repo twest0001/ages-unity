@@ -86,6 +86,7 @@ namespace Ages.Cameras
     }
 
     [CreateAssetMenu(menuName = "AGES/Camera/Camera Set", fileName = "CameraSet")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe class AgesCameraSet : ScriptableObject
     {
         public List<RigData> rigs = new List<RigData>();

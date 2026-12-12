@@ -8,6 +8,7 @@ namespace Ages.Sdf
     [ExecuteAlways]
     [DisallowMultipleComponent]
     [AddComponentMenu("AGES/Distance Field Occluder")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class SdfOccluder : MonoBehaviour
     {
         [SerializeField] SdfMeshAsset asset;

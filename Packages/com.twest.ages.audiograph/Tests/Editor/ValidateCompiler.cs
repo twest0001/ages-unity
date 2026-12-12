@@ -12,6 +12,7 @@ namespace Ages.Audiograph.Tests
     /// library's own check of the result, and the compiler's error messages:
     ///   -executeMethod Ages.Audiograph.Tests.ValidateCompiler.Run
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ValidateCompiler
     {
         const string Data = "Packages/com.twest.ages.audiograph/Tests/Editor/Data~/";

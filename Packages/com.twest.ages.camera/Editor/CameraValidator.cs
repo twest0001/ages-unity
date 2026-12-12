@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace Ages.Cameras.Editor
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class CameraValidator
     {
         static int s_Failures;

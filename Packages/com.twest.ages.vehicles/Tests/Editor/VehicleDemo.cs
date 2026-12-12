@@ -13,6 +13,7 @@ using Object = UnityEngine.Object;
 
 namespace Ages.Vehicles.Tests
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static partial class VehicleValidators
     {
         /// <summary>

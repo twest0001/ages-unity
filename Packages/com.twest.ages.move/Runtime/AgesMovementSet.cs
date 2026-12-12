@@ -30,6 +30,7 @@ namespace Ages.Move
     [CreateAssetMenu(menuName = "AGES/Movement/Movement Set", fileName = "MovementSet")]
     [Icon("Packages/com.twest.ages.move/Editor/Icons/MovementSet.png")]
     [HelpURL("Packages/com.twest.ages.move/Documentation~/index.md")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesMovementSet : ScriptableObject
     {
         [Tooltip("The mode a character starts in.")]

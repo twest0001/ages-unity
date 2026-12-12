@@ -18,6 +18,7 @@ namespace Ages.Sky
     /// linear ages_sky_rgb, bool and enums to 32-bit integers, and a nested class to the
     /// nested struct. Conversions happen only when settings change, so reflection is fine.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class NativeMap
     {
         readonly struct Link

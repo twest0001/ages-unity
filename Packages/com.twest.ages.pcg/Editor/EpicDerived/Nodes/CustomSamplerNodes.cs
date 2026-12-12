@@ -12,6 +12,7 @@ using UnityEngine;
 
 namespace Ages.Pcg.Editor
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal partial class SplineSamplerNode
     {
         const string Falloff = "interior_falloff";
@@ -55,6 +56,7 @@ namespace Ages.Pcg.Editor
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal partial class MeshSamplerNode
     {
         partial void DefineCustomSettings(IOptionDefinitionContext context)
@@ -81,6 +83,7 @@ namespace Ages.Pcg.Editor
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal partial class WorldRaycastNode
     {
         partial void DefineCustomSettings(IOptionDefinitionContext context) => RayOptions.Define(context);
@@ -92,6 +95,7 @@ namespace Ages.Pcg.Editor
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal partial class WorldRayHitNode
     {
         partial void DefineCustomSettings(IOptionDefinitionContext context) => RayOptions.Define(context);

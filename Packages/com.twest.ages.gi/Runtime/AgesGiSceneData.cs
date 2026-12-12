@@ -13,6 +13,7 @@ namespace Ages.Gi
         bool TryGetFrame(Camera camera, out AgesGiSceneData data);
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class AgesGi
     {
         public static IAgesGiSource Source { get; set; }

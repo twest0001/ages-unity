@@ -23,6 +23,7 @@ namespace Ages.UiFlow
     /// </summary>
     [DefaultExecutionOrder(-500)]
     [AddComponentMenu("AGES/UI Flow/Player")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public unsafe class AgesUiFlowPlayer : MonoBehaviour
     {
         public UIDocument document;

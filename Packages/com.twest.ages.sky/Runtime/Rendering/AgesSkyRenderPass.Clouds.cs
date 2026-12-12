@@ -10,6 +10,7 @@ namespace Ages.Sky.Rendering
 {
     // The volumetric clouds: shadow maps and sky occlusion before the sky LUTs,
     // the ray march and reconstruction after the fog volume, composed last.
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed unsafe partial class AgesSkyRenderPass
     {
         static readonly ProfilingSampler s_CloudShadows = new ProfilingSampler("AGES Sky Cloud Shadows");

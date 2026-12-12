@@ -5,6 +5,7 @@ using UnityEngine.Rendering;
 namespace VirtualGeometry.Culling
 {
     /// <summary>Per-view Track B resources: the HZB pyramid, the private work lists and the overflow feedback.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     sealed class VGCullingState : IDisposable
     {
         // Private words of _VGCounters (VGCull.compute).

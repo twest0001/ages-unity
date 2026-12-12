@@ -60,7 +60,7 @@ namespace Ages.Texgraph.Editor
             }
             var handle = TextureGraphSystem.Open();
             ref var api = ref handle.Api;
-            ulong graphId = unchecked((ulong)_asset.GetHashCode()) | (1UL << 62);
+            ulong graphId = unchecked((ulong)(uint)_asset.GetHashCode()) | (1UL << 62);
             AgesTgInstance instance = default;
             try
             {

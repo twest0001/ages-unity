@@ -207,6 +207,7 @@ namespace VirtualGeometry
         public const uint SortedByParentError = 1u;
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class VGLayout
     {
         public const int ClusterStride = 96;

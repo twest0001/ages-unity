@@ -317,7 +317,7 @@ namespace Ages.Nav
                     data = points, count = AgesNavH.AGES_NAV_MAX_PATH_POINTS, stride = (uint)sizeof(AgesNavPathPoint),
                 },
             };
-            Check(System.Api.query_paths(System.Context, Handle, &batch, 0, 1, 0u), "query_paths");
+            if (!QueryOk(System.Api.query_paths(System.Context, Handle, &batch, 0, 1, 0u), "query_paths")) return false;
             if (result.status == AgesNavH.AGES_NAV_QUERY_FAILED) return false;
             partial = result.status == AgesNavH.AGES_NAV_QUERY_PARTIAL;
             for (int i = 0; i < result.point_count; i++) path.Add(points[result.first_point + i].position.ToUnity());
@@ -336,7 +336,7 @@ namespace Ages.Nav
             };
             AgesNavPointResult result;
             var batch = NewBatch(&query, sizeof(AgesNavPointQuery), &result, sizeof(AgesNavPointResult));
-            Check(System.Api.query_points(System.Context, Handle, &batch, 0, 1, 0u), "query_points");
+            if (!QueryOk(System.Api.query_points(System.Context, Handle, &batch, 0, 1, 0u), "query_points")) return false;
             if (result.status == AgesNavH.AGES_NAV_QUERY_FAILED) return false;
             nearest = result.position.ToUnity();
             return true;
@@ -352,7 +352,7 @@ namespace Ages.Nav
             var query = new AgesNavRayQuery { start = start.ToAges(), end = end.ToAges(), filter_slot = (uint)filterSlot };
             AgesNavRayResult result;
             var batch = NewBatch(&query, sizeof(AgesNavRayQuery), &result, sizeof(AgesNavRayResult));
-            Check(System.Api.query_rays(System.Context, Handle, &batch, 0, 1, 0u), "query_rays");
+            if (!QueryOk(System.Api.query_rays(System.Context, Handle, &batch, 0, 1, 0u), "query_rays")) return false;
             if (result.status == AgesNavH.AGES_NAV_QUERY_FAILED || result.t >= 1f) return false;
             hit = result.position.ToUnity();
             normal = result.normal.ToUnity();
@@ -366,6 +366,21 @@ namespace Ages.Nav
             queries = new AgesCview { data = query, count = 1, stride = (uint)querySize },
             results = new AgesView { data = result, count = 1, stride = (uint)resultSize },
         };
+
+        static readonly System.Collections.Generic.HashSet<string> s_Reported = new System.Collections.Generic.HashSet<string>();
+
+        /// <summary>
+        /// Result of a query call. A failed query answers "no" and logs one error per kind of query, so a world
+        /// that is not ready (no agent type, nothing baked) cannot flood the Console every frame.
+        /// </summary>
+        static bool QueryOk(int result, string what)
+        {
+            AgesHost.DrainLog();
+            if (result == AgesAbiH.AGES_OK) return true;
+            if (s_Reported.Add(what))
+                Debug.LogError($"[ages:nav] {what} failed (code {result}). Check that the Nav World has an agent type and that a Nav Surface is baked. Further failures are not logged.");
+            return false;
+        }
 
         internal static void Check(int result, string what)
         {

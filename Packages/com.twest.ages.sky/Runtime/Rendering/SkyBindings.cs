@@ -8,6 +8,7 @@ namespace Ages.Sky.Rendering
     /// Binds every sky resource by its HLSL name. Unity binds only what a kernel or
     /// pass declares, so one list serves all of them.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed class SkyBindings
     {
         public static readonly int Constants = Shader.PropertyToID("AgesSkyConstants");

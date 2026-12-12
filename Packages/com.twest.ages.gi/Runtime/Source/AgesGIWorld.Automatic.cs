@@ -11,6 +11,7 @@ using UnityEditor;
 
 namespace Ages.Gi
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe partial class AgesGIWorld
     {
         [Tooltip("Every enabled mesh renderer that qualifies takes part in GI, and stays current as objects are added, removed or changed. Turn it off to add GI Objects by hand.")]

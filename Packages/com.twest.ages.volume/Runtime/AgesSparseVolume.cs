@@ -7,6 +7,7 @@ namespace Ages.Volumetrics
     /// <summary>Places a sparse volume in the scene.</summary>
     [ExecuteAlways]
     [AddComponentMenu("AGES/Volumetrics/Sparse Volume")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesSparseVolume : MonoBehaviour
     {
         static readonly List<AgesSparseVolume> s_Active = new List<AgesSparseVolume>();

@@ -17,6 +17,7 @@ namespace Ages.Geometry.EditorTools
     /// look at the result, keep it and chain more, then apply it with Undo or save it.
     /// </summary>
     [AgesCapture(980, 760, Name = "geom-tools")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class GeometryToolsWindow : AgesWindow
     {
         internal enum Op

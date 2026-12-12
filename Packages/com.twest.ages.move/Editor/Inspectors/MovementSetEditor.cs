@@ -41,7 +41,7 @@ namespace Ages.Move.EditorTools
 
             _cook = new CookStatusView(Cook);
             body.Add(_cook);
-            _reset = new Button(Reset) { text = "Reset to defaults", tooltip = "Every setting back to the library's defaults. Modes and names are kept." };
+            _reset = new Button(ResetClicked) { text = "Reset to defaults", tooltip = "Every setting back to the library's defaults. Modes and names are kept." };
             body.Add(_reset);
 
             body.TrackSerializedObjectValue(serializedObject, _ =>
@@ -71,7 +71,7 @@ namespace Ages.Move.EditorTools
             }
         }
 
-        void Reset()
+        void ResetClicked()
         {
             if (EditorApplication.timeSinceStartup > _confirmUntil)
             {

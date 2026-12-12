@@ -15,6 +15,7 @@ namespace Ages.Stream.Editor
     /// an unchanged cell is not rewritten), and scripts that look things up at runtime,
     /// which the scan cannot see.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal static class ReferenceScanner
     {
         static readonly Regex s_Hidden = new Regex(

@@ -1,8 +1,0 @@
-{
-    "name": "Ages.Sky.Tests",
-    "rootNamespace": "Ages.Sky.Tests",
-    "references": ["Ages.Sky.Runtime", "Ages.Sky.Editor", "Ages.Runtime", "Unity.Collections", "Unity.Mathematics"],
-    "includePlatforms": ["Editor"],
-    "allowUnsafeCode": true,
-    "autoReferenced": false
-}

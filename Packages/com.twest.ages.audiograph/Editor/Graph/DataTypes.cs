@@ -8,6 +8,7 @@ using System.Reflection;
 namespace Ages.Audiograph.EditorTools
 {
     /// <summary>The port type for each library type, and values as the document's text.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal static class DataTypes
     {
         static Dictionary<uint, Type> s_Enums;

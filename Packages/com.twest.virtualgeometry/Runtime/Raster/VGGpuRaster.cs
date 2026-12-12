@@ -14,6 +14,7 @@ namespace VirtualGeometry.Raster
         public uint SwClusters, HwClusters, SwTriangles, HwTriangles;
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class VGGpuRaster : IVGRasterBackend
     {
         public static VGRasterStats Stats { get; private set; }

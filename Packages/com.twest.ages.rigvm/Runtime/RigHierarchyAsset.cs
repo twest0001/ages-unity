@@ -35,6 +35,8 @@ namespace Ages.Rigvm
 
         public void Cook()
         {
+            // Nothing to cook: an empty hierarchy has no cooked form (the library rejects it).
+            if (elements.Count == 0) { cooked = Array.Empty<byte>(); return; }
             var descs = new AgesRigvmElementDesc[elements.Count];
             var names = new List<GCHandle>();
             try

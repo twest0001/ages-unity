@@ -11,6 +11,7 @@ namespace Ages.Texgraph.Tests
     /// Batch validator: -executeMethod Ages.Texgraph.Tests.TextureGraphValidation.Run (needs a graphics device).
     /// Checks that every kernel compiles, then evaluates a small graph and reads the pixels back.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class TextureGraphValidation
     {
         static int s_Failures;

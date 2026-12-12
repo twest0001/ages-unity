@@ -162,7 +162,7 @@ namespace Ages.Move.EditorTools
 
         // ------------------------------------------------------------------ picker
 
-        public string Title => "character";
+        public new string Title => "character";
 
         public IEnumerable<HandleItem> Items()
         {

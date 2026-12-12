@@ -12,6 +12,7 @@ namespace Ages.Move
     [AddComponentMenu("AGES/Movement/Motion Body")]
     [Icon("Packages/com.twest.ages.move/Editor/Icons/Body.png")]
     [HelpURL("Packages/com.twest.ages.move/Documentation~/index.md")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesMotionBody : MonoBehaviour
     {
         /// <summary>Every enabled body; all motion worlds see them.</summary>

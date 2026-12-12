@@ -13,6 +13,7 @@ using UnityEngine.UIElements;
 namespace Ages.Gi.Editor
 {
     /// <summary>Finds the scenes of the project that have no GI World and adds one with automatic objects.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal static class AgesGiSceneSetup
     {
         static List<string> s_Missing;

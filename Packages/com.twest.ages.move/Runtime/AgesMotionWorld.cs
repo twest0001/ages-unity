@@ -22,6 +22,7 @@ namespace Ages.Move
     [DisallowMultipleComponent]
     [Icon("Packages/com.twest.ages.move/Editor/Icons/World.png")]
     [HelpURL("Packages/com.twest.ages.move/Documentation~/index.md")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe class AgesMotionWorld : MonoBehaviour
     {
         [Header("Simulation")]

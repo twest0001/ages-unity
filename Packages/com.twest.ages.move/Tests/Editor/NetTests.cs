@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace Ages.Move
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static partial class Tests
     {
         public static void ValidateNetLoopback() => Run(NetLoopback);

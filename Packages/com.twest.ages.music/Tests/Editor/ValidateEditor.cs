@@ -15,6 +15,7 @@ namespace Ages.Music.Tests
     /// inspector construction, and undo and redo of one edit in each inspector:
     ///   -executeMethod Ages.Music.Tests.ValidateEditor.Run
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ValidateEditor
     {
         public static void Run()

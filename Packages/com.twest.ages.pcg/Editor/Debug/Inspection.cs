@@ -31,6 +31,7 @@ namespace Ages.Pcg.Editor
     /// Everything here reads the generator that a <see cref="ProceduralGenerator"/> owns
     /// in its scene's world.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal static unsafe class Inspection
     {
         public static bool TryResolve(ProceduralGenerator generator, out ProceduralWorld world, out AgesPcgGenerator handle)

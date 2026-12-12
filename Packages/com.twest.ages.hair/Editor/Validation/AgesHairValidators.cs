@@ -10,6 +10,7 @@ namespace Ages.Hair.Editor
     /// -executeMethod Ages.Hair.Editor.AgesHairValidators.RunAll prints one
     /// AGES-PASS or AGES-FAIL line per check and exits non-zero on a failure.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class AgesHairValidators
     {
         static int s_Failures;

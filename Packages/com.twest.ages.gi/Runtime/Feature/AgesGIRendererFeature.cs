@@ -16,6 +16,7 @@ using UnityEngine.Rendering.Universal;
 namespace Ages.Gi
 {
     [DisallowMultipleRendererFeature("AGES Global Illumination")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesGIRendererFeature : ScriptableRendererFeature
     {
         public AgesGiRenderSettings settings = new AgesGiRenderSettings();

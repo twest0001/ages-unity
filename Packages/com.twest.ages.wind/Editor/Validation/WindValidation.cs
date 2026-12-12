@@ -13,6 +13,7 @@ namespace Ages.Wind.Editor.Validation
     /// Cooks a generated grass blade and drives the library directly. Rendering,
     /// hot-swap and editor-window checks are not written yet.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class WindValidation
     {
         static int s_Failures;

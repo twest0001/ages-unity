@@ -11,6 +11,7 @@ namespace Ages.Pcg.Editor
     /// What the importer learned about a graph, kept next to the runtime asset for the
     /// editor tools. Editor only: nothing at run time refers to it.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed class GraphImportReport : ScriptableObject
     {
         [Serializable]

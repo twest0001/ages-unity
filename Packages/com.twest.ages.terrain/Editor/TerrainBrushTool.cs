@@ -10,6 +10,7 @@ namespace Ages.Terrain.Editor
     /// and hole. A finished stroke is written back to the terrain asset. No undo yet.
     /// </summary>
     [EditorTool("AGES Terrain Brush", typeof(AgesTerrainComponent))]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     sealed class TerrainBrushTool : EditorTool
     {
         static readonly string[] s_Names = { "Raise", "Smooth", "Flatten", "Noise", "Paint", "Hole" };

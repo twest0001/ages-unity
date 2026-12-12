@@ -23,6 +23,7 @@ namespace Ages.Vehicles
     [DefaultExecutionOrder(-100)]
     [Icon("Packages/com.twest.ages.vehicles/Editor/Icons/AgesVehicleWorldHost.png")]
     [HelpURL("Packages/com.twest.ages.vehicles/Documentation~/index.md")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe class AgesVehicleWorldHost : MonoBehaviour
     {
         const int MaxHits = 4; // per trace: room to skip the vehicle's own colliders

@@ -62,7 +62,7 @@ namespace Ages.Texgraph.Editor
                     };
                     TextureGraphSystem.Check(api.image_register(handle.Context, pair.Key, &desc), "texgraph image_register");
                 }
-                graphId = unchecked((ulong)asset.GetHashCode()) | (1UL << 63);
+                graphId = unchecked((ulong)(uint)asset.GetHashCode()) | (1UL << 63);
                 fixed (byte* p = blob)
                     TextureGraphSystem.Check(api.graph_register(handle.Context, graphId,
                         new AgesCview { data = p, count = (ulong)blob.Length, stride = 1 }), "texgraph graph_register");

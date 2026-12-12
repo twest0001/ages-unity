@@ -17,6 +17,7 @@ namespace Ages.Sky.Editor
     /// -executeMethod Ages.Sky.Editor.AgesSkyValidators.RunAll prints one
     /// AGES-PASS or AGES-FAIL line each and exits non-zero on a failure.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class AgesSkyValidators
     {
         const int Width = 320, Height = 180;

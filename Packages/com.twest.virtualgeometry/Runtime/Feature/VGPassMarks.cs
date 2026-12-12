@@ -5,6 +5,7 @@ using UnityEngine.Rendering.RenderGraphModule;
 
 namespace VirtualGeometry
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class VGPassMarks
     {
         public static Action<RenderGraph, string> Mark;

@@ -15,6 +15,7 @@ namespace Ages.Audiograph.Tests
     /// the same, sample for sample, as without the swaps.
     ///   -executeMethod Ages.Audiograph.Tests.ValidateFence.Run
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class ValidateFence
     {
         const int Block = 256, Blocks = 400, Swaps = 8;

@@ -5,6 +5,7 @@ using UnityEngine;
 namespace Ages.Materials
 {
     /// <summary>The textures behind the library's texture ids.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class MaterialTextures
     {
         static readonly Dictionary<uint, Texture> s_ById = new Dictionary<uint, Texture>();

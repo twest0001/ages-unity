@@ -10,6 +10,7 @@ using UnityEngine;
 
 namespace Ages.InputMapping.Tests
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class InputValidator
     {
         static bool s_Ok;

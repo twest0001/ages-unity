@@ -26,6 +26,7 @@ namespace Ages.Pcg.Editor
     /// <summary>Any data.</summary>
     [Serializable] public sealed class AnyData { }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal static class PortTypes
     {
         /// <summary>The name of one AGES_PCG_DATA_* bit.</summary>

@@ -13,6 +13,7 @@ namespace Ages.Ability.Netcode
     [RequireComponent(typeof(NetworkManager))]
     [DisallowMultipleComponent]
     [AddComponentMenu("AGES/Abilities/Ability Net Driver")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AbilityNetDriver : MonoBehaviour
     {
         [Tooltip("Content registered on every peer; it must be the same everywhere.")]

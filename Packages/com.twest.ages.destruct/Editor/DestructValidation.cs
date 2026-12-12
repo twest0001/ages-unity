@@ -12,6 +12,7 @@ namespace Ages.Destruct.Editor
     /// Builds a collection from a cube and breaks it with a strain field, without
     /// physics or Play mode. Prints AGES-PASS / AGES-FAIL lines.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class DestructValidation
     {
         static int s_Failures;
