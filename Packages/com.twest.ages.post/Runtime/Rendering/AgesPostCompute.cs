@@ -167,6 +167,18 @@ namespace Ages.Post.Rendering
             cmd.DispatchCompute(cs, recombine, (d.width + 7) / 8, (d.height + 7) / 8, 1);
         }
 
+        static GraphicsBuffer s_StandInList;
+
+        /// <summary>Binds a small stand-in under the scatter list's global name, so a graphics API that checks a shader's buffers
+        /// before the real list exists (the first draw, a preview or probe camera) finds one instead of skipping the draw.
+        /// The real list still overrides it through the material and property block.</summary>
+        public static void BindStandIns()
+        {
+            if (s_StandInList == null || !s_StandInList.IsValid())
+                s_StandInList = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 3, 16);
+            Shader.SetGlobalBuffer(s_GatherLists, s_StandInList);
+        }
+
         // One additive draw of a sprite list into its layer texture; the texture is cleared first, so an empty list leaves black.
         static void DrawScatter(CommandBuffer cmd, in DepthOfField d, int pass, RenderTargetIdentifier target, GraphicsBuffer list)
         {

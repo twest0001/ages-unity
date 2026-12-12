@@ -908,7 +908,7 @@
         "com.twest.ages",
         "com.twest.ages.editor"
       ],
-      "gettingStarted": "Virtualized geometry for URP: cluster/LOD-DAG builder, GPU cluster culling, software + hardware visibility-buffer raster. To start, open its windows from Window > AGES > Virtual Geometry.",
+      "gettingStarted": "Virtualized geometry for URP: cluster/LOD-DAG builder, GPU cluster culling, software + hardware visibility-buffer raster. To start, create its assets from Assets > Create > AGES > Virtual Geometry; open its windows from Window > AGES > Virtual Geometry.",
       "docsPath": "README.md",
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.virtualgeometry/README.md",
       "hasSamples": false,

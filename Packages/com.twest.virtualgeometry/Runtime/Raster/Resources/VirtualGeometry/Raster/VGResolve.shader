@@ -231,5 +231,83 @@ Shader "Hidden/VirtualGeometry/Resolve"
             }
             ENDHLSL
         }
+
+        // Pass 2: the same depth written as colour into a colour-format depth texture (URP makes one when a depth-normals
+        // prepass or MSAA is in play), keeping the nearer of the existing value and VG's.
+        Pass
+        {
+            Name "VGDepthColorMax"
+            ColorMask R
+            ZWrite Off
+            ZTest Always
+            Cull Off
+            BlendOp Max
+            Blend One One
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma editor_sync_compilation
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+            #include "Packages/com.twest.virtualgeometry/Runtime/ShaderLibrary/VGCommon.hlsl"
+
+            ByteAddressBuffer _VGVisBuffer;
+            float _VGFlipY;
+
+            float4 Vert(uint id : SV_VertexID) : SV_Position
+            {
+                return float4((id << 1 & 2) * 2.0 - 1.0, (id & 2) * 2.0 - 1.0, 0.0, 1.0);
+            }
+
+            float Frag(float4 positionCS : SV_Position) : SV_Target
+            {
+                uint2 px = (uint2)positionCS.xy;
+                if (_VGFlipY > 0.5) px.y = (uint)_VGViewport.y - 1u - px.y;
+                VGVisSample vis = VGVisBufferLoad(_VGVisBuffer, px);
+                if (!vis.covered) discard;
+                return vis.depth;
+            }
+            ENDHLSL
+        }
+
+        // Pass 3: the same depth written as colour into a colour-format depth texture (URP makes one when a depth-normals
+        // prepass or MSAA is in play), keeping the nearer of the existing value and VG's.
+        Pass
+        {
+            Name "VGDepthColorMin"
+            ColorMask R
+            ZWrite Off
+            ZTest Always
+            Cull Off
+            BlendOp Min
+            Blend One One
+
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma editor_sync_compilation
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+            #include "Packages/com.twest.virtualgeometry/Runtime/ShaderLibrary/VGCommon.hlsl"
+
+            ByteAddressBuffer _VGVisBuffer;
+            float _VGFlipY;
+
+            float4 Vert(uint id : SV_VertexID) : SV_Position
+            {
+                return float4((id << 1 & 2) * 2.0 - 1.0, (id & 2) * 2.0 - 1.0, 0.0, 1.0);
+            }
+
+            float Frag(float4 positionCS : SV_Position) : SV_Target
+            {
+                uint2 px = (uint2)positionCS.xy;
+                if (_VGFlipY > 0.5) px.y = (uint)_VGViewport.y - 1u - px.y;
+                VGVisSample vis = VGVisBufferLoad(_VGVisBuffer, px);
+                if (!vis.covered) discard;
+                return vis.depth;
+            }
+            ENDHLSL
+        }
     }
 }

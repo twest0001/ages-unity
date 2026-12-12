@@ -364,6 +364,18 @@ namespace VirtualGeometry.EditorTools
                 else wanted.Add((f, data));
             }
             foreach (var (filter, data) in wanted) Apply(filter, data, result, undo);
+            if (wanted.Count > 0)
+            {
+                VGTextureBaker.Flush();
+                var set = VGTextureBaker.GetOrCreateSet();
+                var feature = VGFeatureSetup.FeatureOf(VGFeatureSetup.ActiveRenderer());
+                if (feature != null && feature.textureSet != set)
+                {
+                    feature.textureSet = set;
+                    EditorUtility.SetDirty(feature);
+                    AssetDatabase.SaveAssets();
+                }
+            }
         }
 
         static void Apply(MeshFilter filter, VGMeshAsset data, VGResult result, bool undo)
@@ -374,14 +386,16 @@ namespace VirtualGeometry.EditorTools
             var r = go.GetComponent<VirtualGeometryRenderer>();
             bool added = r == null;
             if (!added && r.mesh != null && !IsGenerated(r)) return; // set up by hand: leave it alone
+            string before = added ? null : EditorJsonUtility.ToJson(r);
             if (added) r = undo ? Undo.AddComponent<VirtualGeometryRenderer>(go) : go.AddComponent<VirtualGeometryRenderer>();
-            else if (r.mesh == data && r.fallbackRenderer == mr && (r.slotMaterials?.Length ?? 0) == mats.Length - 1) return;
             else if (undo) Undo.RecordObject(r, "Update Virtual Geometry Renderer");
             r.mesh = data;
             r.fallbackRenderer = mr;
-            if (added || r.slotMaterials == null || r.slotMaterials.Length != mats.Length - 1) CopyMaterials(r, mats);
+            CopyMaterials(r, mats); // generated renderers follow their materials, textures included
+            if (!added && EditorJsonUtility.ToJson(r) == before) return;
             PrefabUtility.RecordPrefabInstancePropertyModifications(r);
             EditorUtility.SetDirty(r);
+            r.Refresh();
             if (added) result.added++; else result.updated++;
         }
 
@@ -389,6 +403,10 @@ namespace VirtualGeometry.EditorTools
         static void CopyMaterials(VirtualGeometryRenderer r, Material[] mats)
         {
             var m = mats[0];
+            var sl = VGTextureBaker.Resolve(m);
+            r.baseMapSlice = sl.baseMap; r.normalMapSlice = sl.normalMap; r.maskMapSlice = sl.maskMap;
+            if (m.HasProperty("_BumpScale")) r.normalScale = m.GetFloat("_BumpScale");
+            if (m.HasProperty("_OcclusionStrength")) r.occlusionStrength = m.GetFloat("_OcclusionStrength");
             if (m.HasProperty("_BaseColor")) r.baseColor = m.GetColor("_BaseColor");
             else if (m.HasProperty("_Color")) r.baseColor = m.GetColor("_Color");
             if (m.HasProperty("_Metallic")) r.metallic = m.GetFloat("_Metallic");
@@ -400,6 +418,10 @@ namespace VirtualGeometry.EditorTools
             {
                 var slot = new VGSlotMaterial();
                 m = mats[i];
+                sl = VGTextureBaker.Resolve(m);
+                slot.baseMapSlice = sl.baseMap; slot.normalMapSlice = sl.normalMap; slot.maskMapSlice = sl.maskMap;
+                if (m.HasProperty("_BumpScale")) slot.normalScale = m.GetFloat("_BumpScale");
+                if (m.HasProperty("_OcclusionStrength")) slot.occlusionStrength = m.GetFloat("_OcclusionStrength");
                 if (m.HasProperty("_BaseColor")) slot.baseColor = m.GetColor("_BaseColor");
                 else if (m.HasProperty("_Color")) slot.baseColor = m.GetColor("_Color");
                 if (m.HasProperty("_Metallic")) slot.metallic = m.GetFloat("_Metallic");
@@ -510,6 +532,34 @@ namespace VirtualGeometry.EditorTools
                 if (source != null && IsProjectAsset(source) && IsGenerated(r) && IsStale(source)) seen.Add(source);
             }
             return seen.Count;
+        }
+
+        /// <summary>Generated renderers whose materials have textures that the renderer does not carry (converted before textures were supported).</summary>
+        public static int CountMissingTextures(Scene scene)
+        {
+            int n = 0;
+            foreach (var r in Renderers(scene))
+            {
+                if (!IsGenerated(r) || r.fallbackRenderer == null) continue;
+                var mats = r.fallbackRenderer.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var m = mats[i];
+                    if (m == null) continue;
+                    var tex = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : null;
+                    bool has = i == 0 ? r.baseMapSlice >= 0 : (i - 1 < r.slotMaterials.Length && r.slotMaterials[i - 1].baseMapSlice >= 0);
+                    if (tex != null && !has) { n++; break; }
+                }
+            }
+            return n;
+        }
+
+        /// <summary>Re-applies materials (textures included) to the generated renderers of a scene.</summary>
+        public static void RefreshMaterials(Scene scene)
+        {
+            var result = new VGResult();
+            var steps = ConvertScene(scene, result);
+            while (steps.MoveNext()) { }
         }
 
         // ---------------------------------------------------------------- removal

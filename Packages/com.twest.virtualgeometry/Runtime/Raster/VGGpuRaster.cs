@@ -86,6 +86,7 @@ namespace VirtualGeometry.Raster
             public VGPhase Phase;
             public ViewState State;
             public TextureHandle Color, Depth;
+            public bool ColourDepth;
             public TextureHandle BaseMaps; // SW raster: alpha test
         }
 
@@ -95,6 +96,7 @@ namespace VirtualGeometry.Raster
         readonly MaterialPropertyBlock m_ResolveBlock = new MaterialPropertyBlock();
         readonly MaterialPropertyBlock m_DepthBlock = new MaterialPropertyBlock();
         const int DepthPass = 1; // in VGResolve.shader
+        const int DepthColorMaxPass = 2, DepthColorMinPass = 3; // colour-format depth textures: reversed-Z keeps the max, otherwise the min
         readonly Vector4[] m_SH = new Vector4[7];
         readonly int m_ClearKernel, m_RasterKernel, m_StatsArgsKernel, m_StatsKernel;
         RTHandle m_BaseMapsHandle; // BaseMapsOrWhite for the render graph (the compute pass binds it as a TextureHandle)
@@ -321,10 +323,15 @@ namespace VirtualGeometry.Raster
         /// <summary>Writes the vis buffer's depth into <paramref name="depth"/> (for URP's prepass depth texture).</summary>
         public void RecordDepthExport(RenderGraph rg, VGFrameContext ctx, TextureHandle depth)
         {
-            using var builder = rg.AddRasterRenderPass<PassData>("VG Depth Export", out var data);
+            // URP gives the depth texture a colour format (a copy) when a depth-normals prepass or MSAA is in play; a
+            // depth attachment would not fit then, so VG's depth is blended into the colour copy instead.
+            bool colour = !UnityEngine.Experimental.Rendering.GraphicsFormatUtility.IsDepthFormat(rg.GetTextureDesc(depth).format);
+            using var builder = rg.AddRasterRenderPass<PassData>(colour ? "VG Depth Export (color)" : "VG Depth Export", out var data);
             data.Ctx = ctx;
             data.Depth = depth;
-            builder.SetRenderAttachmentDepth(depth, AccessFlags.ReadWrite);
+            data.ColourDepth = colour;
+            if (colour) builder.SetRenderAttachment(depth, 0, AccessFlags.ReadWrite);
+            else builder.SetRenderAttachmentDepth(depth, AccessFlags.ReadWrite);
             builder.UseBuffer(ctx.VisBuffer, AccessFlags.Read);
             builder.AllowPassCulling(false);
             builder.SetRenderFunc((PassData d, RasterGraphContext c) =>
@@ -333,7 +340,8 @@ namespace VirtualGeometry.Raster
                 d.Ctx.SetViewConstants(mpb);
                 mpb.SetBuffer(VGShaderIds.VisBuffer, d.Ctx.View.VisBuffer);
                 mpb.SetFloat(FlipY, d.Ctx.CameraData.IsRenderTargetProjectionMatrixFlipped(d.Depth, d.Depth) ? 0f : 1f);
-                c.cmd.DrawProcedural(Matrix4x4.identity, m_Resolve, DepthPass, MeshTopology.Triangles, 3, 1, mpb);
+                int pass = d.ColourDepth ? (SystemInfo.usesReversedZBuffer ? DepthColorMaxPass : DepthColorMinPass) : DepthPass;
+                c.cmd.DrawProcedural(Matrix4x4.identity, m_Resolve, pass, MeshTopology.Triangles, 3, 1, mpb);
             });
         }
 

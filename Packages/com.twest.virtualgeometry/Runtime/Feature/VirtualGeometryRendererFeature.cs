@@ -22,12 +22,16 @@ namespace VirtualGeometry
         [Tooltip("Render virtual geometry into URP's main light shadow map (same LOD cut as the camera).")]
         public bool castShadows = true;
 
+        [Tooltip("Texture arrays for converted objects (base, normal and mask slices). Use VG builds and assigns it.")]
+        public VGTextureSet textureSet;
+
         VGPass m_Pass;
         VGResolvePass m_Resolve;
         Raster.VGShadowPass m_Shadows;
 
         public override void Create()
         {
+            VGDummyBuffers.Bind();
             m_Pass?.Dispose();
             m_Pass = new VGPass(settings) { renderPassEvent = rasterEvent };
             m_Resolve = new VGResolvePass(m_Pass) { renderPassEvent = (RenderPassEvent)Mathf.Max((int)resolveEvent, (int)rasterEvent) };
@@ -48,6 +52,8 @@ namespace VirtualGeometry
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             if (!Renders(renderingData.cameraData.cameraType) || !VGScene.Enabled) return;
+            VGDummyBuffers.Bind();
+            if (textureSet != null) textureSet.Bind();
             if (castShadows) renderer.EnqueuePass(m_Shadows);
             renderer.EnqueuePass(m_Pass);
             renderer.EnqueuePass(m_Resolve);
@@ -157,11 +163,12 @@ namespace VirtualGeometry
                     mark?.Invoke(rg, "VG HZB post");
                 }
 
-                // With a depth prepass, _CameraDepthTexture is already filled and never copied again: add VG to it.
-                // (Without one it is a colour copy of the depth buffer made after opaques, which includes VG.)
+                // With a depth prepass, _CameraDepthTexture is already filled and never copied again: add VG to it. URP makes
+                // it a colour-format copy when a depth-normals prepass (the shadows feature asks for one) or MSAA is in play;
+                // VG depth is blended into that too, or the sky and screen-space passes would see VG pixels as empty sky.
+                // (Without a prepass it is a copy of the depth buffer made after opaques, which includes VG.)
                 var depthTexture = frameData.Get<UniversalResourceData>().cameraDepthTexture;
-                if (depthTexture.IsValid() && GraphicsFormatUtility.IsDepthFormat(rg.GetTextureDesc(depthTexture).format)
-                    && m_Raster is Raster.VGGpuRaster gpu)
+                if (depthTexture.IsValid() && m_Raster is Raster.VGGpuRaster gpu)
                 {
                     gpu.RecordDepthExport(rg, m_Ctx, depthTexture);
                     mark?.Invoke(rg, "VG depth export");

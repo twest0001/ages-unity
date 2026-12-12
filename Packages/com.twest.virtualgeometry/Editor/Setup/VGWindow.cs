@@ -213,6 +213,10 @@ namespace VirtualGeometry.EditorTools
             else if (!VGFeatureSetup.IsInstalled())
                 yield return AgesIssue.Error("The Virtual Geometry renderer feature is missing from the active URP renderer.")
                     .WithFix("Add renderer feature", () => VGFeatureSetup.Install());
+            int untextured = VGAuto.CountMissingTextures(scene);
+            if (untextured > 0)
+                yield return AgesIssue.Warning($"{untextured} object{(untextured == 1 ? "" : "s")} draw without their material textures (converted by an older version).")
+                    .WithFix("Add textures", () => VGAuto.RefreshMaterials(scene));
             int stale = VGAuto.CountStale(scene);
             if (stale > 0)
                 yield return AgesIssue.Warning($"{stale} mesh{(stale == 1 ? "" : "es")} changed since the data was built.")

@@ -25,6 +25,7 @@ namespace Ages.Post.Rendering
             if (shaders.Assign()) UnityEditor.EditorUtility.SetDirty(this);
 #endif
             PostSettingsBuilder.DefaultKernel = shaders.defaultBloomKernel;
+            AgesPostCompute.BindStandIns();
             _pass?.Dispose();
             _pass = shaders.IsComplete ? new AgesPostRenderPass(shaders) : null;
         }
@@ -32,6 +33,7 @@ namespace Ages.Post.Rendering
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             if (_pass == null) return;
+            AgesPostCompute.BindStandIns();
             if (!renderingData.cameraData.postProcessEnabled) return;
             var type = renderingData.cameraData.camera.cameraType;
             if (type != CameraType.Game && type != CameraType.SceneView) return;

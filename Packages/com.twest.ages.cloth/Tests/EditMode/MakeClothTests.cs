@@ -131,7 +131,9 @@ namespace Ages.Cloth.Tests
         {
             var go = Hanging("Curtain", Grid(6, 6, 1, 2, false), new Vector3(0, 3, 0));
             var material = go.GetComponent<MeshRenderer>().sharedMaterial;
-            var r = Make(go, NoWind());
+            var options = NoWind();
+            options.singleSided = true;
+            var r = Make(go, options);
             Assert.IsFalse(go.GetComponent<MeshRenderer>().enabled);
             var smr = r.clothObject.GetComponent<SkinnedMeshRenderer>();
             Assert.AreSame(material, smr.sharedMaterial);
@@ -140,6 +142,53 @@ namespace Ages.Cloth.Tests
             Assert.IsFalse(MakeCloth.CanMake(go), "already cloth");
             Assert.AreSame(r.clothObject.GetComponent<AgesMadeCloth>(), MakeCloth.FindMade(go));
         }
+
+        [Test]
+        public void ClothIsTwoSidedByDefaultThroughACopyOfTheMaterial()
+        {
+            var a = Hanging("CurtainA", Grid(6, 6, 1, 2, false), new Vector3(0, 3, 0), "TwoSidedTestFabric");
+            var original = a.GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.AreEqual((float)UnityEngine.Rendering.CullMode.Back, original.GetFloat("_Cull"), "test material starts single-sided");
+            var r = Make(a, NoWind());
+            var used = r.clothObject.GetComponent<SkinnedMeshRenderer>().sharedMaterial;
+            string path = AssetDatabase.GetAssetPath(used);
+            _assets.Add(path);
+            Assert.AreNotSame(original, used);
+            Assert.AreEqual((float)UnityEngine.Rendering.CullMode.Off, used.GetFloat("_Cull"));
+            Assert.AreEqual(original.shader, used.shader);
+            StringAssert.StartsWith(Ages.EditorKit.AgesPaths.Root + "/", path, "the copy is saved below the AGES folder");
+            Assert.AreEqual((float)UnityEngine.Rendering.CullMode.Back, original.GetFloat("_Cull"), "the original is untouched");
+        }
+
+        [Test]
+        public void ReducedSimulationMeshStaysWithinTheBudgetAndKeepsTheOutline()
+        {
+            var grid = Grid(60, 80, 2, 3, false); // 4941 vertices
+            var coarse = ClothDecimator.Decimate(grid, null, 400, 0.001f);
+            Assert.IsNotNull(coarse);
+            Assert.LessOrEqual(coarse.vertexCount, 460);
+            Assert.GreaterOrEqual(coarse.vertexCount, 200, "close to the budget, not far below it");
+            var b = coarse.bounds;
+            Assert.AreEqual(2f, b.size.x, 0.25f, "the outline keeps its width");
+            Assert.AreEqual(3f, b.size.y, 0.3f, "and its height");
+            Assert.IsNull(ClothDecimator.Decimate(grid, null, 10000, 0.001f), "nothing to do when the mesh is within budget");
+            Object.DestroyImmediate(coarse);
+
+            var go = Hanging("FineCurtain", grid, new Vector3(0, 3, 0));
+            var o = NoWind();
+            o.maxSimVertices = 400;
+            var r = Make(go, o);
+            Assert.LessOrEqual(r.vertices, 460);
+            Assert.AreEqual(4941, r.renderVertices);
+            Assert.IsTrue(r.asset.IsCooked, r.asset.CookError);
+            Assert.Greater(r.pinned, 3);
+            o.fullResolution = true;
+            Revert(go);
+            var full = Make(go, o);
+            Assert.AreEqual(4941, full.vertices, "full resolution simulates every vertex");
+        }
+
+        static void Revert(GameObject go) => MakeCloth.Revert(new[] { go });
 
         [Test]
         public void NearbyGeometryPinsVertices()

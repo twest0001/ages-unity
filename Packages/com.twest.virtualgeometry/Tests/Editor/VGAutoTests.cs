@@ -43,6 +43,10 @@ namespace VirtualGeometry.Tests
             foreach (string guid in AssetDatabase.FindAssets("t:VGMeshAsset", new[] { VGProjectSettings.DataFolder }))
                 if (AssetDatabase.GUIDToAssetPath(guid).Contains("VGTest")) AssetDatabase.DeleteAsset(AssetDatabase.GUIDToAssetPath(guid));
             AssetDatabase.DeleteAsset(Folder);
+            foreach (string path in new[] { VGTextureBaker.SetPath, VGProjectSettings.DataFolder + "/VG Texture Set Base Maps.asset",
+                VGProjectSettings.DataFolder + "/VG Texture Set Normal Maps.asset", VGProjectSettings.DataFolder + "/VG Texture Set Mask Maps.asset" })
+                AssetDatabase.DeleteAsset(path);
+            VGTextureBaker.Reset();
         }
 
         // A latitude/longitude sphere with about rings*segments*2 triangles, as a mesh asset.
@@ -139,6 +143,41 @@ namespace VirtualGeometry.Tests
             var again = new VGResult();
             VGJobs.RunNow(VGAuto.ConvertScene(scene, again));
             Assert.AreEqual(0, again.added + again.built + again.rebuilt + again.updated);
+        }
+
+        [Test]
+        public void SceneConvert_CarriesMaterialTexturesIntoTheTextureSet()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var tex = new Texture2D(8, 8, TextureFormat.RGBA32, false);
+            tex.SetPixels32(Enumerable.Repeat(new Color32(200, 40, 20, 255), 64).ToArray());
+            tex.Apply();
+            System.IO.File.WriteAllBytes(Folder + "/VGTestAlbedo.png", tex.EncodeToPNG());
+            AssetDatabase.ImportAsset(Folder + "/VGTestAlbedo.png", ImportAssetOptions.ForceSynchronousImport);
+            var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + "/VGTestAlbedo.png");
+            var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            mat.SetTexture("_BaseMap", albedo);
+            mat.SetTextureScale("_BaseMap", new Vector2(2, 3));
+            var go = Object("textured", SphereAsset("VGTestTextured", 24, 32));
+            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+
+            VGTextureBaker.Reset();
+            VGJobs.RunNow(VGAuto.ConvertScene(scene, new VGResult()));
+
+            var r = go.GetComponent<VirtualGeometryRenderer>();
+            Assert.GreaterOrEqual(r.baseMapSlice, 0, "the base map gets a slice");
+            Assert.AreEqual(-1, r.normalMapSlice);
+            Assert.AreEqual(new Vector4(2, 3, 0, 0), r.tilingOffset);
+            var set = VGTextureBaker.GetOrCreateSet();
+            Assert.IsNotNull(set.baseMaps, "the base map array exists");
+            Assert.AreEqual(1, set.baseMaps.depth);
+            Assert.AreEqual(0, VGAuto.CountMissingTextures(scene));
+
+            // Converting again keeps the same slices and changes nothing.
+            var again = new VGResult();
+            VGJobs.RunNow(VGAuto.ConvertScene(scene, again));
+            Assert.AreEqual(0, again.updated);
+            Assert.AreEqual(r.baseMapSlice, go.GetComponent<VirtualGeometryRenderer>().baseMapSlice);
         }
 
         [Test]

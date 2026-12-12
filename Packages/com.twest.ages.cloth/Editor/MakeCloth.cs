@@ -36,6 +36,12 @@ namespace Ages.Cloth.EditorTools
         public bool hookWind;
         /// <summary>Vertices closer than this are welded for the simulation, in millimeters.</summary>
         public float weldMillimetres;
+        /// <summary>Simulate the full render mesh instead of a reduced simulation mesh (slow for finely modelled pieces).</summary>
+        public bool fullResolution;
+        /// <summary>Keep single-sided materials single-sided. Off (the default): cloth is drawn from both sides, through a cloth-owned material copy with culling off.</summary>
+        public bool singleSided;
+        /// <summary>Most simulation vertices one piece gets (0 = ClothDecimator.DefaultMaxVertices). Smaller pieces get fewer.</summary>
+        public int maxSimVertices;
 
         public static MakeClothOptions Default => new MakeClothOptions
         {
@@ -53,6 +59,8 @@ namespace Ages.Cloth.EditorTools
         public AgesClothAsset asset;
         public ClothPreset preset;
         public int vertices, pinned, nearPinned, colliders;
+        /// <summary>Vertices of the render mesh the simulation mesh stands in for.</summary>
+        public int renderVertices;
         public bool attachmentLine;
         public Vector3 size;
         public string error;
@@ -189,7 +197,7 @@ namespace Ages.Cloth.EditorTools
             smr.sharedMesh = skinned;
             smr.bones = new[] { go.transform };
             smr.rootBone = go.transform;
-            smr.sharedMaterials = materials;
+            smr.sharedMaterials = options.singleSided ? materials : TwoSided(materials, source);
             smr.shadowCastingMode = mr.shadowCastingMode;
             smr.receiveShadows = mr.receiveShadows;
             smr.lightProbeUsage = mr.lightProbeUsage;
@@ -210,12 +218,21 @@ namespace Ages.Cloth.EditorTools
             build.weldTolerance = Mathf.Max(0.0001f, options.weldMillimetres) * 0.001f / scale;
             build.pin = ClothPinMode.None;
             var asset = ScriptableObject.CreateInstance<AgesClothAsset>();
-            ClothBuilder.Build(asset, smr, build);
+            Mesh simMesh = null;
+            int budget = 0;
+            if (!options.fullResolution)
+            {
+                budget = SimBudget(mesh, submeshes, build.weldTolerance, options, scale);
+                simMesh = ClothDecimator.Decimate(mesh, submeshes, budget, build.weldTolerance);
+                build.simMesh = simMesh;
+            }
+            try { ClothBuilder.Build(asset, smr, build); }
+            finally { if (simMesh) Object.DestroyImmediate(simMesh); }
 
             var result = new MakeClothResult
             {
                 source = source, clothObject = go, asset = asset, preset = preset,
-                size = bounds.size, vertices = asset.lods[0].positions.Length,
+                size = bounds.size, vertices = asset.lods[0].positions.Length, renderVertices = asset.render.VertexCount,
             };
             var skip = new HashSet<GameObject> { source, go };
             var near = options.pinNearGeometry ? (geometry ?? new SceneGeometry(skip)).Triangles(bounds, options.nearDistance) : null;
@@ -262,6 +279,62 @@ namespace Ages.Cloth.EditorTools
             result.cloth = cloth;
             if (PrefabUtility.IsPartOfPrefabInstance(mr)) PrefabUtility.RecordPrefabInstancePropertyModifications(mr);
             return result;
+        }
+
+        static readonly Dictionary<Material, Material> s_TwoSided = new Dictionary<Material, Material>();
+
+        /// <summary>
+        /// Materials that draw both sides: a single-sided material (render face Front) gets a copy with culling off, saved
+        /// next to the cloth data and shared by every piece that uses the same material. Others are kept.
+        /// </summary>
+        public static Material[] TwoSided(Material[] materials, GameObject source)
+        {
+            var result = new Material[materials.Length];
+            for (int i = 0; i < materials.Length; i++)
+            {
+                var m = materials[i];
+                result[i] = m;
+                if (!m || !m.HasProperty("_Cull") || Mathf.RoundToInt(m.GetFloat("_Cull")) != (int)CullMode.Back) continue;
+                if (!s_TwoSided.TryGetValue(m, out var copy) || !copy)
+                {
+                    string folder = AgesPaths.ForObject(source, "Cloth");
+                    string existing = $"{folder}/{m.name} Two Sided.mat";
+                    copy = AssetDatabase.LoadAssetAtPath<Material>(existing);
+                    if (!copy || copy.shader != m.shader)
+                    {
+                        copy = new Material(m) { name = m.name + " Two Sided" };
+                        AgesPaths.Ensure(folder);
+                        AssetDatabase.CreateAsset(copy, AssetDatabase.GenerateUniqueAssetPath(existing));
+                    }
+                    copy.CopyPropertiesFromMaterial(m);
+                    copy.SetFloat("_Cull", (float)CullMode.Off);
+                    EditorUtility.SetDirty(copy);
+                    s_TwoSided[m] = copy;
+                }
+                result[i] = copy;
+            }
+            return result;
+        }
+
+        /// <summary>Simulation vertices one piece gets: about one per 12 cm of surface, at most the option's maximum.</summary>
+        public static int SimBudget(Mesh mesh, int[] submeshes, float weld, MakeClothOptions options, float scale)
+        {
+            ClothDecimator.Measure(mesh, submeshes, weld, out _, out float area);
+            return ClothDecimator.Budget(area * scale * scale, options.maxSimVertices > 0 ? options.maxSimVertices : ClothDecimator.DefaultMaxVertices);
+        }
+
+        /// <summary>The simulation vertices a piece would get (and how many its mesh has), for showing the budget before making cloth.</summary>
+        public static (int simulated, int mesh) Estimate(GameObject go, MakeClothOptions options)
+        {
+            var mf = go ? go.GetComponent<MeshFilter>() : null;
+            if (!mf || !mf.sharedMesh) return (0, 0);
+            var mesh = mf.sharedMesh;
+            var submeshes = ChooseSubmeshes(mesh, go.GetComponent<MeshRenderer>() ? go.GetComponent<MeshRenderer>().sharedMaterials : null);
+            float scale = Mathf.Max(1e-6f, go.transform.lossyScale.magnitude / Mathf.Sqrt(3));
+            float weld = Mathf.Max(0.0001f, options.weldMillimetres) * 0.001f / scale;
+            ClothDecimator.Measure(mesh, submeshes, weld, out int vertices, out _);
+            if (options.fullResolution) return (vertices, vertices);
+            return (Mathf.Min(vertices, SimBudget(mesh, submeshes, weld, options, scale)), vertices);
         }
 
         /// <summary>Puts back the original mesh renderer and removes the cloth object (one Undo step).</summary>

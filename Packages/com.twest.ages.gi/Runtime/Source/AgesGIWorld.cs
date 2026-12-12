@@ -38,7 +38,13 @@ namespace Ages.Gi
             public int MeshVersion;
             public bool TwoSided;
             public Matrix4x4 Transform;
+            public bool IsStatic;   // marked Static: checked once per StaticSyncInterval frames, it cannot move
+            public int Phase;
         }
+
+        /// <summary>Static objects already in the scene are re-read for changes once per this many frames.</summary>
+        public static int StaticSyncInterval = 16;
+        int _syncs;
 
         sealed class MeshEntry
         {
@@ -202,10 +208,12 @@ namespace Ages.Gi
         void Sync()
         {
             _gone.Clear();
+            _syncs++;
             foreach (var pair in _objects)
             {
                 var obj = pair.Key;
                 var e = pair.Value;
+                if (e.IsStatic && StaticSyncInterval > 1 && obj != null && (_syncs + e.Phase) % StaticSyncInterval != 0) continue;
                 if (obj == null || !obj.isActiveAndEnabled || !obj.Renderer.enabled || obj.Mesh == null ||
                     !KeyOf(obj).Equals((e.MeshKey, e.MeshVersion)) || obj.twoSided != e.TwoSided)
                     _gone.Add(obj);
@@ -216,6 +224,8 @@ namespace Ages.Gi
             void* ctx = GiSystem.Handle.Context;
             foreach (var obj in AgesGIObject.Enabled)
             {
+                if (_objects.TryGetValue(obj, out var known) && known.IsStatic && StaticSyncInterval > 1 && (_syncs + known.Phase) % StaticSyncInterval != 0)
+                    continue;
                 if (!obj.Renderer.enabled || obj.Mesh == null) continue;
                 Matrix4x4 matrix = obj.transform.localToWorldMatrix;
                 if (_objects.TryGetValue(obj, out var e))
@@ -239,7 +249,7 @@ namespace Ages.Gi
                 _objects[obj] = new Entry
                 {
                     Instance = instance, Mesh = mesh, MeshKey = key.Item1, MeshVersion = key.Item2,
-                    TwoSided = obj.twoSided, Transform = matrix,
+                    TwoSided = obj.twoSided, Transform = matrix, IsStatic = obj.gameObject.isStatic, Phase = _objects.Count,
                 };
                 _byInstance[instance.id] = obj;
             }

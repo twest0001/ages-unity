@@ -22,6 +22,8 @@ namespace Ages.Shadows.Casters
     public sealed class AgesVsmMeshCasters : IAgesVsmCasterBackend
     {
         public static int RescanInterval = 4;
+        /// <summary>Static renderers that are already registered are checked for changes once per this many syncs (they cannot move).</summary>
+        public static int StaticSyncInterval = 16;
 
         sealed class Tracked
         {
@@ -37,6 +39,9 @@ namespace Ages.Shadows.Casters
             public Bounds Bounds;
             public int FirstSubMesh;
             public ulong SubMeshMask;
+            public bool HintChecked;
+            public bool IsStatic;               // marked Static and not skinned: only re-read every StaticSyncInterval syncs
+            public int Phase;                   // spreads the static re-reads over the interval
         }
 
         readonly Dictionary<Renderer, Tracked> m_Known = new Dictionary<Renderer, Tracked>();
@@ -106,6 +111,7 @@ namespace Ages.Shadows.Casters
                     m_Gone.Add(pair.Key);
                     continue;
                 }
+                if (t.Mesh != null && t.IsStatic && StaticSyncInterval > 1 && (m_Sync + t.Phase) % StaticSyncInterval != 0) continue;
                 Sync(registry, t);
             }
             foreach (var r in m_Gone)
@@ -132,10 +138,12 @@ namespace Ages.Shadows.Casters
             {
                 // Components may be added after the renderer was first seen.
                 if (t.Filter == null && t.Skin == null) r.TryGetComponent(out t.Filter);
-                if (t.Hint == null) t.Hint = r.GetComponent("AgesShadowCaster");
+                if (t.Hint == null && (!t.HintChecked || m_Sync % 64 < RescanInterval)) { t.Hint = r.GetComponent("AgesShadowCaster"); t.HintChecked = true; }
                 return;
             }
-            t = new Tracked { Renderer = r, Skin = r as SkinnedMeshRenderer, Hint = r.GetComponent("AgesShadowCaster") };
+            t = new Tracked { Renderer = r, Skin = r as SkinnedMeshRenderer, Hint = r.GetComponent("AgesShadowCaster"), HintChecked = true };
+            t.IsStatic = t.Skin == null && r.gameObject.isStatic;
+            t.Phase = m_Known.Count;
             if (t.Skin == null) r.TryGetComponent(out t.Filter);
             m_Known.Add(r, t);
         }

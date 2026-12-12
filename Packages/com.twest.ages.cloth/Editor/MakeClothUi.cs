@@ -59,7 +59,7 @@ namespace Ages.Cloth.EditorTools
             if (made.Count > 0)
             {
                 Selection.objects = made.Select(r => (Object)r.clothObject).ToArray();
-                Debug.Log($"[ages] Made {made.Count} object(s) into cloth ({made.Sum(r => r.vertices)} sim vertices, " +
+                Debug.Log($"[ages] Made {made.Count} object(s) into cloth ({made.Sum(r => r.vertices)} sim vertices for {made.Sum(r => r.renderVertices)} mesh vertices, " +
                           $"{made.Sum(r => r.pinned)} pinned). Press Play to see them move; Revert Selected To Static Mesh undoes it.");
             }
             return results;
@@ -121,6 +121,40 @@ namespace Ages.Cloth.EditorTools
             margin.tooltip = "How far around the cloth's bounds geometry becomes a collider.";
             margin.RegisterValueChangedCallback(e => { options.colliderMargin = e.newValue; Save(); });
             box.Add(margin);
+            var reduce = new Toggle("Reduce the simulation mesh") { value = !options.fullResolution };
+            reduce.tooltip = "Simulates a coarser copy of the mesh (about one vertex per 12 cm, within the maximum below) and moves the full mesh with it. Off: simulate every vertex, which is slow for finely modelled pieces.";
+            var maxVerts = new IntegerField("Max sim vertices per piece") { value = options.maxSimVertices > 0 ? options.maxSimVertices : ClothDecimator.DefaultMaxVertices };
+            maxVerts.tooltip = "The most simulation vertices one piece gets. A few hundred to about 1000 keeps a curtain soft and cheap.";
+            maxVerts.SetEnabled(!options.fullResolution);
+            var budget = new Label { enableRichText = false };
+            budget.style.whiteSpace = WhiteSpace.Normal;
+            void RefreshBudget()
+            {
+                var targets = MakeCloth.Targets(Selected());
+                if (targets.Count == 0) { budget.text = "Select mesh objects to see how many simulation vertices they get."; return; }
+                int sim = 0, full = 0;
+                var lines = new System.Text.StringBuilder();
+                for (int i = 0; i < targets.Count; i++)
+                {
+                    var (a, b) = MakeCloth.Estimate(targets[i], options);
+                    sim += a; full += b;
+                    if (i < 8) lines.AppendLine($"{targets[i].name}: {a:N0} simulated of {b:N0} mesh vertices");
+                }
+                if (targets.Count > 8) lines.AppendLine($"and {targets.Count - 8} more");
+                lines.Append($"Total: {sim:N0} simulated vertices for {targets.Count} piece{(targets.Count == 1 ? "" : "s")} ({sim / (float)targets.Count:N0} each)");
+                budget.text = lines.ToString();
+            }
+            reduce.RegisterValueChangedCallback(e => { options.fullResolution = !e.newValue; maxVerts.SetEnabled(e.newValue); Save(); RefreshBudget(); });
+            maxVerts.RegisterValueChangedCallback(e => { options.maxSimVertices = Mathf.Max(ClothDecimator.MinVertices, e.newValue); Save(); RefreshBudget(); });
+            box.Add(reduce);
+            box.Add(maxVerts);
+            box.Add(budget);
+            box.RegisterCallback<AttachToPanelEvent>(_ => { Selection.selectionChanged += RefreshBudget; RefreshBudget(); });
+            box.RegisterCallback<DetachFromPanelEvent>(_ => Selection.selectionChanged -= RefreshBudget);
+            var both = new Toggle("Render both sides") { value = !options.singleSided };
+            both.tooltip = "Draws the cloth from both sides, with the back lit correctly. A single-sided material gets a copy with Render Face set to Both, saved next to the cloth data. Off: keep the materials as they are.";
+            both.RegisterValueChangedCallback(e => { options.singleSided = !e.newValue; Save(); });
+            box.Add(both);
             var auto = new Toggle("Pick settings by size") { value = options.autoPreset };
             auto.tooltip = "Tall and wide: curtain. Tall and narrow: banner. Small: flag. Off: use the preset below.";
             var preset = new EnumField("Preset", options.preset) { tooltip = "Used when 'Pick settings by size' is off." };

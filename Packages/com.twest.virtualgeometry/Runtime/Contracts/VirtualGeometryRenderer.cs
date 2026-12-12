@@ -55,6 +55,14 @@ namespace VirtualGeometry
             m_Handle = -1;
         }
 
+        /// <summary>Registers the instance again with the current materials (after code changed slices or colors).</summary>
+        public void Refresh()
+        {
+            if (!isActiveAndEnabled) return;
+            OnDisable();
+            OnEnable();
+        }
+
         void OnValidate()
         {
             if (!isActiveAndEnabled) return;
@@ -64,7 +72,9 @@ namespace VirtualGeometry
 
         void LateUpdate()
         {
-            if (fallbackRenderer != null && fallbackRenderer.enabled == VGScene.Enabled) fallbackRenderer.enabled = !VGScene.Enabled;
+            // The ordinary mesh is hidden only while VG really draws this object: a missing mesh or a full scene keeps it visible.
+            bool drawn = VGScene.Enabled && m_Handle >= 0;
+            if (fallbackRenderer != null && fallbackRenderer.enabled == drawn) fallbackRenderer.enabled = !drawn;
             if (m_Handle >= 0 && transform.hasChanged)
             {
                 VGScene.UpdateInstance(m_Handle, transform.localToWorldMatrix);
@@ -90,6 +100,11 @@ namespace VirtualGeometry
                 m.AlphaClip = slot.alphaClip;
                 m.AlphaCutoff = slot.alphaCutoff;
                 m.uvScaleOffset = slot.tilingOffset;
+                m.baseMapSlice = Slice(slot.baseMapSlice);
+                m.normalMapSlice = Slice(slot.normalMapSlice);
+                m.maskMapSlice = Slice(slot.maskMapSlice);
+                m.normalScale = slot.normalScale;
+                m.occlusionStrength = slot.occlusionStrength;
                 result[1 + i] = m;
             }
             return result;
@@ -132,5 +147,15 @@ namespace VirtualGeometry
         [Range(0, 1)] public float alphaCutoff = 0.5f;
         [Tooltip("UV0 tiling (xy) and offset (zw).")]
         public Vector4 tilingOffset = new Vector4(1f, 1f, 0f, 0f);
+        [Tooltip("Slice of the texture set's base maps; -1 = none.")]
+        public int baseMapSlice = -1;
+        [Tooltip("Slice of the texture set's normal maps; -1 = none.")]
+        public int normalMapSlice = -1;
+        [Tooltip("Slice of the texture set's mask maps; -1 = none.")]
+        public int maskMapSlice = -1;
+        [Tooltip("Strength of the normal map; 1 is unchanged.")]
+        public float normalScale = 1f;
+        [Tooltip("Strength of the occlusion from the mask map, 0 to 1.")]
+        [Range(0, 1)] public float occlusionStrength = 1f;
     }
 }
