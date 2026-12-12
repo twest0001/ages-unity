@@ -113,6 +113,14 @@ namespace Ages.Cloth.EditorTools
             var near = new Slider("Touch distance (m)", 0f, 0.3f) { value = options.nearDistance, showInputField = true };
             near.RegisterValueChangedCallback(e => { options.nearDistance = e.newValue; Save(); });
             box.Add(near);
+            var colliders = new Toggle("Add colliders from nearby geometry") { value = options.autoColliders };
+            colliders.tooltip = "Fits capsules (columns) and boxes (walls, arches) to the geometry around each cloth, so wind cannot push it through. They are added to a 'Cloth Colliders' object.";
+            colliders.RegisterValueChangedCallback(e => { options.autoColliders = e.newValue; Save(); });
+            box.Add(colliders);
+            var margin = new Slider("Collider margin (m)", 0f, 1f) { value = options.colliderMargin, showInputField = true };
+            margin.tooltip = "How far around the cloth's bounds geometry becomes a collider.";
+            margin.RegisterValueChangedCallback(e => { options.colliderMargin = e.newValue; Save(); });
+            box.Add(margin);
             var auto = new Toggle("Pick settings by size") { value = options.autoPreset };
             auto.tooltip = "Tall and wide: curtain. Tall and narrow: banner. Small: flag. Off: use the preset below.";
             var preset = new EnumField("Preset", options.preset) { tooltip = "Used when 'Pick settings by size' is off." };

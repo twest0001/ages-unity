@@ -34,6 +34,14 @@ Pins (max distance 0): the vertices of the top band (**Pin height band**, a frac
 60% of the object. Upward-facing surfaces (floors) never pin. If touching would freeze more than 40% of the vertices (cloth lying on a wall),
 only the top third keeps its touch pins. Free vertices may move further the further they are from a pin.
 
+On wide, shallow pieces (height under 0.8 times the width: swags, round fabrics) a contact line with at least 4% of the vertices that spans most of the width counts as the attachment itself: then only that line is pinned
+and not the top band, so the rest can sway. Tall hanging pieces such as curtains always keep their full top edge.
+
+**Add colliders from nearby geometry** (on by default, **Collider margin** 0.3 m) fits collision shapes to the meshes around each cloth, so wind cannot push it
+through columns, walls or arches: connected patches of nearby triangles become capsules (round vertical pieces) or boxes, clipped to the cloth's bounds plus the margin.
+They sit under one `Cloth Colliders` object, are shared by the cloths of one run, are listed in each `AgesCloth.shapes`, and are removed again by Revert when no cloth uses them.
+(The SDF package is not used for this yet.)
+
 Defaults follow the size: tall and narrow (height at least 2.5x the width) is a **Banner**, at least 1.2 m tall a **Curtain**, smaller a **Flag**.
 Untick *Pick settings by size* to choose a preset yourself. Assets go to `Assets/AGES/Cloth/` (or next to the scene, per the AGES path settings).
 If the scene has no `AgesClothWind`, one is added; with the wind package installed it takes its direction and speed from the first wind source.

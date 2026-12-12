@@ -24,6 +24,10 @@ namespace Ages.Cloth.EditorTools
         public bool pinNearGeometry;
         /// <summary>How close counts as touching, in meters.</summary>
         public float nearDistance;
+        /// <summary>Add collision shapes fitted to nearby geometry (columns, walls, arches) so wind cannot push the cloth through them.</summary>
+        public bool autoColliders;
+        /// <summary>How far around the cloth's bounds geometry becomes a collider, in meters.</summary>
+        public float colliderMargin;
         /// <summary>Pick the settings preset from the size (curtain, banner or flag).</summary>
         public bool autoPreset;
         /// <summary>The preset when autoPreset is off.</summary>
@@ -36,7 +40,7 @@ namespace Ages.Cloth.EditorTools
         public static MakeClothOptions Default => new MakeClothOptions
         {
             pinTop = true, pinBand = 0.03f, pinNearGeometry = true, nearDistance = 0.04f,
-            autoPreset = true, preset = ClothPreset.Curtain, hookWind = true, weldMillimetres = 1f,
+            autoColliders = true, colliderMargin = 0.3f, autoPreset = true, preset = ClothPreset.Curtain, hookWind = true, weldMillimetres = 1f,
         };
     }
 
@@ -48,7 +52,8 @@ namespace Ages.Cloth.EditorTools
         public AgesCloth cloth;
         public AgesClothAsset asset;
         public ClothPreset preset;
-        public int vertices, pinned, nearPinned;
+        public int vertices, pinned, nearPinned, colliders;
+        public bool attachmentLine;
         public Vector3 size;
         public string error;
         public bool Ok => error == null;
@@ -130,6 +135,7 @@ namespace Ages.Cloth.EditorTools
 
             var selected = new HashSet<GameObject>(targets);
             var scene = new SceneGeometry(selected);
+            scene.Colliders = options.autoColliders ? new ColliderSet() : null;
             for (int i = 0; i < targets.Count; i++)
             {
                 if (progress != null && progress(i / (float)targets.Count, $"{targets[i].name} ({i + 1} of {targets.Count})"))
@@ -215,11 +221,12 @@ namespace Ages.Cloth.EditorTools
             var near = options.pinNearGeometry ? (geometry ?? new SceneGeometry(skip)).Triangles(bounds, options.nearDistance) : null;
             for (int l = 0; l < asset.lods.Count; l++)
             {
-                Pins(asset.lods[l], matrix, scale, bounds, options, near, preset, out int top, out int nearCount);
+                Pins(asset.lods[l], matrix, scale, bounds, options, near, preset, out int top, out int nearCount, out bool attachment);
                 if (l == 0)
                 {
                     result.pinned = top + nearCount;
                     result.nearPinned = nearCount;
+                    result.attachmentLine = attachment;
                 }
             }
 
@@ -237,6 +244,8 @@ namespace Ages.Cloth.EditorTools
             var cloth = Undo.AddComponent<AgesCloth>(go);
             cloth.asset = asset;
             cloth.worldCollision = 0;
+            if (options.autoColliders && geometry != null && geometry.Colliders != null)
+                result.colliders = geometry.Colliders.Add(cloth, bounds, options.colliderMargin, geometry);
             ClothPresets.Apply(cloth, preset);
             var made = Undo.AddComponent<AgesMadeCloth>(go);
             made.original = mr;
@@ -274,6 +283,7 @@ namespace Ages.Cloth.EditorTools
                 }
                 Undo.DestroyObjectImmediate(made.gameObject);
             }
+            ColliderSet.Cleanup();
             Undo.CollapseUndoOperations(group);
             return found.Count;
         }
@@ -323,7 +333,7 @@ namespace Ages.Cloth.EditorTools
         /// geometry), growing with the distance from the nearest pin for the rest.
         /// </summary>
         static void Pins(ClothSimLod lod, Matrix4x4 matrix, float scale, Bounds bounds, MakeClothOptions o,
-            List<Vector3[]> near, ClothPreset preset, out int topCount, out int nearCount)
+            List<Vector3[]> near, ClothPreset preset, out int topCount, out int nearCount, out bool attachment)
         {
             int n = lod.positions.Length;
             var world = new Vector3[n];
@@ -336,20 +346,14 @@ namespace Ages.Cloth.EditorTools
             float band = Mathf.Min(0.35f * height, Mathf.Max(o.pinBand * height, 1.5f * spacing));
             var pinned = new bool[n];
             topCount = nearCount = 0;
-            if (o.pinTop && !flat)
-                for (int i = 0; i < n; i++)
-                    if (world[i].y >= bounds.max.y - band)
-                    {
-                        pinned[i] = true;
-                        topCount++;
-                    }
+            // Vertices touching or very near other geometry (the attachment line), upper part only.
+            var hits = new List<int>();
             if (near != null && near.Count > 0)
             {
-                var hits = new List<int>();
                 float limit = o.nearDistance * o.nearDistance;
                 for (int i = 0; i < n; i++)
                 {
-                    if (pinned[i] || world[i].y < low + 0.4f * height) continue; // only the upper part hangs from something
+                    if (world[i].y < low + 0.4f * height) continue; // only the upper part hangs from something
                     foreach (var t in near)
                         if (DistanceSqr(world[i], t[0], t[1], t[2]) <= limit)
                         {
@@ -357,14 +361,34 @@ namespace Ages.Cloth.EditorTools
                             break;
                         }
                 }
-                // Hugging a wall must not freeze the whole piece: then keep only the top third.
-                bool tooMany = hits.Count + topCount > 0.4f * n;
-                foreach (int i in hits)
-                {
-                    if (tooMany && world[i].y < bounds.max.y - 0.3f * height) continue;
-                    pinned[i] = true;
-                    nearCount++;
-                }
+            }
+            // A long contact line (a swag along an arch or rail) is the attachment itself: pin only
+            // that line, not the top band, so the rest can sway.
+            // Tall hanging pieces (curtains) always keep the full top edge; only wide, shallow pieces whose
+            // contact line spans most of their width (swags, round fabrics) use the line alone.
+            bool tall = height >= 0.8f * horizontal;
+            attachment = false;
+            if (!tall && hits.Count >= Mathf.Max(6, 0.04f * n))
+            {
+                var span = new Bounds(world[hits[0]], Vector3.zero);
+                foreach (int i in hits) span.Encapsulate(world[i]);
+                attachment = Mathf.Max(span.size.x, span.size.z) >= 0.6f * horizontal;
+            }
+            if (o.pinTop && !flat && !attachment)
+                for (int i = 0; i < n; i++)
+                    if (world[i].y >= bounds.max.y - band)
+                    {
+                        pinned[i] = true;
+                        topCount++;
+                    }
+            // Hugging a wall must not freeze the whole piece: then keep only the top third.
+            bool tooMany = hits.Count + topCount > 0.4f * n;
+            foreach (int i in hits)
+            {
+                if (pinned[i]) continue;
+                if (tooMany && world[i].y < bounds.max.y - 0.3f * height) continue;
+                pinned[i] = true;
+                nearCount++;
             }
 
             float free = Mathf.Clamp((preset == ClothPreset.Banner ? 0.3f : 0.35f) * height, 0.15f, 1.5f) / scale;
@@ -432,6 +456,8 @@ namespace Ages.Cloth.EditorTools
         /// </summary>
         public sealed class SceneGeometry
         {
+            /// <summary>Collision shapes made for this batch (null: none are made).</summary>
+            public ColliderSet Colliders;
             readonly List<MeshRenderer> _renderers = new List<MeshRenderer>();
             readonly Dictionary<MeshRenderer, Vector3[]> _world = new Dictionary<MeshRenderer, Vector3[]>();
 
@@ -446,7 +472,7 @@ namespace Ages.Cloth.EditorTools
             }
 
             /// <summary>World triangles within <paramref name="distance"/> of the bounds.</summary>
-            public List<Vector3[]> Triangles(Bounds bounds, float distance)
+            public List<Vector3[]> Triangles(Bounds bounds, float distance, bool includeFloors = false)
             {
                 var result = new List<Vector3[]>();
                 bounds.Expand(distance * 2);
@@ -474,12 +500,157 @@ namespace Ages.Cloth.EditorTools
                             tb.Encapsulate(c);
                             if (!tb.Intersects(bounds)) continue;
                             var normal = Vector3.Cross(b - a, c - a).normalized;
-                            if (Mathf.Abs(normal.y) > 0.7f && normal.y > 0) continue;
+                            if (!includeFloors && normal.y > 0.7f) continue;
                             result.Add(new[] { a, b, c });
                         }
                     }
                 }
                 return result;
+            }
+        }
+
+        /// <summary>
+        /// Collision shapes fitted to the geometry around cloth: vertical round pieces (columns) become
+        /// capsules, everything else boxes, from connected patches of nearby triangles. Shapes are shared
+        /// between cloths of one batch and live under one "Cloth Colliders" object.
+        /// </summary>
+        public sealed class ColliderSet
+        {
+            public const string ContainerName = "Cloth Colliders";
+            const int MaxPerCloth = 24;
+            GameObject _container;
+            readonly Dictionary<string, AgesClothShape> _shapes = new Dictionary<string, AgesClothShape>();
+
+            /// <summary>Fits and assigns shapes to the cloth; returns how many it uses.</summary>
+            public int Add(AgesCloth cloth, Bounds bounds, float margin, SceneGeometry geometry)
+            {
+                var area = bounds;
+                area.Expand(margin * 2);
+                var triangles = geometry.Triangles(area, 0f, includeFloors: true);
+                var boxes = Patches(triangles, area, out var full);
+                int count = 0;
+                Undo.RecordObject(cloth, UndoName);
+                for (int i = 0; i < boxes.Count; i++)
+                {
+                    if (count >= MaxPerCloth) break;
+                    var shape = Shape(boxes[i], full[i]);
+                    if (!cloth.shapes.Contains(shape)) cloth.shapes.Add(shape);
+                    count++;
+                }
+                EditorUtility.SetDirty(cloth);
+                return count;
+            }
+
+            // b is the patch clipped to the area around the cloth, whole the patch itself (round columns are judged on that).
+            AgesClothShape Shape(Bounds b, Bounds whole)
+            {
+                var c = b.center;
+                var e = b.extents;
+                float horizontal = Mathf.Max(whole.extents.x, whole.extents.z) * 2, small = Mathf.Min(whole.extents.x, whole.extents.z) * 2;
+                bool column = e.y * 2 >= 1.5f * horizontal && small >= 0.6f * horizontal && horizontal < 1.5f;
+                if (column)
+                {
+                    c = new Vector3(whole.center.x, b.center.y, whole.center.z);
+                    e = new Vector3(whole.extents.x, b.extents.y, whole.extents.z);
+                }
+                string key = $"{(column ? "c" : "b")}{c.x:F2},{c.y:F2},{c.z:F2},{e.x:F2},{e.y:F2},{e.z:F2}";
+                if (_shapes.TryGetValue(key, out var found) && found) return found;
+                if (!_container)
+                {
+                    _container = new GameObject(ContainerName);
+                    Undo.RegisterCreatedObjectUndo(_container, UndoName);
+                }
+                var go = new GameObject("Collider " + (_shapes.Count + 1));
+                Undo.RegisterCreatedObjectUndo(go, UndoName);
+                go.transform.SetParent(_container.transform, false);
+                go.transform.position = c;
+                var shape = Undo.AddComponent<AgesClothShape>(go);
+                if (column)
+                {
+                    float r = Mathf.Max(0.02f, (e.x + e.z) * 0.5f);
+                    shape.type = ClothShapeType.Capsule;
+                    shape.radius = r;
+                    shape.length = Mathf.Max(0, e.y * 2 - 2 * r);
+                }
+                else
+                {
+                    shape.type = ClothShapeType.Box;
+                    shape.halfExtents = e;
+                }
+                shape.MarkChanged();
+                _shapes[key] = shape;
+                return shape;
+            }
+
+            /// <summary>Connected patches (triangles sharing a vertex position), as boxes clipped to the area.</summary>
+            static List<Bounds> Patches(List<Vector3[]> triangles, Bounds area, out List<Bounds> wholes)
+            {
+                var parent = new int[triangles.Count];
+                for (int i = 0; i < parent.Length; i++) parent[i] = i;
+                int Find(int x)
+                {
+                    while (parent[x] != x) x = parent[x] = parent[parent[x]];
+                    return x;
+                }
+                var seen = new Dictionary<Vector3Int, int>();
+                for (int t = 0; t < triangles.Count; t++)
+                    foreach (var v in triangles[t])
+                    {
+                        var key = new Vector3Int(Mathf.RoundToInt(v.x * 100), Mathf.RoundToInt(v.y * 100), Mathf.RoundToInt(v.z * 100));
+                        if (seen.TryGetValue(key, out int other)) parent[Find(t)] = Find(other);
+                        else seen[key] = t;
+                    }
+                var patches = new Dictionary<int, Bounds>();
+                var whole = new Dictionary<int, Bounds>();
+                for (int t = 0; t < triangles.Count; t++)
+                {
+                    int root = Find(t);
+                    foreach (var v in triangles[t])
+                    {
+                        if (whole.TryGetValue(root, out var w))
+                        {
+                            w.Encapsulate(v);
+                            whole[root] = w;
+                        }
+                        else whole[root] = new Bounds(v, Vector3.zero);
+                        var p = area.ClosestPoint(v); // clip to the area around the cloth
+                        if (patches.TryGetValue(root, out var b))
+                        {
+                            b.Encapsulate(p);
+                            patches[root] = b;
+                        }
+                        else patches[root] = new Bounds(p, Vector3.zero);
+                    }
+                }
+                var result = new List<Bounds>();
+                var order = new List<(Bounds b, Bounds w)>();
+                foreach (var kv in patches) order.Add((kv.Value, whole[kv.Key]));
+                wholes = new List<Bounds>();
+                foreach (var (b0, w0) in order)
+                {
+                    var b = b0;
+                    var size = b.size;
+                    if (size.magnitude < 0.12f) continue;
+                    // A flat patch (wall, floor) gets some thickness.
+                    var grow = new Vector3(Mathf.Max(0, 0.06f - size.x), Mathf.Max(0, 0.06f - size.y), Mathf.Max(0, 0.06f - size.z));
+                    b.Expand(grow);
+                    result.Add(b);
+                    wholes.Add(w0);
+                }
+                return result;
+            }
+
+            /// <summary>Removes shapes under the container that no cloth uses any more, and the empty container.</summary>
+            public static void Cleanup()
+            {
+                var container = GameObject.Find(ContainerName);
+                if (!container) return;
+                var used = new HashSet<AgesClothShape>();
+                foreach (var cloth in Object.FindObjectsByType<AgesCloth>(FindObjectsInactive.Include))
+                    foreach (var s in cloth.shapes) used.Add(s);
+                foreach (var shape in container.GetComponentsInChildren<AgesClothShape>(true))
+                    if (!used.Contains(shape)) Undo.DestroyObjectImmediate(shape.gameObject);
+                if (container.transform.childCount == 0) Undo.DestroyObjectImmediate(container);
             }
         }
 

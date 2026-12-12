@@ -166,6 +166,7 @@ namespace Ages.Sky.Editor
             var note = new Label("The fog's base height is this object's height.");
             note.AddToClassList("ages-muted");
             body.Add(note);
+            body.Add(Field("cloudQuality", "Cloud quality"));
             Settings(body, "settings");
             body.Add(Field("inscatteringCubemap"));
         }

@@ -151,7 +151,7 @@ namespace Ages.Cloth.Tests
             Object.DestroyImmediate(pole.GetComponent<Collider>());
             pole.transform.position = new Vector3(0, 3 - 0.9f, 0.03f);
             pole.transform.rotation = Quaternion.Euler(0, 0, 90);
-            pole.transform.localScale = new Vector3(0.04f, 1.2f, 0.04f);
+            pole.transform.localScale = new Vector3(0.04f, 0.25f, 0.04f);
             var plain = NoWind();
             plain.pinNearGeometry = false;
             var without = Make(go, plain);
@@ -159,6 +159,82 @@ namespace Ages.Cloth.Tests
             var with = Make(go, NoWind());
             Assert.Greater(with.nearPinned, 0);
             Assert.Greater(with.pinned, without.pinned);
+        }
+
+        [Test]
+        public void LongContactLineIsTheOnlyPin()
+        {
+            var go = Hanging("Swag", Grid(16, 16, 3, 1.5f, false), new Vector3(0, 3, 0));
+            var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            _objects.Add(pole);
+            Object.DestroyImmediate(pole.GetComponent<Collider>());
+            pole.transform.position = new Vector3(0, 3 - 0.5f, 0.02f);
+            pole.transform.rotation = Quaternion.Euler(0, 0, 90);
+            pole.transform.localScale = new Vector3(0.04f, 1.5f, 0.04f);
+            var o = NoWind();
+            o.autoColliders = false;
+            var r = Make(go, o);
+            Assert.IsTrue(r.attachmentLine);
+            Assert.AreEqual(r.pinned, r.nearPinned, "no top band pins");
+            Assert.Less(r.pinned, 40);
+        }
+
+        [Test]
+        public void TallCurtainKeepsFullTopEdgeDespiteContact()
+        {
+            var go = Hanging("Curtain", Grid(16, 16, 2, 3, false), new Vector3(0, 3, 0));
+            var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            _objects.Add(pole);
+            Object.DestroyImmediate(pole.GetComponent<Collider>());
+            pole.transform.position = new Vector3(0, 3 - 1.1f, 0.02f);
+            pole.transform.rotation = Quaternion.Euler(0, 0, 90);
+            pole.transform.localScale = new Vector3(0.04f, 0.5f, 0.04f);
+            var o = NoWind();
+            o.autoColliders = false;
+            var r = Make(go, o);
+            Assert.IsFalse(r.attachmentLine);
+            var lod = r.asset.lods[0];
+            var max = lod.GetOrAddMap(AgesClothConfigH.AGES_CLOTH_MAP_MAX_DISTANCE, 0).values;
+            for (int i = 0; i < max.Length; i++)
+                if (lod.positions[i].y > -0.01f) Assert.AreEqual(0, max[i], 1e-6f, "top edge vertex " + i);
+        }
+
+        [Test]
+        public void ColliderShapesAreFittedAndRemovedOnRevert()
+        {
+            var go = Hanging("Curtain", Grid(10, 10, 2, 3, false), new Vector3(0, 3, 0));
+            var column = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            _objects.Add(column);
+            Object.DestroyImmediate(column.GetComponent<Collider>());
+            column.transform.position = new Vector3(1.3f, 1.5f, 0.1f);
+            column.transform.localScale = new Vector3(0.5f, 1.5f, 0.5f);
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            _objects.Add(wall);
+            Object.DestroyImmediate(wall.GetComponent<Collider>());
+            wall.transform.position = new Vector3(0, 1.5f, 0.2f);
+            wall.transform.localScale = new Vector3(6, 3, 1);
+            var o = NoWind();
+            var r = Make(go, o);
+            Assert.GreaterOrEqual(r.colliders, 2);
+            var shapes = r.cloth.shapes;
+            Assert.IsTrue(shapes.Any(s => s.type == ClothShapeType.Capsule), "column");
+            Assert.IsTrue(shapes.Any(s => s.type == ClothShapeType.Box), "wall");
+            Assert.IsNotNull(GameObject.Find(MakeCloth.ColliderSet.ContainerName));
+            MakeCloth.Revert(new[] { go });
+            Assert.IsNull(GameObject.Find(MakeCloth.ColliderSet.ContainerName));
+        }
+
+        [Test]
+        public void CollidersCanBeSwitchedOff()
+        {
+            var go = Hanging("Curtain", Grid(6, 6, 1, 2, false), new Vector3(0, 3, 0));
+            var column = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            _objects.Add(column);
+            Object.DestroyImmediate(column.GetComponent<Collider>());
+            column.transform.position = new Vector3(0.7f, 2f, 0);
+            var o = NoWind();
+            o.autoColliders = false;
+            Assert.AreEqual(0, Make(go, o).cloth.shapes.Count);
         }
 
         [Test]

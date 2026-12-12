@@ -125,6 +125,8 @@ namespace Ages.Sky.Components
             public double LastTime = -1;
             public uint LastUsed;
             public uint Frame;
+            /// <summary>Frames rendered since the camera last moved or turned.</summary>
+            public uint StillFrames;
             public Vector3 Position, Forward;
             public IDisposable Gpu;
 
@@ -284,7 +286,9 @@ namespace Ages.Sky.Components
         void PushQuality()
         {
             AgesSkyQuality asset = quality != null ? quality.Resolve() : null;
-            int key = asset != null ? HashCode.Combine(asset, asset.Version) : HashCode.Combine((int)qualityPreset, 1);
+            var clouds = SkyRegistry<AgesVolumetricClouds>.First;
+            var level = clouds != null ? clouds.cloudQuality : SkyCloudQuality.FromQualitySettings;
+            int key = asset != null ? HashCode.Combine(asset, asset.Version, (int)level) : HashCode.Combine((int)qualityPreset, 1, (int)level);
             if (_qualitySent && key == _qualityKey) return;
 
             var preset = asset != null ? asset.preset : qualityPreset;
@@ -295,6 +299,7 @@ namespace Ages.Sky.Components
             };
             Check(_backend.api.quality_preset(_backend.ctx, (int)preset, &q), "quality_preset");
             if (asset != null && asset.customise) NativeMap.ToNative(asset.settings, ref q);
+            SkyCloudQualityMap.Apply(level, ref q);
             Check(_backend.api.set_quality(_backend.ctx, _sky, &q), "set_quality");
             QualityBlock = q;
             _qualityKey = key;
@@ -582,6 +587,26 @@ namespace Ages.Sky.Components
             }
             state.LastUsed = _tickCount;
             return state;
+        }
+
+        /// <summary>
+        /// True while a camera is still and the clouds have not settled yet: an editor view that
+        /// repaints only on demand should repaint until this is false.
+        /// </summary>
+        public bool CloudsConverging
+        {
+            get
+            {
+                double now = Now;
+                foreach (var pair in _views)
+                {
+                    var v = pair.Value;
+                    if (v.Kind == AgesSkyH.AGES_SKY_VIEW_MAIN && v.StillFrames < SkyCloudQualityMap.ConvergeFrames &&
+                        (v.Output.passes & AgesSkyH.AGES_SKY_PASS_CLOUDS) != 0 && now - v.LastTime < 1.0)
+                        return true;
+                }
+                return false;
+            }
         }
 
         internal bool BuildFrame(ViewState state, AgesSkyFrameInput input)

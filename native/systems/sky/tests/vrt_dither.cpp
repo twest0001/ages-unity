@@ -33,7 +33,7 @@ void check_sequence(uint32_t mode, uint32_t trace, uint32_t reconstruct, const u
         CHECK(c.tracing_pixel.x == (offsets ? local % trace : 0));
         CHECK(c.tracing_pixel.y == (offsets ? local / trace : 0));
         CHECK(c.tracing_pixel.z == trace && c.tracing_pixel.w == reconstruct);
-        CHECK(c.render.x == mode && c.render.z == noise % 64 % (trace * trace));
+        CHECK(c.render.x == mode && c.render.z == noise % 64);
         CHECK(c.render.w == (i > 0 ? 1u : 0u));
         CHECK(bool(frame.out.dirty & AGES_SKY_DIRTY_CLOUD_HISTORY) == (i == 0));
         CHECK(frame.out.cloud_reconstruct_index <= 1 && frame.out.cloud_reconstruct_index != previous_rt);

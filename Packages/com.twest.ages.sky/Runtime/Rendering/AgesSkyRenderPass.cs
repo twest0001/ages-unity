@@ -222,6 +222,9 @@ namespace Ages.Sky.Rendering
             float dt = state.LastTime < 0 ? 0f : Mathf.Clamp((float)(now - state.LastTime), 0f, 0.5f);
             bool cut = state.LastTime < 0 || (position - state.Position).sqrMagnitude > 50f * 50f ||
                        Vector3.Dot(forward, state.Forward) < 0.5f;
+            bool moved = cut || (position - state.Position).sqrMagnitude > 1e-8f ||
+                         Vector3.Dot(forward, state.Forward) < 0.9999999f;
+            state.StillFrames = moved ? 0u : state.StillFrames + 1u;
             state.LastTime = now;
             state.Position = position;
             state.Forward = forward;

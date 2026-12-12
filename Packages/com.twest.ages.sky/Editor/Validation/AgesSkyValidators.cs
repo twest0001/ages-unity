@@ -41,6 +41,8 @@ namespace Ages.Sky.Editor
             Run("CloudShadowsDarkenGround", CloudShadowsDarkenGround);
             Run("CloudsLitByLocalLights", CloudsLitByLocalLights);
             Run("StaticSceneIsStable", StaticSceneIsStable);
+            Run("CloudsConvergeWhenStill", CloudsConvergeWhenStill);
+            Run("CloudQualityLevels", CloudQualityLevels);
             // The cloud track's own GPU checks; each prints its details.
             Run("CloudShadowTemporal", () => Passed(NoiseGen.AgesSkyCloudShadowTemporalValidate.Evaluate()));
             Run("CloudFeatures", () => Passed(NoiseGen.AgesSkyCloudFeatureValidate.Evaluate()));
@@ -487,6 +489,122 @@ namespace Ages.Sky.Editor
                 target.Release();
                 UnityEngine.Object.DestroyImmediate(target);
             }
+        }
+
+        // A still camera: the clouds start noisy and the history averages the noise out. Compares how much
+        // each pixel flickers over eight frames early on and once settled. AGES_SKY_CONVERGE_DIR (optional)
+        // is a folder for the first and the settled image.
+        public static string CloudsConvergeWhenStill()
+        {
+            using var rig = new SkyRenderRig();
+            var demo = rig.BuildDemo();
+            demo.SetSun(35f, 60f);
+            demo.AddClouds();
+            const int W = 640, H = 360;
+            var target = SkyRenderRig.HdrTarget(W, H);
+            try
+            {
+                SkyRenderRig.Render(demo, target, 1.0);
+                var first = SkyRenderRig.Read(target);
+                var early = new List<Color[]>();
+                for (int i = 1; i < 12; i++)
+                {
+                    SkyRenderRig.Render(demo, target, 1.0);
+                    if (i >= 4) early.Add(SkyRenderRig.Read(target));
+                }
+                for (int i = 12; i < ConvergeFrames; i++) SkyRenderRig.Render(demo, target, 1.0);
+                var settled = new List<Color[]>();
+                for (int i = 0; i < 8; i++)
+                {
+                    SkyRenderRig.Render(demo, target, 1.0);
+                    settled.Add(SkyRenderRig.Read(target));
+                }
+                float before = Flicker(early, W, H), after = Flicker(settled, W, H);
+                string dir = System.Environment.GetEnvironmentVariable("AGES_SKY_CONVERGE_DIR");
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    System.IO.Directory.CreateDirectory(dir);
+                    SaveImage(first, W, H, System.IO.Path.Combine(dir, "clouds_first_frame.png"));
+                    SaveImage(early[0], W, H, System.IO.Path.Combine(dir, "clouds_frame_04.png"));
+                    SaveImage(settled[7], W, H, System.IO.Path.Combine(dir, "clouds_settled.png"));
+                }
+                string detail = $"flicker over 8 frames: early {before * 255f:F2}/255, settled {after * 255f:F2}/255";
+                Require(after < 1.5f / 255f, "a still camera does not settle: " + detail);
+                Require(after <= before, "settling made the flicker worse: " + detail);
+                return detail;
+            }
+            finally
+            {
+                target.Release();
+                UnityEngine.Object.DestroyImmediate(target);
+            }
+        }
+
+        const int ConvergeFrames = (int)SkyCloudQualityMap.ConvergeFrames;
+
+        // Mean standard deviation over time of the display value, over the upper two thirds of the image (the sky).
+        static float Flicker(List<Color[]> frames, int width, int height)
+        {
+            double sum = 0;
+            int count = 0;
+            for (int y = height / 3; y < height; y++)
+                for (int x = 0; x < width; x++)
+                    for (int c = 0; c < 3; c++, count++)
+                    {
+                        double mean = 0, square = 0;
+                        foreach (var f in frames)
+                        {
+                            float v = Display(f[y * width + x][c]);
+                            mean += v;
+                            square += v * v;
+                        }
+                        mean /= frames.Count;
+                        sum += System.Math.Sqrt(System.Math.Max(square / frames.Count - mean * mean, 0));
+                    }
+            return (float)(sum / count);
+        }
+
+        static void SaveImage(Color[] image, int width, int height, string path)
+        {
+            var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
+            var pixels = new Color[image.Length];
+            for (int i = 0; i < image.Length; i++)
+                pixels[i] = new Color(Display(image[i].r), Display(image[i].g), Display(image[i].b));
+            texture.SetPixels(pixels);
+            texture.Apply();
+            System.IO.File.WriteAllBytes(path, texture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(texture);
+        }
+
+        // The dropdown on the clouds maps to the quality block, and the desktop default is High.
+        public static string CloudQualityLevels()
+        {
+            Require(SkySystem.TryGetBackend(out var b), "ages_sky did not load");
+            var desktop = new Ages.Sky.AgesSkyQuality
+            {
+                size = (uint)sizeof(Ages.Sky.AgesSkyQuality),
+                version = AgesSkyH.AGES_SKY_QUALITY_VERSION,
+            };
+            AgesCore.Check(b.api.quality_preset(b.ctx, (int)SkyQualityPreset.Desktop, &desktop), "quality_preset");
+            var high = desktop;
+            SkyCloudQualityMap.Apply(SkyCloudQuality.High, ref high);
+            Require(high.cloud_rt_mode == desktop.cloud_rt_mode && high.cloud_upsampling_mode == desktop.cloud_upsampling_mode &&
+                    high.cloud_view_ray_sample_max_count == desktop.cloud_view_ray_sample_max_count &&
+                    high.cloud_shadow_map_ray_sample_max_count == desktop.cloud_shadow_map_ray_sample_max_count &&
+                    high.cloud_shadow_map_max_resolution == desktop.cloud_shadow_map_max_resolution,
+                    "High differs from the desktop preset");
+            var same = desktop;
+            SkyCloudQualityMap.Apply(SkyCloudQuality.FromQualitySettings, ref same);
+            Require(same.cloud_view_ray_sample_max_count == desktop.cloud_view_ray_sample_max_count, "FromQualitySettings changed values");
+            float last = 0f;
+            foreach (var level in new[] { SkyCloudQuality.Low, SkyCloudQuality.Medium, SkyCloudQuality.High, SkyCloudQuality.Cinematic })
+            {
+                var q = desktop;
+                SkyCloudQualityMap.Apply(level, ref q);
+                Require(q.cloud_view_ray_sample_max_count > last, $"{level} does not trace more than the level below");
+                last = q.cloud_view_ray_sample_max_count;
+            }
+            return "Low < Medium < High (desktop) < Cinematic";
         }
 
         static string HotSwapNoPop()

@@ -10,6 +10,8 @@ namespace Ages.Sky.Components
     [HelpURL("Packages/com.twest.ages.sky/Documentation~/index.md")]
     public sealed class AgesVolumetricClouds : SkyBehaviour
     {
+        [Tooltip(SkyCloudQualityMap.NoiseTooltip)]
+        public SkyCloudQuality cloudQuality = SkyCloudQuality.FromQualitySettings;
         public SkyCloudSettings settings = new SkyCloudSettings();
 
         protected override bool LoadDefaults() => SkySystem.Defaults(settings);
@@ -20,6 +22,8 @@ namespace Ages.Sky.Components
             SkyRegistry<AgesVolumetricClouds>.Add(this);
             MarkDirty();
         }
+
+        void OnValidate() => MarkDirty();
 
         void OnDisable() => SkyRegistry<AgesVolumetricClouds>.Remove(this);
     }
