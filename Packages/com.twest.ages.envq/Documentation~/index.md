@@ -74,4 +74,4 @@ listener knows. Select a listener to draw its sight cone, hearing range and reme
 
 ## Sample
 
-`Window > AGES > Environment Queries > Create Sample Scene` (from `Assets/AgesSamples/EnvQuery`).
+The sample is in the repository, not in the package: clone the repository, open it as a project and run `Window > AGES > Environment Queries > Create Sample Scene` (code in `Assets/AgesSamples/EnvQuery`).

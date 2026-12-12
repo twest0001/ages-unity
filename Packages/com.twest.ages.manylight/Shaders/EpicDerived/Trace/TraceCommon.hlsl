@@ -107,19 +107,21 @@ bool AgesMLSetupTrace(uint2 coord, AgesMLSampleRay ray, out AgesMLTraceSetup set
     normal = 0.0;
     uint2 downsampled = coord / _AgesMLSampleLayout;
     pixel = min(AgesMLDownsampledToPixel(downsampled), _AgesMLViewSize - 1u);
-    if (!AgesMLIsSurface(pixel))
-        return false;
-    float3 position = AgesMLRelPositionAt(float2(pixel) + 0.5, AgesMLDeviceDepth(pixel));
-    uint lightIndex = AgesMLUnpackSample(_AgesMLSamples[coord]).lightIndex;
-    float3 direction;
-    float rayLength;
-    AgesMLGetLightSampleRay(position, lightIndex, ray.uv, direction, rayLength);
-    normal = AgesMLSurfaceNormal(pixel);
+    bool hasSurface = AgesMLIsSurface(pixel);
+    if (hasSurface)
+    {
+        float3 position = AgesMLRelPositionAt(float2(pixel) + 0.5, AgesMLDeviceDepth(pixel));
+        uint lightIndex = AgesMLUnpackSample(_AgesMLSamples[coord]).lightIndex;
+        float3 direction;
+        float rayLength;
+        AgesMLGetLightSampleRay(position, lightIndex, ray.uv, direction, rayLength);
+        normal = AgesMLSurfaceNormal(pixel);
 
-    setup.origin = position;
-    setup.direction = direction;
-    setup.distance_ = rayLength;
-    return true;
+        setup.origin = position;
+        setup.direction = direction;
+        setup.distance_ = rayLength;
+    }
+    return hasSurface;
 }
 
 void AgesMLStoreOccluded(uint2 coord, AgesMLSampleRay ray)

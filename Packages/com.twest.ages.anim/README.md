@@ -18,7 +18,7 @@ Unreal Engine EULA.
 3. Add **AGES Animator** to the character and call `Play(clip, blendTime)`.
 
 Windows are under `Window > AGES > Animation Core`. Components are under `Add Component > AGES > Animation Core`.
-Sample scenes: `Window > AGES > Animation Core > Build Sample Scenes`. Native libraries are built with `scripts/build.sh all release --install`.
+Native libraries are built with `scripts/build.sh all release --install`.
 
 ---
 

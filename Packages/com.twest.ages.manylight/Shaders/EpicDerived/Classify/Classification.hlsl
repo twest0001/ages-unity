@@ -76,21 +76,23 @@ float AgesMLUpsampleWeight(uint i, int2 coord, uint2 pixel, float3 position, flo
                            bool checkerboard, bool sampled)
 {
     float4 plane = float4(normal, dot(position, normal));
-            if (any(coord < 0) || any(coord >= int2(_AgesMLDownsampledSize)))
-        return 0.0;
-    uint2 samplePixel = min(uint2(coord) * _AgesMLDownsample + AgesMLSampleJitter(coord, _AgesMLDownsample), _AgesMLViewSize - 1u);
-    if (!AgesMLIsSurface(samplePixel))
-        return 0.0;
-    float2 delta = float2(int2(samplePixel) - int2(pixel));
-    float w;
-    if (checkerboard)
-        w = sampled ? (i == 0u ? 1.0 : 0.0) : 0.25;
-    else
-        w = max(2.0 - abs(delta.x), 0.0) * max(2.0 - abs(delta.y), 0.0);
-    float3 samplePosition = AgesMLRelPositionAt(float2(samplePixel) + 0.5, AgesMLDeviceDepth(samplePixel));
-    float relative = abs(dot(float4(samplePosition, -1.0), plane)) / max(depth, 1e-4);
-    w *= exp2(-5000.0 * relative * relative);
-    w *= AgesMLNormalWeight(normal, AgesMLSurfaceNormal(samplePixel));
+    float w = 0.0;
+    if (!any(coord < 0) && !any(coord >= int2(_AgesMLDownsampledSize)))
+    {
+        uint2 samplePixel = min(uint2(coord) * _AgesMLDownsample + AgesMLSampleJitter(coord, _AgesMLDownsample), _AgesMLViewSize - 1u);
+        if (AgesMLIsSurface(samplePixel))
+        {
+            float2 delta = float2(int2(samplePixel) - int2(pixel));
+            if (checkerboard)
+                w = sampled ? (i == 0u ? 1.0 : 0.0) : 0.25;
+            else
+                w = max(2.0 - abs(delta.x), 0.0) * max(2.0 - abs(delta.y), 0.0);
+            float3 samplePosition = AgesMLRelPositionAt(float2(samplePixel) + 0.5, AgesMLDeviceDepth(samplePixel));
+            float relative = abs(dot(float4(samplePosition, -1.0), plane)) / max(depth, 1e-4);
+            w *= exp2(-5000.0 * relative * relative);
+            w *= AgesMLNormalWeight(normal, AgesMLSurfaceNormal(samplePixel));
+        }
+    }
     return w;
 }
 
@@ -166,46 +168,47 @@ uint AgesMLReproject(uint packed, uint2 pixel, float3 position, float3 normal, o
     float4 decoded = AgesMLDecodeHistoryCoord(encoded, _AgesMLHistoryCoordShift, _AgesMLHistorySubPixelGrid.zw);
     historyCoord = decoded.xy;
     float2 bilinear = decoded.zw;
-    if (!onScreen)
-        return packed;
+    if (onScreen)
+    {
+        float3 view = normalize(-position);
+        float nov = dot(normal, view);
+        float expected = AgesMLPrevLinearDepth(position);
+        // The threshold rises at grazing angles, where jitter shifts depth most.
+        float threshold = expected * _AgesMLHistoryDistanceThreshold / lerp(0.1, 1.0, saturate(nov));
 
-    float3 view = normalize(-position);
-    float nov = dot(normal, view);
-    float expected = AgesMLPrevLinearDepth(position);
-    // The threshold rises at grazing angles, where jitter shifts depth most.
-    float threshold = expected * _AgesMLHistoryDistanceThreshold / lerp(0.1, 1.0, saturate(nov));
+        // 12 texels of a Catmull-Rom footprint read with four gathers:
+        //    0x | 1x
+        // 0y 0z | 1y 1z
+        // -------------
+        // 2x 2y | 3x 3y
+        //    2z | 3z
+        float2 uv0 = (historyCoord + float2(0.0, 0.0)) * _AgesMLHistoryBufferSize.zw;
+        float2 uv1 = (historyCoord + float2(2.0, 0.0)) * _AgesMLHistoryBufferSize.zw;
+        float2 uv2 = (historyCoord + float2(0.0, 2.0)) * _AgesMLHistoryBufferSize.zw;
+        float2 uv3 = (historyCoord + float2(2.0, 2.0)) * _AgesMLHistoryBufferSize.zw;
 
-    // 12 texels of a Catmull-Rom footprint read with four gathers:
-    //    0x | 1x
-    // 0y 0z | 1y 1z
-    // -------------
-    // 2x 2y | 3x 3y
-    //    2z | 3z
-    float2 uv0 = (historyCoord + float2(0.0, 0.0)) * _AgesMLHistoryBufferSize.zw;
-    float2 uv1 = (historyCoord + float2(2.0, 0.0)) * _AgesMLHistoryBufferSize.zw;
-    float2 uv2 = (historyCoord + float2(0.0, 2.0)) * _AgesMLHistoryBufferSize.zw;
-    float2 uv3 = (historyCoord + float2(2.0, 2.0)) * _AgesMLHistoryBufferSize.zw;
+        bool3 q0 = AgesMLDepthTaps(_AgesMLDepthHistory.GatherRed(sampler_AgesMLPointClamp, uv0), expected, threshold, uint3(1, 2, 3));
+        bool3 q1 = AgesMLDepthTaps(_AgesMLDepthHistory.GatherRed(sampler_AgesMLPointClamp, uv1), expected, threshold, uint3(0, 2, 3));
+        bool3 q2 = AgesMLDepthTaps(_AgesMLDepthHistory.GatherRed(sampler_AgesMLPointClamp, uv2), expected, threshold, uint3(0, 1, 3));
+        bool3 q3 = AgesMLDepthTaps(_AgesMLDepthHistory.GatherRed(sampler_AgesMLPointClamp, uv3), expected, threshold, uint3(0, 1, 2));
 
-    bool3 q0 = AgesMLDepthTaps(_AgesMLDepthHistory.GatherRed(sampler_AgesMLPointClamp, uv0), expected, threshold, uint3(1, 2, 3));
-    bool3 q1 = AgesMLDepthTaps(_AgesMLDepthHistory.GatherRed(sampler_AgesMLPointClamp, uv1), expected, threshold, uint3(0, 2, 3));
-    bool3 q2 = AgesMLDepthTaps(_AgesMLDepthHistory.GatherRed(sampler_AgesMLPointClamp, uv2), expected, threshold, uint3(0, 1, 3));
-    bool3 q3 = AgesMLDepthTaps(_AgesMLDepthHistory.GatherRed(sampler_AgesMLPointClamp, uv3), expected, threshold, uint3(0, 1, 2));
+        // History texels without lighting must not be read.
+        q0 = q0 && AgesMLCountTaps(_AgesMLFrameCountHistory.GatherRed(sampler_AgesMLPointClamp, uv0), uint3(1, 2, 3));
+        q1 = q1 && AgesMLCountTaps(_AgesMLFrameCountHistory.GatherRed(sampler_AgesMLPointClamp, uv1), uint3(0, 2, 3));
+        q2 = q2 && AgesMLCountTaps(_AgesMLFrameCountHistory.GatherRed(sampler_AgesMLPointClamp, uv2), uint3(0, 1, 3));
+        q3 = q3 && AgesMLCountTaps(_AgesMLFrameCountHistory.GatherRed(sampler_AgesMLPointClamp, uv3), uint3(0, 1, 2));
 
-    // History texels without lighting must not be read.
-    q0 = q0 && AgesMLCountTaps(_AgesMLFrameCountHistory.GatherRed(sampler_AgesMLPointClamp, uv0), uint3(1, 2, 3));
-    q1 = q1 && AgesMLCountTaps(_AgesMLFrameCountHistory.GatherRed(sampler_AgesMLPointClamp, uv1), uint3(0, 2, 3));
-    q2 = q2 && AgesMLCountTaps(_AgesMLFrameCountHistory.GatherRed(sampler_AgesMLPointClamp, uv2), uint3(0, 1, 3));
-    q3 = q3 && AgesMLCountTaps(_AgesMLFrameCountHistory.GatherRed(sampler_AgesMLPointClamp, uv3), uint3(0, 1, 2));
+        if (all(q0) && all(q1) && all(q2) && all(q3))
+            packed |= 0x80u;
 
-    if (all(q0) && all(q1) && all(q2) && all(q3))
-        packed |= 0x80u;
-
-    bool4 taps = bool4(q0.z, q1.y, q2.y, q3.x);
-    float4 weights = float4((1.0 - bilinear.y) * (1.0 - bilinear.x), (1.0 - bilinear.y) * bilinear.x,
-                            bilinear.y * (1.0 - bilinear.x), bilinear.y * bilinear.x);
-    // Tiny weights would be blown up by renormalisation.
-    taps = taps && (weights > 0.01);
-    return AgesMLSetHistoryTapValidity(packed, taps);
+        bool4 taps = bool4(q0.z, q1.y, q2.y, q3.x);
+        float4 weights = float4((1.0 - bilinear.y) * (1.0 - bilinear.x), (1.0 - bilinear.y) * bilinear.x,
+                                bilinear.y * (1.0 - bilinear.x), bilinear.y * bilinear.x);
+        // Tiny weights would be blown up by renormalisation.
+        taps = taps && (weights > 0.01);
+        packed = AgesMLSetHistoryTapValidity(packed, taps);
+    }
+    return packed;
 }
 
 [numthreads(AGES_ML_TILE_SIZE, AGES_ML_TILE_SIZE, 1)]

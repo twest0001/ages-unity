@@ -32,58 +32,68 @@ float _AgesMLTraceThickness;      // relative to scene depth
 bool AgesMLMarchScreen(AgesMLTraceSetup s, float noise, out float walked)
 {
     walked = 0.0;
+    bool hit = false;
     float length_ = min(s.distance_, _AgesMLTraceMaxDistance);
     float4 c0 = AgesMLRelToClip(s.origin);
-    if (c0.w <= 0.0)
-        return false;
-    float4 c1 = AgesMLRelToClip(s.origin + s.direction * length_);
-    // Keep the end point in front of the camera.
-    if (c1.w < c0.w * 0.05)
+    if (c0.w > 0.0)
     {
-        float t = (c0.w * 0.95) / (c0.w - c1.w);
-        c1 = lerp(c0, c1, t);
-        length_ *= t;
-    }
-
-    float2 p0 = AgesMLClipToPixel(c0);
-    float2 p1 = AgesMLClipToPixel(c1);
-    float invW0 = 1.0 / c0.w;
-    float invW1 = 1.0 / c1.w;
-    uint steps = max(_AgesMLTraceIterations, 1u);
-    float previous = 0.0;
-    for (uint i = 0u; i < steps; ++i)
-    {
-        float t = ((float)i + noise) / (float)steps;
-        float2 p = lerp(p0, p1, t);
-        if (any(p < 0.0) || any(p >= float2(_AgesMLViewSize)))
-            return false;
-        // 1/w is linear on screen; w is the view depth.
-        float invW = lerp(invW0, invW1, t);
-        float rayDepth = 1.0 / invW;
-        // Distance along the ray in world units (perspective correct).
-        float s3d = t * invW1 / invW;
-        uint2 pixel = (uint2)p;
-        if (AgesMLIsSurface(pixel))
+        float4 c1 = AgesMLRelToClip(s.origin + s.direction * length_);
+        // Keep the end point in front of the camera.
+        if (c1.w < c0.w * 0.05)
         {
-            float sceneDepth = AgesMLLinearDepth(AgesMLDeviceDepth(pixel));
-            float behind = rayDepth - sceneDepth;
-            if (behind > 0.0)
+            float t = (c0.w * 0.95) / (c0.w - c1.w);
+            c1 = lerp(c0, c1, t);
+            length_ *= t;
+        }
+
+        float2 p0 = AgesMLClipToPixel(c0);
+        float2 p1 = AgesMLClipToPixel(c1);
+        float invW0 = 1.0 / c0.w;
+        float invW1 = 1.0 / c1.w;
+        uint steps = max(_AgesMLTraceIterations, 1u);
+        float previous = 0.0;
+        bool finished = false;
+        for (uint i = 0u; i < steps && !finished; ++i)
+        {
+            float t = ((float)i + noise) / (float)steps;
+            float2 p = lerp(p0, p1, t);
+            if (any(p < 0.0) || any(p >= float2(_AgesMLViewSize)))
             {
-                if (behind < _AgesMLTraceThickness * max(sceneDepth, 1e-4))
+                finished = true;
+            }
+            else
+            {
+                // 1/w is linear on screen; w is the view depth.
+                float invW = lerp(invW0, invW1, t);
+                float rayDepth = 1.0 / invW;
+                // Distance along the ray in world units (perspective correct).
+                float s3d = t * invW1 / invW;
+                uint2 pixel = (uint2)p;
+                bool behindSurface = false;
+                if (AgesMLIsSurface(pixel))
                 {
-                    walked = previous;
-                    return true;
+                    float sceneDepth = AgesMLLinearDepth(AgesMLDeviceDepth(pixel));
+                    float behind = rayDepth - sceneDepth;
+                    if (behind > 0.0)
+                    {
+                        // Behind something thin enough: a hit. Behind something of unknown thickness: stop, undecided.
+                        hit = behind < _AgesMLTraceThickness * max(sceneDepth, 1e-4);
+                        walked = previous;
+                        behindSurface = true;
+                        finished = true;
+                    }
                 }
-                // Behind something of unknown thickness: stop, undecided.
-                walked = previous;
-                return false;
+                if (!behindSurface)
+                {
+                    previous = s3d * length_;
+                    walked = previous;
+                }
             }
         }
-        previous = s3d * length_;
-        walked = previous;
+        if (!finished)
+            walked = length_;
     }
-    walked = length_;
-    return false;
+    return hit;
 }
 
 // Lifts the origin by the depth change across half a pixel, since the march

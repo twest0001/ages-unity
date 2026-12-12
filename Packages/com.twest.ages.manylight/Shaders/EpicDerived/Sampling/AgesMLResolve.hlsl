@@ -26,24 +26,27 @@ RWTexture2D<unorm float> _AgesMLConfidence;
 bool AgesMLUpsampleCoord(uint2 pixel, out uint2 ds)
 {
     ds = pixel;
-    if (AgesML_SampleLayout.x == 1u) return true;
-
-    uint packed = _AgesMLPackedPixel[pixel];
-    int2 base_;
-    int2 offset;
-    if (AgesML_SampleLayout.y == 1u)
+    bool valid = true;
+    if (AgesML_SampleLayout.x != 1u)
     {
-        int2 offsets[4] = { int2(0, 0), int2((pixel.x % 2u) == 0u ? -1 : 1, 0), int2(0, -1), int2(0, 1) };
-        base_ = int2(pixel / uint2(2, 1));
-        offset = offsets[(packed >> 4) & 3u];
+        uint packed = _AgesMLPackedPixel[pixel];
+        int2 base_;
+        int2 offset;
+        if (AgesML_SampleLayout.y == 1u)
+        {
+            int2 offsets[4] = { int2(0, 0), int2((pixel.x % 2u) == 0u ? -1 : 1, 0), int2(0, -1), int2(0, 1) };
+            base_ = int2(pixel / uint2(2, 1));
+            offset = offsets[(packed >> 4) & 3u];
+        }
+        else
+        {
+            base_ = int2(floor((float2(pixel) + 0.5) / 2.0 - 0.5));
+            offset = int2((packed >> 4) & 1u, (packed >> 5) & 1u);
+        }
+        ds = uint2(clamp(base_ + offset, int2(0, 0), int2(AgesML_DownsampledSize.xy) - 1));
+        valid = (packed & (1u << 6)) != 0;
     }
-    else
-    {
-        base_ = int2(floor((float2(pixel) + 0.5) / 2.0 - 0.5));
-        offset = int2((packed >> 4) & 1u, (packed >> 5) & 1u);
-    }
-    ds = uint2(clamp(base_ + offset, int2(0, 0), int2(AgesML_DownsampledSize.xy) - 1));
-    return (packed & (1u << 6)) != 0;
+    return valid;
 }
 
 [numthreads(8, 8, 1)]

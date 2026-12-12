@@ -26,5 +26,5 @@ cameras share the result.
 
 ## Demo
 
-`Assets/AgesSamples/Hair` builds a mannequin head with long hair in code. Record it with
+The repository (not the package) has `Assets/AgesSamples/Hair`, which builds a mannequin head with long hair in code. Record it with
 `-executeMethod Ages.Samples.Hair.EditorTools.HairDemoRun.Run` (see the file header).

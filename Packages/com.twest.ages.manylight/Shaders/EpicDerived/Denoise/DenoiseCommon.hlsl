@@ -49,11 +49,10 @@ uint2 AgesMLJitter2x2(uint2 downsampled)
 
 uint2 AgesMLSampleJitter(uint2 downsampled, uint2 factor)
 {
-    if (factor.x == 1u)
-        return uint2(0u, 0u);
-    if (factor.y == 1u)
-        return AgesMLJitter2x1(downsampled);
-    return AgesMLJitter2x2(downsampled);
+    uint2 jitter = uint2(0u, 0u);
+    if (factor.x != 1u)
+        jitter = factor.y == 1u ? AgesMLJitter2x1(downsampled) : AgesMLJitter2x2(downsampled);
+    return jitter;
 }
 
 // Weighted pick of one of four taps.
@@ -65,13 +64,14 @@ uint2 AgesMLStochasticBilinearOffset(float random, float4 weights)
     sum.z = sum.y + weights.z;
     sum.w = sum.z + weights.w;
     random *= sum.w;
+    uint2 offset = uint2(1u, 1u);
     if (random <= sum.x && weights.x > 0.0)
-        return uint2(0u, 0u);
-    if (random <= sum.y && weights.y > 0.0)
-        return uint2(1u, 0u);
-    if (random <= sum.z && weights.z > 0.0)
-        return uint2(0u, 1u);
-    return uint2(1u, 1u);
+        offset = uint2(0u, 0u);
+    else if (random <= sum.y && weights.y > 0.0)
+        offset = uint2(1u, 0u);
+    else if (random <= sum.z && weights.z > 0.0)
+        offset = uint2(0u, 1u);
+    return offset;
 }
 
 uint2 AgesMLEncodeHistoryCoord(float2 historyCoord, float2 subPixelGridSize)

@@ -27,7 +27,7 @@ hour in Edit mode and the clock in Play mode.
 In the Scene view, the **AGES Day Cycle** overlay has a time slider, and selecting a world draws the sun and moon paths
 and a north arrow.
 
-**Window > AGES > Ephem Debugger** shows the live Julian date, sidereal time, every body and the modifier weights.
+**Window > AGES > Ephem > Day Cycle Debugger** shows the live Julian date, sidereal time, every body and the modifier weights.
 
 ## Channels
 

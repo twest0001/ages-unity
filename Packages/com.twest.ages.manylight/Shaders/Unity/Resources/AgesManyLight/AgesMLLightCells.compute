@@ -84,12 +84,11 @@ bool AgesMLTouches(AgesMLCellBounds b, AgesMLLight light)
 {
     float radius = 1.0 / max(light.invRange, 1e-6);
     float depth = dot(light.positionCr, AgesML_CameraForwardNear.xyz);
-    if (depth + radius < b.nearDepth || depth - radius > b.farDepth)
-        return false;
+    bool touches = !(depth + radius < b.nearDepth || depth - radius > b.farDepth);
     for (uint i = 0u; i < 4u; ++i)
         if (dot(b.plane[i], light.positionCr) < -radius)
-            return false;
-    return true;
+            touches = false;
+    return touches;
 }
 
 float AgesMLImportance(AgesMLCellBounds b, AgesMLLight light)

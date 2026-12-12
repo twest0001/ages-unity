@@ -55,21 +55,22 @@ void AgesMLSampleSphereRay(float3 toCenter, float radius, float2 uv, out float3 
         float3 toPoint = toCenter + radius * float3(sinTheta * cos(phi), sinTheta * sin(phi), cosTheta);
         distance_ = length(toPoint);
         direction = toPoint / max(distance_, 1e-6);
-        return;
     }
+    else
+    {
+        float sinThetaMax2 = r2 / d2;
+        float3 disk = AgesMLRayDisk(uv);
+        float sinTheta = disk.z * sqrt(sinThetaMax2);
+        float cosTheta = sqrt(1.0 - sinTheta * sinTheta);
+        float3 local = float3(disk.xy * sinTheta, cosTheta);
 
-    float sinThetaMax2 = r2 / d2;
-    float3 disk = AgesMLRayDisk(uv);
-    float sinTheta = disk.z * sqrt(sinThetaMax2);
-    float cosTheta = sqrt(1.0 - sinTheta * sinTheta);
-    float3 local = float3(disk.xy * sinTheta, cosTheta);
-
-    float len = sqrt(d2);
-    float3 axis = toCenter * rcp(len + 1e-4);
-    direction = mul(local, AgesMLTangentBasis(axis));
-    // The ray stops at the near side of the sphere.
-    float sinTheta2 = 1.0 - cosTheta * cosTheta;
-    distance_ = len * (cosTheta - sqrt(max(sinThetaMax2 - sinTheta2, 0.0)));
+        float len = sqrt(d2);
+        float3 axis = toCenter * rcp(len + 1e-4);
+        direction = mul(local, AgesMLTangentBasis(axis));
+        // The ray stops at the near side of the sphere.
+        float sinTheta2 = 1.0 - cosTheta * cosTheta;
+        distance_ = len * (cosTheta - sqrt(max(sinThetaMax2 - sinTheta2, 0.0)));
+    }
 }
 
 float AgesMLSphericalRectAsin(float x)

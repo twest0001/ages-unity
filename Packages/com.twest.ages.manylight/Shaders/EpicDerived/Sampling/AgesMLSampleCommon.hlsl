@@ -135,12 +135,16 @@ uint2 AgesMLDownsampledToPixel(uint2 ds)
 // (LightCulling.ush, SmoothFalloffMask).
 float AgesMLSmoothFalloffMask(float x, float threshold)
 {
-    if (x <= 0.0) return 1.0;
-    float normalized = threshold / x;
-    normalized *= normalized;
-    normalized *= normalized;
-    float mask = saturate(1.0 - normalized);
-    return mask * mask;
+    float result = 1.0;
+    if (x > 0.0)
+    {
+        float normalized = threshold / x;
+        normalized *= normalized;
+        normalized *= normalized;
+        float mask = saturate(1.0 - normalized);
+        result = mask * mask;
+    }
+    return result;
 }
 
 uint AgesMLSamplesPerPixel() { return min(AgesML_SampleLayout.z * AgesML_SampleLayout.w, AGES_ML_MAX_SAMPLES); }
