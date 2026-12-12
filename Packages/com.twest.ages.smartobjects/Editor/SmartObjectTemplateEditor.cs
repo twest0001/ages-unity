@@ -43,11 +43,10 @@ namespace Ages.SmartObjects.EditorTools
             return problems;
         }
 
-        /// <summary>Creates a one-slot template asset at a path the user picks.</summary>
+        /// <summary>Creates a one-slot template asset in the default AGES folder.</summary>
         public static SmartObjectTemplate CreateAsset(string defaultName)
         {
-            string path = EditorUtility.SaveFilePanelInProject("New smart object template", defaultName, "asset", "");
-            if (string.IsNullOrEmpty(path)) return null;
+            string path = Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Smart Objects"), defaultName);
             var template = CreateInstance<SmartObjectTemplate>();
             template.slots.Add(new SmartObjectTemplate.Slot { position = new Vector3(0, 0, 0.5f), tags = new string[0] });
             AssetDatabase.CreateAsset(template, path);

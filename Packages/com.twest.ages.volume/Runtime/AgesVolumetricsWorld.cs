@@ -393,6 +393,9 @@ namespace Ages.Volumetrics
             {
                 size = (uint)sizeof(AgesVolumeStats), version = AgesVolumeH.AGES_VOLUME_STATS_VERSION,
             };
+            // Always the current library: a swap unloads the old one, and a stale table would call freed code.
+            if (!VolumeSystem.TryGetBackend(out var current)) { stats = s; return false; }
+            m_Backend = current;
             bool ok = m_Backend.api.stats(m_Backend.ctx, m_World, &s) == AgesAbiH.AGES_OK;
             stats = s;
             return ok;
@@ -417,6 +420,8 @@ namespace Ages.Volumetrics
 
         public void OnSwapped(in AgesSwapReport report)
         {
+            // The old library is unloaded: every later call must use the new function table.
+            if (VolumeSystem.TryGetBackend(out var current)) m_Backend = current;
             // Atlases survive; the page buffer is rewritten by the next updates.
             PageBuffer.SetData(new uint[PageEntries]);
         }

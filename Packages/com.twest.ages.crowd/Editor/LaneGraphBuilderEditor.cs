@@ -44,8 +44,7 @@ namespace Ages.Crowd.EditorTools
 
         static void CreateOutput(LaneGraphBuilder builder)
         {
-            string path = EditorUtility.SaveFilePanelInProject("Save lane graph", builder.name + " Lane Graph", "asset", "");
-            if (string.IsNullOrEmpty(path)) return;
+            string path = Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Crowd"), builder.name + " Lane Graph");
             var asset = CreateInstance<LaneGraphAsset>();
             AssetDatabase.CreateAsset(asset, path);
             Undo.RecordObject(builder, "Assign lane graph");

@@ -70,18 +70,14 @@ namespace Ages.Post.Editor
             GameObjectUtility.SetParentAndAlign(go, command.context as GameObject);
             var volume = go.AddComponent<Volume>();
             volume.isGlobal = true;
-            var path = EditorUtility.SaveFilePanelInProject("Post volume profile", "AgesPostProfile", "asset",
-                "Where to save the volume profile");
-            if (!string.IsNullOrEmpty(path))
-            {
-                var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-                AssetDatabase.CreateAsset(profile, path);
-                var exposure = profile.Add<AgesAutoExposure>();
-                exposure.enable.Override(true);
-                AssetDatabase.AddObjectToAsset(exposure, profile);
-                AssetDatabase.SaveAssets();
-                volume.sharedProfile = profile;
-            }
+            // Created at the default AGES path like Unity's own Create menu: no save dialog.
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            Ages.EditorKit.AgesPaths.Create(profile, Ages.EditorKit.AgesPaths.Shared("Post"), "AgesPostProfile");
+            var exposure = profile.Add<AgesAutoExposure>();
+            exposure.enable.Override(true);
+            AssetDatabase.AddObjectToAsset(exposure, profile);
+            AssetDatabase.SaveAssets();
+            volume.sharedProfile = profile;
             Undo.RegisterCreatedObjectUndo(go, "Create AGES Post Volume");
             Selection.activeGameObject = go;
         }

@@ -109,8 +109,7 @@ namespace Ages.Flesh.Editor
                 Issues.Set(new[] { AgesIssue.Error("Pick a skinned mesh renderer.") });
                 return;
             }
-            string path = EditorUtility.SaveFilePanelInProject("Save flesh asset", skin.name + " Flesh", "asset", "Where to save the asset");
-            if (string.IsNullOrEmpty(path)) return;
+            string path = Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Flesh"), skin.name + " Flesh");
             try
             {
                 var asset = CreateInstance<FleshAsset>();

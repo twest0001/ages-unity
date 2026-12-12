@@ -794,8 +794,7 @@ namespace Ages.Geometry.EditorTools
         {
             var target = MeshTarget.From(_target);
             if (target == null) return;
-            string path = EditorUtility.SaveFilePanelInProject("Save mesh", MeshTarget.Safe(target.Name), "asset", "");
-            if (!string.IsNullOrEmpty(path)) SaveTo(path);
+            SaveTo(Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Geometry"), MeshTarget.Safe(target.Name)));
         }
 
         internal Mesh SaveTo(string path)
@@ -818,8 +817,7 @@ namespace Ages.Geometry.EditorTools
 
         void BakeRecipeAs()
         {
-            string path = EditorUtility.SaveFilePanelInProject("Save recipe", "GeometryRecipe", "asset", "");
-            if (!string.IsNullOrEmpty(path)) BakeRecipe(path);
+            BakeRecipe(Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Geometry"), "GeometryRecipe"));
         }
 
         List<GeometryStep> Steps()
