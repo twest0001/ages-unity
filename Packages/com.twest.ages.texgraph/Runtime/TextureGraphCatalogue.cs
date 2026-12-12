@@ -66,6 +66,23 @@ namespace Ages.Texgraph
             return ops;
         }
 
+        /// <summary>The entries of a library enum (value, key, display name), in the library's order.</summary>
+        public static List<(int value, string key, string display)> EnumEntries(uint enumId)
+        {
+            var handle = TextureGraphSystem.Open();
+            ref var api = ref handle.Api;
+            uint total = 0;
+            TextureGraphSystem.Check(api.enum_entries(handle.Context, enumId, 0, 0, null, &total), "texgraph enum_entries");
+            var result = new List<(int, string, string)>();
+            if (total == 0) return result;
+            var entries = new AgesTgEnumEntry[total];
+            fixed (AgesTgEnumEntry* e = entries)
+                TextureGraphSystem.Check(api.enum_entries(handle.Context, enumId, 0, total, e, &total), "texgraph enum_entries");
+            for (int i = 0; i < total && i < entries.Length; i++)
+                result.Add((entries[i].value, Str(entries[i].name), Str(entries[i].display_name)));
+            return result;
+        }
+
         static string Str(byte* p) => p == null ? "" : AgesCore.FromUtf8(p);
     }
 }

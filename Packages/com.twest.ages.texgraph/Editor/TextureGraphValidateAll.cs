@@ -29,14 +29,23 @@ namespace Ages.Texgraph.Editor
         /// <summary>What is wrong with a graph; empty when it is valid.</summary>
         public static List<string> Diagnose(TextureGraphAsset asset)
         {
-            const int Capacity = 64;
             var messages = new List<string>();
+            foreach (var (uid, message) in DiagnoseEntries(asset))
+                messages.Add(uid == 0 ? message : $"node {uid}: {message}");
+            return messages;
+        }
+
+        /// <summary>The library's diagnostics as (node id, message); node id 0 is the whole graph.</summary>
+        public static List<(ulong node, string message)> DiagnoseEntries(TextureGraphAsset asset)
+        {
+            const int Capacity = 64;
+            var messages = new List<(ulong, string)>();
             var handle = TextureGraphSystem.Open();
             byte[] blob;
             try { blob = asset.Compile(TextureGraphCatalogue.Load()); }
             catch (System.Exception e)
             {
-                messages.Add(e.Message);
+                messages.Add((0, e.Message));
                 return messages;
             }
             var diagnostics = new AgesTgDiagnostic[Capacity];
@@ -48,7 +57,7 @@ namespace Ages.Texgraph.Editor
             for (int i = 0; i < count && i < Capacity; i++)
             {
                 var entry = diagnostics[i];
-                messages.Add($"node {entry.node_uid}: {AgesCore.FromUtf8(entry.message, 104)}");
+                messages.Add((entry.node_uid, AgesCore.FromUtf8(entry.message, 104)));
             }
             return messages;
         }

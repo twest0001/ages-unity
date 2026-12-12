@@ -1,0 +1,12 @@
+{
+    "name": "Ages.Texgraph.Tests.EditMode",
+    "rootNamespace": "Ages.Texgraph.Tests",
+    "references": ["Ages.Texgraph", "Ages.Texgraph.Editor", "Ages.Texgraph.Tests", "Ages.Runtime", "Ages.EditorKit", "Unity.Collections", "Unity.Mathematics",
+                   "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "autoReferenced": false
+}

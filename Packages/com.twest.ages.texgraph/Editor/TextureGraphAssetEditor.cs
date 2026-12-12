@@ -37,12 +37,49 @@ namespace Ages.Texgraph.Editor
     /// <summary>Evaluates a graph once and writes each output next to the asset.</summary>
     public static unsafe class TextureGraphBake
     {
+        /// <summary>One baked output: its name and an RGBA32 texture in the encoding the output asks for.</summary>
+        public readonly struct Baked
+        {
+            public readonly string Name;
+            public readonly Texture2D Texture;
+            public Baked(string name, Texture2D texture) { Name = name; Texture = texture; }
+        }
+
         public static void Bake(TextureGraphAsset asset, System.Action<string> report)
         {
             string path = AssetDatabase.GetAssetPath(asset);
             if (string.IsNullOrEmpty(path)) { report("Save the asset first."); return; }
+            try
+            {
+                var baked = Render(asset, out string problem);
+                if (baked == null) { report(problem); return; }
+                foreach (var b in baked)
+                {
+                    var file = $"{Path.GetDirectoryName(path)}/{Path.GetFileNameWithoutExtension(path)}_{b.Name}.png";
+                    File.WriteAllBytes(file, b.Texture.EncodeToPNG());
+                    Object.DestroyImmediate(b.Texture);
+                }
+                AssetDatabase.Refresh();
+                report($"Wrote {baked.Count} texture(s).");
+            }
+            catch (System.Exception e)
+            {
+                report(e.Message);
+                Debug.LogException(e);
+            }
+        }
+
+        /// <summary>
+        /// Evaluates every output once. The caller owns the textures. Returns null with a reason when
+        /// the graph cannot be evaluated now (no graphics device, or another evaluation is running).
+        /// </summary>
+        public static List<Baked> Render(TextureGraphAsset asset, out string problem)
+        {
+            problem = null;
+            if (!SystemInfo.supportsComputeShaders) { problem = "This machine has no compute shader support."; return null; }
             ulong graphId = 0;
             AgesTgInstance instance = default;
+            var baked = new List<Baked>();
             try
             {
                 TextureGraphEditorKernels.Collect(asset);
@@ -71,32 +108,22 @@ namespace Ages.Texgraph.Editor
                     size = (uint)sizeof(AgesTgInstanceDesc), version = AgesTexgraphH.AGES_TG_INSTANCE_DESC_VERSION, graph_id = graphId,
                 };
                 TextureGraphSystem.Check(api.instance_create(handle.Context, &instanceDesc, &instance), "texgraph instance_create");
-                int written = 0;
                 if (!executor.Begin(instance, results =>
                 {
                     foreach (var r in results)
                     {
                         if (r.OutputIndex >= 0 && r.OutputIndex < asset.outputs.Count)
-                        {
-                            Write(r, asset.outputs[r.OutputIndex].name, path);
-                            written++;
-                        }
+                            baked.Add(new Baked(asset.outputs[r.OutputIndex].name, Read(r)));
                         r.Texture.Release();
                         Object.DestroyImmediate(r.Texture);
                     }
                 }, force: true))
                 {
-                    report("Another texture graph is being evaluated. Try again.");
-                    return;
+                    problem = "Another texture graph is being evaluated. Try again.";
+                    return null;
                 }
                 executor.Step();
-                AssetDatabase.Refresh();
-                report($"Wrote {written} texture(s).");
-            }
-            catch (System.Exception e)
-            {
-                report(e.Message);
-                Debug.LogException(e);
+                return baked;
             }
             finally
             {
@@ -109,7 +136,7 @@ namespace Ages.Texgraph.Editor
             }
         }
 
-        static void Write(in TextureGraphResult result, string name, string assetPath)
+        static Texture2D Read(in TextureGraphResult result)
         {
             var rt = result.Texture;
             bool srgb = (result.Flags & AgesTexgraphH.AGES_TG_OUTPUT_SRGB) != 0;
@@ -124,10 +151,9 @@ namespace Ages.Texgraph.Editor
                 for (int i = 0; i < pixels.Length; i++) pixels[i] = pixels[i].gamma;
             var png = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false, true);
             png.SetPixels(pixels);
-            var file = $"{Path.GetDirectoryName(assetPath)}/{Path.GetFileNameWithoutExtension(assetPath)}_{name}.png";
-            File.WriteAllBytes(file, png.EncodeToPNG());
+            png.Apply(false);
             Object.DestroyImmediate(read);
-            Object.DestroyImmediate(png);
+            return png;
         }
     }
 }
