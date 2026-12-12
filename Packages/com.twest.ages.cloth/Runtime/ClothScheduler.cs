@@ -31,6 +31,12 @@ namespace Ages.Cloth
         public ClothSchedule schedule = ClothSchedule.Jobs;
         /// <summary>5.9 MaxPhysicsDeltaTime, seconds.</summary>
         public float maxDeltaTime = 1f / 30f;
+        /// <summary>
+        /// Longest time one step may simulate, seconds. The solver's substeps and iterations grow with the step time,
+        /// so a slow frame would cost the cloth four times as much and slow the frame further; past this the cloth
+        /// runs a little slower than real time instead.
+        /// </summary>
+        public float maxStepTime = 1f / 48f;
         /// <summary>Record contacts and self-collision pairs for the debug lines (costs time).</summary>
         public bool recordDebug;
 
@@ -60,6 +66,10 @@ namespace Ages.Cloth
         public double TickMilliseconds { get; private set; }
         public double FinishMilliseconds { get; private set; }
         public int ClothCount => _active.Count;
+        /// <summary>Diagnostics: run step and deform serially on the main thread and time them (Step/Deform/Max, ms); Wait/Upload are timed in Finish.</summary>
+        public bool profileSerial;
+        public double ProfIterations, ProfSubsteps;
+        public double ProfStepMs, ProfStepMaxMs, ProfDeformMs, ProfWaitMs, ProfUploadMs;
         /// <summary>Cloths that are at rest and not being simulated this frame.</summary>
         public int SleepingCount { get; private set; }
         /// <summary>Frames a cloth must be calm for before it sleeps.</summary>
@@ -145,6 +155,23 @@ namespace Ages.Cloth
             }
             else if (_runCount == 0)
                 _job = ready;
+            else if (profileSerial)
+            {
+                ready.Complete();
+                ref var slot = ref ClothShared.Slot.Data;
+                double sum = 0, max = 0;
+                for (int k = 0; k < _runCount; k++)
+                {
+                    long t = Stopwatch.GetTimestamp(); int i = _run[k];
+                    slot.api.step_range(slot.ctx, step, (uint)i, (uint)i + 1, 0);
+                    double ms = Since(t); sum += ms; if (ms > max) max = ms;
+                }
+                ProfStepMs = sum; ProfStepMaxMs = max;
+                long t1 = Stopwatch.GetTimestamp();
+                for (int k = 0; k < _runCount; k++) { int i = _run[k]; _deformStatus[i] = slot.api.deform_range(slot.ctx, deform, (uint)i, (uint)i + 1, 0); }
+                ProfDeformMs = Since(t1);
+                _job = default;
+            }
             else
             {
                 stepped = new ClothStepJob { Frame = step, Status = _status, Run = _run }.Schedule(_runCount, 1, ready);
@@ -164,14 +191,17 @@ namespace Ages.Cloth
             _job.Complete();
             _job = default;
             _inFlight = false;
+            ProfWaitMs = Since(start);
             AgesHost.DrainLog();
             if (_status[0] < 0) Debug.LogWarning($"[ages] cloth step: {AgesCore.ResultName(_status[0])} ({_status[0]})");
 
+            double iterSum = 0, subSum = 0; int ran = 0;
             for (int i = 0; i < _active.Count; i++)
             {
                 var body = _active[i];
                 if (body.Asleep) continue; // not stepped, deformed or uploaded: its mesh is as it was left
                 var r = _results[i];
+                iterSum += r.iterations_used; subSum += r.substeps_used; ran++;
                 body.Report(r.result, "step");
                 body.Report(_deformStatus[i], "deform");
                 if (r.result < 0 || body.Render == null || !body.Cloth) continue;
@@ -189,6 +219,8 @@ namespace Ages.Cloth
                 if (_deformStatus[i] >= 0) body.Render.Upload(_vertices, body.VertexOffset);
             }
             FinishMilliseconds = Since(start);
+            ProfUploadMs = FinishMilliseconds - ProfWaitMs;
+            ProfIterations = ran > 0 ? iterSum / ran : 0; ProfSubsteps = ran > 0 ? subSum / ran : 0;
         }
 
         // A cloth that stays within calmBounds for sleepFrames simulated frames, with nothing teleporting or resetting it, goes to sleep.
@@ -325,7 +357,7 @@ namespace Ages.Cloth
                 if (body.Asleep)
                 {
                     bool disturbed = body.Disturbed || cloth.PendingStepFlags != 0 || !cloth.allowSleep || !cloth.simulate
-                        || (wind - body.SleepWind).sqrMagnitude > 1e-4f || body.InputHash() != body.SleepHash;
+                        || (wind - body.SleepWind).sqrMagnitude > cloth.sleepWindSpeed * cloth.sleepWindSpeed + 1e-8f || body.InputHash() != body.SleepHash;
                     if (!disturbed) { sleeping++; _results[i] = default; continue; }
                     body.Asleep = false;
                     body.CalmFrames = 0;
@@ -340,6 +372,7 @@ namespace Ages.Cloth
                     if (skip) body.SkippedTime = Mathf.Min(body.SkippedTime + deltaTime, maxDeltaTime);
                     else { dt = Mathf.Max(deltaTime, Mathf.Min(deltaTime + body.SkippedTime, maxDeltaTime)); body.SkippedTime = 0; }
                 }
+                dt = Mathf.Min(dt, maxStepTime);
                 var item = new AgesClothStepItem
                 {
                     instance = body.Handle,

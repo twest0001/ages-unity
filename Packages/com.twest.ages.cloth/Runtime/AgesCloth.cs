@@ -90,6 +90,8 @@ namespace Ages.Cloth
         public bool updateWhenOffscreen = true;
         [Tooltip("Stop simulating (and skinning) the cloth once it has come to rest and nothing changes: its bones, the wind, its settings and shapes. It wakes as soon as something does.")]
         public bool allowSleep = true;
+        [Min(0), AgesUnit("m/s"), Tooltip("A sleeping cloth wakes when the wind at it changes by more than this; gusts weaker than this leave it asleep.")]
+        public float sleepWindSpeed = 0.5f;
         [Tooltip("Beyond this distance in meters from the nearest camera the cloth is simulated every other frame (with the time of both). 0 simulates every frame at any distance.")]
         [Min(0), AgesUnit("m")] public float halfRateDistance = 15f;
         [Tooltip("Beyond this distance in meters from the nearest camera the cloth is not simulated (it stays posed by its animation). 0 never stops it.")]

@@ -59,10 +59,27 @@ struct Vec3 {
     Vec3& operator-=(const Vec3& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
     Vec3& operator*=(Real s) { x *= s; y *= s; z *= s; return *this; }
     Real size_squared() const { return x * x + y * y + z * z; }
-    Real size() const;                                         // sqrt via dmath
-    Vec3 get_safe_normal(Real tolerance = kSmallNumber) const; // zero below tolerance
-    Vec3 get_unsafe_normal() const;
-    Real safe_normalize(Real epsilon = kSmallNumber);          // returns the old length; 5.9 SafeNormalize
+    // Inline: the solver's inner loops call these (sqrt is the IEEE instruction, as in ages::dmath::sqrt).
+    Real size() const { return __builtin_sqrtf(size_squared()); }
+    Vec3 get_safe_normal(Real tolerance = kSmallNumber) const  // zero below tolerance
+    {
+        const Real square_sum = size_squared();
+        if (square_sum == Real(1)) return *this;
+        if (square_sum < tolerance) return Vec3(0);
+        return *this * (Real(1) / __builtin_sqrtf(square_sum));
+    }
+    Vec3 get_unsafe_normal() const { return *this * (Real(1) / __builtin_sqrtf(size_squared())); }
+    Real safe_normalize(Real epsilon = kSmallNumber)           // returns the old length; 5.9 SafeNormalize
+    {
+        const Real square_sum = size_squared();
+        if (square_sum < epsilon) {
+            *this = Vec3(1, 0, 0);  // AGES-AXIS-OK: arbitrary unit vector for a zero input (5.9 AxisVector(0))
+            return Real(0);
+        }
+        const Real length = __builtin_sqrtf(square_sum);
+        *this = *this / length;
+        return length;
+    }
     static Real dot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
     static Vec3 cross(const Vec3& a, const Vec3& b)
     {
@@ -138,6 +155,29 @@ struct Matrix33 {
     Real determinant() const;
     Matrix33 inverse() const;
 };
+
+// Inline: the solver's inner loops call these (same operations as before, now visible to the compiler there).
+inline Vec3 Rotation3::rotate_vector(const Vec3& v) const
+{
+    const Vec3 q(x, y, z);
+    const Vec3 t = Vec3::cross(q, v) * Real(2);
+    return v + t * w + Vec3::cross(q, t);
+}
+inline Vec3 Rotation3::unrotate_vector(const Vec3& v) const
+{
+    const Vec3 q(-x, -y, -z);
+    const Vec3 t = Vec3::cross(q, v) * Real(2);
+    return v + t * w + Vec3::cross(q, t);
+}
+inline Vec3 RigidTransform3::transform_position(const Vec3& p) const { return rotation.rotate_vector(scale * p) + translation; }
+inline Vec3 RigidTransform3::transform_position_no_scale(const Vec3& p) const { return rotation.rotate_vector(p) + translation; }
+inline Vec3 RigidTransform3::transform_vector(const Vec3& v) const { return rotation.rotate_vector(scale * v); }
+inline Vec3 RigidTransform3::transform_vector_no_scale(const Vec3& v) const { return rotation.rotate_vector(v); }
+inline void AABB3::grow_to_include(const Vec3& p)
+{
+    min = Vec3(min.x < p.x ? min.x : p.x, min.y < p.y ? min.y : p.y, min.z < p.z ? min.z : p.z);
+    max = Vec3(max.x > p.x ? max.x : p.x, max.y > p.y ? max.y : p.y, max.z > p.z ? max.z : p.z);
+}
 
 }  // namespace cloth
 }  // namespace ages

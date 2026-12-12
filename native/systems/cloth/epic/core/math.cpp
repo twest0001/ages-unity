@@ -29,50 +29,12 @@ inline Vec3 safe_scale_reciprocal(const Vec3& s)
 
 }  // namespace
 
-Real Vec3::size() const { return dmath::sqrt(size_squared()); }
-
-Vec3 Vec3::get_safe_normal(Real tolerance) const
-{
-    const Real square_sum = size_squared();
-    if (square_sum == Real(1)) return *this;
-    if (square_sum < tolerance) return Vec3(0);
-    return *this * (Real(1) / dmath::sqrt(square_sum));
-}
-
-Vec3 Vec3::get_unsafe_normal() const { return *this * (Real(1) / dmath::sqrt(size_squared())); }
-
-Real Vec3::safe_normalize(Real epsilon)
-{
-    const Real square_sum = size_squared();
-    if (square_sum < epsilon) {
-        *this = Vec3(1, 0, 0);  // AGES-AXIS-OK: arbitrary unit vector for a zero input (5.9 AxisVector(0))
-        return Real(0);
-    }
-    const Real length = dmath::sqrt(square_sum);
-    *this = *this / length;
-    return length;
-}
-
 Rotation3 Rotation3::operator*(const Rotation3& b) const
 {
     return Rotation3{w * b.x + x * b.w + y * b.z - z * b.y,
                      w * b.y - x * b.z + y * b.w + z * b.x,
                      w * b.z + x * b.y - y * b.x + z * b.w,
                      w * b.w - x * b.x - y * b.y - z * b.z};
-}
-
-Vec3 Rotation3::rotate_vector(const Vec3& v) const
-{
-    const Vec3 q(x, y, z);
-    const Vec3 t = Vec3::cross(q, v) * Real(2);
-    return v + t * w + Vec3::cross(q, t);
-}
-
-Vec3 Rotation3::unrotate_vector(const Vec3& v) const
-{
-    const Vec3 q(-x, -y, -z);
-    const Vec3 t = Vec3::cross(q, v) * Real(2);
-    return v + t * w + Vec3::cross(q, t);
 }
 
 Real Rotation3::get_angle() const { return Real(2) * acosf_d(w); }
@@ -113,10 +75,6 @@ Rotation3 Rotation3::from_axis_angle(const Vec3& unit_axis, Real radians)
     return Rotation3{s * unit_axis.x, s * unit_axis.y, s * unit_axis.z, c};
 }
 
-Vec3 RigidTransform3::transform_position(const Vec3& p) const { return rotation.rotate_vector(scale * p) + translation; }
-Vec3 RigidTransform3::transform_position_no_scale(const Vec3& p) const { return rotation.rotate_vector(p) + translation; }
-Vec3 RigidTransform3::transform_vector(const Vec3& v) const { return rotation.rotate_vector(scale * v); }
-Vec3 RigidTransform3::transform_vector_no_scale(const Vec3& v) const { return rotation.rotate_vector(v); }
 
 Vec3 RigidTransform3::inverse_transform_position(const Vec3& p) const
 {
@@ -163,12 +121,6 @@ AABB3 AABB3::empty_aabb()
 {
     const Real big = Real(3.402823466e38);
     return AABB3{Vec3(big), Vec3(-big)};
-}
-
-void AABB3::grow_to_include(const Vec3& p)
-{
-    min = Vec3(min.x < p.x ? min.x : p.x, min.y < p.y ? min.y : p.y, min.z < p.z ? min.z : p.z);
-    max = Vec3(max.x > p.x ? max.x : p.x, max.y > p.y ? max.y : p.y, max.z > p.z ? max.z : p.z);
 }
 
 void AABB3::grow_to_include(const AABB3& b)
