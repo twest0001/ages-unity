@@ -12,6 +12,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace Ages.Shadows.Editor
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class AgesShadowsSetup
     {
         public static UniversalRenderPipelineAsset ActivePipeline => GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
@@ -33,6 +34,60 @@ namespace Ages.Shadows.Editor
             var list = so.FindProperty("m_RendererDataList");
             int index = so.FindProperty("m_DefaultRendererIndex").intValue;
             return index >= 0 && index < list.arraySize ? list.GetArrayElementAtIndex(index).objectReferenceValue as ScriptableRendererData : null;
+        }
+
+        /// <summary>Tests: the only URP asset the setup looks at (the project's own assets stay untouched).</summary>
+        public static UniversalRenderPipelineAsset PipelineOverride { get; set; }
+
+        /// <summary>The URP assets the project can render with: the default one and every quality level's (Game view uses the current level's).</summary>
+        public static List<UniversalRenderPipelineAsset> AllPipelines()
+        {
+            var list = new List<UniversalRenderPipelineAsset>();
+            if (PipelineOverride != null)
+            {
+                list.Add(PipelineOverride);
+                return list;
+            }
+            void Add(RenderPipelineAsset a)
+            {
+                if (a is UniversalRenderPipelineAsset urp && !list.Contains(urp)) list.Add(urp);
+            }
+            Add(GraphicsSettings.defaultRenderPipeline);
+            Add(QualitySettings.renderPipeline);
+            for (int i = 0; i < QualitySettings.count; i++) Add(QualitySettings.GetRenderPipelineAssetAt(i));
+            return list;
+        }
+
+        /// <summary>The renderer assets of a URP asset, in renderer-index order (null entries dropped).</summary>
+        public static List<ScriptableRendererData> RenderersOf(UniversalRenderPipelineAsset asset)
+        {
+            var result = new List<ScriptableRendererData>();
+            if (asset == null) return result;
+            var list = new SerializedObject(asset).FindProperty("m_RendererDataList");
+            for (int i = 0; i < list.arraySize; i++)
+                if (list.GetArrayElementAtIndex(i).objectReferenceValue is ScriptableRendererData d) result.Add(d);
+            return result;
+        }
+
+        /// <summary>Every renderer asset of every URP asset the project can render with: the template ships a PC and a Mobile one.</summary>
+        public static List<ScriptableRendererData> AllRenderers()
+        {
+            var result = new List<ScriptableRendererData>();
+            foreach (var asset in AllPipelines())
+                foreach (var d in RenderersOf(asset))
+                    if (!result.Contains(d)) result.Add(d);
+            return result;
+        }
+
+        /// <summary>The renderer a camera draws with: its Renderer setting when it names one, else the default of the current URP asset.</summary>
+        public static ScriptableRendererData RendererOf(Camera camera)
+        {
+            var asset = ActivePipeline;
+            if (asset == null) return null;
+            var renderers = RenderersOf(asset);
+            int index = camera != null && camera.TryGetComponent<UniversalAdditionalCameraData>(out var extra)
+                ? new SerializedObject(extra).FindProperty("m_RendererIndex").intValue : -1;
+            return index >= 0 && index < renderers.Count ? renderers[index] : ActiveRenderer();
         }
 
         public static AgesShadowsRendererFeature FindFeature(ScriptableRendererData data) =>
@@ -109,9 +164,31 @@ namespace Ages.Shadows.Editor
                 return issues;
             }
             var feature = FindFeature(data);
-            if (feature == null)
-                issues.Add(AgesIssue.Warning($"The active renderer '{data.name}' has no AGES Virtual Shadow Maps feature.", data)
-                    .WithFix("Add to active renderer", () => AddFeature(data, settings)));
+            // The Game view renders with the current quality level's asset and a camera's own renderer, which
+            // can be another one than the default (the URP template has a PC and a Mobile renderer).
+            foreach (var renderer in AllRenderers())
+            {
+                if (FindFeature(renderer) != null) continue;
+                var r = renderer;
+                string where = r == data ? $"The active renderer '{r.name}'" : $"The renderer '{r.name}' (used by {UsedBy(r)})";
+                issues.Add(AgesIssue.Warning($"{where} has no AGES Virtual Shadow Maps feature, so cameras that render with it keep URP shadows.", r)
+                    .WithFix(r == data ? "Add to active renderer" : "Add to renderer", () => AddFeature(r, settings)));
+            }
+            foreach (var other in AllPipelines())
+                if (!other.useRenderingLayers && other != asset)
+                {
+                    var a = other;
+                    issues.Add(AgesIssue.Warning($"URP's cascade shadows still draw for virtual-shadow-map cameras with '{a.name}': it has Use Rendering Layers off.", a)
+                        .WithFix("Starve URP cascades", () => SetRenderingLayers(a, true)));
+                }
+            if (!asset.supportsMainLightShadows)
+                issues.Add(AgesIssue.Warning($"The URP asset '{asset.name}' has main light shadows off.", asset)
+                    .WithFix("Turn on main light shadows", () =>
+                    {
+                        var so = new SerializedObject(asset);
+                        so.FindProperty("m_MainLightShadowsSupported").boolValue = true;
+                        so.ApplyModifiedProperties();
+                    }));
             if (!asset.useRenderingLayers)
                 issues.Add(AgesIssue.Warning("URP's cascade shadows still draw for virtual-shadow-map cameras: the URP asset has Use Rendering Layers off.", asset)
                     .WithFix("Starve URP cascades", () => SetRenderingLayers(asset, true)));
@@ -131,6 +208,7 @@ namespace Ages.Shadows.Editor
             }
             if (scene)
             {
+                foreach (var camera in GameCameras()) issues.AddRange(CameraIssues(camera));
                 var main = MainDirectionalLight();
                 if (main == null)
                     issues.Add(AgesIssue.Info("The open scene has no directional light.")
@@ -153,6 +231,43 @@ namespace Ages.Shadows.Editor
             return issues;
         }
 
+        static string UsedBy(ScriptableRendererData renderer)
+        {
+            var names = new List<string>();
+            foreach (var a in AllPipelines())
+                if (RenderersOf(a).Contains(renderer)) names.Add(a.name);
+            return names.Count == 0 ? "no URP asset" : string.Join(", ", names);
+        }
+
+        /// <summary>The enabled Game cameras of the open scenes.</summary>
+        public static List<Camera> GameCameras() =>
+            Object.FindObjectsByType<Camera>().Where(c => c.cameraType == CameraType.Game && c.isActiveAndEnabled && c.hideFlags == HideFlags.None).ToList();
+
+        /// <summary>
+        /// Why a camera cannot use virtual shadow maps, each with a fix: it renders with a renderer that lacks the feature,
+        /// has Render Shadows off, or is an overlay camera (those use the shadows of their base camera).
+        /// </summary>
+        public static List<AgesIssue> CameraIssues(Camera camera)
+        {
+            var issues = new List<AgesIssue>();
+            if (camera == null || ActivePipeline == null) return issues;
+            camera.TryGetComponent<UniversalAdditionalCameraData>(out var extra);
+            if (extra != null && extra.renderType == CameraRenderType.Overlay) return issues; // shadowed through its base camera
+            var renderer = RendererOf(camera);
+            if (renderer != null && FindFeature(renderer) == null)
+                issues.Add(AgesIssue.Warning($"Camera '{camera.name}' renders with the renderer '{renderer.name}', which has no AGES Virtual Shadow Maps feature, so it keeps URP shadows.", camera)
+                    .WithFix("Add to its renderer", () => AddFeature(renderer)));
+            if (extra != null && !extra.renderShadows)
+                issues.Add(AgesIssue.Warning($"Camera '{camera.name}' has Render Shadows off, so it draws no shadows.", camera)
+                    .WithFix("Turn on Render Shadows", () => AgesUndo.Modify(extra, "Enable Camera Shadows", () => extra.renderShadows = true)));
+            if (extra != null && extra.renderType == CameraRenderType.Base && camera.targetTexture == null && camera.cameraType == CameraType.Game)
+            {
+                if (SystemInfo.supportsComputeShaders == false)
+                    issues.Add(AgesIssue.Error($"Camera '{camera.name}' cannot use virtual shadow maps: the graphics device has no compute shaders."));
+            }
+            return issues;
+        }
+
         public struct Summary
         {
             public bool AddedFeature, AddedLight, EnabledLayers, TurnedOffVgShadows;
@@ -164,7 +279,7 @@ namespace Ages.Shadows.Editor
         }
 
         /// <summary>
-        /// Adds the feature to the active renderer, a Shadow Light to the main light
+        /// Adds the feature to every renderer of every URP asset (all quality levels), a Shadow Light to the main light
         /// and Static caster hints to renderers flagged Batching Static. One undo step.
         /// </summary>
         public static Summary SetUpScene(AgesShadowSettings settings = null)
@@ -173,23 +288,32 @@ namespace Ages.Shadows.Editor
             using (AgesUndo.Group("Set Up Virtual Shadow Maps"))
             {
                 var data = ActiveRenderer();
-                if (data != null && FindFeature(data) == null)
+                foreach (var renderer in AllRenderers())
                 {
-                    AddFeature(data, settings);
-                    summary.AddedFeature = true;
+                    if (FindFeature(renderer) == null)
+                    {
+                        AddFeature(renderer, settings);
+                        summary.AddedFeature = true;
+                    }
+                    var vg = VirtualGeometryShadows(renderer);
+                    if (vg != null)
+                    {
+                        TurnOffVirtualGeometryShadows(vg);
+                        summary.TurnedOffVgShadows = true;
+                    }
                 }
-                var vg = VirtualGeometryShadows(data);
-                if (vg != null)
-                {
-                    TurnOffVirtualGeometryShadows(vg);
-                    summary.TurnedOffVgShadows = true;
-                }
-                var asset = ActivePipeline;
-                if (asset != null && !asset.useRenderingLayers)
-                {
-                    SetRenderingLayers(asset, true);
-                    summary.EnabledLayers = true;
-                }
+                foreach (var asset in AllPipelines())
+                    if (!asset.useRenderingLayers)
+                    {
+                        SetRenderingLayers(asset, true);
+                        summary.EnabledLayers = true;
+                    }
+                foreach (var camera in GameCameras())
+                    if (camera.TryGetComponent<UniversalAdditionalCameraData>(out var extra) && !extra.renderShadows)
+                    {
+                        Undo.RecordObject(extra, "Enable Camera Shadows");
+                        extra.renderShadows = true;
+                    }
                 var main = MainDirectionalLight();
                 if (main != null && main.GetComponent<AgesShadowLight>() == null)
                 {

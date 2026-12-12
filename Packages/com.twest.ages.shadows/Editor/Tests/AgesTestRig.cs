@@ -17,15 +17,19 @@ namespace Ages.Shadows.Editor.Tests
         readonly RenderPipelineAsset _oldDefault, _oldQuality;
         readonly bool _oldAsync;
 
-        public AgesTestPipeline(params ScriptableRendererFeature[] features)
+        public AgesTestPipeline(params ScriptableRendererFeature[] features) : this(RenderingMode.ForwardPlus, features) { }
+
+        public AgesTestPipeline(RenderingMode mode, params ScriptableRendererFeature[] features)
         {
             Renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
             Renderer.name = "AgesShadowsTestRenderer";
-            Renderer.renderingMode = RenderingMode.ForwardPlus;
+            Renderer.renderingMode = mode;
             Renderer.postProcessData = null;
             foreach (var f in features) Add(f);
             Asset = UniversalRenderPipelineAsset.Create(Renderer);
             Asset.name = "AgesShadowsTestURP";
+            // Survives the scene changes of a test (loading a scene unloads unreferenced assets).
+            Renderer.hideFlags = Asset.hideFlags = HideFlags.HideAndDontSave;
             AgesShadowsSetup.SetRenderingLayers(Asset, true); // lets the light's shadow layers starve URP's cascades
             Asset.msaaSampleCount = 1;
             Asset.shadowDistance = 100;
@@ -34,6 +38,7 @@ namespace Ages.Shadows.Editor.Tests
             _oldQuality = QualitySettings.renderPipeline;
             GraphicsSettings.defaultRenderPipeline = Asset;
             QualitySettings.renderPipeline = Asset;
+            AgesShadowsSetup.PipelineOverride = Asset; // the setup sees only the test asset, not the project's quality levels
             _oldAsync = ShaderUtil.allowAsyncCompilation;
             ShaderUtil.allowAsyncCompilation = false;
         }
@@ -48,6 +53,7 @@ namespace Ages.Shadows.Editor.Tests
         public void Dispose()
         {
             GraphicsSettings.defaultRenderPipeline = _oldDefault;
+            AgesShadowsSetup.PipelineOverride = null;
             QualitySettings.renderPipeline = _oldQuality;
             ShaderUtil.allowAsyncCompilation = _oldAsync;
             UnityEngine.Object.DestroyImmediate(Asset);

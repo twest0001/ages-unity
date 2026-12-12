@@ -15,9 +15,9 @@ namespace Ages.Shadows.Editor
             yield return new AgesSetupStep
             {
                 Name = "Virtual shadow maps feature and layers",
-                Detail = "Adds the feature to the default renderer and turns on the URP asset's Use Rendering Layers.",
-                IsDone = () => AgesShadowsSetup.ActivePipeline == null ||
-                               (AgesShadowsSetup.FindFeature(AgesShadowsSetup.ActiveRenderer()) != null && AgesShadowsSetup.ActivePipeline.useRenderingLayers),
+                Detail = "Adds the feature to every renderer of every URP asset (each quality level, PC and Mobile alike) so every Game camera gets it, and turns on Use Rendering Layers.",
+                IsDone = () => AgesShadowsSetup.ActivePipeline == null || AgesShadowsSetup.AllPipelines().TrueForAll(a => a.useRenderingLayers) &&
+                               AgesShadowsSetup.AllRenderers().TrueForAll(r => AgesShadowsSetup.FindFeature(r) != null),
                 Apply = () => AgesShadowsSetup.SetUpScene(),
             };
             yield return new AgesSetupStep

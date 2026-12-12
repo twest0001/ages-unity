@@ -67,6 +67,7 @@ namespace Ages.Shadows.Editor.Tests
             Section("frames", Frames);
             Section("editor", EditorTools);
             Section("build", BuildVariants);
+            Section("gamecamera", () => VsmGameCameraCheck.Execute(s_Report));
             Debug.Log($"[ages] VSM validator: {s_Report.Failures} failures");
             return s_Report.Failures;
         }

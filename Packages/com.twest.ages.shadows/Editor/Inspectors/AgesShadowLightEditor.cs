@@ -52,10 +52,11 @@ namespace Ages.Shadows.Editor
                                             "AgesShadowsLocal (up to four spot and point lights per camera).", l);
             else if (AgesShadowsSetup.MainDirectionalLight() != light)
                 yield return AgesIssue.Info("This isn't the main light (Lighting > Sun Source, or the brightest), so it keeps URP shadows.", l);
-            var data = AgesShadowsSetup.ActiveRenderer();
-            if (data != null && AgesShadowsSetup.FindFeature(data) == null)
-                yield return AgesIssue.Warning($"The active renderer '{data.name}' has no AGES Virtual Shadow Maps feature.", data)
-                    .WithFix("Add to active renderer", () => AgesShadowsSetup.AddFeature(data));
+            foreach (var issue in AgesShadowsSetup.Validate(scene: false))
+                yield return issue;
+            foreach (var camera in AgesShadowsSetup.GameCameras())
+                foreach (var issue in AgesShadowsSetup.CameraIssues(camera))
+                    yield return issue;
         }
     }
 

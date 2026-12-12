@@ -187,6 +187,13 @@ namespace Ages.Shadows.Editor
             _stats.Set("resolution bias now", s.global_resolution_lod_bias.ToString("0.000"));
             bool overflow = (s.last_overflow_flags & AgesVsmH.AGES_VSM_OVERFLOW_PAGE_POOL) != 0;
             _stats.Set("overflow", s.last_overflow_flags == 0 ? "none" : $"0x{s.last_overflow_flags:x}", s.last_overflow_flags == 0 ? AgesStatus.Ok : AgesStatus.Warn);
+            foreach (var kv in AgesShadowStatus.All())
+            {
+                if (kv.Key.cameraType != CameraType.Game && kv.Key.cameraType != CameraType.SceneView) continue;
+                var e = kv.Value;
+                _stats.Set("shadows on " + CameraLabel(kv.Key), e.State == AgesShadowCameraState.Applied ? "virtual shadow maps" : $"{e.State}: {e.Reason}",
+                    e.State == AgesShadowCameraState.Applied ? AgesStatus.Ok : AgesStatus.Warn);
+            }
             _stats.Set("lights", s.light_count.ToString());
             _stats.Set("views", s.view_count.ToString());
             _stats.Set("cache entries", $"{s.cache_entry_count} ({s.unreferenced_entry_count} unused)");

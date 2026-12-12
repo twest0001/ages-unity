@@ -71,6 +71,8 @@ namespace Ages.Shadows
                     projected = true;
                 }
                 AgesShadowStarve.Set(camera.camera, projected);
+                AgesShadowStatus.Set(camera.camera, projected ? AgesShadowCameraState.Applied : AgesShadowCameraState.NotProjected,
+                    projected ? "" : "no virtual shadow map was projected for this camera yet (the lights may be out of range or the pages are still loading)");
                 if (!projected) return;
                 AgesScreenShadow.RecordBind(rg, texture);
                 Bound = true;
@@ -145,6 +147,8 @@ namespace Ages.Shadows
 
         public override void Create()
         {
+            // After the G-buffer: deferred rendering has no depth or normals before it (the depth texture is copied
+            // once the G-buffer is written), and forward rendering still gets its depth-normals prepass for this input.
             _pass = new ShadowPass { renderPassEvent = RenderPassEvent.AfterRenderingPrePasses + 1 };
             _restore = new RestorePass { renderPassEvent = RenderPassEvent.BeforeRenderingTransparents, Source = _pass };
             var shader = Shader.Find("Hidden/AGES/Shadows/MaskView");
@@ -160,7 +164,11 @@ namespace Ages.Shadows
             // Previews and reflection probes keep URP shadows.
             if (cameraData.cameraType == CameraType.Preview || cameraData.cameraType == CameraType.Reflection ||
                 cameraData.renderType != CameraRenderType.Base)
+            {
+                AgesShadowStatus.Set(camera, AgesShadowCameraState.Skipped, cameraData.renderType != CameraRenderType.Base
+                    ? "overlay cameras are drawn by the base camera of their stack" : $"{cameraData.cameraType} cameras keep URP shadows");
                 return;
+            }
 
             var sun = MainLight(renderingData);
             GatherLocalLights(renderingData, camera, _pass.Locals);
@@ -168,7 +176,14 @@ namespace Ages.Shadows
             // A world that exists still has to clear what the last camera told the shaders.
             var world = !AgesGraphics.CanRun("Shadows") ? null : any ? AgesShadowWorld.GetOrCreate() : AgesShadowWorld.Active;
             if (world == null || !any) AgesShadowStarve.Set(camera, false);
-            if (world == null) return;
+            if (world == null)
+            {
+                AgesShadowStatus.Set(camera, AgesShadowCameraState.NotProjected, AgesGraphics.UnsupportedMessage("Shadows"));
+                return;
+            }
+            if (!any)
+                AgesShadowStatus.Set(camera, AgesShadowCameraState.NotProjected,
+                    "the main light has no Shadow Light component (and no spot or point light has one), so URP shadows are used");
             _pass.Settings = settings;
             _pass.Sun = sun;
             _pass.World = world;
