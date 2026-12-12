@@ -63,12 +63,12 @@ namespace Ages.Looks
                     v.fogDensity = 2.7f; v.fogTint = C(0.58f, 0.66f, 0.66f);
                     v.exposure = -0.2f; v.saturation = -22f; v.contrast = 14f; v.temperature = -10f; v.vignette = 0.34f; v.bloom = 0.3f;
                     break;
-                default: // low orange sun, wet air, windows glowing
-                    v.sunIntensity = 0.55f; v.sunTint = C(1f, 0.6f, 0.34f);
-                    v.overrideSunAngle = true; v.sunElevationDeg = 7f; v.sunAzimuthDeg = 250f;
-                    v.skyTint = C(1.1f, 0.9f, 0.9f); v.cloudTint = C(1f, 0.74f, 0.62f);
-                    v.fogDensity = 1.5f; v.fogTint = C(1f, 0.76f, 0.62f);
-                    v.exposure = 0.1f; v.saturation = 10f; v.contrast = 10f; v.temperature = 20f; v.vignette = 0.26f; v.bloom = 0.55f;
+                default: // clearing storm at dusk: low warm sun, thin broken clouds, deep blue overhead, windows glowing
+                    v.sunIntensity = 1f; v.sunTint = C(1f, 0.8f, 0.58f);
+                    v.overrideSunAngle = true; v.sunElevationDeg = 9f; v.sunAzimuthDeg = 250f;
+                    v.skyTint = C(1f, 1f, 1.08f); v.cloudTint = C(1f, 0.9f, 0.84f);
+                    v.fogDensity = 1f; v.fogTint = C(1f, 0.84f, 0.72f);
+                    v.exposure = 0.7f; v.saturation = 6f; v.contrast = 6f; v.temperature = 8f; v.vignette = 0.2f; v.bloom = 0.45f;
                     break;
             }
             return v;

@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Threading;
+using Ages.Sky;
 using Ages.Sky.Components;
 using Ages.Sky.Editor;
 using Ages.Storm;
@@ -88,7 +89,9 @@ namespace Ages.Looks.Tests
             t.rig.Asset.msaaSampleCount = 1;
             t.demo = t.rig.BuildDemo();
             t.demo.HideGeometry();
-            t.demo.AddClouds();
+            var clouds = t.demo.AddClouds();
+            clouds.cloudQuality = SkyCloudQuality.High;
+            clouds.noiseFilter = 0.75f;
             t.demo.SetSun(38f, 150f);
             var root = t.demo.root.transform;
 
@@ -192,6 +195,7 @@ namespace Ages.Looks.Tests
 
         // Camera angles: street level, and a wide high view of the whole town.
         static void Street(Town t) => Aim(t, new Vector3(-26f, 3.4f, -3.5f), new Vector3(60f, 5f, 4f));
+        static void Dusk(Town t) => Aim(t, new Vector3(90f, 14f, 40f), new Vector3(-60f, 24f, -20f));
         static void Wide(Town t) => Aim(t, new Vector3(-62f, 34f, -58f), new Vector3(55f, 2f, 40f));
         static void Aim(Town t, Vector3 from, Vector3 at)
         {
@@ -294,9 +298,9 @@ namespace Ages.Looks.Tests
                 At(t, tl.PhaseStart(after) + 0.5f); Settle(t, 30); Save(t, folder, "storm-08-aftermath-power-out");
                 At(t, tl.PhaseStart(after) + 5f); Settle(t, 20); Save(t, folder, "storm-09-lights-wave-start");
                 At(t, tl.PhaseStart(after) + 9.5f); Settle(t, 20); Save(t, folder, "storm-10-lights-wave-middle");
-                At(t, tl.PhaseStart(after) + 80f); Settle(t, 20); Save(t, folder, "storm-11-dusk-lights-back");
+                Dusk(t); At(t, tl.PhaseStart(after) + 80f); Settle(t, 70); Save(t, folder, "storm-11-dusk-lights-back");
                 Street(t);
-                Settle(t, 10); Save(t, folder, "storm-12-dusk-street-level");
+                Settle(t, 70); Save(t, folder, "storm-12-dusk-street-level");
                 report.AppendLine($"Lights restore takes about {t.lights.RestoreDuration:0} s for {t.lights.HouseCount} houses");
             }
 

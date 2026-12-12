@@ -41,7 +41,7 @@ namespace Ages.Storm
                     phases.Add(P("Build-up", StormPhaseKind.BuildUp, 120, V(4, .6f, 60, .05f, .45f, 1.1f, .5f, 0), V(11, 1f, 55, .35f, .8f, 1.5f, 3, 0), 25));
                     phases.Add(P("Landfall peak", StormPhaseKind.Peak, 150, V(15, 1.4f, 50, .9f, .98f, 2f, 8, 0), V(20, 1.6f, 45, 1, 1, 2.2f, 10, 0), 25, StormPowerEvent.Out));
                     phases.Add(P("Back wall", StormPhaseKind.BackWall, 70, V(14, 1.2f, 40, .6f, .9f, 1.8f, 4, 0), V(8, .7f, 40, .25f, .6f, 1.4f, 1.5f, 0), 20));
-                    phases.Add(P("Aftermath", StormPhaseKind.Aftermath, 140, V(4, .3f, 40, 0, .35f, .9f, 0, 0), V(2, .2f, 40, 0, .25f, .8f, 0, 0), 0, StormPowerEvent.Restore));
+                    phases.Add(P("Aftermath", StormPhaseKind.Aftermath, 140, V(4, .3f, 40, 0, .3f, .7f, 0, 0), V(2, .2f, 40, 0, .1f, .5f, 0, 0), 0, StormPowerEvent.Restore));
                     break;
                 case StormType.Gale:
                     phases.Add(P("Calm", StormPhaseKind.Calm, 55, V(4, .4f, 80, 0, .3f, 1, 0, 0), V(5, .5f, 80, 0, .35f, 1, 0, 0), 20));
