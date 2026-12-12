@@ -174,6 +174,7 @@ namespace Ages.Vt
         static bool EnsureContext(in VtBackend b)
         {
             if (s_Context.id != 0) return true;
+            Hook(); // the arrays below are freed by Shutdown: before a script reload and at quit
             AgesVt context;
             AgesCore.Check(b.api.create(b.ctx, &context), "create");
             s_Context = context;
@@ -190,12 +191,15 @@ namespace Ages.Vt
         /// <summary>Destroys the context and every GPU resource; volumes stay registered.</summary>
         public static void Shutdown()
         {
-            if (s_Context.id != 0 && VtSystem.TryGetBackend(out var b))
+            try
             {
-                foreach (var e in s_Entries) DestroyTexture(e);
-                AgesCore.Check(b.api.destroy(b.ctx, s_Context), "destroy");
+                if (s_Context.id != 0 && VtSystem.TryGetBackend(out var b))
+                {
+                    foreach (var e in s_Entries) DestroyTexture(e);
+                    AgesCore.Check(b.api.destroy(b.ctx, s_Context), "destroy");
+                }
             }
-            Forget();
+            finally { Forget(); } // the native arrays go even when the library refuses
         }
 
         // The library is gone (or going): drop what refers to it.

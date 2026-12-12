@@ -73,13 +73,13 @@ namespace Ages.Sky.Components
 
         // ---- native state ----------------------------------------------------
 
-        SkyBackend _backend;
+        [RefreshedOnSwap("Acquire or Live before every call")] SkyBackend _backend;
         AgesSky _sky;
         bool _hasSky;
         uint _tickCount;
 
         /// <summary>Validators run the sky on a library of their own (another host space).</summary>
-        internal SkyBackend? BackendOverride;
+        [RefreshedOnSwap("a validator's own library, never hot-swapped")] internal SkyBackend? BackendOverride;
 
         public bool IsReady => _hasSky && _backend.IsValid;
 
@@ -162,7 +162,7 @@ namespace Ages.Sky.Components
         {
             get
             {
-                if (!IsReady) return 0;
+                if (!IsReady || !Live()) return 0;
                 var info = new AgesSkyInfo { size = (uint)sizeof(AgesSkyInfo), version = AgesSkyH.AGES_SKY_INFO_VERSION };
                 return _backend.api.sky_info(_backend.ctx, _sky, &info) >= 0 ? info.lut_version : 0;
             }
@@ -200,15 +200,12 @@ namespace Ages.Sky.Components
             foreach (var v in _views.Values) v.Dispose();
             _views.Clear();
             _volumes.Clear();
-            if (_hasSky && _backend.IsValid)
+            // Live: the library may have been swapped, closed or reopened behind us.
+            if (_hasSky && Live())
             {
-                // The library may have been closed or reopened behind us.
                 var info = new AgesSkyInfo { size = (uint)sizeof(AgesSkyInfo), version = AgesSkyH.AGES_SKY_INFO_VERSION };
-                if (BackendOverride.HasValue || SkySystem.Handle.IsAttached)
-                {
-                    if (_backend.api.sky_info(_backend.ctx, _sky, &info) >= 0)
-                        _backend.api.sky_destroy(_backend.ctx, _sky);
-                }
+                if (_backend.api.sky_info(_backend.ctx, _sky, &info) >= 0)
+                    _backend.api.sky_destroy(_backend.ctx, _sky);
             }
             _hasSky = false;
             _backend = default;
@@ -219,15 +216,37 @@ namespace Ages.Sky.Components
             _sentLightCount = uint.MaxValue;
         }
 
+        /// <summary>
+        /// Points _backend at the loaded image before a call that does not go through
+        /// Acquire (teardown, queries). A hot swap gives the system a new context and
+        /// unloads the old image, so a kept table must never be called; the native sky
+        /// moved to the new context with the state. False when no library is loaded:
+        /// its objects went with it.
+        /// </summary>
+        bool Live()
+        {
+            if (!_backend.IsValid) return false;
+            if (_backend.epoch == 0 || _backend.IsCurrent) return true; // epoch 0: a validator's own library
+            if (SkySystem.TryGetLoaded(out var b))
+            {
+                b.metersPerUnit = _backend.metersPerUnit;
+                _backend = b;
+                return true;
+            }
+            _backend = default;
+            _hasSky = false;
+            return false;
+        }
+
         bool Acquire()
         {
             SkyBackend b;
             if (BackendOverride.HasValue) b = BackendOverride.Value;
             else if (!SkySystem.TryGetBackend(out b)) return false;
 
-            if (_hasSky && b.ctx == _backend.ctx)
+            if (_hasSky && b.ctx == _backend.ctx && b.epoch == _backend.epoch)
             {
-                _backend = b; // a hot swap keeps the context's handles but changes the table
+                _backend = b;
                 return true;
             }
             if (_hasSky)

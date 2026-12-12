@@ -81,7 +81,25 @@ namespace Ages.Cloth
         public ClothScheduler()
         {
             ClothSystem.Releasing += ReleaseInstances;
+#if UNITY_EDITOR
+            s_Live.Add(this);
+#endif
         }
+
+#if UNITY_EDITOR
+        // A domain reload never calls OnDestroy, so the owning world cannot free the
+        // Persistent arrays itself: free every live scheduler before the reload.
+        static readonly List<ClothScheduler> s_Live = new List<ClothScheduler>();
+
+        [UnityEditor.InitializeOnLoadMethod]
+        static void HookReload() => UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += DisposeAll;
+
+        static void DisposeAll()
+        {
+            foreach (var s in s_Live.ToArray()) s.Dispose();
+            s_Live.Clear();
+        }
+#endif
 
         public void Add(AgesCloth cloth)
         {
@@ -477,6 +495,9 @@ namespace Ages.Cloth
             if (_disposed) return;
             Finish();
             _disposed = true;
+#if UNITY_EDITOR
+            s_Live.Remove(this);
+#endif
             ClothSystem.Releasing -= ReleaseInstances;
             foreach (var b in _bodies)
             {

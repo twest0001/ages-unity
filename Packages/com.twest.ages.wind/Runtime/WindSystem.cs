@@ -18,6 +18,10 @@ namespace Ages.Wind
         public AgesWindApi api;
         public void* ctx;
         public uint generation;
+        /// <summary>SystemHandle.Epoch when this copy was taken; 0 for a backend the loader does not manage.</summary>
+        public int epoch;
+        /// <summary>False once a hot swap or close replaced the table and context: take a new backend.</summary>
+        public bool IsCurrent => epoch != 0 && WindSystem.Handle.IsCurrent(epoch);
     }
 
     /// <summary>The "wind" system library, opened through the AGES loader.</summary>
@@ -52,7 +56,7 @@ namespace Ages.Wind
             {
                 var handle = Handle;
                 handle.Open();
-                backend = new WindBackend { api = handle.Api, ctx = handle.Context, generation = handle.Generation };
+                backend = new WindBackend { api = handle.Api, ctx = handle.Context, generation = handle.Generation, epoch = handle.Epoch };
                 s_Error = null;
                 return true;
             }

@@ -13,6 +13,10 @@ namespace Ages.Volumetrics
         public AgesVolumeApi api;
         public void* ctx;
         public uint generation;
+        /// <summary>SystemHandle.Epoch when this copy was taken; 0 for a backend the loader does not manage.</summary>
+        public int epoch;
+        /// <summary>False once a hot swap or close replaced the table and context: take a new backend.</summary>
+        public bool IsCurrent => epoch != 0 && VolumeSystem.Handle.IsCurrent(epoch);
         public bool IsValid => ctx != null;
     }
 
@@ -42,7 +46,7 @@ namespace Ages.Volumetrics
             {
                 var handle = Handle;
                 handle.Open();
-                backend = new VolumeBackend { api = handle.Api, ctx = handle.Context, generation = handle.Generation };
+                backend = new VolumeBackend { api = handle.Api, ctx = handle.Context, generation = handle.Generation, epoch = handle.Epoch };
                 s_Error = null;
                 return true;
             }

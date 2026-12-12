@@ -49,7 +49,7 @@ namespace Ages.Volumetrics
 
         struct Live { public AgesVolumeInstance handle; public ulong asset; }
 
-        VolumeBackend m_Backend;
+        [RefreshedOnSwap("OnSwapped, BuildFrame and TryGetStats take the current backend")] VolumeBackend m_Backend;
         AgesVolumeWorld m_World;
         readonly ComputeShader m_Upload;
         readonly List<Pool> m_Pools = new List<Pool>();

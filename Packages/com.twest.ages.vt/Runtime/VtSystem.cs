@@ -18,6 +18,10 @@ namespace Ages.Vt
         public AgesVtApi api;
         public void* ctx;
         public uint generation;
+        /// <summary>SystemHandle.Epoch when this copy was taken; 0 for a backend the loader does not manage.</summary>
+        public int epoch;
+        /// <summary>False once a hot swap or close replaced the table and context: take a new backend.</summary>
+        public bool IsCurrent => epoch != 0 && VtSystem.Handle.IsCurrent(epoch);
     }
 
     /// <summary>The "vt" system library, opened through the AGES loader.</summary>
@@ -83,7 +87,7 @@ namespace Ages.Vt
                     if (!s_LayoutOk) Debug.LogError("[ages:vt] " + s_Error);
                 }
                 if (!s_LayoutOk) return false;
-                backend = new VtBackend { api = handle.Api, ctx = handle.Context, generation = handle.Generation };
+                backend = new VtBackend { api = handle.Api, ctx = handle.Context, generation = handle.Generation, epoch = handle.Epoch };
                 return true;
             }
             catch (Exception e)

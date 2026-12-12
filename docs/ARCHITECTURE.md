@@ -159,6 +159,11 @@ Systems may be **ported or adapted from Unreal Engine source**. Each user pays E
 | 7 | Refresh cached tables (generation changed), mark every GPU mirror dirty, fire `OnSwapped`, and log the `ages_swap_report` | binding | n/a |
 | 8 | Resume the frame | binding | n/a |
 
+**Kept tables after a swap.** Step 6 gives the system a new context and unloads the old image, so a copy of the function table or context taken before the swap points into freed code and memory. The binding's rule:
+- Take `Api` and `Context` from the `SystemHandle` at each call, as most components do.
+- A field that keeps a copy across frames stores `SystemHandle.Epoch` beside it (the sky, vt, wind and volume backends carry `epoch` and `IsCurrent`) and checks it before every call, including teardown in `OnDisable`, which Unity runs when Play mode restores the scene without a domain reload. Epochs change on every open, swap and close and never repeat in a process; `SystemHandle.Rebound` fires when they change.
+- Such a field is marked `[RefreshedOnSwap("how")]`. `Ages.Tests.HotSwapSafetyTests` fails on any unmarked field that keeps a table, and swaps every library before entering and leaving Play mode with domain reload off and on.
+
 The old image stays fully alive until the new one has loaded its state, so **rollback is just "drop the new one"**. The cost is double memory for a moment, which is fine in the editor. A swap that changes the system **API major** is refused; it needs a regenerated binding and a script recompile, and the library is then reopened from scratch.
 
 **State format** (`ages_plugin.h`): a header (magic, format, schema, system name, CRC-32), then versioned **chunks** (fourcc tag, version, flags, size, payload padded to 8).

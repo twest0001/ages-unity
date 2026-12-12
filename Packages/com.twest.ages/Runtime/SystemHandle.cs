@@ -36,6 +36,8 @@ namespace Ages
         AgesLoaderBinding _binding;
         JobHandle _dependency;
         int _work;
+        int _epoch;
+        static int s_Epochs;
 
         protected SystemHandle(string name, string package, uint apiMajor)
         {
@@ -50,6 +52,21 @@ namespace Ages
 
         public bool IsAttached => _plugin != null;
         public uint Generation => _binding.generation;
+
+        /// <summary>
+        /// Changes whenever the context or the function table may have changed: on open,
+        /// attach, every hot swap and close. Never repeats within a process (unlike
+        /// Generation, which restarts when a library is closed and opened again).
+        /// Anything that keeps a copy of Api or Context stores this beside it and checks
+        /// IsCurrent before calling: a swap replaces the context and unloads the old image.
+        /// </summary>
+        public int Epoch => _epoch;
+
+        /// <summary>True when a copy taken at `epoch` still names the loaded image and its context.</summary>
+        public bool IsCurrent(int epoch) => epoch != 0 && IsAttached && epoch == _epoch;
+
+        /// <summary>Raised after the binding changed (a committed hot swap): copies of Api and Context are stale.</summary>
+        public event Action Rebound;
         public void* Context => _binding.ctx;
         public AgesPluginDesc* Desc => _binding.desc;
         public string BuildId => IsAttached ? AgesCore.FromUtf8(_binding.desc->build_id) : "";
@@ -98,7 +115,16 @@ namespace Ages
             if (b.desc->api_major != _apiMajor)
                 throw new InvalidOperationException($"ages_{Name} has API {b.desc->api_major}, the binding was generated for {_apiMajor}");
             Store(b);
+            bool changed = _epoch == 0 || b.ctx != _binding.ctx || b.api != _binding.api || b.generation != _binding.generation;
             _binding = b;
+            if (!changed) return;
+            _epoch = Interlocked.Increment(ref s_Epochs);
+            if (Rebound == null) return;
+            foreach (Action handler in Rebound.GetInvocationList())
+            {
+                try { handler(); }
+                catch (Exception e) { Debug.LogException(e); } // a listener never aborts a swap
+            }
         }
 
         protected abstract void Store(in AgesLoaderBinding binding);
@@ -188,6 +214,7 @@ namespace Ages
             int r = AgesLoaderNative.ages_loader_close(_plugin);
             _plugin = null;
             _binding = default;
+            _epoch = Interlocked.Increment(ref s_Epochs);
             AgesHost.DrainLog();
             Closed?.Invoke();
             AgesCore.Check(r, $"ages_loader_close({Name})");

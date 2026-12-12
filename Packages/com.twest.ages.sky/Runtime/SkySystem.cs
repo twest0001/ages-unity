@@ -22,6 +22,10 @@ namespace Ages.Sky
         public AgesSkyApi api;
         public void* ctx;
         public uint generation;
+        /// <summary>SystemHandle.Epoch when this copy was taken; 0 for a backend the loader does not manage.</summary>
+        public int epoch;
+        /// <summary>False once a hot swap or close replaced the table and context: take a new backend.</summary>
+        public bool IsCurrent => epoch != 0 && SkySystem.Handle.IsCurrent(epoch);
         public float metersPerUnit;
         public bool IsValid => ctx != null;
     }
@@ -66,6 +70,23 @@ namespace Ages.Sky
         public static string Error => s_Error;
 
         /// <summary>
+        /// The loaded library's table and context, for teardown: never opens or
+        /// initialises the library and skips the layout check. False when it is not loaded.
+        /// </summary>
+        public static bool TryGetLoaded(out SkyBackend backend)
+        {
+            backend = default;
+            var handle = Handle;
+            if (!handle.TryAttach()) return false;
+            backend = new SkyBackend
+            {
+                api = handle.Api, ctx = handle.Context, generation = handle.Generation, epoch = handle.Epoch,
+                metersPerUnit = 1f,
+            };
+            return true;
+        }
+
+        /// <summary>
         /// The library, opened on first use. Returns false (and sets <see cref="Error"/>,
         /// logging it once) when it cannot be loaded or its GPU constant layout differs
         /// from the one these shaders were generated for.
@@ -94,7 +115,7 @@ namespace Ages.Sky
                 {
                     api = handle.Api,
                     ctx = handle.Context,
-                    generation = handle.Generation,
+                    generation = handle.Generation, epoch = handle.Epoch,
                     metersPerUnit = 1f, // AgesHost's space
                 };
                 return true;

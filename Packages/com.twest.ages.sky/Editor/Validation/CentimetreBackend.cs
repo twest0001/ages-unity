@@ -68,6 +68,7 @@ namespace Ages.Sky.Editor
         PluginDesc* _desc;
         void* _ctx;
 
+        [field: RefreshedOnSwap("its own library, opened outside the loader, never hot-swapped")]
         public SkyBackend Backend { get; }
 
         public CentimetreBackend()

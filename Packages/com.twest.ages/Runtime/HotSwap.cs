@@ -45,6 +45,20 @@ namespace Ages
         void Unfence(string system, void* ctx, void* api, bool swapped);
     }
 
+    /// <summary>
+    /// Marks a field that keeps a copy of a system's function table (or a struct holding
+    /// one) beyond a single call. A hot swap gives the system a new context and unloads
+    /// the old image, so such a copy must be refreshed before it is called again: say how
+    /// in `how` (for example "IsCurrent checked before every call" or "OnSwapped").
+    /// Ages.Tests.HotSwapSafetyTests fails on an unmarked copy.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Field)]
+    public sealed class RefreshedOnSwapAttribute : Attribute
+    {
+        public readonly string How;
+        public RefreshedOnSwapAttribute(string how) => How = how;
+    }
+
     public sealed class SwapRecord
     {
         public string System;

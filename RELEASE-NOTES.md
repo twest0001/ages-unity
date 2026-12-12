@@ -18,6 +18,11 @@
 
 - Added `ages_loader_about()` (returns a static UTF-8 string with release, disclosure and licence summary). Additive: the loader version does not change.
 
+### Fixes
+
+- Hot swap: entering Play mode after the editor swapped a native library no longer crashes. The sky kept the previous library's function table and called it from `OnDisable`; every kept table now carries the library's epoch and is refreshed before use, and a test swaps every library before entering Play mode with domain reload off and on.
+- Script reloads: cloth and virtual texturing no longer leave Persistent native arrays behind, and the editor finishes pending GPU readbacks before Play mode changes and reloads. Open: after an edit-mode render, a Play session without domain reload can still leave about 10 untraced native allocations at the next reload (`HotSwapSafetyTests.NoPersistentLeakAcrossPlayAndReload`, run with `AGES_LEAK_TEST=1`).
+
 ### Known limits
 
 - Tested almost entirely on Linux (Vulkan). Most systems have also been tested on Windows 11 (Direct3D 12) (`docs/STATUS.md`). No macOS build.
