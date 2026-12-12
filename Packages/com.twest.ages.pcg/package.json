@@ -13,7 +13,8 @@
     "com.unity.collections": "6.7.0",
     "com.unity.mathematics": "1.4.0",
     "com.unity.modules.physics": "1.0.0",
-    "com.unity.modules.terrain": "1.0.0"
+    "com.unity.modules.terrain": "1.0.0",
+    "com.unity.splines": "2.9.2"
   },
   "samples": [
     {

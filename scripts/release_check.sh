@@ -74,5 +74,8 @@ grep -q -F "$DISCLOSURE" native/loader/src/loader.cpp || fail "ages_loader_about
 grep -q -F "$DISCLOSURE" Packages/com.twest.ages/Runtime/AgesCore.cs || fail "AgesCore.ForkDisclosure lacks the disclosure"
 grep -q -F 'ages-disclosure' Packages/com.twest.ages.editor/Editor/Windows/AgesWindow.cs || fail "AgesWindow header disclosure missing"
 
+# 7. Every Unity package an asmdef references is declared in that package's package.json
+if out=$(python3 -I scripts/check_package_deps.py 2>&1); then ok "asmdef references match declared package dependencies"; else fail "undeclared Unity package dependency"; echo "$out" | sed 's/^/        /'; fi
+
 echo
 if [ $fails = 0 ]; then echo "release_check: PASS"; else echo "release_check: $fails check(s) FAILED"; exit 1; fi

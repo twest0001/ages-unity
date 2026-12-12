@@ -7,7 +7,8 @@
   "license": "MIT (AGES own code); Unreal Engine EULA (Runtime/EpicDerived)",
   "licensesUrl": "https://www.unrealengine.com/eula/unreal",
   "dependencies": {
-    "com.unity.netcode.gameobjects": "3.2.1"
+    "com.unity.netcode.gameobjects": "3.2.1",
+    "com.unity.collections": "6.7.0"
   },
   "author": {
     "name": "Tanner West"
