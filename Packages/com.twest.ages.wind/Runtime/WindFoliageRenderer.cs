@@ -9,6 +9,7 @@ namespace Ages.Wind
 {
     /// <summary>Instances of one wind species, drawn indirectly and skinned from the world's bone buffer.</summary>
     [ExecuteAlways, AddComponentMenu("AGES/Wind/Wind Foliage Renderer")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class WindFoliageRenderer : MonoBehaviour
     {
         [Serializable]
@@ -56,7 +57,30 @@ namespace Ages.Wind
             Rebuild();
         }
 
-        void OnEnable() => m_Dirty = true;
+        void OnEnable()
+        {
+            m_Dirty = true;
+            BindFallbackBuffers();
+        }
+
+        static GraphicsBuffer s_Fallback;
+
+        // Passes that draw the foliage material without this renderer's buffers (previews, depth-only passes) read zeros.
+        static void BindFallbackBuffers()
+        {
+            if (s_Fallback == null)
+            {
+                s_Fallback = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 64, 128) { name = "AGES wind fallback" };
+                s_Fallback.SetData(new Vector4[64 * 8]);
+                Application.quitting += () => { s_Fallback?.Release(); s_Fallback = null; };
+#if UNITY_EDITOR
+                UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += () => { s_Fallback?.Release(); s_Fallback = null; };
+#endif
+            }
+            Shader.SetGlobalBuffer("_AgesWindBones", s_Fallback);
+            Shader.SetGlobalBuffer("_AgesWindPreviousBones", s_Fallback);
+            Shader.SetGlobalBuffer("_AgesWindInstances", s_Fallback);
+        }
         void OnValidate() => m_Dirty = true;
         void OnDisable() => Release();
 
