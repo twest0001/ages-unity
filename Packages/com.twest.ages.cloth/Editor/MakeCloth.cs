@@ -233,6 +233,12 @@ namespace Ages.Cloth.EditorTools
             string path = AgesPaths.Unique(AgesPaths.ForObject(source, "Cloth"), source.name + "Cloth");
             asset.name = Path.GetFileNameWithoutExtension(path);
             var settings = ClothPresets.Create(preset);
+            // Keep the step small whatever the frame rate: a slow editor frame must not tear thin trim and hems.
+            settings.dynamicSubstepDeltaTime = 1f / 60f;
+            settings.maxIterationCount = Mathf.Max(settings.maxIterationCount, 12);
+            // Thin trim strips and hems crumple in gusts when bending is nearly free: a floor keeps edges straight.
+            settings.iterationCount = Mathf.Max(settings.iterationCount, 6);
+            if (settings.bendingStiffness.low < 0.6f) settings.bendingStiffness = new ClothWeighted(0.6f);
             asset.defaultSettings = settings;
             AssetDatabase.CreateAsset(asset, path);
             AssetDatabase.AddObjectToAsset(settings, asset);
@@ -245,7 +251,7 @@ namespace Ages.Cloth.EditorTools
             cloth.asset = asset;
             cloth.worldCollision = 0;
             if (options.autoColliders && geometry != null && geometry.Colliders != null)
-                result.colliders = geometry.Colliders.Add(cloth, bounds, options.colliderMargin, geometry);
+                result.colliders = geometry.Colliders.Add(cloth, bounds, options.colliderMargin, geometry, FreeVertices(asset.lods[0], matrix));
             ClothPresets.Apply(cloth, preset);
             var made = Undo.AddComponent<AgesMadeCloth>(go);
             made.original = mr;
@@ -411,6 +417,15 @@ namespace Ages.Cloth.EditorTools
             }
         }
 
+        static List<Vector3> FreeVertices(ClothSimLod lod, Matrix4x4 matrix)
+        {
+            var max = lod.GetOrAddMap(AgesClothConfigH.AGES_CLOTH_MAP_MAX_DISTANCE, 0).values;
+            var result = new List<Vector3>();
+            for (int i = 0; i < lod.positions.Length; i++)
+                if (max[i] > 0) result.Add(matrix.MultiplyPoint3x4(lod.positions[i]));
+            return result;
+        }
+
         static float TypicalEdge(ClothSimLod lod, Vector3[] world)
         {
             var lengths = new List<float>();
@@ -522,7 +537,7 @@ namespace Ages.Cloth.EditorTools
             readonly Dictionary<string, AgesClothShape> _shapes = new Dictionary<string, AgesClothShape>();
 
             /// <summary>Fits and assigns shapes to the cloth; returns how many it uses.</summary>
-            public int Add(AgesCloth cloth, Bounds bounds, float margin, SceneGeometry geometry)
+            public int Add(AgesCloth cloth, Bounds bounds, float margin, SceneGeometry geometry, List<Vector3> freeVertices)
             {
                 var area = bounds;
                 area.Expand(margin * 2);
@@ -533,6 +548,7 @@ namespace Ages.Cloth.EditorTools
                 for (int i = 0; i < boxes.Count; i++)
                 {
                     if (count >= MaxPerCloth) break;
+                    if (!ClearOfRestPose(ref boxes, i, full[i], freeVertices)) continue;
                     var shape = Shape(boxes[i], full[i]);
                     if (!cloth.shapes.Contains(shape)) cloth.shapes.Add(shape);
                     count++;
@@ -542,12 +558,62 @@ namespace Ages.Cloth.EditorTools
             }
 
             // b is the patch clipped to the area around the cloth, whole the patch itself (round columns are judged on that).
+            /// <summary>
+            /// A collider the rest pose already penetrates would shove the cloth around from the first frame.
+            /// Flat patches (walls) are pulled back behind the nearest free vertex; any other penetrating shape is dropped.
+            /// </summary>
+            static bool ClearOfRestPose(ref List<Bounds> boxes, int index, Bounds whole, List<Vector3> free)
+            {
+                var b = boxes[index];
+                const float clearance = 0.015f;
+                var inflated = b;
+                inflated.Expand(clearance * 2);
+                bool column = IsColumn(b, whole);
+                if (column)
+                {
+                    float r = Mathf.Max(0.02f, (whole.extents.x + whole.extents.z) * 0.5f);
+                    var c = whole.center;
+                    foreach (var v in free)
+                        if (v.y >= b.min.y - r && v.y <= b.max.y + r && new Vector2(v.x - c.x, v.z - c.z).magnitude < r + clearance) return false;
+                    return true;
+                }
+                int axis = 0;
+                var size = b.size;
+                for (int a = 1; a < 3; a++) if (size[a] < size[axis]) axis = a;
+                var inside = new List<Vector3>();
+                foreach (var v in free)
+                    if (inflated.Contains(v)) inside.Add(v);
+                if (inside.Count == 0) return true;
+                if (size[axis] > 0.08f) return false; // a solid block: not a wall to trim
+                float side = 0;
+                foreach (var v in free) side += v[axis] - b.center[axis];
+                float s = side >= 0 ? 1 : -1;
+                float e = b.extents[axis];
+                float nearest = float.MaxValue; // distance toward the cloth side of the nearest penetrating vertex
+                foreach (var v in inside) nearest = Mathf.Min(nearest, s * (v[axis] - b.center[axis]));
+                float front = Mathf.Min(e, nearest - clearance);
+                const float back = 0.06f;
+                if (front <= -e) return false;
+                var center = b.center;
+                center[axis] += s * (front - back) * 0.5f;
+                var ext = b.extents;
+                ext[axis] = (front + back) * 0.5f;
+                boxes[index] = new Bounds(center, ext * 2);
+                return true;
+            }
+
+            static bool IsColumn(Bounds b, Bounds whole)
+            {
+                float horizontal = Mathf.Max(whole.extents.x, whole.extents.z) * 2, small = Mathf.Min(whole.extents.x, whole.extents.z) * 2;
+                return b.size.y >= 1.5f * horizontal && small >= 0.6f * horizontal && horizontal < 1.5f;
+            }
+
             AgesClothShape Shape(Bounds b, Bounds whole)
             {
                 var c = b.center;
                 var e = b.extents;
                 float horizontal = Mathf.Max(whole.extents.x, whole.extents.z) * 2, small = Mathf.Min(whole.extents.x, whole.extents.z) * 2;
-                bool column = e.y * 2 >= 1.5f * horizontal && small >= 0.6f * horizontal && horizontal < 1.5f;
+                bool column = IsColumn(b, whole);
                 if (column)
                 {
                     c = new Vector3(whole.center.x, b.center.y, whole.center.z);

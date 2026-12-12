@@ -225,6 +225,29 @@ namespace Ages.Cloth.Tests
         }
 
         [Test]
+        public void ColliderThatTheRestPoseTouchesIsPulledBack()
+        {
+            var go = Hanging("Curtain", Grid(10, 10, 2, 3, false), new Vector3(0, 3, 0));
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            _objects.Add(wall);
+            Object.DestroyImmediate(wall.GetComponent<Collider>());
+            wall.transform.position = new Vector3(0, 1.5f, 0.012f); // cloth hangs 1.2 cm in front of it
+            wall.transform.localScale = new Vector3(6, 3, 1);
+            var r = Make(go, NoWind());
+            var lod = r.asset.lods[0];
+            var max = lod.GetOrAddMap(AgesClothConfigH.AGES_CLOTH_MAP_MAX_DISTANCE, 0).values;
+            Assert.Greater(r.colliders, 0);
+            foreach (var shape in r.cloth.shapes)
+            {
+                Assert.AreEqual(ClothShapeType.Box, shape.type);
+                var box = new Bounds(shape.transform.TransformPoint(shape.center), shape.halfExtents * 2);
+                for (int i = 0; i < max.Length; i++)
+                    if (max[i] > 0)
+                        Assert.IsFalse(box.Contains(r.clothObject.transform.TransformPoint(lod.positions[i])), "free vertex " + i + " starts inside a collider");
+            }
+        }
+
+        [Test]
         public void CollidersCanBeSwitchedOff()
         {
             var go = Hanging("Curtain", Grid(6, 6, 1, 2, false), new Vector3(0, 3, 0));

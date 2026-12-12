@@ -40,7 +40,8 @@ and not the top band, so the rest can sway. Tall hanging pieces such as curtains
 **Add colliders from nearby geometry** (on by default, **Collider margin** 0.3 m) fits collision shapes to the meshes around each cloth, so wind cannot push it
 through columns, walls or arches: connected patches of nearby triangles become capsules (round vertical pieces) or boxes, clipped to the cloth's bounds plus the margin.
 They sit under one `Cloth Colliders` object, are shared by the cloths of one run, are listed in each `AgesCloth.shapes`, and are removed again by Revert when no cloth uses them.
-(The SDF package is not used for this yet.)
+A collider that the rest pose already touches is pulled back (walls) or left out (columns), so nothing shoves the cloth on the first frame.
+(The SDF package is not used for this yet.) Made cloth also steps in slices of at most 1/60 s whatever the editor frame rate, with a bending floor so hems and thin trim strips stay straight in gusts.
 
 Defaults follow the size: tall and narrow (height at least 2.5x the width) is a **Banner**, at least 1.2 m tall a **Curtain**, smaller a **Flag**.
 Untick *Pick settings by size* to choose a preset yourself. Assets go to `Assets/AGES/Cloth/` (or next to the scene, per the AGES path settings).
