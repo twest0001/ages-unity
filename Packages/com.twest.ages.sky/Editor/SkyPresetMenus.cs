@@ -52,7 +52,7 @@ namespace Ages.Sky.Editor
         [AgesPreset(Package, "Sky", "Dense Fog", Order = 1, Description = "Thick fog that hides the distance, under a dim sun.")]
         public static void DenseFog() => Look("Dense Fog", SkyPresetKind.FoggyValley, 25f, 120f, 0.8f, 0.6f, 0.3f, (a, f, c) =>
         {
-            f.densityPerM *= 3f;
+            f.densityPerM *= 1.2f; // 0.012 per metre: thick, yet a courtyard stays readable
             f.heightFalloffPerM *= 0.4f;
             f.volumetricExtinctionScale = 2.5f;
         });

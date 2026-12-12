@@ -176,6 +176,7 @@ namespace Ages.Sky.Editor
             var c = (AgesHeightFog)target;
             foreach (var i in SkyIssues.NeedsEnvironment(c)) yield return i;
             foreach (var i in SkyIssues.OnlyOne(c)) yield return i;
+            foreach (var i in SkyHazeCheck.For(c)) yield return i;
         }
     }
 

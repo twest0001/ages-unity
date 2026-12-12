@@ -25,6 +25,8 @@ The camera needs no special setup. Post-processing with tonemapping is recommend
 | Volumetric Clouds | A ray-marched cloud layer with shadows on the atmosphere and fog. |
 | Sky Light (Sun or Moon) | On a directional light: the atmosphere decides its colour and intensity. |
 
+A new Height Fog starts gentle (0.0005 per meter) so a courtyard or street 20 to 50 m across stays crisp and only the far distance hazes. The original's default, 0.002 per metre, is meant for landscapes, and a number copied from the original's 0.02 default and typed into the per-metre field is ten times too much. When the fog would hide a quarter of the view in a small scene, the inspector warns and **Make crisp** puts the density back.
+
 Values start from the library's defaults; the **Defaults** button in each inspector restores them.
 
 ## Exposure and light units

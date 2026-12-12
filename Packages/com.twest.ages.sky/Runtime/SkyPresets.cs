@@ -28,7 +28,7 @@ namespace Ages.Sky
                     atmosphere.mieAnisotropy = 0.72f;
                     atmosphere.mieExponentialDistributionKm *= 1.6f;
                     atmosphere.aerialPerspectiveViewDistanceScale = 2f;
-                    fog.densityPerM *= 1.5f;
+                    fog.densityPerM = SkyHaze.LandscapeDensityPerM * 1.5f;
                     clouds.model.coverage = 0.6f;
                     break;
                 case SkyPresetKind.MarsLike:
@@ -51,7 +51,7 @@ namespace Ages.Sky
                     break;
                 case SkyPresetKind.FoggyValley:
                     atmosphere.mieScatteringScalePerKm *= 2f;
-                    fog.densityPerM *= 12f;
+                    fog.densityPerM = 0.01f;
                     fog.heightFalloffPerM *= 3f;
                     fog.flags |= HeightFogFlags.VolumetricFog;
                     fog.volumetricAlbedo = Color.white;

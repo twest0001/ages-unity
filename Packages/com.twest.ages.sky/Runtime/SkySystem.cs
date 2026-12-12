@@ -127,6 +127,8 @@ namespace Ages.Sky
             var n = new AgesSkyHeightFog { size = (uint)sizeof(AgesSkyHeightFog), version = AgesSkyH.AGES_SKY_HEIGHT_FOG_VERSION };
             AgesCore.Check(b.api.default_height_fog(b.ctx, &n), "default_height_fog");
             NativeMap.FromNative(n, settings);
+            // The library's default is a landscape fog; a new fog starts gentle (see SkyHaze).
+            settings.densityPerM = SkyHaze.HumanScaleDensityPerM;
             return true;
         }
 
