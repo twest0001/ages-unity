@@ -33,3 +33,16 @@ transmittance only; no volume shadows on surfaces or between volumes, no `sky` i
 no depth-aware upsample for the lower presets, no use of a volume's own velocity for reprojection. Only
 density is exercised (the emission path is untested). No PlayMode tests. All atlas pools have a fixed size of
 16^3 tiles.
+
+## Presets
+
+Presets add a ready-made, editable setup to the open scene in one click, as one Undo step. Open them from **GameObject > AGES > Volumetrics**, the **Presets** dropdown with **Add to scene** on this system's row in the AGES Hub. Generated assets go to the AGES generated-files folder (`Volumetrics`, see Project Settings > AGES).
+
+| Preset | Medium |
+|---|---|
+| Smoke Puff | A 3 m ball of grey smoke. |
+| Smoke Column | A tall column of dark smoke that widens as it rises. |
+| Haze Bank | A wide, thin bank of pale haze. |
+
+Each cooks its density into a sparse volume asset.
+

@@ -212,6 +212,8 @@ namespace Ages.EditorKit
                 tools.Add(none);
             }
             main.Add(tools);
+            var presets = new AgesPresetBar(e.Package);
+            if (presets.Count > 0) main.Add(presets);
             row.Add(main);
             var docs = new Button(() => AgesDocs.Open(e.Package, "index")) { text = "?", tooltip = "Package documentation" };
             docs.AddToClassList("ages-icon-button");

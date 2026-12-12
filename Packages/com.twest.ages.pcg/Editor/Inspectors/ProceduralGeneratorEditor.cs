@@ -56,6 +56,7 @@ namespace Ages.Pcg.Editor
             graphRow.Add(open);
             graphRow.Add(create);
             body.Add(graphRow);
+            body.Add(new AgesPresetBar(PcgEditorMenus.Package));
 
             var actions = new VisualElement();
             actions.AddToClassList("ages-row");

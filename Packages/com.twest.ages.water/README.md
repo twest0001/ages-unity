@@ -32,3 +32,16 @@ zero where the outline runs onto a beach, or full waves are drawn over the land.
 5. `Tools > AGES > Water > Validate All` lists problems; inspectors offer fixes.
 
 From code: `AgesWaterManager.Instance.TrySample(position, true, out var sample)`, or `QueryAsync` for many points.
+
+## Presets
+
+Presets add a ready-made, editable setup to the open scene in one click, as one Undo step. Open them from **GameObject > AGES > Water**, the **Presets** dropdown with **Add to scene** on this system's row in the AGES Hub. Generated assets go to the AGES generated-files folder (`Water`, see Project Settings > AGES).
+
+| Preset | Body |
+|---|---|
+| Calm Lake | A 60 m lake with small ripples and clear blue-green water. |
+| Open Ocean | A large ocean with long swells and foam on the crests. |
+| Winding River | A 120 m river that bends across the scene, flowing at 2 m/s. |
+
+Each creates its own waves and material profile assets and adds the water manager and surface when the scene has none.
+

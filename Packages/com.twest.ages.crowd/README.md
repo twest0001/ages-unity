@@ -20,6 +20,19 @@ Draw lanes in the Scene view, cook them into a graph, and let a crowd walk it.
 
 Bindings in `Runtime/Generated/` come from `scripts/gen_bindings.py`; run it before opening the project.
 
+## Presets
+
+Presets add a ready-made, editable setup to the open scene in one click, as one Undo step. Open them from **GameObject > AGES > Crowd**, the **Presets** dropdown with **Add to scene** on this system's row in the AGES Hub. Generated assets go to the AGES generated-files folder (`Crowd`, see Project Settings > AGES).
+
+| Preset | Crowd |
+|---|---|
+| Quiet Street | A straight 80 m pavement, about 40 people. |
+| City Block Loop | A closed loop round a block, about 160 people. |
+| Busy Crossing | The block as a loop of three streets, 250 people and a traffic light at the crossing. |
+
+Each builds the lane graph, the crowd world and the spawner; press Play to watch them walk.
+
+
 ## Limits of this version
 
 - The presenter shows one set of visuals per world, not one per agent type.

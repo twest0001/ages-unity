@@ -73,6 +73,20 @@ var asset = ProceduralGraphAsset.Create("Rocks", b.Build(), meshes, prefabs, ass
 - `RaycastCommand` for the world raycasts a graph asks for, in the scene's physics scene.
 - `TerrainCallbacks`, so an edited terrain regenerates only the cells over the edit.
 
+## Presets
+
+Presets add a ready-made, editable setup to the open scene in one click, as one Undo step. Open them from **GameObject > AGES > Procedural Graph**, the **Presets** dropdown with **Add to scene** on this system's row in the AGES Hub and the generator's inspector. Generated assets go to the AGES generated-files folder (`Procedural/Presets`, see Project Settings > AGES).
+
+| Preset | What it adds |
+|---|---|
+| Forest Scatter | Rolling terrain, a soft-edged area that thins the trees towards its edge, noise clumps, pines and oaks, and a few boulders. The `Density` graph parameter changes the tree count. |
+| Rocks Along a Spline | A spline with boulders and pebbles scattered along it and dropped onto the ground. Move the knots and the rocks follow. |
+| Fenced Path | A spline with stepping stones down the middle and a two-rail fence 1.6 m either side. |
+| Village | A grid of small houses with ragged edges (noise and a soft area) and oak trees around it. |
+
+Each preset creates a terrain, the source objects (tagged spline or area), a generator and a `.procgraph` asset, and generates at once. The meshes and materials are made from primitives (`Procedural/Presets`), so a preset works in an empty URP scene. Applying a preset again reuses the existing graph asset, so your graph edits stay.
+
+
 ## Tests
 
 ```

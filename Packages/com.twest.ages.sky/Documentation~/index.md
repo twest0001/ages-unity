@@ -79,6 +79,21 @@ prints `AGES-PASS` or `AGES-FAIL` per check. `Ages.Sky.Editor.SkyBatch.Run` (wit
 sample, records its video frames in Play mode (TAA and the histories run as in a game) and captures the
 windows.
 
+## Presets
+
+Presets add a ready-made, editable setup to the open scene in one click, as one Undo step. Open them from **GameObject > AGES > Sky**, the **Presets** dropdown with **Add to scene** on this system's row in the AGES Hub. Generated assets go to the AGES generated-files folder (`Sky`, see Project Settings > AGES).
+
+| Preset | Look |
+|---|---|
+| Clear Day | High sun, deep blue sky, a few small clouds. |
+| Sunset | Sun on the horizon, hazy warm sky, broken clouds. |
+| Overcast | Grey even sky under thick cloud, soft light. |
+| Night | Sun well below the horizon, exposure raised. |
+| Morning Mist | Low sun and thin volumetric mist. |
+| Dense Fog | Thick fog under a dim sun. |
+| Fog Bank | A local fog volume to move and scale. |
+
+
 ## Limits in this version
 
 - Temporal Anti-aliasing on the camera (it needs Post Processing on) gives the smoothest clouds. The cloud

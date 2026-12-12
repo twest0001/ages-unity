@@ -37,6 +37,19 @@ Create **AGES > Wind > Wind Species**. Give it a prefab with a skinned mesh, or 
 
 `-executeMethod Ages.Wind.Editor.Validation.WindValidation.Run` checks struct layouts, cooks a blade and drives the library. It does not check rendering, hot-swap or editor windows yet.
 
+## Presets
+
+Presets add a ready-made, editable setup to the open scene in one click, as one Undo step. Open them from **GameObject > AGES > Wind**, the **Presets** dropdown with **Add to scene** on this system's row in the AGES Hub. Generated assets go to the AGES generated-files folder (`Wind`, see Project Settings > AGES).
+
+| Preset | Wind |
+|---|---|
+| Gentle Breeze | 3 m/s, soft slow gusts. |
+| Steady Wind | 8 m/s, moderate gusts. |
+| Storm | 18 m/s, violent gusts, heavy turbulence. |
+
+Each reuses or adds the wind world and adds a directional source along its forward axis.
+
+
 ## Limits in this version
 
 - Continuous force strength is not delayed by distance (`history_samples`, `propagation_compression` have no effect). Events do travel.

@@ -1,0 +1,25 @@
+{
+    "name": "Ages.Post.Presets.Tests",
+    "rootNamespace": "Ages.Post.Tests",
+    "references": [
+        "Ages.Runtime",
+        "Ages.EditorKit",
+        "Ages.Post.Runtime",
+        "Ages.Post.Editor",
+        "Unity.RenderPipelines.Core.Runtime",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "autoReferenced": false
+}
