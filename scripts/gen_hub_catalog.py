@@ -53,6 +53,8 @@ CATEGORY = {
     "com.twest.ages.camera": "Gameplay",
     "com.twest.ages.cine": "Gameplay",
     "com.twest.ages.crowd": "Gameplay",
+    "com.twest.ages.charactersetup": "Gameplay",
+    "com.twest.ages.vehiclesetup": "Gameplay",
     "com.twest.ages.dialog": "Gameplay",
     "com.twest.ages.envq": "Gameplay",
     "com.twest.ages.gplay": "Gameplay",

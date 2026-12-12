@@ -1,0 +1,19 @@
+{
+  "name": "com.twest.ages.charactersetup",
+  "version": "0.1.0",
+  "displayName": "AGES Character Setup",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. One-click humanoid character setup: humanoid import, colliders, an automatic ragdoll with human joint limits, animation to ragdoll blending with get-up, an active ragdoll for readable stumbles, wind and impact pushes, and outfit and material swaps.",
+  "unity": "6000.7",
+  "license": "MIT (C#)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.twest.ages.wind": "0.1.0",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.physics": "1.0.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

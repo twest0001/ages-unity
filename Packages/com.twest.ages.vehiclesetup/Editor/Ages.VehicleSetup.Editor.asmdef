@@ -1,0 +1,7 @@
+{
+    "name": "Ages.VehicleSetup.Editor",
+    "rootNamespace": "Ages.VehicleSetup.EditorTools",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Ages.VehicleSetup", "Ages.Vehicles"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

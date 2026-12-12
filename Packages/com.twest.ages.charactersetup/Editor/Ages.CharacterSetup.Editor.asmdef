@@ -1,0 +1,7 @@
+{
+    "name": "Ages.CharacterSetup.Editor",
+    "rootNamespace": "Ages.CharacterSetup.EditorTools",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Ages.CharacterSetup", "Ages.Wind.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

@@ -312,7 +312,7 @@ namespace VirtualGeometry.Raster
                 mpb.SetBuffer(VGShaderIds.SwClusters, d.Ctx.View.SwClusters);
                 mpb.SetBuffer(VGShaderIds.HwClusters, d.Ctx.View.HwClusters);
                 mpb.SetBuffer(VGShaderIds.VisBuffer, d.Ctx.View.VisBuffer);
-                mpb.SetFloat(DebugView, (int)d.Ctx.Settings.debugView);
+                mpb.SetFloat(DebugView, (int)VGDebugOverride.Get(d.Ctx.CameraData.camera, d.Ctx.Settings.debugView));
                 mpb.SetFloat(FlipY, d.Ctx.CameraData.IsRenderTargetProjectionMatrixFlipped(d.Color, d.Depth) ? 0f : 1f);
                 mpb.SetVectorArray(AmbientSH, m_SH);
                 // Per-object data a full-screen draw does not get: the default environment reflection.

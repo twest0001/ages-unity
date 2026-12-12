@@ -1,0 +1,6 @@
+{
+    "name": "Ages.CharacterSetup",
+    "rootNamespace": "Ages.CharacterSetup",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Ages.Wind.Runtime"],
+    "autoReferenced": true
+}

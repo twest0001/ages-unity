@@ -274,6 +274,8 @@ SYSTEM_BADGES = {
     "com.twest.ages.camera": ("#7f64e0", "Ca", ['Asset', 'Component']),
     "com.twest.ages.cine": ("#6481e0", "Ci", ['Asset', 'Component']),
     "com.twest.ages.crowd": ("#64dee0", "Cr", ['Asset', 'Component', 'World']),
+    "com.twest.ages.charactersetup": ("#e0a064", "Ch", ['Asset', 'Component']),
+    "com.twest.ages.vehiclesetup": ("#e0c864", "Ve", ['Component']),
     "com.twest.ages.custom": ("#64e073", "CC", ['Asset', 'Component']),
     "com.twest.ages.deform": ("#6479e0", "De", ['Asset', 'Component']),
     "com.twest.ages.destruct": ("#646be0", "De", ['Asset', 'Component', 'World']),

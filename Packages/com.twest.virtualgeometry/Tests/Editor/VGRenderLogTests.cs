@@ -150,6 +150,85 @@ namespace VirtualGeometry.Tests
             }
         }
 
+        static Color32 Center(Camera cam, RenderTexture rt)
+        {
+            cam.targetTexture = rt;
+            for (int i = 0; i < 10; i++) cam.Render();
+            var previous = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            RenderTexture.active = previous;
+            var pixel = tex.GetPixel(rt.width / 2, rt.height / 2);
+            Object.DestroyImmediate(tex);
+            return pixel;
+        }
+
+        [Test]
+        public void DebugViewOverride_ChangesOnlyTheCameraItIsSetOn()
+        {
+            var a = new GameObject("a").AddComponent<Camera>();
+            var b = new GameObject("b").AddComponent<Camera>();
+            try
+            {
+                Assert.AreEqual(VGDebugView.None, VGDebugOverride.Of(a));
+                VGDebugOverride.Set(a, VGDebugView.Clusters);
+                Assert.AreEqual(VGDebugView.Clusters, VGDebugOverride.Of(a));
+                Assert.AreEqual(VGDebugView.None, VGDebugOverride.Of(b), "other cameras keep the feature's setting");
+                Assert.AreEqual(VGDebugView.Depth, VGDebugOverride.Get(b, VGDebugView.Depth));
+                VGDebugOverride.Set(a, VGDebugView.None);
+                Assert.AreEqual(VGDebugView.None, VGDebugOverride.Of(a), "None removes the override");
+            }
+            finally { VGDebugOverride.Clear(); Object.DestroyImmediate(a.gameObject); Object.DestroyImmediate(b.gameObject); }
+        }
+
+        [Test]
+        public void DebugViewOverride_ColorsThatCameraOnly()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !SystemInfo.supportsComputeShaders)
+                Assert.Ignore("needs a GPU with compute shaders");
+            string dir = Folder + "/LogTest";
+            InstallPipeline(dir, false);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var mesh = Sphere("VGLogTestDebug");
+            AssetDatabase.CreateAsset(mesh, dir + "/Debug.asset");
+            var lit = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            lit.SetColor("_BaseColor", Color.white);
+            AssetDatabase.CreateAsset(lit, dir + "/Debug.mat");
+            var ball = new GameObject("ball") { isStatic = true };
+            ball.AddComponent<MeshFilter>().sharedMesh = mesh;
+            ball.AddComponent<MeshRenderer>().sharedMaterial = lit;
+            var s = VGProjectSettings.instance;
+            int savedMin = s.minTriangles; bool savedStatic = s.staticOnly;
+            s.minTriangles = 200; s.staticOnly = true;
+            try { VGJobs.RunNow(VGAuto.ConvertScene(scene, new VGResult())); }
+            finally { s.minTriangles = savedMin; s.staticOnly = savedStatic; }
+            var light = new GameObject("sun").AddComponent<Light>();
+            light.type = LightType.Directional;
+            var rtA = new RenderTexture(64, 64, 24);
+            var rtB = new RenderTexture(64, 64, 24);
+            var a = new GameObject("a").AddComponent<Camera>();
+            var b = new GameObject("b").AddComponent<Camera>();
+            a.transform.position = b.transform.position = new Vector3(0, 0, -4);
+            try
+            {
+                var plainA = Center(a, rtA);
+                var plainB = Center(b, rtB);
+                Assert.AreEqual(plainA, plainB, "same view, same picture");
+                VGDebugOverride.Set(a, VGDebugView.Clusters);
+                var debugA = Center(a, rtA);
+                var stillB = Center(b, rtB);
+                Assert.AreNotEqual(plainA, debugA, "the override colors camera a");
+                Assert.AreEqual(plainB, stillB, "camera b is unchanged");
+            }
+            finally
+            {
+                VGDebugOverride.Clear();
+                Object.DestroyImmediate(a.gameObject); Object.DestroyImmediate(b.gameObject);
+                rtA.Release(); rtB.Release(); Object.DestroyImmediate(rtA); Object.DestroyImmediate(rtB);
+            }
+        }
+
         [Test]
         public void GameSceneAndPreviewCamerasAndReflectionProbe_LeaveNoBufferUnbound()
         {

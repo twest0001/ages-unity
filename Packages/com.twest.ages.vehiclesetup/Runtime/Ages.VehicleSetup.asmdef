@@ -1,0 +1,6 @@
+{
+    "name": "Ages.VehicleSetup",
+    "rootNamespace": "Ages.VehicleSetup",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Ages.Vehicles"],
+    "autoReferenced": true
+}

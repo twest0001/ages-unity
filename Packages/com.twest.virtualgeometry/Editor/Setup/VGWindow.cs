@@ -78,6 +78,15 @@ namespace VirtualGeometry.EditorTools
             remove.Add(rrow);
             content.Add(remove);
 
+            var debug = new AgesSection("Debug view", "vg-debug");
+            var debugField = new EnumField("Scene view", VGSceneDebug.Get(VGSceneDebug.Target()))
+            {
+                tooltip = "Colors every open Scene view by clusters, triangles, level of detail, raster path or depth. None draws normally. The renderer asset is not edited. Also in the Scene view's overlay menu and under Tools > AGES > Virtual Geometry > Debug View.",
+            };
+            debugField.RegisterValueChangedCallback(e => VGSceneDebug.SetAll((VGDebugView)e.newValue));
+            debug.Add(debugField);
+            content.Add(debug);
+
             var settings = new AgesSection("Settings", "vg-settings");
             var s = VGProjectSettings.instance;
             var min = new IntegerField("Minimum triangles") { value = s.minTriangles, tooltip = "Meshes with fewer triangles stay ordinary meshes." };

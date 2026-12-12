@@ -146,6 +146,23 @@
       "sampleMenu": ""
     },
     {
+      "name": "com.twest.ages.charactersetup",
+      "displayName": "AGES Character Setup",
+      "description": "One-click humanoid character setup: humanoid import, colliders, an automatic ragdoll with human joint limits",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor",
+        "com.twest.ages.wind"
+      ],
+      "gettingStarted": "1. Select a character in the scene (or a model in the Project window). 2. GameObject > AGES > Character Setup > Set Up Selected Character. Or open Window > AGES > Character Setup > Character Setup and press Set up everything. 3. Press Play, select the character and use Fall, Stumble and Get up on the Character Ragdoll inspector.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.charactersetup/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
+    },
+    {
       "name": "com.twest.ages.cine",
       "displayName": "AGES Cinematics",
       "description": "Cinematic sequences: keyed tracks, blending, nested sequences, events, camera cuts and state restore",
@@ -936,6 +953,23 @@
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.vehicles/Documentation~/index.md",
       "hasSamples": true,
       "sampleMenu": "Tools/AGES/Vehicles/Build Sample Scene"
+    },
+    {
+      "name": "com.twest.ages.vehiclesetup",
+      "displayName": "AGES Vehicle Setup",
+      "description": "One-click vehicle setup from a car or truck model: wheels found by name or shape, AGES vehicle physics or wheel colliders",
+      "category": "Gameplay",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor",
+        "com.twest.ages.vehicles"
+      ],
+      "gettingStarted": "1. Select the vehicle model in the scene. 2. GameObject > AGES > Vehicle Setup > Set Up Selected Vehicle. Or open Window > AGES > Vehicle Setup > Vehicle Setup, pick a preset and press Set up everything. 3. Press Play and drive with the sliders on the Vehicle Controller inspector, or call SetInput(throttle, steer) from your own input code.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.vehiclesetup/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.vfx",

@@ -32,6 +32,8 @@
     "com.twest.ages.crowd",
     "com.twest.ages.wind",
     "com.twest.ages.sdf",
+    "com.twest.ages.charactersetup",
+    "com.twest.ages.vehiclesetup",
     "com.twest.ages.credits",
     "com.twest.ages.assetfetch",
     "com.twest.ages.sockets",
