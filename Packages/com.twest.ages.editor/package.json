@@ -1,0 +1,14 @@
+{
+  "name": "com.twest.ages.editor",
+  "version": "0.1.0",
+  "displayName": "AGES Editor Kit",
+  "description": "Shared editor UI for AGES packages: base window and inspector, the AGES stylesheet (light and dark), common controls, and the AGES hub (Window > AGES > Hub). AGES is an independently maintained fork of Unreal Engine systems; this package holds only AGES's own code (MIT) and no code derived from Unreal Engine.",
+  "unity": "6000.7",
+  "license": "MIT",
+  "dependencies": {
+    "com.twest.ages": "0.1.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

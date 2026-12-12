@@ -1,0 +1,80 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: clears, indirect argument fix-up and dirty marking.
+#pragma use_dxc
+#pragma kernel AgesVsmClearTexture
+#pragma kernel AgesVsmClearUints
+#pragma kernel AgesVsmClearMetadata
+#pragma kernel AgesVsmFinalizeArgs
+#pragma kernel AgesVsmMarkUncachedPagesDirty
+
+#define AGES_VSM_BIND_PAGE_FLAGS
+#include "Packages/com.twest.ages.shadows/Shaders/AgesVsmBindings.hlsl"
+#include "Packages/com.twest.ages.shadows/Shaders/EpicDerived/Common/AgesVsmPageAccessCommon.hlsl"
+
+RWTexture2D<uint> _AgesVsmClearTexture;
+uint2 _AgesVsmClearSize;
+
+[numthreads(8, 8, 1)]
+void AgesVsmClearTexture(uint3 id : SV_DispatchThreadID)
+{
+    if (all(id.xy < _AgesVsmClearSize))
+        _AgesVsmClearTexture[id.xy] = 0u;
+}
+
+RWStructuredBuffer<uint> _AgesVsmClearBuffer;
+uint _AgesVsmClearCount;
+
+[numthreads(64, 1, 1)]
+void AgesVsmClearUints(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < _AgesVsmClearCount)
+        _AgesVsmClearBuffer[id.x] = 0u;
+}
+
+RWStructuredBuffer<AgesVsmPageMetadata> _AgesVsmPageMetadata;
+
+[numthreads(64, 1, 1)]
+void AgesVsmClearMetadata(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < _AgesVsmClearCount)
+        _AgesVsmPageMetadata[id.x] = (AgesVsmPageMetadata)0;
+}
+
+RWByteAddressBuffer _AgesVsmIndirectArgsOut;
+RWStructuredBuffer<uint> _AgesVsmSelectedPagesOut;
+uint _AgesVsmSelectedTileCountOffset;
+
+// Word 0 holds the number of groups wanted; turn it into (x, y, 1) rows of
+// 32768 (a dimension is limited to 65535) and keep the count for the kernel.
+[numthreads(1, 1, 1)]
+void AgesVsmFinalizeArgs()
+{
+    const uint count = _AgesVsmIndirectArgsOut.Load(0);
+    _AgesVsmIndirectArgsOut.Store3(0, uint3(min(count, 32768u), (count + 32767u) / 32768u, 1u));
+    _AgesVsmSelectedPagesOut[_AgesVsmSelectedTileCountOffset] = count;
+}
+
+StructuredBuffer<AgesVsmPageMetadata> _AgesVsmPageMetadataIn;
+RWStructuredBuffer<uint> _AgesVsmDirtyPageFlags;
+
+// Casters only mark nothing as written, so every page that was open for
+// rendering counts as dirty (a superset of what was drawn into).
+[numthreads(64, 1, 1)]
+void AgesVsmMarkUncachedPagesDirty(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= AgesVsmMaxPhysicalPages())
+        return;
+    const AgesVsmPageMetadata metadata = _AgesVsmPageMetadataIn[id.x];
+    if ((metadata.flags & AGES_VSM_FLAG_ALLOCATED) == 0u || (metadata.flags & AGES_VSM_EXTENDED_FLAG_UNREFERENCED) != 0u)
+        return;
+    const AgesVsmPageOffset pageOffset = AgesVsmCalcPageOffset(
+        AgesVsmMakeHandle(metadata.vsmId), metadata.mipLevel, metadata.pageAddress);
+    const uint pageFlags = _AgesVsmPageFlags[pageOffset.texelAddress];
+
+    const bool separateStatic = AgesVsmStaticCachedArrayIndex() != 0u;
+    const uint dynamicMask = separateStatic ? AGES_VSM_FLAG_DYNAMIC_UNCACHED : AGES_VSM_FLAG_ANY_UNCACHED;
+    if ((pageFlags & dynamicMask) != 0u)
+        _AgesVsmDirtyPageFlags[id.x] = 1u;
+    if (separateStatic && (pageFlags & AGES_VSM_FLAG_STATIC_UNCACHED) != 0u)
+        _AgesVsmDirtyPageFlags[id.x + AgesVsmMaxPhysicalPages()] = 1u;
+}

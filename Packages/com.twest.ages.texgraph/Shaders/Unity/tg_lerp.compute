@@ -1,0 +1,9 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    return lerp(AGES_TG_SAMPLE(0, uv), AGES_TG_SAMPLE(1, uv), AGES_TG_SAMPLE(2, uv));
+}

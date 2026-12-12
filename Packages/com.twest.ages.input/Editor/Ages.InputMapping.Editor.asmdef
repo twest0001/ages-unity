@@ -1,0 +1,8 @@
+{
+    "name": "Ages.InputMapping.Editor",
+    "rootNamespace": "Ages.InputMapping.EditorTools",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Ages.InputMapping", "Unity.InputSystem"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

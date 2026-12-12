@@ -1,0 +1,17 @@
+{
+    "name": "Ages.Facerig.Editor",
+    "rootNamespace": "Ages.Facerig.EditorTools",
+    "references": [
+        "Ages.Facerig",
+        "Ages.Runtime",
+        "Ages.EditorKit",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

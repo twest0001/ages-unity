@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb3aa75ba2ab94b0f859af41e101a378, type: 3}
+  m_Name: ArenaDatabase
+  m_EditorClassIdentifier: Ages.Ability::Ages.Ability.AbilityDatabase
+  tags: {fileID: 11400000, guid: 0cd0b6e60dcc89bf3bf2943fde68b257, type: 2}
+  cues: {fileID: 11400000, guid: 0f87acf2913dd3fa9bbd086187332105, type: 2}
+  assets:
+  - {fileID: 11400000, guid: 77fe0799b60057aba9f3b85b3e4b6c16, type: 2}
+  - {fileID: 11400000, guid: efeaafeebff645c80838be9f40d9b8ce, type: 2}
+  - {fileID: 11400000, guid: e507025629648e7e1a06d1e499868503, type: 2}
+  - {fileID: 11400000, guid: 7520d2f1e68fbd7959dd103a26253413, type: 2}
+  - {fileID: 11400000, guid: e8c806474890f4022b0405d75b9d26b3, type: 2}
+  - {fileID: 11400000, guid: 1ffef273cb319fc2f8c2edd879f81a2b, type: 2}
+  - {fileID: 11400000, guid: a007caec598ab2fde9658a13d136859b, type: 2}
+  - {fileID: 11400000, guid: f31f7b0713f159256a9528d539ebff72, type: 2}
+  - {fileID: 11400000, guid: 8d4e3fd1a7dc75b8fb339ab8aa5dce96, type: 2}
+  - {fileID: 11400000, guid: e5b6d35a4d9184f3a8d79dc9e7c3d2d3, type: 2}
+  - {fileID: 11400000, guid: 58004b69cbe4c000fb8d78791df2ad57, type: 2}
+  - {fileID: 11400000, guid: ea923061962a3fa53a08fc6e1c88bf61, type: 2}
+  - {fileID: 11400000, guid: 6e38b0705b3a606b99d4ebcf2678a85c, type: 2}

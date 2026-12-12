@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Terrain.Editor",
+    "rootNamespace": "Ages.Terrain.Editor",
+    "references": ["Ages.Terrain.Runtime", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

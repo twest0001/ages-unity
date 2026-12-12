@@ -1,0 +1,202 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5b60883c3bb804eb9fe6d7671afaab7, type: 3}
+  m_Name: Fireworks
+  m_EditorClassIdentifier: Ages.Vfx.Runtime::Ages.Vfx.VfxEffect
+  emitters:
+  - name: Sparks
+    enabled: 1
+    simulation: 1
+    maxParticles: 800
+    rateMin: 0
+    rateMax: 0
+    spawnProbability: 1
+    loopDuration: 2.8
+    loopDelay: 0
+    delayFirstLoopOnly: 0
+    loopCount: 0
+    bursts:
+    - time: 0
+      countMin: 260
+      countMax: 260
+      loopLimit: 0
+      probability: 1
+    - time: 0.35
+      countMin: 90
+      countMax: 90
+      loopLimit: 0
+      probability: 1
+    lifetimeMin: 1.5
+    lifetimeMax: 2.1
+    colorMin: {r: 1, g: 0.5, b: 0.2, a: 1}
+    colorMax: {r: 0.4, g: 0.8, b: 1, a: 1}
+    uniformColor: 1
+    uniformSize: 1
+    sizeMin: {x: 0.07, y: 0.07}
+    sizeMax: {x: 0.11, y: 0.11}
+    rotationMin: 0
+    rotationMax: 0
+    rotationRateMin: 0
+    rotationRateMax: 0
+    massMin: 1
+    massMax: 1
+    shape:
+      type: 1
+      surfaceOnly: 0
+      size: {x: 0.1, y: 0.1, z: 0.1}
+      offset: {x: 0, y: 0, z: 0}
+      axis: {x: 0, y: 1, z: 0}
+    velocityMin: {x: 0, y: 0, z: 0}
+    velocityMax: {x: 0, y: 0, z: 0}
+    coneVelocity: 0
+    coneAxis: {x: 0, y: 1, z: 0}
+    coneAngle: 40
+    coneInnerAngle: 0
+    coneSpeedMin: 3
+    coneSpeedMax: 5
+    coneFalloff: 0
+    pointVelocity: 1
+    pointOrigin: {x: 0, y: 0, z: 0}
+    pointSpeedMin: 3
+    pointSpeedMax: 6.5
+    gravity: {x: 0, y: -3.5, z: 0}
+    dragMin: 1.1
+    dragMax: 1.8
+    accelerationMin: {x: 0, y: 0, z: 0}
+    accelerationMax: {x: 0, y: 0, z: 0}
+    windScale: 1
+    useColorOverLife: 1
+    colorOverLife:
+      serializedVersion: 2
+      key0: {r: 1, g: 0.95, b: 0.7, a: 1}
+      key1: {r: 1, g: 0.45, b: 0.1, a: 1}
+      key2: {r: 0.8, g: 0.1, b: 0.05, a: 0}
+      key3: {r: 0, g: 0, b: 0, a: 0}
+      key4: {r: 0, g: 0, b: 0, a: 0}
+      key5: {r: 0, g: 0, b: 0, a: 0}
+      key6: {r: 0, g: 0, b: 0, a: 0}
+      key7: {r: 0, g: 0, b: 0, a: 0}
+      ctime0: 0
+      ctime1: 26214
+      ctime2: 65535
+      ctime3: 0
+      ctime4: 0
+      ctime5: 0
+      ctime6: 0
+      ctime7: 0
+      atime0: 0
+      atime1: 26214
+      atime2: 65535
+      atime3: 0
+      atime4: 0
+      atime5: 0
+      atime6: 0
+      atime7: 0
+      m_Mode: 0
+      m_ColorSpace: -1
+      m_NumColorKeys: 3
+      m_NumAlphaKeys: 3
+    useSizeOverLife: 0
+    sizeOverLife:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: -1
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: -1
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    useSizeBySpeed: 0
+    sizeBySpeed:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: 1
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 2
+        inSlope: 1
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    sizeBySpeedMin: 0
+    sizeBySpeedMax: 10
+    columns: 1
+    rows: 1
+    frameRate: 0
+    randomStartFrame: 0
+    renderer: 0
+    material: {fileID: 2100000, guid: ff182a8b74cde3ba9969a4488b906b01, type: 2}
+    mesh: {fileID: 0}
+    facing: 1
+    facingAxis: {x: 0, y: 1, z: 0}
+    velocityStretch: 0.07
+    meshScaleMin: {x: 1, y: 1, z: 1}
+    meshScaleMax: {x: 1, y: 1, z: 1}
+    uniformMeshScale: 1
+    useMeshScaleOverLife: 0
+    meshScaleOverLife:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0
+        outSlope: -1
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: -1
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    meshSpinMin: {x: 0, y: 0, z: 0}
+    meshSpinMax: {x: 0, y: 0, z: 0}
+    bounds:
+      m_Center: {x: 0, y: 0, z: 0}
+      m_Extent: {x: 7, y: 7, z: 7}

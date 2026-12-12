@@ -1,0 +1,334 @@
+// AGES: derived from Unreal Engine 5.9.0 source, tag 5.9.0-release, commit 3eff67728f3af055923319b71972e86b39cc77bd
+// Original: Engine/Shaders/Private/SeparableSSS.ush, PostProcessSubsurface.usf,
+//           SubsurfaceProfileCommon.ush, SubsurfaceBurleyNormalized.ush,
+//           BurleyNormalizedSSSCommon.ush, PostProcessSubsurfaceCommon.ush
+// Modified Code / Licensed Technology under the Unreal Engine EULA only
+// (see LICENSE-UnrealEngine-EULA.md). Not covered by the AGES licence.
+// Copyright Epic Games, Inc. All Rights Reserved.
+// Use of this file is governed by the Unreal Engine End User License Agreement in LICENSE.txt (https://www.unrealengine.com/eula), unless a custom license from Epic governs your use.
+//
+// Also: Uses Separable SSS. Copyright (C) 2012 by Jorge Jimenez and Diego Gutierrez.
+// The notice of the original follows.
+//
+// Modified by AGES: compute kernels, engine-neutral bindings, lighting taken from
+// a separate diffuse buffer, Substrate paths removed. The Burley kernel is reduced:
+// fixed sample count, no irradiance mips, no variance-driven adaptation, no
+// temporal accumulation.
+
+/**
+ * Copyright (C) 2012 Jorge Jimenez (jorge@iryoku.com)
+ * Copyright (C) 2012 Diego Gutierrez (diegog@unizar.es)
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ * 
+ *    1. Redistributions of source code must retain the above copyright notice,
+ *       this list of conditions and the following disclaimer.
+ *
+ *    2. Redistributions in binary form must reproduce the following disclaimer
+ *       in the documentation and/or other materials provided with the 
+ *       distribution:
+ *
+ *       "Uses Separable SSS. Copyright (C) 2012 by Jorge Jimenez and Diego
+ *        Gutierrez."
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS ``AS 
+ * IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, 
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR 
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL COPYRIGHT HOLDERS OR CONTRIBUTORS 
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR 
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF 
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS 
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN 
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) 
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE 
+ * POSSIBILITY OF SUCH DAMAGE.
+ *
+ * The views and conclusions contained in the software and documentation are 
+ * those of the authors and should not be interpreted as representing official
+ * policies, either expressed or implied, of the copyright holders.
+ */
+
+#pragma kernel SssSetupCS
+#pragma kernel SssBlurCS
+#pragma kernel SssRecombineCS
+#pragma kernel SssBurleyCS
+
+#include "../../ShaderLibrary/ages_sslight_common.hlsl"
+
+#define AGES_SS_SSS_HALF_RES (1u << 0)
+#define ROW_TINT_SCALE 0
+#define ROW_BOUNDARY_BLEED 4
+// The table's offsets are stored divided by these (SubsurfaceProfileCommon.ush).
+#define SUBSURFACE_KERNEL_SIZE 3.0
+#define SUBSURFACE_RADIUS_SCALE 1024.0
+#define ROW_SURFACE_ALBEDO 1
+#define ROW_MEAN_FREE_PATH 2
+#define DEC_MEAN_FREE_PATH_MM 500.0   // inverse of the table's 0.002
+#define DEC_WORLD_UNIT_SCALE 50.0     // inverse of the table's 0.02
+#define SSSS_OPACITY_THRESHOLD_EPS 0.10
+#define CLAMP_PDF 0.00001
+#ifndef AGES_SSLIGHT_BURLEY_SAMPLES
+#define AGES_SSLIGHT_BURLEY_SAMPLES 64
+#endif
+
+// Per pixel: r profile index / 255 (0 = none), g strength (radius scale).
+#ifndef AGES_SSLIGHT_LOAD_SSS
+Texture2D<float4> AgesSS_SssDataTexture;
+#define AGES_SSLIGHT_LOAD_SSS(p) AgesSS_SssDataTexture.Load(int3(p, 0)).rg
+#endif
+
+#define AGES_SSLIGHT_PROFILE_TABLE_DECLARED
+Texture2D<float4> AgesSS_ProfileTable;   // 66 texels wide, one row per profile
+Texture2D<float4> AgesSS_SssDiffuse;     // setup, recombine: diffuse lighting without albedo
+Texture2D<float4> AgesSS_SssInput;       // blur: rgb lighting, a view depth (0 = none)
+Texture2D<float4> AgesSS_SssFiltered;    // recombine: rgb lighting, a mask
+Texture2D<float4> AgesSS_SceneColor;     // recombine
+Texture2D<float4> AgesSS_BaseColor;      // recombine
+RWTexture2D<float4> AgesSS_SssOutput;
+int4 AgesSS_SssDirection;                // blur: xy = (1,0) then (0,1); z = 1 on the last pass
+
+uint2 SssSize()
+{
+    uint2 view = uint2(AgesSS_Viewport.xy);
+    return (AgesSS_SssInfo.z & AGES_SS_SSS_HALF_RES) != 0u ? (view + 1u) / 2u : view;
+}
+
+// Full-resolution pixel behind a pixel of the scattering buffer.
+int2 FullPixel(int2 p) { return min(int2((float2(p) + 0.5) / float2(SssSize()) * AgesSS_Viewport.xy), int2(AgesSS_Viewport.xy) - 1); }
+
+uint ProfileAt(int2 full) { return (uint)(AGES_SSLIGHT_LOAD_SSS(full).x * 255.0 + 0.5); }
+
+float4 ProfileTexel(uint row, uint profile)
+{
+    return AgesSS_ProfileTable.Load(int3(row, min(profile, AgesSS_SssInfo.w - 1u), 0));
+}
+
+float4 KernelSample(uint i, uint profile)
+{
+    return ProfileTexel(AgesSS_SssInfo.x + i, profile) * float4(1.0, 1.0, 1.0, SUBSURFACE_KERNEL_SIZE);
+}
+
+// Full-resolution pixels that a kernel offset of 1 covers at this view depth.
+float PixelsPerOffset(float view_z)
+{
+    float depth = AgesSSOrtho() ? 1.0 : view_z;
+    return SUBSURFACE_RADIUS_SCALE * AgesSS_SssParams.x * AgesSS_SssParams.y * AgesSS_SssParams.z /
+           (SUBSURFACE_KERNEL_SIZE * depth);
+}
+
+[numthreads(8, 8, 1)]
+void SssSetupCS(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= SssSize()))
+        return;
+    int2 full = FullPixel(int2(id.xy));
+    float4 result = 0.0;
+    float depth = AGES_SSLIGHT_LOAD_DEPTH(full);
+    if (ProfileAt(full) != 0u && AgesSSDepthK(depth) > 0.0)
+        result = float4(AgesSS_SssDiffuse.Load(int3(full, 0)).rgb, AgesSSViewZ(depth));
+    AgesSS_SssOutput[id.xy] = result;
+}
+
+[numthreads(8, 8, 1)]
+void SssBlurCS(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= SssSize()))
+        return;
+    float4 centre = AgesSS_SssInput.Load(int3(id.xy, 0));
+    if (centre.a <= 0.0) // not a scattering pixel
+    {
+        AgesSS_SssOutput[id.xy] = 0.0;
+        return;
+    }
+    int2 full = FullPixel(int2(id.xy));
+    uint profile = ProfileAt(full);
+    float strength = AGES_SSLIGHT_LOAD_SSS(full).y;
+
+    float2 buffer_size;
+    AgesSS_SssInput.GetDimensions(buffer_size.x, buffer_size.y);
+    float2 uv = (float2(id.xy) + 0.5) / buffer_size;
+    float2 uv_max = (float2(SssSize()) - 0.5) / buffer_size;
+    float2 step_uv = float2(AgesSS_SssDirection.xy) * PixelsPerOffset(centre.a) * strength *
+                     (float2(SssSize()) * AgesSS_Viewport.zw) / buffer_size;
+
+    float3 weight_sum = 0.00001;
+    float3 centre_weight = KernelSample(0, profile).rgb;
+    weight_sum += centre_weight;
+    float3 sum = centre.rgb * centre_weight;
+    float3 bleed = ProfileTexel(ROW_BOUNDARY_BLEED, profile).rgb;
+    // Follow the surface: a sample at another depth counts for less. The source's
+    // factor is 12000 / 400000 * (horizontal projection scale * radius scale) per cm.
+    float depth_reject = 0.03 * (2.0 * AgesSS_SssParams.y * AgesSS_Viewport.z) * AgesSS_SssParams.x /
+                         AgesSS_SssParams.z;
+
+    [loop] for (uint i = 1; i < AgesSS_SssInfo.y; i++)
+    {
+        float4 kernel = KernelSample(i, profile);
+        float4 pair = 0.0;
+        [unroll] for (int side = -1; side <= 1; side += 2)
+        {
+            float2 at = clamp(uv + kernel.a * step_uv * side, 0.5 / buffer_size, uv_max);
+            float4 colour = AgesSS_SssInput.SampleLevel(sampler_LinearClamp, at, 0);
+            uint other = ProfileAt(FullPixel(int2(at * buffer_size)));
+            float3 tint = other == profile ? (float3)1.0 : bleed;
+            float mask = (colour.a > 0.0 && other != 0u) ? 1.0 : 0.0;
+            mask *= 1.0 - saturate(depth_reject * abs(centre.a - colour.a));
+            pair += float4(colour.rgb * mask * tint, mask);
+        }
+        sum += kernel.rgb * pair.rgb;
+        weight_sum += kernel.rgb * pair.a;
+    }
+
+    // Rejected samples are compensated per channel, so no colour shift.
+    AgesSS_SssOutput[id.xy] = float4(sum / weight_sum, AgesSS_SssDirection.z != 0 ? 1.0 : centre.a);
+}
+
+[numthreads(8, 8, 1)]
+void SssRecombineCS(uint3 id : SV_DispatchThreadID)
+{
+    int2 pixel = int2(id.xy);
+    if (any(id.xy >= uint2(AgesSS_Viewport.xy)))
+        return;
+    float4 scene = AgesSS_SceneColor.Load(int3(pixel, 0));
+    uint profile = ProfileAt(pixel);
+    if (profile == 0u)
+    {
+        AgesSS_SssOutput[pixel] = scene;
+        return;
+    }
+
+    float3 tint = ProfileTexel(ROW_TINT_SCALE, profile).rgb;
+    float blend = 1.0;
+    float2 buffer_size;
+    AgesSS_SssFiltered.GetDimensions(buffer_size.x, buffer_size.y);
+    float2 uv = (float2(pixel) + 0.5) * AgesSS_Viewport.zw * (float2(SssSize()) / buffer_size);
+    uv = min(uv, (float2(SssSize()) - 0.5) / buffer_size);
+
+    if ((AgesSS_SssInfo.z & AGES_SS_SSS_HALF_RES) != 0u)
+    {
+        // Keep full-resolution detail where the radius is only a few pixels.
+        float widest = KernelSample(AgesSS_SssInfo.y - 1u, profile).a;
+        float pixels = widest * PixelsPerOffset(AgesSSViewZ(AGES_SSLIGHT_LOAD_DEPTH(pixel)));
+        blend = saturate(pixels - 4.0) * saturate(AGES_SSLIGHT_LOAD_SSS(pixel).y * 10.0);
+    }
+
+    float4 filtered = AgesSS_SssFiltered.SampleLevel(sampler_LinearClamp, uv, 0);
+    float3 scattered = filtered.rgb / max(filtered.a, 0.00001);
+    float3 direct = AgesSS_SssDiffuse.Load(int3(pixel, 0)).rgb;
+    float3 lighting = lerp(direct, scattered, tint * blend);
+    float3 albedo = AgesSS_BaseColor.Load(int3(pixel, 0)).rgb;
+
+    // scene = direct * albedo + the rest; only the first part is replaced.
+    AgesSS_SssOutput[pixel] = float4(max(scene.rgb + (lighting - direct) * albedo, 0.0), scene.a);
+}
+
+// ---- Burley normalized diffusion -------------------------------------------
+// One pass that replaces both SssBlurCS passes: reads the setup output and
+// writes rgb lighting, a mask, which SssRecombineCS takes.
+
+// Scaling factor s(A) from the diffuse mean free path at the surface.
+float3 SearchLightScaling(float3 albedo)
+{
+    float3 v = albedo - 0.33;
+    return 3.5 + 100.0 * v * v * v * v;  // AGES-AXIS-OK: coefficient of the scaling fit
+}
+
+float BurleyCdf(float d, float r) { return 1.0 - 0.25 * exp(-r / d) - 0.75 * exp(-r / (3.0 * d)); }
+float BurleyPdf(float d, float r) { return max(0.25 / d * (exp(-r / d) + exp(-r / (3.0 * d))), CLAMP_PDF); }
+float BurleyRadius(float d, float xi) { return d * ((2.0 - 2.6) * xi - 2.0) * log(1.0 - xi); }
+
+// r R(r), per channel; l is the diffuse mean free path (mm).
+float3 BurleyProfile(float3 l, float3 s3d, float r)
+{
+    float3 d = 1.0 / s3d;
+    float3 rd = -(r / l) / d;
+    return max((exp(rd) + exp(rd / 3.0)) / (d * l) / (8.0 * 3.14159265359), 0.000000000001);
+}
+
+[numthreads(8, 8, 1)]
+void SssBurleyCS(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= SssSize()))
+        return;
+    float4 centre = AgesSS_SssInput.Load(int3(id.xy, 0));
+    if (centre.a <= 0.0) // not a scattering pixel
+    {
+        AgesSS_SssOutput[id.xy] = 0.0;
+        return;
+    }
+    int2 full = FullPixel(int2(id.xy));
+    uint profile = ProfileAt(full);
+    float opacity = AGES_SSLIGHT_LOAD_SSS(full).y;
+    float3 original = centre.rgb;
+    float blend = saturate((opacity - SSSS_OPACITY_THRESHOLD_EPS) / SSSS_OPACITY_THRESHOLD_EPS);
+    if (blend <= 0.0)
+    {
+        AgesSS_SssOutput[id.xy] = float4(original, 1.0);
+        return;
+    }
+
+    float4 albedo = ProfileTexel(ROW_SURFACE_ALBEDO, profile);
+    float4 dmfp = max(ProfileTexel(ROW_MEAN_FREE_PATH, profile) * DEC_MEAN_FREE_PATH_MM * opacity, 0.00001);
+    float unit_scale = ProfileTexel(ROW_TINT_SCALE, profile).w * DEC_WORLD_UNIT_SCALE;
+    float3 bleed = ProfileTexel(ROW_BOUNDARY_BLEED, profile).rgb;
+    float s = SearchLightScaling(albedo.aaa).x;
+    float3 s3d = SearchLightScaling(albedo.rgb);
+    float sample_d = dmfp.a / s;
+
+    // Full-resolution pixels per millimetre of scattering radius at this depth.
+    float view_z = AgesSSOrtho() ? 1.0 : centre.a;
+    float pixels_per_mm = max(unit_scale * AgesSS_SssParams.x * AgesSS_SssParams.y * AgesSS_SssParams.z / view_z,
+                              0.000001);
+
+    // The centre pixel takes the part of the distribution inside one pixel; the
+    // samples are drawn from the rest.
+    float centre_mm = 1.0 / pixels_per_mm;
+    float centre_cdf = BurleyCdf(sample_d, centre_mm);
+    float3 d3 = dmfp.a / s3d;
+    float3 centre_weight = float3(BurleyCdf(d3.x, centre_mm), BurleyCdf(d3.y, centre_mm), BurleyCdf(d3.z, centre_mm));
+
+    float3 normal = AGES_SSLIGHT_LOAD_VIEW_NORMAL(full);
+    float2 buffer_size;
+    AgesSS_SssInput.GetDimensions(buffer_size.x, buffer_size.y);
+    float2 uv = (float2(id.xy) + 0.5) / buffer_size;
+    float2 uv_max = (float2(SssSize()) - 0.5) / buffer_size;
+    float2 mm_to_uv = pixels_per_mm * (float2(SssSize()) * AgesSS_Viewport.zw) / buffer_size;
+
+    // R2 sequence from a start that differs per pixel and frame.
+    uint start = AgesSSHash2(uint2(id.x + AgesSS_Frame.x * 1973u, id.y)).x & 0xffffu;
+
+    float3 radiance = 0.0;
+    float3 weight_sum = 0.0;
+    float3 bleed_sum = 0.0;
+    [loop] for (uint i = 0u; i < AGES_SSLIGHT_BURLEY_SAMPLES; i++)
+    {
+        float2 xi = frac(float(start + i) * float2(0.754877666, 0.569840291));
+        xi.x = min(centre_cdf + xi.x * (1.0 - centre_cdf), 0.99999);
+        float radius = max(BurleyRadius(sample_d, xi.x), 0.00001);
+        float2 direction;
+        sincos(xi.y * 6.28318530718, direction.y, direction.x);
+
+        float2 at = clamp(uv + direction * radius * mm_to_uv, 0.5 / buffer_size, uv_max);
+        float4 colour = AgesSS_SssInput.SampleLevel(sampler_PointClamp, at, 0);
+        int2 at_full = FullPixel(int2(at * buffer_size));
+        uint other = ProfileAt(at_full);
+
+        float normal_weight = sqrt(saturate(dot(AGES_SSLIGHT_LOAD_VIEW_NORMAL(at_full), normal) * 0.5 + 0.5));
+        // Depth difference in the same millimetre units as the radius.
+        float delta = (colour.a - centre.a) / (AgesSS_SssParams.z * unit_scale);
+        float distance_mm = sqrt(radius * radius + delta * delta);
+
+        bleed_sum += (other == profile || other == 0u) ? (float3)1.0 : bleed;
+        float mask = (colour.a > 0.0 && other != 0u) ? 1.0 : 0.0;
+        float3 weight = BurleyProfile(dmfp.rgb, s3d, distance_mm) / BurleyPdf(sample_d, radius) * mask * normal_weight;
+        radiance += weight * colour.rgb;
+        weight_sum += weight;
+    }
+
+    radiance *= weight_sum == 0.0 ? (float3)0.0 : rcp(weight_sum) / 0.99995; // HLSL 2018
+    radiance *= bleed_sum / float(AGES_SSLIGHT_BURLEY_SAMPLES);
+    radiance = lerp(radiance, original, centre_weight);
+    AgesSS_SssOutput[id.xy] = float4(lerp(original, radiance, blend), 1.0);
+}

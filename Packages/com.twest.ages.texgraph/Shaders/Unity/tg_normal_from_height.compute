@@ -1,0 +1,17 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// The included EpicDerived file is under the Unreal Engine EULA only.
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+#include "Packages/com.twest.ages.texgraph/Shaders/EpicDerived/NormalFromHeight.hlsl"
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    float o = _TgParam[2].x;
+    // Row 0 is v = 0 (bottom), so the neighbour above in the image is at +v.
+    float3 n = AgesTgNormalFromHeight(AGES_TG_SAMPLE_GRAY(0, uv - float2(o, 0)), AGES_TG_SAMPLE_GRAY(0, uv + float2(o, 0)),
+                                      AGES_TG_SAMPLE_GRAY(0, uv + float2(0, o)), AGES_TG_SAMPLE_GRAY(0, uv - float2(0, o)),
+                                      _TgParam[0].x);
+    if (ages_tg_param_uint(1) == 0u) n.y = 1.0f - n.y;
+    return float4(n, 1);
+}

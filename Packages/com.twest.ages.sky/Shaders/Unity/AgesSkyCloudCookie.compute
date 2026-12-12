@@ -1,0 +1,32 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Cloud shadows on surfaces: the cloud shadow map resampled into a cookie for the
+// sun's Light, so every lit material receives them.
+#pragma kernel AgesSkyCloudCookieCS
+
+#include "AgesSkyUnityHooks.hlsl"
+
+RWTexture2D<float> AgesSkyCookieUav;
+float4 AgesSkyCookieOrigin;    // camera-relative position of the cookie's uv (0,0)
+float4 AgesSkyCookieX;         // spans uv.x from 0 to 1
+float4 AgesSkyCookieY;         // spans uv.y from 0 to 1
+float4 AgesSkyCookieDirection; // the way the light travels
+uint AgesSkyCookieLight;
+
+[numthreads(8, 8, 1)]
+void AgesSkyCloudCookieCS(uint3 id : SV_DispatchThreadID)
+{
+    float2 size;
+    AgesSkyCookieUav.GetDimensions(size.x, size.y);
+    if (any(float2(id.xy) >= size))
+        return;
+
+    // The cookie is constant along the light, so each texel is evaluated where its
+    // ray meets the level of the shadow map's ground anchor.
+    float2 uv = (id.xy + 0.5) / size;
+    float3 start = AgesSkyCookieOrigin.xyz + AgesSkyCookieX.xyz * uv.x + AgesSkyCookieY.xyz * uv.y;
+    float3 up = AgesSky.view.up.xyz;
+    float3 anchor = AgesSky.clouds.shadow_map_anchor_pos[min(AgesSkyCookieLight, 1u)].xyz;
+    float3 direction = AgesSkyCookieDirection.xyz;
+    float t = dot(anchor - start, up) / min(dot(direction, up), -0.05);
+    AgesSkyCookieUav[id.xy] = ages_sky_sample_cloud_shadow(start + direction * t, AgesSkyCookieLight);
+}

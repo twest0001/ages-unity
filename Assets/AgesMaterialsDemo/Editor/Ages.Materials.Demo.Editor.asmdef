@@ -1,0 +1,9 @@
+{
+    "name": "Ages.Materials.Demo.Editor",
+    "rootNamespace": "Ages.Materials.Demo",
+    "references": ["Ages.Materials.Runtime", "Ages.Materials.Editor", "Unity.RenderPipelines.Universal.Runtime",
+                   "Unity.RenderPipelines.Core.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

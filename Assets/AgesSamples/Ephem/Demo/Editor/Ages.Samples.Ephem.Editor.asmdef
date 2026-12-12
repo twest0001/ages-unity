@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Samples.Ephem.Editor",
+    "rootNamespace": "Ages.Samples.Ephem",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.Ephem.Runtime", "Ages.Ephem.Editor", "Ages.Sky.Runtime", "Ages.Sky.Editor", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

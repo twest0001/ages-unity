@@ -1,0 +1,20 @@
+/* AGES status palette, dark skin. Only --ages-* variables live here. */
+.ages-root {
+    --ages-accent: #4ea3ff;
+    --ages-ok: #5cc46a;
+    --ages-warn: #e8b33c;
+    --ages-error: #ef5b5b;
+    --ages-off: #7a7a7a;
+    --ages-busy: #4ea3ff;
+    --ages-panel: #2f2f2f;
+    --ages-panel-border: #1e1e1e;
+    --ages-muted: #9a9a9a;
+    --ages-track: #262626;
+    --ages-grid: #3a3a3a;
+    --ages-plot-1: #56b4e9;
+    --ages-plot-2: #e69f00;
+    --ages-plot-3: #009e73;
+    --ages-plot-4: #f0e442;
+    --ages-plot-5: #cc79a7;
+    --ages-plot-6: #d55e00;
+}

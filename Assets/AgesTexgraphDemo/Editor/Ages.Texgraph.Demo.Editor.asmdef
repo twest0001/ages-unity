@@ -1,0 +1,6 @@
+{
+  "name": "Ages.Texgraph.Demo.Editor",
+  "references": ["Ages.Runtime", "Ages.Texgraph", "Ages.Texgraph.Editor", "Ages.Texgraph.Tests", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

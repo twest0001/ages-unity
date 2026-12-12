@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Cine.Runtime",
+    "rootNamespace": "Ages.Cine",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

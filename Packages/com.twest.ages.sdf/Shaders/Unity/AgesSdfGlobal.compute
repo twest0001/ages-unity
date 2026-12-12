@@ -1,0 +1,9 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Unity entry points of the page composite and coarse mip.
+// Unity's default Vulkan front end rejects the coarse mip kernels.
+#pragma use_dxc vulkan
+#pragma kernel AgesSdfCompositePages
+#pragma kernel AgesSdfCoarseFromPages
+#pragma kernel AgesSdfCoarsePropagate
+
+#include "../EpicDerived/ages_sdf_composite.hlsl"

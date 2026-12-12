@@ -1,0 +1,21 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: the Unity adapter that compiles the kernels of
+// Shaders/EpicDerived/ProjectionDirectional.hlsl and ProjectionLocal.hlsl.
+#pragma use_dxc
+#pragma multi_compile_local _ AGES_VSM_HAS_NORMALS
+#pragma multi_compile_local _ AGES_VSM_WAVE_OPS
+#pragma multi_compile_local _ AGES_VSM_PREFILTERED_DISTANT
+// Only the wave variant needs wave support (Vulkan 1.1).
+#pragma require wavebasic waveballot wavevote wavemath : AGES_VSM_WAVE_OPS
+#pragma kernel AgesVsmProjectDirectional
+#pragma kernel AgesVsmProjectLocal
+
+#ifndef AGES_VSM_HAS_NORMALS
+#define AGES_VSM_HAS_NORMALS 0
+#endif
+#ifndef AGES_VSM_WAVE_OPS
+#define AGES_VSM_WAVE_OPS 0
+#endif
+
+#include "Packages/com.twest.ages.shadows/Shaders/AgesVsmBindings.hlsl"
+#include "Packages/com.twest.ages.shadows/Shaders/EpicDerived/ProjectionLocal.hlsl"

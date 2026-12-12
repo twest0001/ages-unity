@@ -1,0 +1,16 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    uint shape = ages_tg_param_uint(0);
+    float2 p = uv - _TgParam[1].xy;
+    float rotation = radians(_TgParam[2].x);
+    float t = shape == 0u ? dot(p, float2(cos(rotation), sin(rotation))) + 0.5f
+            : shape == 1u ? saturate(length(p) * 2.0f)
+            : (atan2(p.y, p.x) - rotation) / AGES_TG_TWO_PI;
+    float v = frac(t * ages_tg_param_int(3));
+    return float4(v, v, v, 1);
+}

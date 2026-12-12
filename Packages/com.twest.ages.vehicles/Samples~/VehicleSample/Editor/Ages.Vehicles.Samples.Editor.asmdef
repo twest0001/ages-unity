@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Vehicles.Samples.Editor",
+    "rootNamespace": "Ages.Vehicles.Samples",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.Vehicles", "Ages.Vehicles.Editor", "Ages.Vehicles.Samples"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false,
+    "versionDefines": [
+        { "name": "com.unity.inputsystem", "expression": "1.0.0", "define": "AGES_VEHICLES_SAMPLE_INPUT" }
+    ]
+}

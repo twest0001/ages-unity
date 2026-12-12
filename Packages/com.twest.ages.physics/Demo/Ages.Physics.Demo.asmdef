@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Physics.Demo",
+    "rootNamespace": "Ages.Physics.Demo",
+    "references": ["Ages.Runtime", "Ages.Physics", "Unity.Collections", "Unity.Mathematics", "Unity.Burst"],
+    "autoReferenced": true
+}

@@ -1,0 +1,14 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Test build of the cluster casters over the identity page-access stub.
+#pragma kernel Clear
+#pragma kernel CullInstances
+#pragma kernel CullClusters
+#pragma kernel WriteArgs
+#pragma kernel RasterClusters
+#pragma kernel RasterTiles
+#pragma use_dxc
+
+#define VG_DECLARE_SCENE_BUFFERS
+#include "Packages/com.twest.virtualgeometry/Runtime/ShaderLibrary/VGCommon.hlsl"
+#include "Packages/com.twest.ages.shadows/Shaders/Tests/AgesVsmPageAccessStub.hlsl"
+#include "Packages/com.twest.ages.shadows/Casters.Clusters/Shaders/AgesVsmClusterRaster.hlsl"

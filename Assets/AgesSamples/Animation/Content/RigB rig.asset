@@ -1,0 +1,164 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4332fbc64bbd92085945389a07f29f5f, type: 3}
+  m_Name: RigB rig
+  m_EditorClassIdentifier: Ages.Retarget::Ages.Retarget.AgesRig
+  m_Blob: 41524947010000003004000000000000b34c1c3351b8d1e70000000000000000a26a0f2b8ca63baf35000000040000000b00000001000000000000000200000060000000a000000090030000a0030000a003000084000000000000000000000041de13a30e00000000000000000000000009320e1e000000090000000000000074682aac2d000000130000000000000079e59092330000001c00000000000000d4873f540300000005000000ffffffff260000000000000032a525cc0600000007000000ffffffff2c00000000000000e32a97b20800000008000000ffffffff31000000000000002f53a5080900000009000000ffffffff36000000000000008adb7def0a0000000e0000000000000043000000000000000cf40092290000002d000000020000004b0000000000000074198e8b2e0000002e000000ffffffff5300000000000000daa3db401900000019000000ffffffff5b00000000000000152661ae1a0000001e000000010000006900000000000000977ee2b22f00000033000000030000007200000000000000b3bc020a3400000034000000ffffffff7b0000000000000000000000000000000100000001000000680000000400000004000000e001000068000000010000000200000014000000000000000000803f0000000000000000000000000000803f0000803f0000803f0000803f0000803f0000803f0000803f0000803f920a063f6666a63f0400000000000000000000000000000000000000040000000000000000000000000000000000803f0000803f0000803f0000000001000000000000000000803f0000803f0000803f0000000002000000000000000000803f0000803f0000803f0000000003000000000000000000803f0000803f0000803f000000002b000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000db0fc9bf00000080000000000c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000080db0fc9bf0000008031000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000db0fc9bf00000080000000001c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000080db0fc93f00000000b00100000000000000000000000000004c65667448616e6400526967687448616e64004c656674466f6f74005269676874466f6f74005370696e65004e65636b0048656164004c656674436c617669636c65004c65667441726d004c6566744c6567004c656674546f65005269676874436c617669636c6500526967687441726d0052696768744c6567005269676874546f6500000000000000000000000000y
+  m_Id: 9028258560009580861
+  m_CookError: 
+  m_InputHash: e0ee4cda10a9a11d
+  m_CookedUtc: 2026-12-11T03:56:52.1379770Z
+  skeleton: {fileID: 11400000, guid: 5a72b9f791353c551992e46ca0700f23, type: 2}
+  retargetRoot: pelvis
+  chains:
+  - name: Spine
+    startBone: spine_01
+    endBone: spine_03
+    goal: 
+  - name: Neck
+    startBone: neck_01
+    endBone: neck_02
+    goal: 
+  - name: Head
+    startBone: head
+    endBone: head
+    goal: 
+  - name: LeftClavicle
+    startBone: shoulderLeft
+    endBone: shoulderLeft
+    goal: 
+  - name: LeftArm
+    startBone: armLeft
+    endBone: wristLeft
+    goal: LeftHand
+  - name: LeftLeg
+    startBone: thighLeft
+    endBone: ankleLeft
+    goal: LeftFoot
+  - name: LeftToe
+    startBone: ballLeft
+    endBone: ballLeft
+    goal: 
+  - name: RightClavicle
+    startBone: shoulderRight
+    endBone: shoulderRight
+    goal: 
+  - name: RightArm
+    startBone: armRight
+    endBone: wristRight
+    goal: RightHand
+  - name: RightLeg
+    startBone: thighRight
+    endBone: ankleRight
+    goal: RightFoot
+  - name: RightToe
+    startBone: ballRight
+    endBone: ballRight
+    goal: 
+  goals:
+  - name: LeftHand
+    bone: wristLeft
+  - name: RightHand
+    bone: wristRight
+  - name: LeftFoot
+    bone: ankleLeft
+  - name: RightFoot
+    bone: ankleRight
+  solvers:
+  - rid: 4538588539256832000
+  excludedBones: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 4538588539256832000
+      type: {class: FullBodySolver, ns: Ages.Retarget, asm: Ages.Retarget}
+      data:
+        disabled: 0
+        rootBone: pelvis
+        goals:
+        - goal: LeftHand
+          chainDepth: 0
+          strengthAlpha: 1
+          pullChainAlpha: 1
+          pinRotation: 1
+        - goal: RightHand
+          chainDepth: 0
+          strengthAlpha: 1
+          pullChainAlpha: 1
+          pinRotation: 1
+        - goal: LeftFoot
+          chainDepth: 0
+          strengthAlpha: 1
+          pullChainAlpha: 1
+          pinRotation: 1
+        - goal: RightFoot
+          chainDepth: 0
+          strengthAlpha: 1
+          pullChainAlpha: 1
+          pinRotation: 1
+        bones:
+        - bone: shinLeft
+          rotationStiffness: 0
+          positionStiffness: 0
+          limitType:
+            x: 0
+            y: 0
+            z: 0
+          limitMin: {x: 0, y: 0, z: 0}
+          limitMax: {x: 0, y: 0, z: 0}
+          usePreferredAngles: 1
+          preferredAngles: {x: -90, y: -0, z: 0}
+        - bone: forearmLeft
+          rotationStiffness: 0
+          positionStiffness: 0
+          limitType:
+            x: 0
+            y: 0
+            z: 0
+          limitMin: {x: 0, y: 0, z: 0}
+          limitMax: {x: 0, y: 0, z: 0}
+          usePreferredAngles: 1
+          preferredAngles: {x: -0, y: -90, z: -0}
+        - bone: shinRight
+          rotationStiffness: 0
+          positionStiffness: 0
+          limitType:
+            x: 0
+            y: 0
+            z: 0
+          limitMin: {x: 0, y: 0, z: 0}
+          limitMax: {x: 0, y: 0, z: 0}
+          usePreferredAngles: 1
+          preferredAngles: {x: -90, y: -0, z: 0}
+        - bone: forearmRight
+          rotationStiffness: 0
+          positionStiffness: 0
+          limitType:
+            x: 0
+            y: 0
+            z: 0
+          limitMin: {x: 0, y: 0, z: 0}
+          limitMax: {x: 0, y: 0, z: 0}
+          usePreferredAngles: 1
+          preferredAngles: {x: -0, y: 90, z: 0}
+        iterations: 20
+        subIterations: 0
+        massMultiplier: 1
+        allowStretch: 0
+        rootBehavior: 0
+        prepullRotationAlpha: 0
+        prepullRotationAxisAlpha: {x: 1, y: 1, z: 1}
+        prepullPositionAlpha: 1
+        prepullPositionAxisAlpha: {x: 1, y: 1, z: 1}
+        pullChainAlpha: 1
+        maxAngle: 30
+        overRelaxation: 1.3

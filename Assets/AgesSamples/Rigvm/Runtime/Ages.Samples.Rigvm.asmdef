@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Samples.Rigvm",
+    "rootNamespace": "Ages.Samples.Rigvm",
+    "references": ["Ages.Runtime", "Ages.Rigvm"],
+    "autoReferenced": false
+}

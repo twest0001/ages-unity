@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Flesh",
+    "rootNamespace": "Ages.Flesh",
+    "references": ["Ages.Runtime", "Ages.Flesh.Bindings", "Ages.EditorKit.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

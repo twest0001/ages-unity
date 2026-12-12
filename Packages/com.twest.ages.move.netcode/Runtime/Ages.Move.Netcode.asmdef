@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Move.Netcode",
+    "rootNamespace": "Ages.Move.Netcode",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Ages.Move", "Ages.Netcode", "Unity.Netcode.Runtime", "Unity.Collections"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Move",
+    "rootNamespace": "Ages.Move",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics", "Unity.InputSystem"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true,
+    "versionDefines": [
+        { "name": "com.unity.inputsystem", "expression": "1.0.0", "define": "AGES_INPUT_SYSTEM" }
+    ]
+}

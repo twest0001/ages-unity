@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Cloth",
+    "rootNamespace": "Ages.Cloth",
+    "references": ["Ages.Runtime", "Ages.Cloth.Bindings", "Ages.Cloth.EpicDerived", "Ages.EditorKit.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

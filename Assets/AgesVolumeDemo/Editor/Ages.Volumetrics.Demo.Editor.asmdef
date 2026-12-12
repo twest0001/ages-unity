@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Volumetrics.Demo.Editor",
+    "rootNamespace": "Ages.Volumetrics.Demo",
+    "references": ["Ages.Volumetrics.Runtime", "Ages.Volumetrics.Demo.Runtime", "Ages.Volumetrics.Editor", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime", "UnityEditor.TestRunner", "UnityEngine.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

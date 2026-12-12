@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Geometry",
+    "rootNamespace": "Ages.Geometry",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

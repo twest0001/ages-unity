@@ -1,0 +1,8 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: the Unity adapter that compiles the kernels of
+// Shaders/EpicDerived/CacheInvalidation.hlsl.
+#pragma use_dxc
+#pragma kernel AgesVsmInvalidateInstancePages
+
+#include "Packages/com.twest.ages.shadows/Shaders/AgesVsmBindings.hlsl"
+#include "Packages/com.twest.ages.shadows/Shaders/EpicDerived/CacheInvalidation.hlsl"

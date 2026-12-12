@@ -1,0 +1,6 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Unity entry points for the cloud reconstruction.
+#pragma kernel AgesSkyCloudReconstructCS
+
+#include "AgesSkyUnityHooks.hlsl"
+#include "../EpicDerived/Clouds/AgesSkyCloudReconstruct.hlsl"

@@ -1,0 +1,20 @@
+{
+  "name": "com.twest.ages.audiograph",
+  "version": "0.1.0",
+  "displayName": "AGES Audio Graph",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Procedural audio graphs: block-based, sample-accurate DSP that plays on Unity's audio thread and hot-swaps without a click.",
+  "unity": "6000.7",
+  "license": "MIT (C# binding and audio shim); Unreal Engine EULA only (the ages_audiograph native library)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.burst": "2.0.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.mathematics": "1.4.0",
+    "com.unity.modules.audio": "1.0.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

@@ -1,0 +1,54 @@
+== default
+-- pin 0
+kind 256 tags 2
+rows 0
+tag cloud
+tag other
+as kind 1 tags 2
+points 1
+0.0000,0.0000,0.0000 r 0.0000,0.0000,0.0000,1.0000 s 1.0000,1.0000,1.0000 d 0.3750 b -0.5000,-0.5000,-0.5000 0.5000,0.5000,0.5000 c 0.5000,0.2500,0.5000,0.5000 st 0.5000 seed 31
+attr Weight type 2: 1.0000
+attr Left type 2: 3.0000
+attr Right type 2: 5.0000
+tag cloud
+tag other
+== minimum
+-- pin 0
+kind 256 tags 2
+rows 0
+tag cloud
+tag other
+as kind 1 tags 2
+points 1
+0.0000,0.0000,0.0000 r 0.0000,0.0000,0.0000,1.0000 s 1.0000,1.0000,1.0000 d 0.5000 b -0.5000,-0.5000,-0.5000 0.5000,0.5000,0.5000 c 0.5000,0.2500,0.5000,0.5000 st 0.5000 seed 31
+attr Weight type 2: 1.0000
+attr Left type 2: 3.0000
+attr Right type 2: 5.0000
+tag cloud
+tag other
+== keep zero density
+-- pin 0
+kind 256 tags 2
+rows 0
+tag cloud
+tag other
+as kind 1 tags 2
+points 2
+0.0000,0.0000,0.0000 r 0.0000,0.0000,0.0000,1.0000 s 1.0000,1.0000,1.0000 d 0.5000 b -0.5000,-0.5000,-0.5000 0.5000,0.5000,0.5000 c 0.5000,0.2500,0.5000,0.5000 st 0.5000 seed 31
+2.0000,0.0000,0.0000 r 0.0000,0.0000,0.0000,1.0000 s 1.0000,1.0000,1.0000 d 0.0000 b -0.5000,-0.5000,-0.5000 0.5000,0.5000,0.5000 c 1.0000,1.0000,1.0000,1.0000 st 0.5000 seed 32
+attr Weight type 2: 1.0000 2.0000
+attr Left type 2: 3.0000 4.0000
+attr Right type 2: 5.0000 0.0000
+tag cloud
+tag other
+== with a volume
+-- pin 0
+kind 256 tags 1
+rows 0
+tag cloud
+as kind 1 tags 1
+points 1
+0.0000,0.0000,0.0000 r 0.0000,0.0000,0.0000,1.0000 s 1.0000,1.0000,1.0000 d 0.5000 b -0.5000,-0.5000,-0.5000 0.5000,0.5000,0.5000 c 1.0000,0.5000,0.5000,1.0000 st 0.5000 seed 31
+attr Weight type 2: 1.0000
+attr Left type 2: 3.0000
+tag cloud

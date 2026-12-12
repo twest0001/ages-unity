@@ -1,0 +1,11 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: Unity adapter. Compiles EpicDerived/Trace/RayQueryTrace.hlsl. A file of its own, so
+// platforms without inline ray tracing still get the screen trace.
+#pragma use_dxc
+#pragma require inlineraytracing
+#pragma kernel AgesMLTraceRayQuery
+#pragma multi_compile _ _GBUFFER_NORMALS_OCT
+
+#include "Packages/com.twest.ages.manylight/Shaders/Unity/AgesMLUrpGeometry.hlsl"
+#include "Packages/com.twest.ages.manylight/Shaders/EpicDerived/Sampling/AgesMLSampleCommon.hlsl"
+#include "Packages/com.twest.ages.manylight/Shaders/EpicDerived/Trace/RayQueryTrace.hlsl"

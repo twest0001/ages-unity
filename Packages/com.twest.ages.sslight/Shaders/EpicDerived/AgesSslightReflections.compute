@@ -1,0 +1,302 @@
+// AGES: derived from Unreal Engine 5.9.0 source, tag 5.9.0-release, commit 3eff67728f3af055923319b71972e86b39cc77bd
+// Original: Engine/Shaders/Private/SSRT/SSRTRayCast.ush, SSRTReflections.usf,
+//           SSRTTileClassification.usf, BRDF.ush (EnvBRDFApprox)
+// Modified Code / Licensed Technology under the Unreal Engine EULA only
+// (see LICENSE-UnrealEngine-EULA.md). Not covered by the AGES licence.
+// Copyright Epic Games, Inc. All Rights Reserved.
+// Use of this file is governed by the Unreal Engine End User License Agreement in LICENSE.txt (https://www.unrealengine.com/eula), unless a custom license from Epic governs your use.
+//
+// Modified by AGES: view space in, depth as k, engine-neutral bindings, our own
+// noise and visible-normal sampling; Substrate, water, anisotropy and denoiser
+// outputs removed. Output: premultiplied reflection, alpha = coverage.
+#pragma kernel SsrCS
+#pragma kernel SsrClassifyCS
+#pragma kernel SsrTiledCS
+#pragma kernel SsrCompositeCS
+
+#include "../../ShaderLibrary/ages_sslight_common.hlsl"
+
+#define AGES_SS_SSR_HALF_RES (1u << 1)
+#define SAMPLE_BATCH 4
+
+Texture2D<float> AgesSS_HzbFurthest;
+RWTexture2D<float4> AgesSS_SsrOutput;
+RWByteAddressBuffer AgesSS_SsrTileArgs;        // groups x, 1, 1; the host clears x to 0
+RWStructuredBuffer<uint> AgesSS_SsrTileList;   // x | y << 16
+
+uint2 SsrSize()
+{
+    uint2 view = uint2(AgesSS_Viewport.xy);
+    return (AgesSS_SsrInfo.w & AGES_SS_SSR_HALF_RES) != 0u ? (view + 1u) / 2u : view;
+}
+
+float RoughnessFade(float roughness) { return min(roughness * AgesSS_SsrParams.y + 2.0, 1.0); }
+
+float ScreenEdgeFactor(float2 start, float2 step_ndc)
+{
+    float half_length = 0.5 * length(step_ndc);
+    float2 s = 1.0 - max(abs(step_ndc + start * half_length) - half_length, 0.0) / abs(step_ndc);
+    return min(s.x, s.y) / half_length;
+}
+
+// True on a hit; hit_uv is a viewport uv, hit_k the ray's depth there.
+bool TraceReflection(float3 origin, float3 direction, float roughness, float view_z, uint steps, float step_offset,
+                     out float2 hit_uv, out float hit_k)
+{
+    hit_uv = 0.0;
+    hit_k = 0.0;
+
+    float distance_max = view_z;
+    if (direction.z < 0.0)
+        distance_max = min(-0.95 * view_z / direction.z, distance_max); // stay in front of the camera
+
+    float4 start_clip = mul(AgesSS_ViewToClip, float4(origin, 1.0));
+    float3 start = AgesSSNdcK(start_clip);
+    float3 end = AgesSSNdcK(mul(AgesSS_ViewToClip, float4(origin + direction * distance_max, 1.0)));
+    float3 probe = AgesSSNdcK(start_clip + mul(AgesSS_ViewToClip, float4(0.0, 0.0, distance_max, 0.0)));
+
+    float3 along = end - start;
+    if (dot(along.xy, along.xy) < 1e-12)
+        return false;
+    along *= ScreenEdgeFactor(start.xy, along.xy); // the ray reaches the screen border
+
+    float thickness = (start.z - probe.z) * 4.0;
+    float tolerance = AgesSSOrtho() ? max(0.0, thickness) : max(abs(along.z), thickness);
+
+    float step_size = 1.0 / float(steps);
+    tolerance *= step_size;
+
+    float3 uvk = float3(AgesSSNdcToUv(start.xy) * AgesSS_HzbScale.xy, start.z);
+    float3 uvk_step = float3(along.xy * float2(0.5, 0.5 * AgesSSYSign()) * AgesSS_HzbScale.xy, along.z) * step_size;
+    float3 ray = uvk + uvk_step * step_offset;
+
+    float last_difference = 0.0;
+    float mip = 1.0;
+    uint i = 0;
+    bool found = false;
+    float4 difference = 0.0;
+    bool4 hit = false;
+
+    [loop] for (i = 0; i < steps; i += SAMPLE_BATCH)
+    {
+        float4 t = float(i) + float4(1.0, 2.0, 3.0, 4.0);
+        float4 sample_k = ray.z + t * uvk_step.z;
+        float4 mips;
+        mips.xy = mip;
+        mip += (8.0 / float(steps)) * roughness;
+        mips.zw = mip;
+        mip += (8.0 / float(steps)) * roughness;
+
+        float4 scene_k;
+        [unroll] for (uint j = 0; j < SAMPLE_BATCH; j++)
+            scene_k[j] = AgesSS_HzbFurthest.SampleLevel(sampler_PointClamp, ray.xy + t[j] * uvk_step.xy, mips[j]);
+
+        difference = sample_k - scene_k;
+        // Within the thickness behind a surface, and not the far plane.
+        hit = (abs(difference + tolerance) < tolerance) && (scene_k > 0.0);
+        found = any(hit);
+        [branch] if (found)
+            break;
+        last_difference = difference.w;
+    }
+    if (!found)
+        return false;
+
+    // Refine along the segment between the last miss and the first hit.
+    float before = difference[2];
+    float after = difference[3];
+    float time = 3.0;
+    if (hit[2]) { before = difference[1]; after = difference[2]; time = 2.0; }
+    if (hit[1]) { before = difference[0]; after = difference[1]; time = 1.0; }
+    if (hit[0]) { before = last_difference; after = difference[0]; time = 0.0; }
+    time += float(i) + saturate(before / (before - after));
+
+    float3 at = ray + uvk_step * time;
+    hit_uv = at.xy / AgesSS_HzbScale.xy;
+    hit_k = at.z;
+    return all(hit_uv == saturate(hit_uv));
+}
+
+float EdgeVignette(float2 ndc)
+{
+    float2 v = saturate(abs(ndc) * 5.0 - 4.0);
+    return saturate(1.0 - dot(v, v));
+}
+
+float4 SampleHit(float2 hit_uv, float hit_k)
+{
+    float2 previous = AgesSSPreviousUv(hit_uv, AgesSSDepthK(hit_k));
+    float vignette = min(EdgeVignette(AgesSSUvToNdc(hit_uv)), EdgeVignette(AgesSSUvToNdc(previous)));
+    float4 colour = AGES_SSLIGHT_SAMPLE_PREV_COLOR(previous);
+    return float4(max(colour.rgb, 0.0), 1.0) * vignette;
+}
+
+float4 TracePixel(uint2 id)
+{
+    float2 uv = (float2(id) + 0.5) / float2(SsrSize());
+    int2 pixel = int2(uv * AgesSS_Viewport.xy);
+    float depth = AGES_SSLIGHT_LOAD_DEPTH(pixel);
+    if (AgesSSDepthK(depth) <= 0.0)
+        return 0.0;
+    float roughness = AGES_SSLIGHT_LOAD_ROUGHNESS(pixel);
+    float fade = RoughnessFade(roughness);
+    if (fade <= 0.0)
+        return 0.0;
+
+    float3 normal = AGES_SSLIGHT_LOAD_VIEW_NORMAL(pixel);
+    float3 position = AgesSSViewPosition(uv, depth);
+    float3 view = -normalize(position);
+
+    uint steps = AgesSS_SsrInfo.y;
+    uint rays = AgesSS_SsrInfo.z;
+    bool glossy = AgesSS_SsrInfo.x >= 3u;
+    float noise = AgesSSGradientNoise(float2(id) + 0.5, float(AgesSS_Frame.y));
+    float step_offset = noise - 0.5;
+
+    float4 result = 0.0;
+    float2 hit_uv;
+    float hit_k;
+
+    if (rays > 1u)
+    {
+        uint2 random = AgesSSHash2(id + AgesSS_Frame.y * uint2(1551u, 3571u));
+        float alpha = roughness * roughness;
+        float3x3 basis = AgesSSBasis(normal);
+        float3 tangent_view = mul(basis, view);
+        bool mirror = roughness < 0.1;
+        if (mirror)
+        {
+            steps = min(steps * rays, 24u);
+            rays = 1u;
+        }
+        [loop] for (uint r = 0; r < rays; r++)
+        {
+            float3 h = mul(AgesSSVisibleNormal(AgesSSHammersley(r, rays, random), alpha, tangent_view), basis);
+            float3 l = mirror ? reflect(-view, normal) : 2.0 * dot(view, h) * h - view;
+            if (TraceReflection(position, l, roughness, position.z, steps, step_offset, hit_uv, hit_k))
+            {
+                float4 c = SampleHit(hit_uv, hit_k);
+                c.rgb /= 1.0 + AgesSSLuminance(c.rgb); // tone before averaging: no fireflies
+                result += c;
+            }
+        }
+        result /= float(rays);
+        result.rgb /= max(1.0 - AgesSSLuminance(result.rgb), 0.0001);
+    }
+    else
+    {
+        float3 l = reflect(-view, normal);
+        if (glossy)
+        {
+            float3x3 basis = AgesSSBasis(normal);
+            uint2 random = AgesSSHash2(id + AgesSS_Frame.y * uint2(1551u, 3571u));
+            float2 xi = float2(random & 0xffffu) / 65536.0;
+            float3 h = mul(AgesSSVisibleNormal(xi, roughness * roughness, mul(basis, view)), basis);
+            l = 2.0 * dot(view, h) * h - view;
+        }
+        if (TraceReflection(position, l, roughness, position.z, steps, step_offset, hit_uv, hit_k))
+            result = SampleHit(hit_uv, hit_k);
+    }
+
+    result *= fade * AgesSS_SsrParams.x;
+    result.rgb *= AgesSS_Scales.x / AgesSS_Scales.z; // last frame's pre-exposure to this one's
+    return result;
+}
+
+[numthreads(8, 8, 1)]
+void SsrCS(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= SsrSize()))
+        return;
+    AgesSS_SsrOutput[id.xy] = TracePixel(id.xy);
+}
+
+// ---- tiles: trace only where something can reflect ----------------------------
+
+groupshared uint s_TileUsed;
+
+[numthreads(8, 8, 1)]
+void SsrClassifyCS(uint3 group : SV_GroupID, uint3 id : SV_DispatchThreadID, uint index : SV_GroupIndex)
+{
+    if (index == 0)
+        s_TileUsed = 0;
+    GroupMemoryBarrierWithGroupSync();
+
+    if (all(id.xy < SsrSize()))
+    {
+        int2 pixel = int2((float2(id.xy) + 0.5) / float2(SsrSize()) * AgesSS_Viewport.xy);
+        if (AgesSSDepthK(AGES_SSLIGHT_LOAD_DEPTH(pixel)) > 0.0 && RoughnessFade(AGES_SSLIGHT_LOAD_ROUGHNESS(pixel)) > 0.0)
+            InterlockedOr(s_TileUsed, 1u);
+    }
+    GroupMemoryBarrierWithGroupSync();
+
+    if (index == 0 && s_TileUsed != 0u)
+    {
+        uint slot;
+        AgesSS_SsrTileArgs.InterlockedAdd(0, 1u, slot);
+        AgesSS_SsrTileList[slot] = group.x | (group.y << 16);
+    }
+}
+
+// Dispatched indirectly; the host clears the output first.
+[numthreads(8, 8, 1)]
+void SsrTiledCS(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
+{
+    uint packed = AgesSS_SsrTileList[group.x];
+    uint2 id = uint2(packed & 0xffffu, packed >> 16) * 8u + local.xy;
+    if (any(id >= SsrSize()))
+        return;
+    AgesSS_SsrOutput[id] = TracePixel(id);
+}
+
+// ---- composite ----------------------------------------------------------------
+
+// Specular colour (F0) of the surface.
+#ifndef AGES_SSLIGHT_LOAD_SPECULAR
+Texture2D<float4> AgesSS_SpecularTexture;
+#define AGES_SSLIGHT_LOAD_SPECULAR(p) AgesSS_SpecularTexture.Load(int3(p, 0)).rgb
+#endif
+
+Texture2D<float4> AgesSS_SceneColor;
+Texture2D<float4> AgesSS_SsrInput;      // the traced or filtered reflection
+Texture2D<float4> AgesSS_EnvReflection; // the environment radiance already in the scene colour
+uint AgesSS_HasEnvReflection;           // 0: reflections are added on top
+
+// Lazarov 2013, the fit of the environment BRDF.
+float3 EnvBrdfApprox(float3 specular, float roughness, float n_dot_v)
+{
+    const float4 c0 = float4(-1.0, -0.0275, -0.572, 0.022);
+    const float4 c1 = float4(1.0, 0.0425, 1.04, -0.04);
+    float4 r = roughness * c0 + c1;
+    float a004 = min(r.x * r.x, exp2(-9.28 * n_dot_v)) * r.x + r.y;
+    float2 ab = float2(-1.04, 1.04) * a004 + r.zw;
+    return specular * ab.x + saturate(50.0 * specular.g) * ab.y;
+}
+
+[numthreads(8, 8, 1)]
+void SsrCompositeCS(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= uint2(AgesSS_Viewport.xy)))
+        return;
+    int2 pixel = int2(id.xy);
+    float4 scene = AgesSS_SceneColor.Load(int3(pixel, 0));
+    float depth = AGES_SSLIGHT_LOAD_DEPTH(pixel);
+
+    float2 buffer_size;
+    AgesSS_SsrInput.GetDimensions(buffer_size.x, buffer_size.y);
+    float2 uv = (float2(pixel) + 0.5) * AgesSS_Viewport.zw;
+    float2 at = min(uv * float2(SsrSize()), float2(SsrSize()) - 0.5) / buffer_size;
+    float4 reflection = AgesSS_SsrInput.SampleLevel(sampler_LinearClamp, at, 0);
+
+    if (AgesSSDepthK(depth) <= 0.0 || reflection.a <= 0.0)
+    {
+        AgesSS_SsrOutput[pixel] = scene;
+        return;
+    }
+    float3 view = -normalize(AgesSSViewPosition(uv, depth));
+    float n_dot_v = saturate(dot(AGES_SSLIGHT_LOAD_VIEW_NORMAL(pixel), view));
+    float3 brdf = EnvBrdfApprox(AGES_SSLIGHT_LOAD_SPECULAR(pixel), AGES_SSLIGHT_LOAD_ROUGHNESS(pixel), n_dot_v);
+
+    float3 replaced = AgesSS_HasEnvReflection != 0u ? AgesSS_EnvReflection.Load(int3(pixel, 0)).rgb * reflection.a : 0.0;
+    AgesSS_SsrOutput[pixel] = float4(max(scene.rgb + (reflection.rgb - replaced) * brdf, 0.0), scene.a);
+}

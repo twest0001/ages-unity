@@ -1,0 +1,54 @@
+// AGES: derived from Unreal Engine 5.9.0 source, tag 5.9.0-release, commit 3eff67728f3af055923319b71972e86b39cc77bd
+// Original: Engine/Shaders/Private/HZB.usf
+// Modified Code / Licensed Technology under the Unreal Engine EULA only
+// (see LICENSE-UnrealEngine-EULA.md). Not covered by the AGES licence.
+// Copyright Epic Games, Inc. All Rights Reserved.
+// Use of this file is governed by the Unreal Engine End User License Agreement in LICENSE.txt (https://www.unrealengine.com/eula), unless a custom license from Epic governs your use.
+//
+// Modified by AGES: one mip per dispatch, no groupshared mip chain; stores k
+// (larger is nearer). Mip 0 is half the viewport rounded up to a power of two.
+#pragma kernel HZBFirstCS
+#pragma kernel HZBDownsampleCS
+
+#include "../../ShaderLibrary/ages_sslight_common.hlsl"
+
+uint4 AgesSS_HzbSourceSize; // HZBDownsampleCS: xy size of the source mip
+Texture2D<float> AgesSS_HzbSourceClosest;
+Texture2D<float> AgesSS_HzbSourceFurthest;
+RWTexture2D<float> AgesSS_HzbClosestOutput;
+RWTexture2D<float> AgesSS_HzbFurthestOutput;
+
+[numthreads(8, 8, 1)]
+void HZBFirstCS(uint3 id : SV_DispatchThreadID)
+{
+    int2 limit = int2(AgesSS_Viewport.xy) - 1;
+    int2 base = int2(id.xy) * 2;
+    float closest = 0.0;
+    float furthest = 1.0;
+    for (uint i = 0; i < 4; ++i)
+    {
+        int2 p = min(base + int2(i & 1u, i >> 1u), limit);
+        float k = AgesSSDepthK(AGES_SSLIGHT_LOAD_DEPTH(p));
+        closest = max(closest, k);
+        furthest = min(furthest, k);
+    }
+    AgesSS_HzbClosestOutput[id.xy] = closest;
+    AgesSS_HzbFurthestOutput[id.xy] = furthest;
+}
+
+[numthreads(8, 8, 1)]
+void HZBDownsampleCS(uint3 id : SV_DispatchThreadID)
+{
+    int2 limit = int2(AgesSS_HzbSourceSize.xy) - 1;
+    int2 base = int2(id.xy) * 2;
+    float closest = 0.0;
+    float furthest = 1.0;
+    for (uint i = 0; i < 4; ++i)
+    {
+        int2 p = min(base + int2(i & 1u, i >> 1u), limit);
+        closest = max(closest, AgesSS_HzbSourceClosest.Load(int3(p, 0)));
+        furthest = min(furthest, AgesSS_HzbSourceFurthest.Load(int3(p, 0)));
+    }
+    AgesSS_HzbClosestOutput[id.xy] = closest;
+    AgesSS_HzbFurthestOutput[id.xy] = furthest;
+}

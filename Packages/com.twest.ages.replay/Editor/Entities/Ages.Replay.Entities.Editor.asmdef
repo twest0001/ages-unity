@@ -1,0 +1,26 @@
+{
+    "name": "Ages.Replay.Entities.Editor",
+    "rootNamespace": "Ages.Replay.Entities.EditorTools",
+    "references": [
+        "Ages.Runtime",
+        "Ages.EditorKit",
+        "Ages.Replay",
+        "Ages.Replay.Entities",
+        "Ages.Replay.Editor",
+        "Unity.Entities",
+        "Unity.Entities.Hybrid",
+        "Unity.NetCode",
+        "Unity.NetCode.Authoring",
+        "Unity.NetCode.Authoring.Hybrid",
+        "Unity.Transforms",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true,
+    "defineConstraints": ["AGES_REPLAY_N4E"],
+    "versionDefines": [
+        { "name": "com.unity.netcode", "expression": "7.0.0", "define": "AGES_REPLAY_N4E" }
+    ]
+}

@@ -1,0 +1,14 @@
+// Probe for the contract's 64-bit atomic write: 64 threads hit pixel (0,0); the largest depth must win.
+#pragma kernel Spike
+#pragma require int64bufferatomics
+#pragma use_dxc
+#define VG_VISBUFFER_WRITE
+#include "Packages/com.twest.virtualgeometry/Runtime/ShaderLibrary/VGCommon.hlsl"
+
+RWStructuredBuffer<uint64_t> _VGVisBuffer;
+
+[numthreads(64, 1, 1)]
+void Spike(uint3 id : SV_DispatchThreadID)
+{
+    VGVisBufferWrite(_VGVisBuffer, uint2(0, 0), (id.x + 1) / 128.0, id.x);
+}

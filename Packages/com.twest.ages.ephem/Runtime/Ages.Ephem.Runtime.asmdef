@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Ephem.Runtime",
+    "rootNamespace": "Ages.Ephem",
+    "references": ["Ages.Runtime", "Unity.Burst"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

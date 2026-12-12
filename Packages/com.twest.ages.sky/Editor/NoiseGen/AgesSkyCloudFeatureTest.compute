@@ -1,0 +1,76 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// The cloud local light and empty space skipping code with a cloud and a light
+// simple enough to know the answers, for AgesSkyCloudFeatureValidate.cs.
+#pragma kernel AgesSkyCloudLocalLightTestCS
+#pragma kernel AgesSkyCloudSkipStepsTestCS
+#pragma kernel AgesSkyCloudEmptySpaceSkippingCS
+
+#define AGES_SKY_CLOUD_MODEL
+#define AGES_SKY_CUSTOM_LOCAL_LIGHTS
+#include "../../ShaderLibrary/Clouds/ages_sky_cloud_model.hlsl"
+
+float AgesTestExtinction;      // 1/m inside the cloud
+float AgesTestMinDistance;     // the cloud starts this far from the camera
+float AgesTestMaxX;            // and ends at this x
+float4 AgesTestLight;          // xyz direction to the light, w distance
+float4 AgesTestIlluminance;    // rgb of light 0, w light count
+
+AgesSkyCloudMedium AgesSkyCloudSample(float3 positionCR, float heightFraction, AgesSkyCloudModelParams params)
+{
+    bool inside = length(positionCR) >= AgesTestMinDistance && positionCR.x < AgesTestMaxX;
+
+    AgesSkyCloudMedium medium;
+    medium.extinction = inside ? AgesTestExtinction : 0.0;
+    medium.albedo = 1.0;
+    medium.emissive = 0.0;
+    medium.ambientOcclusion = 1.0;
+    medium.phaseG = 0.0;
+    medium.phaseG2 = 0.0;
+    medium.phaseBlend = 0.0;
+    medium.conservativeDensity = inside && AgesTestExtinction > 0.0 ? 1.0 : 0.0;
+    return medium;
+}
+
+uint ages_sky_local_light_count(AgesSkyLocalLightQuery query)
+{
+    return uint(AgesTestIlluminance.w);
+}
+
+AgesSkyLocalLight ages_sky_local_light(AgesSkyLocalLightQuery query, uint index)
+{
+    AgesSkyLocalLight light;
+    light.directionToLight = AgesTestLight.xyz;
+    light.illuminance = index == 0u ? AgesTestIlluminance.rgb : float3(0.0, 0.0, 0.0);
+    return light;
+}
+
+float ages_sky_local_light_distance(AgesSkyLocalLightQuery query, uint index)
+{
+    return AgesTestLight.w;
+}
+
+#include "../../Shaders/EpicDerived/Clouds/AgesSkyCloudLocalLights.hlsl"
+#include "../../Shaders/EpicDerived/Clouds/AgesSkyCloudEmptySpaceSkipping.hlsl"
+
+StructuredBuffer<float4> AgesTestInput;      // skip cases: start distance, t, step
+RWStructuredBuffer<float4> AgesTestOutput;
+
+[numthreads(1, 1, 1)]
+void AgesSkyCloudLocalLightTestCS()
+{
+    float extinctionScale[AGES_SKY_CLOUD_MSCOUNT];
+    extinctionScale[0] = 1.0;
+    extinctionScale[1] = 0.5;
+    extinctionScale[2] = 0.25;
+    float3 scattered[AGES_SKY_CLOUD_MSCOUNT];
+    AgesSkyCloudLocalLighting(0.0, 0.0, AgesSkyCloudGetLayer(), AgesSkyCloudParams(), extinctionScale, scattered);
+    [unroll] for (int ms = 0; ms < AGES_SKY_CLOUD_MSCOUNT; ++ms)
+        AgesTestOutput[ms] = float4(scattered[ms], 0.0);
+}
+
+[numthreads(1, 1, 1)]
+void AgesSkyCloudSkipStepsTestCS(uint3 id : SV_DispatchThreadID)
+{
+    float4 input = AgesTestInput[id.x];
+    AgesTestOutput[id.x] = AgesSkyCloudSkipSteps(input.x, input.y, input.z);
+}

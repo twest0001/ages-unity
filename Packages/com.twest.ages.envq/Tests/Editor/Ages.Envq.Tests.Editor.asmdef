@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Envq.Tests.Editor",
+    "rootNamespace": "Ages.Envq.Tests",
+    "references": ["Ages.Runtime", "Ages.Envq", "Ages.Envq.Editor", "Ages.Editor", "Ages.EditorKit", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

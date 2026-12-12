@@ -1,0 +1,18 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Adapter for the per-page draw command kernels (Shaders/EpicDerived/Raster).
+#pragma kernel ClearPerPageDrawCommandsCs
+#pragma kernel CullPerPageDrawCommandsCs
+#pragma kernel AllocateCommandInstanceOutputSpaceCs
+#pragma kernel WriteOutputDispatchArgsCs
+#pragma kernel OutputCommandInstanceListsCs
+#pragma use_dxc
+#pragma multi_compile _ AGES_VSM_HZB
+#pragma multi_compile _ AGES_VSM_RECEIVER_MASK
+
+#include "Packages/com.twest.ages.shadows/Shaders/AgesVsmPageAccess.hlsl"
+#include "Packages/com.twest.ages.shadows/Casters/Shaders/AgesVsmCasterMath.hlsl"
+#include "Packages/com.twest.ages.shadows/Shaders/EpicDerived/Raster/AgesVsmPageOverlap.hlsl"
+#if defined(AGES_VSM_HZB)
+#include "Packages/com.twest.ages.shadows/Shaders/EpicDerived/Raster/AgesVsmHzbTest.hlsl"
+#endif
+#include "Packages/com.twest.ages.shadows/Shaders/EpicDerived/Raster/AgesVsmBuildPerPageDrawCommands.hlsl"

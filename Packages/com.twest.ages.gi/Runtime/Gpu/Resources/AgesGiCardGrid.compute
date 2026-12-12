@@ -1,0 +1,7 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: the Unity adapter that compiles the kernels of Shaders/src/CardGrid.hlsl.
+#pragma use_dxc
+#pragma kernel AgesGiClearCardGrid
+#pragma kernel AgesGiBuildCardGrid
+
+#include "Packages/com.twest.ages.gi/Shaders/src/CardGrid.hlsl"

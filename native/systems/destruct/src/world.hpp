@@ -1,0 +1,98 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Worlds: objects, bodies, input, the step and the op and event queues. All
+// functions here are MAIN except the const queries (READ) and pieces_write (RANGE).
+// Handles are checked here; struct pointers and counts are checked by the caller.
+#ifndef AGES_DESTRUCT_WORLD_HPP
+#define AGES_DESTRUCT_WORLD_HPP
+
+#include "ages/core/array.hpp"
+#include "ages/core/handle_pool.hpp"
+#include "asset.hpp"
+
+namespace ages::destruct {
+
+struct Body {
+    explicit Body(Host host) : members(host) {}
+    uint64_t id = 0;
+    uint64_t object = 0;
+    uint32_t cluster_node = 0;
+    Array<uint32_t> members;          // shape order
+    int32_t type = AGES_DESTRUCT_BODY_DYNAMIC;
+    uint32_t state_flags = 0;         // AGES_DESTRUCT_STATE_*
+    ages_transform transform{};
+    ages_vec3 linear_velocity{0.0f, 0.0f, 0.0f};
+    ages_vec3 angular_velocity{0.0f, 0.0f, 0.0f};
+    epic::RemovalState removal{0.0f, 0.0f, -1.0f}; // AGES-AXIS-OK: timers, not a vector
+    float scale = 1.0f;
+    bool dirty = false;               // has strain to evaluate
+    bool severed = false;             // lost members to a kill: it may have come apart
+};
+
+struct Object {
+    explicit Object(Host host) : node_flags(host), damage(host), strain(host), impulse(host), owner(host) {}
+    uint64_t id = 0;
+    uint64_t asset_id = 0;
+    AssetData* asset = nullptr;
+    uint64_t user = 0;
+    uint32_t flags = 0;               // AGES_DESTRUCT_OBJECT_*
+    uint32_t state_flags = 0;         // AGES_DESTRUCT_OBJECT_STATE_*
+    float damage_scale = 1.0f;
+    ages_transform transform{};
+    Array<uint8_t> node_flags;        // epic::NODE_STATE_*
+    Array<float> damage;              // propagated strain waiting
+    Array<float> strain;              // applied this step (maximum)
+    Array<float> impulse;             // contact impulses this step (sum)
+    Array<uint32_t> owner;            // body slot + 1 holding the node, 0 = none
+    uint32_t body_count = 0;
+    uint32_t released_count = 0;
+};
+
+struct Momentum {
+    uint64_t body;
+    uint64_t other_user;
+    ages_vec3 velocity;
+    uint32_t _pad0;
+};
+
+struct World {
+    World(Host h, const ages_destruct_world_desc& d);
+    ~World();
+
+    Host host;
+    ages_destruct_world_desc desc;
+    HandlePool object_ids, body_ids;
+    Array<Object*> objects;           // by slot
+    Array<Body*> bodies;              // by slot
+    Array<ages_destruct_op> ops;
+    Array<ages_destruct_event> events;
+    Array<Momentum> momentum;         // contacts since the last step
+
+    Object* object(uint64_t id) const;
+    Body* body(uint64_t id) const;
+};
+
+ages_result object_create(World& w, AssetData& asset, const ages_destruct_object_desc& desc, ages_destruct_object* out);
+ages_result object_destroy(World& w, ages_destruct_object object);
+ages_result object_info(const World& w, ages_destruct_object object, ages_destruct_object_info* out);
+ages_result body_info(const World& w, ages_destruct_body body, ages_destruct_body_info* out);
+ages_result body_shapes(const World& w, ages_destruct_body body, ages_destruct_body_shape* out, uint32_t capacity,
+                        uint32_t* out_count);
+
+ages_result set_body_states(World& w, const ages_destruct_body_state* states, uint32_t count);
+ages_result add_contacts(World& w, const ages_destruct_contact* contacts, uint32_t count);
+ages_result apply_strain(World& w, const ages_destruct_strain* strains, uint32_t count);
+ages_result apply_field(World& w, const ages_destruct_field_cmd& cmd);
+ages_result step(World& w, float dt);
+// RANGE: no world, no allocation.
+ages_result field_sample(const ages_destruct_field_batch& batch, uint32_t begin, uint32_t end);
+
+ages_result drain_ops(World& w, ages_destruct_op* out, uint32_t capacity, uint32_t* out_count, uint32_t* out_remaining);
+ages_result drain_events(World& w, ages_destruct_event* out, uint32_t capacity, uint32_t* out_count, uint32_t* out_remaining);
+
+ages_result pieces_write(const World& w, const ages_destruct_pieces_batch& batch, uint32_t begin, uint32_t end);
+ages_result debug_edges(const World& w, ages_destruct_object object, ages_destruct_debug_edge* out, uint32_t capacity,
+                        uint32_t* out_count);
+
+} // namespace ages::destruct
+
+#endif

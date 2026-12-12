@@ -1,0 +1,178 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 32
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05dffa117db1e9a09c08ea17a7a5c2a1, type: 3}
+  m_Name: LocomotionMachine
+  m_EditorClassIdentifier: Ages.AnimGraph::Ages.AnimGraph.AgesAnimGraph
+  m_Blob: 41475246010000007003000000000000fe4268e36b63dfc10000000000000000564a167a597fe2c30f00000001000000050000000100000001000000030000000400000004000000000000000000000000000000800000009000000000020000100200003002000070020000100300007003000070030000700300000000000080c7807b00000000000000000000000002000000010000000000000000000000ffffffffffffffffffffffffffffffff0000803f0000000000000000000000001682f2e6855f52f60000000000000000000000000000000002000000010000000000000000000000ffffffffffffffffffffffffffffffff0000803f0000000000000000000000003d8856a13a1f44760000000000000000000000000000000002000000010000000000000000000000ffffffffffffffffffffffffffffffff0000803f0000000000000000000000005983ccfb9aa42811000000000000000000000000000000000c000000000000000000000000000000ffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000001000000ffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000343099760000000003000000000000000000000000000000000000000000000093cf01c300000000000000000100000000000000102226a001000000010000000200000000000000ca4ecd2a0200000003000000010000000000000000000000010000000000000001000000000000009a99993e0000000000000000000000000000000000000000000000000100000001000000000000009a99993e0000000000000000000000000000000000000000020000000200000001000000000000009a99993e0000000000000000000000000000000000000000010000000300000001000000000000009a99993e0000000000000000000000000000000000000000000000000400000000000000000000000000003f00000000000000000200000000000000000000000000003f00000000000000000400000000000000000000000000404000000000000000000200000000000000000000000000404000000000y
+  m_Id: 12289407193265130727
+  m_CookError: 
+  m_InputHash: 
+  m_CookedUtc: 2026-12-12T00:55:40.4858800Z
+  skeleton: {fileID: 11400000, guid: 0d87e932b2678a75ca9d548670e7f57a, type: 2}
+  parameters:
+  - name: speed
+    type: 0
+    defaultValue: 0
+  nodes:
+  - kind: 2
+    flags: 1
+    inputs: 
+    parameters: []
+    values: {x: 1, y: 0, z: 0, w: 0}
+    clip: {fileID: 11400000, guid: ea0a87523ec579e06b74ed3f0690ff82, type: 2}
+    blendSpace: {fileID: 0}
+    blendProfile: {fileID: 0}
+    name: 
+    syncRole: 0
+    machine: 0
+    weightParameters: []
+    blendTimes: []
+    bone: 
+    vector: {x: 0, y: 0, z: 0, w: 0}
+  - kind: 2
+    flags: 1
+    inputs: 
+    parameters: []
+    values: {x: 1, y: 0, z: 0, w: 0}
+    clip: {fileID: 11400000, guid: a74fdb899c53ef2328418b44956781f9, type: 2}
+    blendSpace: {fileID: 0}
+    blendProfile: {fileID: 0}
+    name: 
+    syncRole: 0
+    machine: 0
+    weightParameters: []
+    blendTimes: []
+    bone: 
+    vector: {x: 0, y: 0, z: 0, w: 0}
+  - kind: 2
+    flags: 1
+    inputs: 
+    parameters: []
+    values: {x: 1, y: 0, z: 0, w: 0}
+    clip: {fileID: 11400000, guid: c08654f6d3773df6e8ebf81fa189792e, type: 2}
+    blendSpace: {fileID: 0}
+    blendProfile: {fileID: 0}
+    name: 
+    syncRole: 0
+    machine: 0
+    weightParameters: []
+    blendTimes: []
+    bone: 
+    vector: {x: 0, y: 0, z: 0, w: 0}
+  - kind: 12
+    flags: 0
+    inputs: 
+    parameters: []
+    values: {x: 0, y: 0, z: 0, w: 0}
+    clip: {fileID: 0}
+    blendSpace: {fileID: 0}
+    blendProfile: {fileID: 0}
+    name: 
+    syncRole: 0
+    machine: 0
+    weightParameters: []
+    blendTimes: []
+    bone: 
+    vector: {x: 0, y: 0, z: 0, w: 0}
+  - kind: 1
+    flags: 0
+    inputs: 03000000i
+    parameters: []
+    values: {x: 0, y: 0, z: 0, w: 0}
+    clip: {fileID: 0}
+    blendSpace: {fileID: 0}
+    blendProfile: {fileID: 0}
+    name: 
+    syncRole: 0
+    machine: 0
+    weightParameters: []
+    blendTimes: []
+    bone: 
+    vector: {x: 0, y: 0, z: 0, w: 0}
+  machines:
+  - name: Locomotion
+    entryState: 0
+    maxTransitionsPerFrame: 0
+    keepStateWhenNotRelevant: 0
+    explicitInterrupt: 0
+    advanceBlendsFirst: 0
+    blendOnFirstUpdate: 0
+    states:
+    - name: idle
+      outputNode: 0
+      flags: 0
+      transitions:
+      - toState: 1
+        priority: 0
+        duration: 0.3
+        ease: 0
+        flags: 0
+        eventName: 
+        blendProfile: {fileID: 0}
+        conditions:
+        - kind: 0
+          op: 4
+          parameter: speed
+          group: 0
+          value: 0.5
+          name: 
+    - name: walk
+      outputNode: 1
+      flags: 0
+      transitions:
+      - toState: 0
+        priority: 0
+        duration: 0.3
+        ease: 0
+        flags: 0
+        eventName: 
+        blendProfile: {fileID: 0}
+        conditions:
+        - kind: 0
+          op: 2
+          parameter: speed
+          group: 0
+          value: 0.5
+          name: 
+      - toState: 2
+        priority: 0
+        duration: 0.3
+        ease: 0
+        flags: 0
+        eventName: 
+        blendProfile: {fileID: 0}
+        conditions:
+        - kind: 0
+          op: 4
+          parameter: speed
+          group: 0
+          value: 3
+          name: 
+    - name: run
+      outputNode: 2
+      flags: 0
+      transitions:
+      - toState: 1
+        priority: 0
+        duration: 0.3
+        ease: 0
+        flags: 0
+        eventName: 
+        blendProfile: {fileID: 0}
+        conditions:
+        - kind: 0
+          op: 2
+          parameter: speed
+          group: 0
+          value: 3
+          name: 
+  boneFilters: []

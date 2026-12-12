@@ -1,0 +1,15 @@
+{
+  "name": "Ages.Shadows.Tests.Gpu",
+  "rootNamespace": "Ages.Shadows.Tests.Gpu",
+  "references": [
+    "Ages.Runtime",
+    "Ages.Shadows.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "allowUnsafeCode": true,
+  "autoReferenced": false
+}

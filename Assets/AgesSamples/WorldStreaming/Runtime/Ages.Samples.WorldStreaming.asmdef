@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Samples.WorldStreaming",
+    "rootNamespace": "Ages.Samples.WorldStreaming",
+    "references": ["Ages.Stream.Runtime"],
+    "autoReferenced": true
+}

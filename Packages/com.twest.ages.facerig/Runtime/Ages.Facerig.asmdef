@@ -1,0 +1,12 @@
+{
+    "name": "Ages.Facerig",
+    "rootNamespace": "Ages.Facerig",
+    "references": [
+        "Ages.Runtime",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

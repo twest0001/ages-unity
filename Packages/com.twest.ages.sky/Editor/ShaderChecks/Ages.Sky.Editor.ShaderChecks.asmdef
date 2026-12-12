@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Sky.Editor.ShaderChecks",
+    "rootNamespace": "Ages.Sky.Editor",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true
+}

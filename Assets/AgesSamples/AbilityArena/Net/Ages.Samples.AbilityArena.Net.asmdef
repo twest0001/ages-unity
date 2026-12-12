@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Samples.AbilityArena.Net",
+    "rootNamespace": "Ages.Samples.AbilityArena",
+    "references": ["Ages.Runtime", "Ages.Ability", "Ages.Netcode", "Ages.Ability.Netcode", "Ages.Samples.AbilityArena"],
+    "autoReferenced": false
+}

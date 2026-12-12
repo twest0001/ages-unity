@@ -1,0 +1,14 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Virtual-geometry cluster casters against the real page table.
+#pragma kernel Clear
+#pragma kernel CullInstances
+#pragma kernel CullClusters
+#pragma kernel WriteArgs
+#pragma kernel RasterClusters
+#pragma kernel RasterTiles
+#pragma use_dxc
+
+#define VG_DECLARE_SCENE_BUFFERS
+#include "Packages/com.twest.virtualgeometry/Runtime/ShaderLibrary/VGCommon.hlsl"
+#include "Packages/com.twest.ages.shadows/Shaders/AgesVsmPageAccess.hlsl"
+#include "Packages/com.twest.ages.shadows/Casters.Clusters/Shaders/AgesVsmClusterRaster.hlsl"

@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c874a3c49f842fceeb8d4ba224a56fc9, type: 3}
+  m_Name: PlaygroundSet
+  m_EditorClassIdentifier: Ages.Move::Ages.Move.AgesMovementSet
+  defaultMode: walking
+  common:
+    shouldRemainVertical: 1
+    maxSpeed: 8
+    acceleration: 40
+    deceleration: 40
+    groundFriction: 8
+    brakingFriction: 8
+    brakingFrictionFactor: 2
+    useSeparateBrakingFriction: 0
+    useAccelerationForVelocityMove: 1
+    turningRate: 500
+    turningBoost: 8
+    maxWalkSlopeAngle: 44.765
+    maxStepHeight: 0.4
+    floorSweepDistance: 0.4
+    perchRadiusThreshold: 0.15
+    useFlatBaseForFloorChecks: 1
+    ignoreBaseRotation: 0
+    jumpUpwardsSpeed: 5
+    groundMode: walking
+    airMode: falling
+  stance:
+    crouchHalfHeight: 0.55
+    crouchedEyeHeight: 0.5
+    crouchingMaxSpeed: 2
+    crouchingMaxAcceleration: 20
+  modes:
+  - rid: 4538588538144030720
+  - rid: 4538588538144030721
+  curves: []
+  assetId: 7783216580392867138
+  references:
+    version: 2
+    RefIds:
+    - rid: 4538588538144030720
+      type: {class: AgesWalkingModeSettings, ns: Ages.Move, asm: Ages.Move}
+      data:
+        name: walking
+        tags: []
+        floorCheck: 1
+    - rid: 4538588538144030721
+      type: {class: AgesFallingModeSettings, ns: Ages.Move, asm: Ages.Move}
+      data:
+        name: falling
+        tags: []
+        airControl: 0.4
+        fallingDeceleration: 2
+        lateralFriction: 0
+        cancelVerticalSpeedOnLanding: 1
+        terminalPlaneSpeed: 15
+        overTerminalDeceleration: 8
+        clampTerminalVerticalSpeed: 1
+        terminalVerticalSpeed: 20
+        verticalDeceleration: 40

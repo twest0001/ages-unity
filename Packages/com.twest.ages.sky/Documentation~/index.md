@@ -1,0 +1,96 @@
+# AGES Sky
+
+<!-- ages-legal-notice -->
+> **Independently maintained fork of Unreal Engine systems, not affiliated with or endorsed by Epic Games.**
+
+A sky and atmosphere, exponential height fog, froxel volumetric fog, volumetric clouds and local fog volumes for the
+Universal Render Pipeline (URP 17, RenderGraph), with the light they give the scene.
+
+## Quick start
+
+1. **Tools > AGES > Sky > Create Default Sky.** This adds a *Sky Environment* with an atmosphere and height fog,
+   makes the scene's directional light the sun, and adds the **AGES Sky** feature to the active URP renderer.
+2. Open **Window > AGES > Sky > Sky** (Ctrl/Cmd+Shift+K) and move the time-of-day slider.
+
+The camera needs no special setup. Post-processing with tonemapping is recommended, since the sun disc is very bright.
+
+## Components
+
+| Component | What it does |
+|---|---|
+| Sky Environment | One per scene: quality, exposure, ambient and reflections from the sky. |
+| Sky Atmosphere | Planet, air, haze and ozone. Its position places the planet. |
+| Height Fog | Two layers of exponential fog, optionally volumetric. Its height is the fog's base. |
+| Local Fog Volume | A sphere of fog; its size is 5 m times the object's largest scale. |
+| Volumetric Clouds | A ray-marched cloud layer with shadows on the atmosphere and fog. |
+| Sky Light (Sun or Moon) | On a directional light: the atmosphere decides its colour and intensity. |
+
+Values start from the library's defaults; the **Defaults** button in each inspector restores them.
+
+## Exposure and light units
+
+The default sun is 10 lux with exposure 1, which suits URP's usual light intensities. For a physical sun
+(about 120 000 lux) set the environment's exposure to **Physical** with an EV100 near 15.
+
+The sun's `Light.intensity` is set to *illuminance at the ground × exposure ÷ π*, because URP's diffuse term has no
+1/π; a surface and the sky above it then agree.
+
+## Ambient light and reflections
+
+The sky is captured into a 64² cubemap whenever it changes enough, turned into spherical harmonics
+(`RenderSettings.ambientProbe`) and prefiltered into `RenderSettings.customReflectionTexture`. The scene's own values
+are put back when the environment is disabled and while the scene is saved.
+
+## Transparent materials
+
+Opaque surfaces and the sky are fogged by the renderer feature. Transparent shaders add it themselves:
+
+```hlsl
+#include "Packages/com.twest.ages.sky/Shaders/Unity/AgesSkyFog.hlsl"
+color.rgb = AgesSkyApplyFog(color.rgb, input.positionWS);
+```
+
+In Shader Graph, add a **Custom Function** node in *File* mode with this file, name `AgesSkyFog`, inputs `PositionWS`
+(Vector3, world) and `Color` (Vector3), output `Out` (Vector3).
+
+## Quality
+
+Pick a preset on the environment (Desktop, Low-end, LUT only, Cinematic) or create a **Sky Quality** asset
+(Assets > Create > AGES > Sky > Quality) to edit individual values, with per-platform replacements.
+
+## Paste component text
+
+**Tools > AGES > Sky > Paste component text…** reads settings copied as `Key=Value` lines from a sky atmosphere,
+height fog, cloud, local fog volume or directional light component and converts units (centimetres to metres,
+Z up to Y up, linear and 8-bit colours to the inspector's colours). Keys it does not know are listed.
+
+## Debugger
+
+**Window > AGES > Sky > Sky Debugger** shows each camera's look-up tables and volume slices, the passes that ran and
+their GPU timings.
+
+## Batch checks
+
+```
+Unity -batchmode -quit -projectPath . -executeMethod Ages.Sky.Editor.AgesSkyValidators.RunAll -logFile sky.log
+```
+
+prints `AGES-PASS` or `AGES-FAIL` per check. `Ages.Sky.Editor.SkyBatch.Run` (without `-quit`) also rebuilds the
+sample, records its video frames in Play mode (TAA and the histories run as in a game) and captures the
+windows.
+
+## Limits in this version
+
+- Temporal Anti-aliasing on the camera (it needs Post Processing on) gives the smoothest clouds. The cloud
+  ray march is jittered each frame; the cloud reconstruction already averages that jitter over about nine
+  traces per pixel (an AGES addition: Unreal leaves it to TSR), so cameras without TAA show clean clouds too.
+- Point and spot lights light the clouds when the quality asset has the cloud flag Local Lights (off by
+  default, as in Unreal): up to 16 of URP's visible lights, without their shadows.
+- A new sun casts no cloud shadows: turn on Cast Cloud Shadows on its AGES Sky Light.
+- Cloud shadows reach lit surfaces through the sun's light cookie, taken at ground level: surfaces high above
+  the ground are shadowed as the ground below them is, and a cookie of your own turns them off.
+- Clouds are not part of the captured ambient light and reflections.
+- Point and spot lights do not scatter in the volumetric fog yet (the clouds have them).
+- Unmodified URP transparent shaders get only URP's own fog.
+- The sky is drawn after opaque geometry, before transparents; camera stacks draw it per camera.
+- The library runs in a 1 unit = 1 m, Y up space.

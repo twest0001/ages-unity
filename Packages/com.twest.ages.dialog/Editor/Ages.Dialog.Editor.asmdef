@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Dialog.Editor",
+    "rootNamespace": "Ages.Dialog.EditorTools",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.Dialog", "Unity.Collections"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

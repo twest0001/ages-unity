@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: e5b5c395ea2cb5611a7e82d8b5b15c08
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: b7bb949a23e29f7aca399e46bb493858, type: 3}
+  defaultBpm: 120
+  countInBars: 0
+  lengthBars: 0
+  loop: 0

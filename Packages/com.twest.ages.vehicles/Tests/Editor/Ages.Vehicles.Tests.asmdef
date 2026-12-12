@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Vehicles.Tests",
+    "rootNamespace": "Ages.Vehicles.Tests",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Ages.Vehicles", "Ages.Vehicles.Editor", "Unity.Collections"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

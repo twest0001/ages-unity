@@ -1,0 +1,27 @@
+{
+    "name": "Ages.Ability.Editor",
+    "rootNamespace": "Ages.Ability.EditorTools",
+    "references": [
+        "Ages.Runtime",
+        "Ages.Editor",
+        "Ages.EditorKit",
+        "Ages.EditorKit.Runtime",
+        "Ages.Ability",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "allowUnsafeCode": true,
+    "autoReferenced": true,
+    "versionDefines": [
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "",
+            "define": "AGES_INPUTSYSTEM"
+        }
+    ]
+}

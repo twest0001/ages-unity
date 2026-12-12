@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Sdf.Tests",
+    "rootNamespace": "Ages.Sdf.Tests",
+    "references": ["Ages.Sdf.Runtime", "Ages.Sdf.Editor", "Ages.Runtime", "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

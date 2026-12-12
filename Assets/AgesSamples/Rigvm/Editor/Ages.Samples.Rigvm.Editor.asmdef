@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.Rigvm.Editor",
+    "rootNamespace": "Ages.Samples.Rigvm",
+    "references": ["Ages.Samples.Rigvm", "Ages.Runtime", "Ages.Rigvm", "Ages.Rigvm.Editor", "Ages.Editor", "Ages.EditorKit", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

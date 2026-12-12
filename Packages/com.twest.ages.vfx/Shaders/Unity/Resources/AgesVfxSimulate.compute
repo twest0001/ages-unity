@@ -1,0 +1,49 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Unity adapter: one thread per slot; live particles are appended and counted
+// into the batch's indirect draw arguments. The simulation itself is the
+// derived include.
+#pragma kernel AgesVfxSimulate
+#pragma kernel AgesVfxSimulateMesh
+
+#include "Packages/com.twest.ages.vfx/Shaders/EpicDerived/ages_vfx_simulate.hlsl"
+
+// The layouts of GraphicsBuffer.IndirectDrawArgs and IndirectDrawIndexedArgs.
+struct AgesVfxDrawArgs
+{
+    uint vertexCountPerInstance;
+    uint instanceCount;
+    uint startVertex;
+    uint startInstance;
+};
+
+struct AgesVfxIndexedArgs
+{
+    uint indexCountPerInstance;
+    uint instanceCount;
+    uint startIndex;
+    uint baseVertexIndex;
+    uint startInstance;
+};
+
+RWStructuredBuffer<AgesVfxDrawArgs> _AgesVfxArgs;
+RWStructuredBuffer<AgesVfxIndexedArgs> _AgesVfxIndexedArgs;
+
+[numthreads(64, 1, 1)]
+void AgesVfxSimulate(uint3 thread : SV_DispatchThreadID)
+{
+    AgesVfxParticle particle;
+    if (!AgesVfxSimulateBatch(thread.x, particle)) return;
+    uint at;
+    InterlockedAdd(_AgesVfxArgs[_AgesVfxBatch].instanceCount, 1u, at);
+    _AgesVfxOut[_AgesVfxOutFirst + at] = particle;
+}
+
+[numthreads(64, 1, 1)]
+void AgesVfxSimulateMesh(uint3 thread : SV_DispatchThreadID)
+{
+    AgesVfxParticle particle;
+    if (!AgesVfxSimulateBatch(thread.x, particle)) return;
+    uint at;
+    InterlockedAdd(_AgesVfxIndexedArgs[_AgesVfxBatch].instanceCount, 1u, at);
+    _AgesVfxOut[_AgesVfxOutFirst + at] = particle;
+}

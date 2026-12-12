@@ -1,0 +1,741 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfdf639e2c4c5d0d39bb3dfdde2a6699, type: 3}
+  m_Name: CineDemoSequence
+  m_EditorClassIdentifier: Ages.Cine.Runtime::Ages.Cine.CinematicSequence
+  tickRate: {x: 24000, y: 1}
+  displayRate: {x: 30, y: 1}
+  startTick: 0
+  endTick: 648000
+  bindings:
+  - name: Hero
+    spawnable: 0
+    parent: -1
+  - name: Lamp
+    spawnable: 0
+    parent: -1
+  - name: Pillar
+    spawnable: 0
+    parent: -1
+  - name: WideCam
+    spawnable: 0
+    parent: -1
+  - name: CloseCam
+    spawnable: 0
+    parent: -1
+  tracks:
+  - type: 0
+    binding: 0
+    propertyName: 
+    muted: 0
+    exclusiveRows: 0
+    additiveLayer: 0
+    layerOrder: 0
+    layerMaskId: 0
+    sections:
+    - startTick: 0
+      endTick: 648000
+      order: 0
+      row: 0
+      active: 1
+      blend: 0
+      completion: 1
+      easeInTicks: 0
+      easeOutTicks: 0
+      easeInCurve: 9
+      easeOutCurve: 9
+      repeatEvent: 0
+      channels:
+      - preExtrapolation: 0
+        postExtrapolation: 0
+        hasDefault: 1
+        defaultValue: -6
+        keys:
+        - tick: 0
+          value: -6
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 120000
+          value: 6
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 240000
+          value: 6
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 360000
+          value: -6
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 480000
+          value: -6
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 648000
+          value: 0
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+      - preExtrapolation: 0
+        postExtrapolation: 0
+        hasDefault: 1
+        defaultValue: 0.5
+        keys:
+        - tick: 0
+          value: 0.5
+          interpolation: 1
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+      - preExtrapolation: 0
+        postExtrapolation: 0
+        hasDefault: 1
+        defaultValue: -3
+        keys:
+        - tick: 0
+          value: -3
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 120000
+          value: -3
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 240000
+          value: 4
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 360000
+          value: 4
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 480000
+          value: -3
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 648000
+          value: 0.5
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+      - preExtrapolation: 0
+        postExtrapolation: 0
+        hasDefault: 1
+        defaultValue: 0
+        keys:
+        - tick: 0
+          value: 0
+          interpolation: 1
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+      - preExtrapolation: 0
+        postExtrapolation: 0
+        hasDefault: 1
+        defaultValue: 0
+        keys:
+        - tick: 0
+          value: 0
+          interpolation: 1
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 624000
+          value: 720
+          interpolation: 1
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+      - preExtrapolation: 0
+        postExtrapolation: 0
+        hasDefault: 1
+        defaultValue: 0
+        keys:
+        - tick: 0
+          value: 0
+          interpolation: 1
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+      - preExtrapolation: 0
+        postExtrapolation: 0
+        hasDefault: 1
+        defaultValue: 1
+        keys:
+        - tick: 0
+          value: 1
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 144000
+          value: 1.5
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 312000
+          value: 1
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 480000
+          value: 1.5
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 624000
+          value: 1
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+      - preExtrapolation: 0
+        postExtrapolation: 0
+        hasDefault: 1
+        defaultValue: 1
+        keys:
+        - tick: 0
+          value: 1
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 144000
+          value: 0.7
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 312000
+          value: 1
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 480000
+          value: 0.7
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 624000
+          value: 1
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+      - preExtrapolation: 0
+        postExtrapolation: 0
+        hasDefault: 1
+        defaultValue: 1
+        keys:
+        - tick: 0
+          value: 1
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 144000
+          value: 1.5
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 312000
+          value: 1
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 480000
+          value: 1.5
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 624000
+          value: 1
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+      events: []
+      animationClip: {fileID: 0}
+      audioClip: {fileID: 0}
+      clipStartOffsetTicks: 0
+      clipEndOffsetTicks: 0
+      clipFirstLoopOffsetTicks: 0
+      playRate: 1
+      reverse: 0
+      loop: 1
+      slotName: Default
+      cameraBinding: 0
+      sequence: {fileID: 0}
+      loopSequence: 0
+      bias: 0
+  - type: 1
+    binding: 1
+    propertyName: glow
+    muted: 0
+    exclusiveRows: 0
+    additiveLayer: 0
+    layerOrder: 0
+    layerMaskId: 0
+    sections:
+    - startTick: 0
+      endTick: 648000
+      order: 0
+      row: 0
+      active: 1
+      blend: 0
+      completion: 1
+      easeInTicks: 0
+      easeOutTicks: 0
+      easeInCurve: 9
+      easeOutCurve: 9
+      repeatEvent: 0
+      channels:
+      - preExtrapolation: 0
+        postExtrapolation: 0
+        hasDefault: 1
+        defaultValue: 0.5
+        keys:
+        - tick: 0
+          value: 0.5
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 84000
+          value: 9
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 168000
+          value: 0.5
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 252000
+          value: 9
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 336000
+          value: 0.5
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 420000
+          value: 9
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 504000
+          value: 0.5
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 576000
+          value: 9
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+        - tick: 648000
+          value: 2
+          interpolation: 2
+          tangent: 2
+          arriveTangent: 0
+          leaveTangent: 0
+          arriveWeight: 0
+          leaveWeight: 0
+          weightedArrive: 0
+          weightedLeave: 0
+      events: []
+      animationClip: {fileID: 0}
+      audioClip: {fileID: 0}
+      clipStartOffsetTicks: 0
+      clipEndOffsetTicks: 0
+      clipFirstLoopOffsetTicks: 0
+      playRate: 1
+      reverse: 0
+      loop: 1
+      slotName: Default
+      cameraBinding: 0
+      sequence: {fileID: 0}
+      loopSequence: 0
+      bias: 0
+  - type: 10
+    binding: 2
+    propertyName: 
+    muted: 0
+    exclusiveRows: 0
+    additiveLayer: 0
+    layerOrder: 0
+    layerMaskId: 0
+    sections:
+    - startTick: 144000
+      endTick: 648000
+      order: 0
+      row: 0
+      active: 1
+      blend: 0
+      completion: 1
+      easeInTicks: 0
+      easeOutTicks: 0
+      easeInCurve: 9
+      easeOutCurve: 9
+      repeatEvent: 0
+      channels: []
+      events: []
+      animationClip: {fileID: 0}
+      audioClip: {fileID: 0}
+      clipStartOffsetTicks: 0
+      clipEndOffsetTicks: 0
+      clipFirstLoopOffsetTicks: 0
+      playRate: 1
+      reverse: 0
+      loop: 1
+      slotName: Default
+      cameraBinding: 0
+      sequence: {fileID: 0}
+      loopSequence: 0
+      bias: 0
+  - type: 14
+    binding: -1
+    propertyName: 
+    muted: 0
+    exclusiveRows: 0
+    additiveLayer: 0
+    layerOrder: 0
+    layerMaskId: 0
+    sections:
+    - startTick: 0
+      endTick: 288000
+      order: 0
+      row: 0
+      active: 1
+      blend: 0
+      completion: 1
+      easeInTicks: 0
+      easeOutTicks: 0
+      easeInCurve: 9
+      easeOutCurve: 9
+      repeatEvent: 0
+      channels: []
+      events: []
+      animationClip: {fileID: 0}
+      audioClip: {fileID: 0}
+      clipStartOffsetTicks: 0
+      clipEndOffsetTicks: 0
+      clipFirstLoopOffsetTicks: 0
+      playRate: 1
+      reverse: 0
+      loop: 1
+      slotName: Default
+      cameraBinding: 3
+      sequence: {fileID: 0}
+      loopSequence: 0
+      bias: 0
+    - startTick: 288000
+      endTick: 480000
+      order: 0
+      row: 0
+      active: 1
+      blend: 0
+      completion: 1
+      easeInTicks: 0
+      easeOutTicks: 0
+      easeInCurve: 9
+      easeOutCurve: 9
+      repeatEvent: 0
+      channels: []
+      events: []
+      animationClip: {fileID: 0}
+      audioClip: {fileID: 0}
+      clipStartOffsetTicks: 0
+      clipEndOffsetTicks: 0
+      clipFirstLoopOffsetTicks: 0
+      playRate: 1
+      reverse: 0
+      loop: 1
+      slotName: Default
+      cameraBinding: 4
+      sequence: {fileID: 0}
+      loopSequence: 0
+      bias: 0
+    - startTick: 480000
+      endTick: 648000
+      order: 0
+      row: 0
+      active: 1
+      blend: 0
+      completion: 1
+      easeInTicks: 0
+      easeOutTicks: 0
+      easeInCurve: 9
+      easeOutCurve: 9
+      repeatEvent: 0
+      channels: []
+      events: []
+      animationClip: {fileID: 0}
+      audioClip: {fileID: 0}
+      clipStartOffsetTicks: 0
+      clipEndOffsetTicks: 0
+      clipFirstLoopOffsetTicks: 0
+      playRate: 1
+      reverse: 0
+      loop: 1
+      slotName: Default
+      cameraBinding: 3
+      sequence: {fileID: 0}
+      loopSequence: 0
+      bias: 0
+  - type: 15
+    binding: -1
+    propertyName: 
+    muted: 0
+    exclusiveRows: 0
+    additiveLayer: 0
+    layerOrder: 0
+    layerMaskId: 0
+    sections:
+    - startTick: 0
+      endTick: 648000
+      order: 0
+      row: 0
+      active: 1
+      blend: 0
+      completion: 1
+      easeInTicks: 0
+      easeOutTicks: 0
+      easeInCurve: 9
+      easeOutCurve: 9
+      repeatEvent: 0
+      channels: []
+      events:
+      - tick: 72000
+        eventName: beat
+        intValue: 0
+        floatValue: 0
+      - tick: 216000
+        eventName: beat
+        intValue: 0
+        floatValue: 0
+      - tick: 360000
+        eventName: beat
+        intValue: 0
+        floatValue: 0
+      animationClip: {fileID: 0}
+      audioClip: {fileID: 0}
+      clipStartOffsetTicks: 0
+      clipEndOffsetTicks: 0
+      clipFirstLoopOffsetTicks: 0
+      playRate: 1
+      reverse: 0
+      loop: 1
+      slotName: Default
+      cameraBinding: 0
+      sequence: {fileID: 0}
+      loopSequence: 0
+      bias: 0

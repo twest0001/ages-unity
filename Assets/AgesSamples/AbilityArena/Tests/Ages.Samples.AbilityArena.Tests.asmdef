@@ -1,0 +1,9 @@
+{
+    "name": "Ages.Samples.AbilityArena.Tests",
+    "rootNamespace": "Ages.Samples.AbilityArena.Tests",
+    "references": ["Ages.Runtime", "Ages.Ability", "Ages.Samples.AbilityArena", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

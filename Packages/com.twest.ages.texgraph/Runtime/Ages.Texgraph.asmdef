@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Texgraph",
+    "rootNamespace": "Ages.Texgraph",
+    "references": ["Ages.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

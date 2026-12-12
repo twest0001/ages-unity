@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Music",
+    "rootNamespace": "Ages.Music",
+    "references": ["Ages.Runtime", "Unity.Burst", "Unity.Collections"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Samples.Editor",
+    "rootNamespace": "Ages.EditorTools",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.SmartObjects", "Ages.Hsm", "Ages.Hsm.Editor", "Ages.SmartObjects.Editor", "Ages.Samples.Village", "Unity.Burst", "Unity.Collections", "Unity.Mathematics", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "UnityEditor.TestRunner", "UnityEngine.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

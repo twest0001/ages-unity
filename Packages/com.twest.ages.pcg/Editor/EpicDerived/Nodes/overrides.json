@@ -1,0 +1,442 @@
+{
+  "_licence": "AGES: derived from Unreal Engine 5.9.0 source (tag 5.9.0-release, commit 3eff67728f3af055923319b71972e86b39cc77bd) through native/systems/pcg/epic/include/ages/ages_pcg_nodes.h. Unreal Engine EULA only (see LICENSE-UnrealEngine-EULA.md). Not covered by the AGES licence. Copyright Epic Games, Inc. All Rights Reserved.",
+  "nodes": {
+    "INPUT": {
+      "no_settings": true
+    },
+    "OUTPUT": {
+      "no_settings": true
+    },
+    "REROUTE": {
+      "no_settings": true
+    },
+    "MUTATE_SEED": {
+      "no_settings": true,
+      "seeded": true
+    },
+    "GET_SOURCES": {
+      "custom": [
+        "kind_mask",
+        "tag_count",
+        "tags"
+      ]
+    },
+    "GET_PARAM": {
+      "title": "Get Parameter",
+      "on_node": [
+        "param_name"
+      ],
+      "overridable": [
+        "param_name"
+      ]
+    },
+    "CREATE_POINTS": {
+      "custom": [
+        "points_offset",
+        "point_count"
+      ],
+      "overridable": [
+        "coordinate_space",
+        "cull_outside_volume"
+      ]
+    },
+    "CREATE_POINTS_GRID": {
+      "title": "Create Points Grid",
+      "on_node": [
+        "grid_extents",
+        "cell_size"
+      ]
+    },
+    "CREATE_ATTRIBUTE": {
+      "custom": [
+        "value"
+      ],
+      "on_node": [
+        "output_name"
+      ]
+    },
+    "ADD_TAGS": {
+      "on_node": [
+        "tags"
+      ],
+      "overridable": []
+    },
+    "FILTER_BY_TAG": {
+      "on_node": [
+        "tags"
+      ],
+      "overridable": []
+    },
+    "SUBGRAPH": {
+      "custom": [
+        "graph_asset_id",
+        "flags"
+      ]
+    },
+    "GRID_SIZE": {
+      "on_node": [
+        "grid_m"
+      ],
+      "overridable": []
+    },
+    "SURFACE_SAMPLER": {
+      "seeded": true,
+      "on_node": [
+        "points_per_square_meter",
+        "point_extents"
+      ]
+    },
+    "SPLINE_SAMPLER": {
+      "seeded": true,
+      "custom": [
+        "falloff_curve_offset",
+        "falloff_curve_keys",
+        "compute_flags"
+      ],
+      "on_node": [
+        "mode",
+        "distance_increment"
+      ]
+    },
+    "VOLUME_SAMPLER": {
+      "seeded": true,
+      "on_node": [
+        "voxel_size"
+      ]
+    },
+    "MESH_SAMPLER": {
+      "seeded": true,
+      "custom": [
+        "flags"
+      ],
+      "on_node": [
+        "method"
+      ]
+    },
+    "PROJECTION": {
+      "overridable": [
+        "project_positions",
+        "project_rotations",
+        "project_scales",
+        "force_collapse_to_point",
+        "keep_zero_density_points"
+      ]
+    },
+    "DIFFERENCE": {
+      "on_node": [
+        "density_function"
+      ]
+    },
+    "INTERSECTION": {
+      "on_node": [
+        "density_function"
+      ]
+    },
+    "UNION": {
+      "on_node": [
+        "type"
+      ]
+    },
+    "WORLD_RAYCAST": {
+      "custom": [
+        "layer_mask",
+        "query_flags"
+      ],
+      "on_node": [
+        "ray_direction",
+        "ray_length"
+      ]
+    },
+    "WORLD_RAY_HIT": {
+      "custom": [
+        "layer_mask",
+        "query_flags"
+      ]
+    },
+    "TRANSFORM_POINTS": {
+      "seeded": true,
+      "on_node": [
+        "rotation_max",
+        "scale_min",
+        "scale_max"
+      ]
+    },
+    "DENSITY_FILTER": {
+      "on_node": [
+        "lower_bound",
+        "upper_bound"
+      ]
+    },
+    "DENSITY_REMAP": {
+      "on_node": [
+        "out_range_min",
+        "out_range_max"
+      ]
+    },
+    "SELF_PRUNING": {
+      "seeded": true,
+      "hidden": [
+        "use_collision"
+      ],
+      "on_node": [
+        "pruning_type"
+      ],
+      "overridable": [
+        "pruning_type",
+        "comparison_sel",
+        "radius_similarity_factor",
+        "randomized_pruning"
+      ]
+    },
+    "BOUNDS_MODIFIER": {
+      "on_node": [
+        "mode",
+        "bounds_min",
+        "bounds_max"
+      ]
+    },
+    "EXTENTS_MODIFIER": {
+      "on_node": [
+        "mode",
+        "extents"
+      ]
+    },
+    "COPY_POINTS": {},
+    "DISTANCE": {
+      "on_node": [
+        "maximum_distance"
+      ]
+    },
+    "SELECT_POINTS": {
+      "seeded": true,
+      "on_node": [
+        "ratio"
+      ]
+    },
+    "SPATIAL_NOISE": {
+      "seeded": true,
+      "on_node": [
+        "mode",
+        "contrast"
+      ],
+      "overridable": [
+        "random_offset",
+        "voronoi_cell_randomness",
+        "mode",
+        "edge_mask_mode",
+        "iterations",
+        "tiling",
+        "brightness",
+        "contrast",
+        "value_target_sel",
+        "voronoi_cell_id_sel",
+        "voronoi_orient_samples_to_cell_edge",
+        "tiled_voronoi_resolution",
+        "tiled_voronoi_edge_blend_cell_count",
+        "edge_blend_distance",
+        "edge_blend_curve_offset",
+        "edge_blend_curve_intensity"
+      ]
+    },
+    "NORMAL_TO_DENSITY": {
+      "on_node": [
+        "density_mode"
+      ]
+    },
+    "GENERATE_SEED": {
+      "seeded": true
+    },
+    "ATTRIBUTE_NOISE": {
+      "seeded": true,
+      "on_node": [
+        "output_sel",
+        "noise_min",
+        "noise_max"
+      ]
+    },
+    "ATTRIBUTE_FILTER": {
+      "custom": [
+        "threshold"
+      ],
+      "on_node": [
+        "target_sel",
+        "op"
+      ]
+    },
+    "ATTRIBUTE_FILTER_RANGE": {
+      "custom": [
+        "min_threshold",
+        "max_threshold"
+      ],
+      "on_node": [
+        "target_sel"
+      ]
+    },
+    "METADATA_MATHS": {
+      "title": "Attribute Maths",
+      "on_node": [
+        "operation",
+        "output_sel"
+      ]
+    },
+    "BRANCH": {
+      "on_node": [
+        "output_to_b"
+      ]
+    },
+    "SWITCH": {
+      "custom": [
+        "options_offset",
+        "option_count"
+      ],
+      "on_node": [
+        "selection_mode"
+      ],
+      "overridable": [
+        "integer_selection"
+      ]
+    },
+    "MESH_SPAWNER": {
+      "title": "Mesh Spawner",
+      "settings": "ages_pcg_spawner_settings",
+      "seeded": true,
+      "custom": [
+        "entries_offset",
+        "packer_offset",
+        "entry_count",
+        "packer_count"
+      ],
+      "overridable": [
+        "attribute_sel",
+        "out_attribute_name",
+        "apply_bounds_to_points"
+      ]
+    },
+    "PREFAB_SPAWNER": {
+      "title": "Prefab Spawner",
+      "settings": "ages_pcg_spawner_settings",
+      "seeded": true,
+      "custom": [
+        "entries_offset",
+        "packer_offset",
+        "entry_count",
+        "packer_count"
+      ],
+      "overridable": [
+        "attribute_sel",
+        "out_attribute_name",
+        "apply_bounds_to_points"
+      ]
+    },
+    "DEBUG": {
+      "on_node": [
+        "point_scale"
+      ]
+    }
+  },
+  "fields": {
+    "ages_pcg_get_sources_settings.tag_mode": {
+      "type": "enum",
+      "enum": "TAGS"
+    },
+    "ages_pcg_get_sources_settings.output_mode": {
+      "type": "enum",
+      "enum": "GETSRC"
+    },
+    "ages_pcg_get_param_settings.param_name": {
+      "type": "name",
+      "label": "Parameter"
+    },
+    "ages_pcg_get_param_settings.output_name": {
+      "type": "name"
+    },
+    "ages_pcg_create_attribute_settings.output_name": {
+      "type": "name"
+    },
+    "ages_pcg_create_attribute_settings.domain": {
+      "type": "enum",
+      "enum": "DOMAIN"
+    },
+    "ages_pcg_add_tags_settings.tags": {
+      "type": "string",
+      "tooltip": "Comma-separated tags (Name or Name:Value)."
+    },
+    "ages_pcg_add_tags_settings.prefix": {
+      "type": "string"
+    },
+    "ages_pcg_add_tags_settings.suffix": {
+      "type": "string"
+    },
+    "ages_pcg_add_tags_settings.tokenize_on_whitespace": {
+      "type": "flag"
+    },
+    "ages_pcg_filter_by_tag_settings.tags": {
+      "type": "string",
+      "tooltip": "Comma-separated tags."
+    },
+    "ages_pcg_filter_by_tag_settings.tokenize_on_whitespace": {
+      "type": "flag"
+    },
+    "ages_pcg_grid_size_settings.grid_m": {
+      "type": "int",
+      "label": "Grid size (m)",
+      "default": 256
+    },
+    "ages_pcg_spline_sampler_settings.direction_delta_name": {
+      "type": "name"
+    },
+    "ages_pcg_mesh_sampler_settings.color_channel": {
+      "type": "int",
+      "tooltip": "0 R, 1 G, 2 B, 3 A."
+    },
+    "ages_pcg_copy_points_settings.scale_inheritance": {
+      "type": "enum",
+      "enum": "INHERIT"
+    },
+    "ages_pcg_copy_points_settings.color_inheritance": {
+      "type": "enum",
+      "enum": "INHERIT"
+    },
+    "ages_pcg_copy_points_settings.seed_inheritance": {
+      "type": "enum",
+      "enum": "INHERIT"
+    },
+    "ages_pcg_copy_points_settings.match_attribute": {
+      "type": "name"
+    },
+    "ages_pcg_distance_settings.output_sel": {
+      "type": "selector"
+    },
+    "ages_pcg_distance_settings.target_shape": {
+      "type": "enum",
+      "enum": "DISTSHAPE"
+    },
+    "ages_pcg_spawner_settings.apply_bounds_to_points": {
+      "type": "flag"
+    },
+    "ages_pcg_spawner_settings.merge_inputs": {
+      "type": "flag"
+    },
+    "ages_pcg_spawner_settings.selector": {
+      "type": "enum",
+      "enum": "MESHSEL"
+    },
+    "ages_pcg_world_raycast_settings.hit_object_name": {
+      "type": "name"
+    },
+    "ages_pcg_world_ray_hit_settings.hit_object_name": {
+      "type": "name"
+    },
+    "ages_pcg_create_points_grid_settings.coordinate_space": {
+      "type": "enum",
+      "enum": "SPACE"
+    }
+  },
+  "enum_exclude": {
+    "MESHSAMPLE": [
+      "COLOR_AS_DENSITY",
+      "EXTRACT_UV",
+      "TRIANGLE_IDS"
+    ]
+  }
+}

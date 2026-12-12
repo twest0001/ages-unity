@@ -1,0 +1,11 @@
+{
+    "name": "Ages.AudioMod.Audiograph",
+    "rootNamespace": "Ages.AudioMod",
+    "references": ["Ages.Runtime", "Ages.AudioMod", "Ages.Audiograph", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true,
+    "defineConstraints": ["AGES_AUDIOGRAPH"],
+    "versionDefines": [
+        { "name": "com.twest.ages.audiograph", "expression": "", "define": "AGES_AUDIOGRAPH" }
+    ]
+}

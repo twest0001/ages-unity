@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.Destruction",
+    "rootNamespace": "Ages.Samples.Destruction",
+    "references": ["Ages.Runtime", "Ages.Destruct", "Ages.Physics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

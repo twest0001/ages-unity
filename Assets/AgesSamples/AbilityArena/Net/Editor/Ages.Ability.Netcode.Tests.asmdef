@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Ability.Netcode.Tests",
+    "rootNamespace": "Ages.Ability.Netcode.Tests",
+    "references": ["Ages.Runtime", "Ages.Ability", "Ages.Netcode", "Ages.Ability.Netcode", "Ages.Samples.AbilityArena",
+                   "Ages.Samples.AbilityArena.Net", "Ages.Samples.AbilityArena.Editor", "Unity.Netcode.Runtime",
+                   "Unity.Networking.Transport",
+                   "Ages.Ability.Editor", "Ages.EditorKit", "Ages.Netcode.Tests", "Unity.Burst", "UnityEditor.TestRunner",
+                   "UnityEngine.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

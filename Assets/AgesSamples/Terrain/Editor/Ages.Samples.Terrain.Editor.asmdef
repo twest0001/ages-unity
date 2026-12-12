@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Samples.Terrain.Editor",
+    "references": ["Ages.Terrain.Runtime", "Ages.Terrain.Tests", "Ages.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

@@ -1,0 +1,13 @@
+{
+    "name": "Ages.Replay",
+    "rootNamespace": "Ages.Replay",
+    "references": [
+        "Ages.Runtime",
+        "Ages.EditorKit.Runtime",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

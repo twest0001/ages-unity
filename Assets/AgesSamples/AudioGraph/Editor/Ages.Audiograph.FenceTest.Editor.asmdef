@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Audiograph.FenceTest.Editor",
+    "rootNamespace": "Ages.Audiograph.Tests",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.SmartObjects", "Unity.Burst"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

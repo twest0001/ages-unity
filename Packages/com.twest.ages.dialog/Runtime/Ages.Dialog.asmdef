@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Dialog",
+    "rootNamespace": "Ages.Dialog",
+    "references": ["Ages.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

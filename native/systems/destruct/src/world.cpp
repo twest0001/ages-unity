@@ -1,0 +1,897 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// The model is described in ages_destruct.h; the breaking rules themselves are in
+// epic/. Everything iterates handles in id order, so results are deterministic.
+// After AGES_ERR_OUT_OF_MEMORY a world may be partly updated.
+#include "world.hpp"
+
+#include <string.h>
+
+#include "ages/core/dmath.hpp"
+
+namespace ages::destruct {
+
+namespace {
+
+constexpr uint32_t kMaxShapes = 256;
+
+bool finite(float v) { return __builtin_isfinite(v); }
+bool finite3(const ages_vec3& v) { return finite(v.x) && finite(v.y) && finite(v.z); } // AGES-AXIS-OK: validation
+bool finite_transform(const ages_transform& t)
+{
+    const ages_quat q = t.rot;
+    return finite3(t.pos) && finite(q.x) && finite(q.y) && finite(q.z) && finite(q.w); // AGES-AXIS-OK: validation
+}
+
+uint32_t max_shapes(const World& w)
+{
+    const uint32_t m = w.desc.max_shapes_per_body;
+    return m ? m : kMaxShapes;
+}
+
+ages_vec3 to_world(const ages_transform& t, ages_vec3 local) { return dmath::add(t.pos, dmath::quat_rotate(t.rot, local)); }
+ages_vec3 to_local(const ages_transform& t, ages_vec3 world)
+{
+    return dmath::quat_rotate(dmath::quat_conjugate(t.rot), dmath::sub(world, t.pos));
+}
+
+// Mass and centre of mass (body frame) of a body's members.
+void mass_of(const Object& o, const Body& b, float* out_mass, ages_vec3* out_com)
+{
+    float mass = 0.0f;
+    ages_vec3 sum{0.0f, 0.0f, 0.0f};
+    for (uint32_t m : b.members) {
+        const ages_destruct_node& n = o.asset->view.nodes[m];
+        mass += n.mass;
+        sum = dmath::add(sum, dmath::scale(n.rest.pos, n.mass));
+    }
+    *out_mass = mass;
+    if (mass > 0.0f) *out_com = dmath::scale(sum, 1.0f / mass);
+    else *out_com = b.members.empty() ? ages_vec3{0.0f, 0.0f, 0.0f} : o.asset->view.nodes[b.members[0]].rest.pos;
+}
+
+ages_destruct_op make_op(const World& w, const Object& o, const Body& b, int32_t kind)
+{
+    ages_destruct_op op{};
+    op.kind = kind;
+    op.type = b.type;
+    op.body.id = b.id;
+    op.object.id = o.id;
+    op.transform = b.transform;
+    op.linear_velocity = b.linear_velocity;
+    op.angular_velocity = b.angular_velocity;
+    op.shape_count = b.members.size() > max_shapes(w) ? 1u : b.members.size();
+    mass_of(o, b, &op.mass, &op.center_of_mass);
+    op.flags = o.flags & AGES_DESTRUCT_OBJECT_SLEEPING;
+    op.user = o.user;
+    return op;
+}
+
+ages_destruct_event make_event(const Object& o, const Body& b, int32_t kind, uint32_t node, float strain)
+{
+    ages_destruct_event e{};
+    e.kind = kind;
+    e.node = node;
+    e.object.id = o.id;
+    e.body.id = b.id;
+    const ages_destruct_node& n = o.asset->view.nodes[node];
+    e.level = n.level;
+    e.position = to_world(b.transform, n.rest.pos);
+    e.strain = strain;
+    e.velocity = b.linear_velocity;
+    e.mass = n.mass;
+    return e;
+}
+
+// Marks `node` and its subtree as held by body slot `value` - 1 (0 = nobody).
+// Walks level by level: in breadth-first order each level of a subtree is a range.
+void set_owner(Object& o, uint32_t node, uint32_t value, bool removed)
+{
+    const ages_destruct_node* nodes = o.asset->view.nodes;
+    uint32_t first = node, end = node + 1;
+    while (first < end) {
+        uint32_t next_first = AGES_DESTRUCT_INDEX_NONE, next_end = 0;
+        for (uint32_t i = first; i < end; ++i) {
+            o.owner[i] = value;
+            if (removed) o.node_flags[i] |= epic::NODE_STATE_REMOVED;
+            if (nodes[i].child_count) {
+                if (next_first == AGES_DESTRUCT_INDEX_NONE) next_first = nodes[i].first_child;
+                next_end = nodes[i].first_child + nodes[i].child_count;
+            }
+        }
+        first = next_first;
+        end = next_end;
+    }
+}
+
+bool body_anchored(const Object& o, const Body& b)
+{
+    const uint32_t mine = HandlePool::index(b.id) + 1;
+    for (uint32_t i = 0; i < o.owner.size(); ++i)
+        if (o.owner[i] == mine && (o.node_flags[i] & epic::NODE_STATE_ANCHORED)) return true;
+    return false;
+}
+
+Body* new_body(World& w, Object& o, uint32_t cluster_node)
+{
+    const uint64_t id = w.body_ids.alloc();
+    if (id == AGES_NULL_ID) return nullptr;
+    Body* b = w.host.create<Body>(w.host);
+    const uint32_t slot = HandlePool::index(id);
+    if (!b || (slot >= w.bodies.size() && !w.bodies.resize(slot + 1))) {
+        w.host.destroy(b);
+        w.body_ids.free(id);
+        return nullptr;
+    }
+    b->id = id;
+    b->object = o.id;
+    b->cluster_node = cluster_node;
+    b->transform = o.transform;
+    w.bodies[slot] = b;
+    ++o.body_count;
+    return b;
+}
+
+void free_body(World& w, Body* b)
+{
+    w.bodies[HandlePool::index(b->id)] = nullptr;
+    w.body_ids.free(b->id);
+    w.host.destroy(b);
+}
+
+// Drops every queued op of the body. A body the host never heard of is freed
+// now; otherwise BODY_DESTROY is queued and the handle lives until it is drained.
+ages_result kill_body(World& w, Object& o, Body* b)
+{
+    bool unseen = false;
+    uint32_t kept = 0;
+    for (uint32_t i = 0; i < w.ops.size(); ++i) {
+        const ages_destruct_op op = w.ops[i];
+        if (op.body.id == b->id) {
+            if (op.kind == AGES_DESTRUCT_OP_BODY_CREATE) unseen = true;
+            continue;
+        }
+        w.ops[kept++] = op;
+    }
+    w.ops.resize(kept);
+    --o.body_count;
+    // No node may keep naming this slot: it will be reused.
+    for (uint32_t& slot : o.owner)
+        if (slot == HandlePool::index(b->id) + 1) slot = 0;
+    if (unseen) {
+        free_body(w, b);
+        return AGES_OK;
+    }
+    ages_destruct_op op{};
+    op.kind = AGES_DESTRUCT_OP_BODY_DESTROY;
+    op.type = b->type;
+    op.body.id = b->id;
+    op.object.id = o.id;
+    op.user = o.user;
+    b->members.clear();
+    b->object = 0;                    // dead: queries and input now skip it
+    b->dirty = false;
+    return w.ops.push(op) ? AGES_OK : AGES_ERR_OUT_OF_MEMORY;
+}
+
+Body* live_body(const World& w, uint64_t id)
+{
+    Body* b = w.body(id);
+    return b && b->object ? b : nullptr;
+}
+
+struct StepBuffers {
+    explicit StepBuffers(Host h) : out(h), scratch(h), islands(h), ids(h) {}
+    Array<uint32_t> out, scratch;
+    Array<epic::Island> islands;
+    Array<uint64_t> ids;
+    float inverse_dt = 1.0f;
+};
+
+ages_result break_body(World& w, Body* b, StepBuffers& buf, uint32_t* released_this_step)
+{
+    Object* o = w.object(b->object);
+    if (!o) return AGES_OK;
+    const epic::Asset& asset = o->asset->view;
+    const uint32_t n = b->members.size();
+    if (!n) return AGES_OK;
+    uint32_t budget = 0;
+    if (w.desc.max_releases_per_step) {
+        if (*released_this_step >= w.desc.max_releases_per_step) return AGES_OK; // stays dirty
+        budget = w.desc.max_releases_per_step - *released_this_step;
+    }
+    if (!buf.out.resize(n) || !buf.islands.resize(n)) return AGES_ERR_OUT_OF_MEMORY;
+    buf.scratch.clear();
+    if (!buf.scratch.resize(4 * asset.node_count)) return AGES_ERR_OUT_OF_MEMORY;
+
+    // As 5.9: the strength model compares a force, so contact impulses are divided by dt.
+    const float contact_scale = asset.settings->damage_model == AGES_DESTRUCT_DAMAGE_STRENGTH ? buf.inverse_dt : 1.0f;
+    for (uint32_t m : b->members) {
+        if (o->impulse[m] * contact_scale > o->strain[m]) o->strain[m] = o->impulse[m] * contact_scale;
+        o->impulse[m] = 0.0f;
+    }
+    epic::NodeState state{o->node_flags.data(), o->damage.data(), o->strain.data()};
+    const epic::BreakParams params{o->damage_scale, asset.settings->break_factor, asset.settings->shock_factor,
+                                   asset.settings->flags, budget, b->severed};
+    const uint32_t island_count = epic::evaluate_cluster(asset, state, b->cluster_node, b->members.data(), n, params,
+                                                         buf.out.data(), buf.islands.data(), buf.scratch.data());
+    bool released = false, pending = false;
+    for (uint32_t k = 0; k < island_count; ++k)
+        if (buf.islands[k].flags & epic::ISLAND_RELEASED) released = true;
+    float peak = 0.0f;
+    for (uint32_t m : b->members) {
+        if (o->strain[m] > peak) peak = o->strain[m];
+        o->strain[m] = 0.0f;
+        if (o->damage[m] > 0.0f) pending = true;
+    }
+    b->dirty = pending;
+    b->severed = false;
+    if (!released && island_count < 2) return AGES_OK;
+
+    float old_mass;
+    ages_vec3 old_com;
+    mass_of(*o, *b, &old_mass, &old_com);
+    const ages_vec3 old_com_world = to_world(b->transform, old_com);
+    const ages_vec3 v = b->linear_velocity, av = b->angular_velocity;
+    const auto velocity_at = [&](ages_vec3 com) {
+        return dmath::add(v, dmath::cross(av, dmath::sub(to_world(b->transform, com), old_com_world)));
+    };
+
+    uint32_t keeper = AGES_DESTRUCT_INDEX_NONE, releases = 0;
+    for (uint32_t k = 0; k < island_count; ++k) {
+        const epic::Island island = buf.islands[k];
+        const bool is_release = (island.flags & epic::ISLAND_RELEASED) != 0;
+        if (!is_release && keeper == AGES_DESTRUCT_INDEX_NONE) {
+            keeper = k;
+            continue;
+        }
+        const uint32_t node = buf.out[island.first];
+        Body* c = new_body(w, *o, is_release ? node : b->cluster_node);
+        if (!c) return AGES_ERR_OUT_OF_MEMORY;
+        const ages_destruct_node& info = asset.nodes[node];
+        if (is_release && info.child_count) {
+            for (uint32_t i = 0; i < info.child_count; ++i)
+                if (!c->members.push(info.first_child + i)) return AGES_ERR_OUT_OF_MEMORY;
+        } else if (!c->members.append(buf.out.data() + island.first, island.count)) {
+            return AGES_ERR_OUT_OF_MEMORY;
+        }
+        c->type = (island.flags & epic::ISLAND_ANCHORED) ? AGES_DESTRUCT_BODY_KINEMATIC : AGES_DESTRUCT_BODY_DYNAMIC;
+        c->transform = b->transform;
+        c->state_flags = b->state_flags & ~AGES_DESTRUCT_STATE_SLEEPING;
+        // A released cluster is one island whose members are its children.
+        const uint32_t slot = HandlePool::index(c->id) + 1;
+        if (is_release) set_owner(*o, node, slot, false);
+        else
+            for (uint32_t m : c->members) set_owner(*o, m, slot, false);
+        float mass;
+        ages_vec3 com;
+        mass_of(*o, *c, &mass, &com);
+        if (c->type == AGES_DESTRUCT_BODY_DYNAMIC) {
+            c->linear_velocity = velocity_at(com);
+            c->angular_velocity = av;
+        }
+        for (uint32_t m : c->members)
+            if (o->damage[m] > 0.0f) c->dirty = true;
+        ages_destruct_op op = make_op(w, *o, *c, AGES_DESTRUCT_OP_BODY_CREATE);
+        op.parent_body.id = b->id;
+        if (!w.ops.push(op)) return AGES_ERR_OUT_OF_MEMORY;
+        if (is_release) {
+            o->node_flags[node] |= epic::NODE_STATE_RELEASED;
+            ++o->released_count;
+            ++releases;
+            if (!w.events.push(make_event(*o, *c, AGES_DESTRUCT_EVENT_BREAK, node, peak))) return AGES_ERR_OUT_OF_MEMORY;
+        }
+    }
+    *released_this_step += releases;
+    o->state_flags |= AGES_DESTRUCT_OBJECT_STATE_BROKEN;
+    if (n > 1 && releases == n &&
+        !w.events.push(make_event(*o, *b, AGES_DESTRUCT_EVENT_CRUMBLE, b->cluster_node, peak)))
+        return AGES_ERR_OUT_OF_MEMORY;
+
+    // Give back part of the speed of whatever hit this body.
+    if (w.desc.breaking_momentum_keep > 0.0f) {
+        for (uint32_t i = 0; i < w.momentum.size(); ++i) {
+            const Momentum& m = w.momentum[i];
+            if (m.body != b->id || !m.other_user) continue;
+            bool seen = false;
+            for (uint32_t j = 0; j < i; ++j)
+                if (w.momentum[j].body == b->id && w.momentum[j].other_user == m.other_user) seen = true;
+            if (seen) continue;
+            ages_destruct_op op{};
+            op.kind = AGES_DESTRUCT_OP_OTHER_SET_VELOCITY;
+            op.linear_velocity = m.velocity;
+            op.user = m.other_user;
+            if (!w.ops.push(op)) return AGES_ERR_OUT_OF_MEMORY;
+        }
+    }
+
+    if (keeper == AGES_DESTRUCT_INDEX_NONE) return kill_body(w, *o, b);
+
+    const epic::Island island = buf.islands[keeper];
+    b->members.clear();
+    if (!b->members.append(buf.out.data() + island.first, island.count)) return AGES_ERR_OUT_OF_MEMORY;
+    const int32_t type = (island.flags & epic::ISLAND_ANCHORED) ? AGES_DESTRUCT_BODY_KINEMATIC : AGES_DESTRUCT_BODY_DYNAMIC;
+    const bool type_changed = type != b->type;
+    b->type = type;
+    float mass;
+    ages_vec3 com;
+    mass_of(*o, *b, &mass, &com);
+    if (type == AGES_DESTRUCT_BODY_DYNAMIC) {
+        b->linear_velocity = velocity_at(com);
+    }
+    if (!w.ops.push(make_op(w, *o, *b, AGES_DESTRUCT_OP_BODY_SET_SHAPES))) return AGES_ERR_OUT_OF_MEMORY;
+    if (type_changed && !w.ops.push(make_op(w, *o, *b, AGES_DESTRUCT_OP_BODY_SET_TYPE))) return AGES_ERR_OUT_OF_MEMORY;
+    return AGES_OK;
+}
+
+ages_result remove_debris(World& w, float dt, StepBuffers& buf)
+{
+    buf.ids.clear();
+    for (uint32_t i = 0; i < w.body_ids.size(); ++i)
+        if (!buf.ids.push(w.body_ids.id_at(i))) return AGES_ERR_OUT_OF_MEMORY;
+    for (uint64_t id : buf.ids) {
+        Body* b = live_body(w, id);
+        if (!b || b->type != AGES_DESTRUCT_BODY_DYNAMIC) continue;
+        Object* o = w.object(b->object);
+        if (!o || (o->flags & AGES_DESTRUCT_OBJECT_NO_REMOVAL)) continue;
+        const ages_destruct_cook_desc& s = *o->asset->view.settings;
+        if (!s.removal_flags || !(o->node_flags[b->cluster_node] & epic::NODE_STATE_RELEASED)) continue;
+        const bool asleep = (b->state_flags & AGES_DESTRUCT_STATE_SLEEPING) ||
+                            (s.slow_speed > 0.0f && dmath::length(b->linear_velocity) < s.slow_speed);
+        const bool was_waiting = b->removal.removing_time < 0.0f;
+        const uint64_t seed = (o->id * 0x9E3779B97F4A7C15ull) ^ (uint64_t(b->cluster_node) << 32) ^ b->members[0];
+        b->scale = epic::advance_removal(s, seed, asleep, dt, b->removal);
+        const uint32_t node = b->cluster_node;
+        if (was_waiting && b->removal.removing_time >= 0.0f &&
+            !w.events.push(make_event(*o, *b, AGES_DESTRUCT_EVENT_REMOVAL_BEGIN, node, 0.0f)))
+            return AGES_ERR_OUT_OF_MEMORY;
+        if (b->scale > 0.0f) continue;
+        for (uint32_t m : b->members) set_owner(*o, m, 0, true);
+        if (!w.events.push(make_event(*o, *b, AGES_DESTRUCT_EVENT_REMOVED, node, 0.0f))) return AGES_ERR_OUT_OF_MEMORY;
+        if (o->body_count == 1) {
+            o->state_flags |= AGES_DESTRUCT_OBJECT_STATE_GONE;
+            if (!w.events.push(make_event(*o, *b, AGES_DESTRUCT_EVENT_OBJECT_GONE, node, 0.0f))) return AGES_ERR_OUT_OF_MEMORY;
+        }
+        const ages_result r = kill_body(w, *o, b);
+        if (r != AGES_OK) return r;
+    }
+    return AGES_OK;
+}
+
+// A cluster-hull shape stands for every member: give the contact to the members
+// whose bounds hold the point, else to the nearest.
+void hit_cluster_hull(Object& o, const Body& b, ages_vec3 world, float impulse)
+{
+    const epic::Asset& asset = o.asset->view;
+    const ages_vec3 p = to_local(b.transform, world);
+    const float grow = 0.01f * asset.nodes[b.cluster_node].diameter;
+    uint32_t nearest = b.members[0];
+    float nearest_d = -1.0f;
+    bool any = false;
+    for (uint32_t m : b.members) {
+        const ages_destruct_node& n = asset.nodes[m];
+        const ages_vec3 lo = n.bounds_min, hi = n.bounds_max;
+        if (p.x >= lo.x - grow && p.x <= hi.x + grow && p.y >= lo.y - grow && p.y <= hi.y + grow && // AGES-AXIS-OK: bounds
+            p.z >= lo.z - grow && p.z <= hi.z + grow) { // AGES-AXIS-OK: bounds
+            o.impulse[m] += impulse;
+            any = true;
+        }
+        const float d = dmath::distance_sq(p, n.rest.pos);
+        if (nearest_d < 0.0f || d < nearest_d) {
+            nearest = m;
+            nearest_d = d;
+        }
+    }
+    if (!any) o.impulse[nearest] += impulse;
+}
+
+} // namespace
+
+World::World(Host h, const ages_destruct_world_desc& d)
+    : host(h), desc(d), object_ids(h, AGES_DESTRUCT_MAX_OBJECTS), body_ids(h), objects(h), bodies(h), ops(h), events(h),
+      momentum(h)
+{
+}
+
+World::~World()
+{
+    for (Body* b : bodies) host.destroy(b);
+    for (Object* o : objects) {
+        if (!o) continue;
+        --o->asset->users;
+        host.destroy(o);
+    }
+}
+
+Object* World::object(uint64_t id) const { return object_ids.valid(id) ? objects[HandlePool::index(id)] : nullptr; }
+Body* World::body(uint64_t id) const { return body_ids.valid(id) ? bodies[HandlePool::index(id)] : nullptr; }
+
+ages_result object_create(World& w, AssetData& asset, const ages_destruct_object_desc& d, ages_destruct_object* out)
+{
+    if (!finite_transform(d.transform) || !finite(d.damage_scale) || d.damage_scale < 0.0f) return AGES_ERR_INVALID_ARG;
+    const uint64_t id = w.object_ids.alloc();
+    if (id == AGES_NULL_ID) return AGES_DESTRUCT_ERR_TOO_MANY;
+    Object* o = w.host.create<Object>(w.host);
+    const uint32_t slot = HandlePool::index(id);
+    const uint32_t n = asset.view.node_count;
+    if (!o || !o->node_flags.resize(n) || !o->damage.resize(n) || !o->strain.resize(n) || !o->impulse.resize(n) ||
+        !o->owner.resize(n) || (slot >= w.objects.size() && !w.objects.resize(slot + 1))) {
+        w.host.destroy(o);
+        w.object_ids.free(id);
+        return AGES_ERR_OUT_OF_MEMORY;
+    }
+    o->id = id;
+    o->asset_id = d.asset_id;
+    o->asset = &asset;
+    o->user = d.user;
+    o->flags = d.flags;
+    o->damage_scale = d.damage_scale > 0.0f ? d.damage_scale : 1.0f;
+    o->transform = d.transform;
+    o->transform.rot = dmath::quat_normalize(d.transform.rot);
+    o->transform.scale = ages_vec3{1.0f, 1.0f, 1.0f};
+    for (uint32_t i = 0; i < n; ++i)
+        if (asset.view.nodes[i].flags & AGES_DESTRUCT_NODE_ANCHORED) o->node_flags[i] = epic::NODE_STATE_ANCHORED;
+    ++asset.users;
+    w.objects[slot] = o;
+
+    Body* b = new_body(w, *o, 0);
+    if (!b) return AGES_ERR_OUT_OF_MEMORY;
+    const ages_destruct_node& root = asset.view.nodes[0];
+    if (!root.child_count) {
+        if (!b->members.push(0)) return AGES_ERR_OUT_OF_MEMORY;
+        set_owner(*o, 0, HandlePool::index(b->id) + 1, false);
+    } else {
+        for (uint32_t i = 0; i < root.child_count; ++i) {
+            if (!b->members.push(root.first_child + i)) return AGES_ERR_OUT_OF_MEMORY;
+            set_owner(*o, root.first_child + i, HandlePool::index(b->id) + 1, false);
+        }
+    }
+    const bool anchored = (d.flags & AGES_DESTRUCT_OBJECT_ANCHORED) || (o->node_flags[0] & epic::NODE_STATE_ANCHORED) ||
+                          body_anchored(*o, *b);
+    b->type = anchored ? AGES_DESTRUCT_BODY_KINEMATIC : AGES_DESTRUCT_BODY_DYNAMIC;
+    if (d.flags & AGES_DESTRUCT_OBJECT_SLEEPING) b->state_flags = AGES_DESTRUCT_STATE_SLEEPING;
+    if (!w.ops.push(make_op(w, *o, *b, AGES_DESTRUCT_OP_BODY_CREATE))) return AGES_ERR_OUT_OF_MEMORY;
+    out->id = id;
+    return AGES_OK;
+}
+
+ages_result object_destroy(World& w, ages_destruct_object object)
+{
+    Object* o = w.object(object.id);
+    if (!o) return AGES_ERR_INVALID_HANDLE;
+    ages_result result = AGES_OK;
+    for (uint32_t slot = 0; slot < w.bodies.size(); ++slot) {
+        Body* b = w.bodies[slot];
+        if (b && b->object == o->id) {
+            const ages_result r = kill_body(w, *o, b);
+            if (r != AGES_OK) result = r;
+        }
+    }
+    --o->asset->users;
+    w.objects[HandlePool::index(o->id)] = nullptr;
+    w.object_ids.free(object.id);
+    w.host.destroy(o);
+    return result;
+}
+
+ages_result object_info(const World& w, ages_destruct_object object, ages_destruct_object_info* out)
+{
+    const Object* o = w.object(object.id);
+    if (!o) return AGES_ERR_INVALID_HANDLE;
+    *out = ages_destruct_object_info{};
+    out->size = sizeof(ages_destruct_object_info);
+    out->version = AGES_DESTRUCT_OBJECT_INFO_VERSION;
+    out->flags = o->state_flags;
+    out->node_count = o->asset->view.node_count;
+    out->body_count = o->body_count;
+    out->released_count = o->released_count;
+    out->asset_id = o->asset_id;
+    return AGES_OK;
+}
+
+ages_result body_info(const World& w, ages_destruct_body body, ages_destruct_body_info* out)
+{
+    const Body* b = live_body(w, body.id);
+    if (!b) return AGES_ERR_INVALID_HANDLE;
+    *out = ages_destruct_body_info{};
+    out->size = sizeof(ages_destruct_body_info);
+    out->version = AGES_DESTRUCT_BODY_INFO_VERSION;
+    out->object.id = b->object;
+    out->type = b->type;
+    out->cluster_node = b->cluster_node;
+    out->shape_count = b->members.size() > max_shapes(w) ? 1u : b->members.size();
+    out->transform = b->transform;
+    return AGES_OK;
+}
+
+ages_result body_shapes(const World& w, ages_destruct_body body, ages_destruct_body_shape* out, uint32_t capacity,
+                        uint32_t* out_count)
+{
+    const Body* b = live_body(w, body.id);
+    if (!b) return AGES_ERR_INVALID_HANDLE;
+    const Object* o = w.object(b->object);
+    if (!o) return AGES_ERR_INVALID_HANDLE;
+    const bool cluster = b->members.size() > max_shapes(w);
+    const uint32_t count = cluster ? 1u : b->members.size();
+    *out_count = count;
+    for (uint32_t i = 0; i < count && i < capacity; ++i) {
+        const uint32_t node = cluster ? b->cluster_node : b->members[i];
+        out[i] = ages_destruct_body_shape{};
+        out[i].node = node;
+        out[i].flags = cluster ? AGES_DESTRUCT_SHAPE_CLUSTER_HULL : 0u;
+        out[i].local = o->asset->view.nodes[node].rest;
+    }
+    return capacity < count ? AGES_ERR_BUFFER_TOO_SMALL : AGES_OK;
+}
+
+ages_result set_body_states(World& w, const ages_destruct_body_state* states, uint32_t count)
+{
+    ages_result result = AGES_OK;
+    for (uint32_t i = 0; i < count; ++i) {
+        const ages_destruct_body_state& s = states[i];
+        Body* b = live_body(w, s.body.id);
+        if (!b) continue;
+        if (!finite_transform(s.transform) || !finite3(s.linear_velocity) || !finite3(s.angular_velocity)) {
+            result = AGES_ERR_INVALID_ARG;
+            continue;
+        }
+        b->transform = s.transform;
+        b->transform.rot = dmath::quat_normalize(s.transform.rot);
+        b->transform.scale = ages_vec3{1.0f, 1.0f, 1.0f};
+        b->linear_velocity = s.linear_velocity;
+        b->angular_velocity = s.angular_velocity;
+        b->state_flags = s.flags;
+    }
+    return result;
+}
+
+ages_result add_contacts(World& w, const ages_destruct_contact* contacts, uint32_t count)
+{
+    ages_result result = AGES_OK;
+    for (uint32_t i = 0; i < count; ++i) {
+        const ages_destruct_contact& c = contacts[i];
+        Body* b = live_body(w, c.body.id);
+        if (!b || b->members.empty()) continue;
+        Object* o = w.object(b->object);
+        if (!o || (o->flags & AGES_DESTRUCT_OBJECT_NO_IMPACT)) continue;
+        if (!finite3(c.position) || !finite(c.impulse) || !finite3(c.other_velocity)) {
+            result = AGES_ERR_INVALID_ARG;
+            continue;
+        }
+        if (c.impulse <= 0.0f || c.impulse < w.desc.min_impulse) continue;
+        if (b->members.size() > max_shapes(w)) hit_cluster_hull(*o, *b, c.position, c.impulse);
+        else if (c.shape < b->members.size()) o->impulse[b->members[c.shape]] += c.impulse;
+        else {
+            result = AGES_ERR_INVALID_ARG;
+            continue;
+        }
+        b->dirty = true;
+        if (w.desc.breaking_momentum_keep > 0.0f && !w.momentum.push(Momentum{b->id, c.other_user, c.other_velocity, 0}))
+            return AGES_ERR_OUT_OF_MEMORY;
+    }
+    return result;
+}
+
+ages_result apply_strain(World& w, const ages_destruct_strain* strains, uint32_t count)
+{
+    ages_result result = AGES_OK;
+    for (uint32_t i = 0; i < count; ++i) {
+        const ages_destruct_strain& s = strains[i];
+        if (!finite3(s.position) || !finite(s.radius) || !finite(s.strain)) {
+            result = AGES_ERR_INVALID_ARG;
+            continue;
+        }
+        for (uint32_t k = 0; k < w.body_ids.size(); ++k) {
+            Body* b = live_body(w, w.body_ids.id_at(k));
+            if (!b || (s.body.id && b->id != s.body.id) || (s.object.id && b->object != s.object.id)) continue;
+            Object* o = w.object(b->object);
+            if (!o) continue;
+            for (uint32_t m : b->members) {
+                if (s.node != AGES_DESTRUCT_INDEX_NONE) {
+                    if (m != s.node) continue;
+                } else {
+                    const ages_vec3 p = to_world(b->transform, o->asset->view.nodes[m].rest.pos);
+                    if (dmath::distance_sq(p, s.position) > s.radius * s.radius) continue;
+                }
+                if (s.strain > o->strain[m]) o->strain[m] = s.strain;
+                b->dirty = true;
+            }
+        }
+    }
+    return result;
+}
+
+namespace {
+
+bool field_valid(const ages_destruct_field_node* nodes, uint32_t count)
+{
+    if (!count || count > AGES_DESTRUCT_MAX_FIELD_NODES) return false;
+    for (uint32_t k = 0; k < count; ++k) {
+        const ages_destruct_field_node& n = nodes[k];
+        if (n.type < AGES_DESTRUCT_FIELD_UNIFORM_SCALAR || n.type > AGES_DESTRUCT_FIELD_CULL) return false;
+        if (n.child_a < -1 || n.child_a >= int32_t(k) || n.child_b < -1 || n.child_b >= int32_t(k)) return false;
+        if (!finite3(n.position) || !finite(n.radius) || !finite3(n.vector) || !finite(n.magnitude) ||
+            !finite(n.min_range) || !finite(n.max_range) || !finite(n.default_value))
+            return false;
+        // Operand types: sums take two of their own type, cull takes a scalar mask.
+        if (n.type == AGES_DESTRUCT_FIELD_SUM_SCALAR || n.type == AGES_DESTRUCT_FIELD_SUM_VECTOR) {
+            const bool vector = n.type == AGES_DESTRUCT_FIELD_SUM_VECTOR;
+            if (n.child_a < 0 || n.child_b < 0) return false;
+            if (epic::field_is_vector(nodes, uint32_t(n.child_a) + 1) != vector ||
+                epic::field_is_vector(nodes, uint32_t(n.child_b) + 1) != vector)
+                return false;
+        }
+        if (n.type == AGES_DESTRUCT_FIELD_CULL &&
+            (n.child_a < 0 || n.child_b < 0 || epic::field_is_vector(nodes, uint32_t(n.child_b) + 1)))
+            return false;
+    }
+    return true;
+}
+
+// The expression of a command, or null when it is malformed.
+const ages_destruct_field_node* field_nodes(const ages_destruct_field_cmd& cmd, uint32_t* out_count)
+{
+    if (!cmd.nodes.data || cmd.nodes.stride != sizeof(ages_destruct_field_node) ||
+        cmd.nodes.count > AGES_DESTRUCT_MAX_FIELD_NODES)
+        return nullptr;
+    const auto* nodes = static_cast<const ages_destruct_field_node*>(cmd.nodes.data);
+    *out_count = uint32_t(cmd.nodes.count);
+    return field_valid(nodes, *out_count) ? nodes : nullptr;
+}
+
+} // namespace
+
+ages_result field_sample(const ages_destruct_field_batch& batch, uint32_t begin, uint32_t end)
+{
+    if (!batch.cmd) return AGES_ERR_INVALID_ARG;
+    uint32_t node_count = 0;
+    const ages_destruct_field_node* nodes = field_nodes(*batch.cmd, &node_count);
+    if (!nodes) return AGES_ERR_INVALID_ARG;
+    const bool vector = epic::field_is_vector(nodes, node_count);
+    const uint32_t floats = vector ? 3u : 1u;
+    if (begin > end || end > batch.positions.count || end > batch.out.count || (begin < end &&
+        (!batch.positions.data || !batch.out.data || batch.positions.stride < sizeof(ages_vec3) ||
+         batch.out.stride < floats * sizeof(float))))
+        return AGES_ERR_INVALID_ARG;
+    constexpr uint32_t kChunk = 16;
+    float scratch[AGES_DESTRUCT_MAX_FIELD_NODES * kChunk * 3];
+    float out[kChunk * 3];
+    ages_vec3 positions[kChunk];
+    for (uint32_t first = begin; first < end; first += kChunk) {
+        const uint32_t n = end - first < kChunk ? end - first : kChunk;
+        for (uint32_t i = 0; i < n; ++i)
+            memcpy(&positions[i], static_cast<const uint8_t*>(batch.positions.data) + size_t(first + i) * batch.positions.stride,
+                   sizeof(ages_vec3));
+        epic::evaluate_field(nodes, node_count, batch.cmd->seed, positions, n, out, scratch, first);
+        for (uint32_t i = 0; i < n; ++i)
+            memcpy(static_cast<uint8_t*>(batch.out.data) + size_t(first + i) * batch.out.stride, &out[i * floats],
+                   floats * sizeof(float));
+    }
+    return AGES_OK;
+}
+
+ages_result apply_field(World& w, const ages_destruct_field_cmd& cmd)
+{
+    if (cmd.target < AGES_DESTRUCT_TARGET_STRAIN || cmd.target > AGES_DESTRUCT_TARGET_RELEASE_ANCHOR) return AGES_ERR_INVALID_ARG;
+    uint32_t node_count = 0;
+    const ages_destruct_field_node* nodes = field_nodes(cmd, &node_count);
+    if (!nodes) return AGES_ERR_INVALID_ARG;
+    const bool vector = epic::field_is_vector(nodes, node_count);
+    const bool wants_vector = cmd.target == AGES_DESTRUCT_TARGET_LINEAR_VELOCITY ||
+                              cmd.target == AGES_DESTRUCT_TARGET_ANGULAR_VELOCITY ||
+                              cmd.target == AGES_DESTRUCT_TARGET_LINEAR_IMPULSE;
+    if (vector != wants_vector) return AGES_ERR_INVALID_ARG;
+    if (cmd.object.id && !w.object(cmd.object.id)) return AGES_ERR_INVALID_HANDLE;
+
+    // Per-body targets sample the centre of mass; per-node targets each member.
+    const bool per_body = wants_vector;
+    Array<float> scratch(w.host), out(w.host);
+    Array<ages_vec3> positions(w.host);
+    Array<uint64_t> ids(w.host);
+    Array<uint32_t> kept(w.host);
+    for (uint32_t k = 0; k < w.body_ids.size(); ++k)
+        if (!ids.push(w.body_ids.id_at(k))) return AGES_ERR_OUT_OF_MEMORY;
+    uint32_t sample = 0; // running over the bodies, so random values differ between them
+    for (uint64_t id : ids) {
+        Body* b = live_body(w, id);
+        if (!b || b->members.empty() || (cmd.object.id && b->object != cmd.object.id)) continue;
+        Object* o = w.object(b->object);
+        if (!o) continue;
+        positions.clear();
+        if (per_body) {
+            float mass;
+            ages_vec3 com;
+            mass_of(*o, *b, &mass, &com);
+            if (!positions.push(to_world(b->transform, com))) return AGES_ERR_OUT_OF_MEMORY;
+        } else {
+            for (uint32_t m : b->members)
+                if (!positions.push(to_world(b->transform, o->asset->view.nodes[m].rest.pos))) return AGES_ERR_OUT_OF_MEMORY;
+        }
+        const uint32_t count = positions.size();
+        if (!out.resize(count * 3) || !scratch.resize(node_count * count * 3)) return AGES_ERR_OUT_OF_MEMORY;
+        epic::evaluate_field(nodes, node_count, cmd.seed, positions.data(), count, out.data(), scratch.data(), sample);
+        sample += count;
+
+        if (per_body) {
+            const ages_vec3 value{out[0], out[1], out[2]};
+            if (b->type != AGES_DESTRUCT_BODY_DYNAMIC || dmath::length_sq(value) == 0.0f) continue;
+            const bool impulse = cmd.target == AGES_DESTRUCT_TARGET_LINEAR_IMPULSE;
+            if (cmd.target == AGES_DESTRUCT_TARGET_LINEAR_VELOCITY) b->linear_velocity = dmath::add(b->linear_velocity, value);
+            if (cmd.target == AGES_DESTRUCT_TARGET_ANGULAR_VELOCITY) b->angular_velocity = dmath::add(b->angular_velocity, value);
+            ages_destruct_op op =
+                make_op(w, *o, *b, impulse ? AGES_DESTRUCT_OP_BODY_IMPULSE : AGES_DESTRUCT_OP_BODY_SET_VELOCITY);
+            if (impulse) {
+                op.linear_velocity = value;
+                op.angular_velocity = ages_vec3{0.0f, 0.0f, 0.0f};
+            }
+            if (!w.ops.push(op)) return AGES_ERR_OUT_OF_MEMORY;
+        } else if (cmd.target == AGES_DESTRUCT_TARGET_STRAIN) {
+            for (uint32_t i = 0; i < count; ++i) {
+                const uint32_t m = b->members[i];
+                if (out[i] > o->strain[m]) {
+                    o->strain[m] = out[i];
+                    b->dirty = true;
+                }
+            }
+        } else if (cmd.target == AGES_DESTRUCT_TARGET_KILL) {
+            kept.clear();
+            for (uint32_t i = 0; i < count; ++i) {
+                const uint32_t m = b->members[i];
+                if (out[i] > 0.0f) set_owner(*o, m, 0, true);
+                else if (!kept.push(m)) return AGES_ERR_OUT_OF_MEMORY;
+            }
+            if (kept.size() == count) continue;
+            if (kept.empty()) {
+                if (!w.events.push(make_event(*o, *b, AGES_DESTRUCT_EVENT_REMOVED, b->cluster_node, 0.0f)))
+                    return AGES_ERR_OUT_OF_MEMORY;
+                if (o->body_count == 1) {
+                    o->state_flags |= AGES_DESTRUCT_OBJECT_STATE_GONE;
+                    if (!w.events.push(make_event(*o, *b, AGES_DESTRUCT_EVENT_OBJECT_GONE, b->cluster_node, 0.0f)))
+                        return AGES_ERR_OUT_OF_MEMORY;
+                }
+                const ages_result r = kill_body(w, *o, b);
+                if (r != AGES_OK) return r;
+                continue;
+            }
+            b->members.clear();
+            if (!b->members.append(kept.data(), kept.size())) return AGES_ERR_OUT_OF_MEMORY;
+            b->dirty = b->severed = true;
+            if (!w.ops.push(make_op(w, *o, *b, AGES_DESTRUCT_OP_BODY_SET_SHAPES))) return AGES_ERR_OUT_OF_MEMORY;
+        } else {
+            const bool anchor = cmd.target == AGES_DESTRUCT_TARGET_ANCHOR;
+            bool touched = false;
+            for (uint32_t i = 0; i < count; ++i) {
+                if (!(out[i] > 0.0f)) continue;
+                const uint32_t m = b->members[i];
+                if (anchor) o->node_flags[m] |= epic::NODE_STATE_ANCHORED;
+                else o->node_flags[m] &= uint8_t(~epic::NODE_STATE_ANCHORED);
+                touched = true;
+            }
+            // An untouched body keeps its type: OBJECT_ANCHORED ones have no anchored node.
+            if (!touched) continue;
+            const int32_t type = body_anchored(*o, *b) ? AGES_DESTRUCT_BODY_KINEMATIC : AGES_DESTRUCT_BODY_DYNAMIC;
+            if (type == b->type) continue;
+            b->type = type;
+            if (!w.ops.push(make_op(w, *o, *b, AGES_DESTRUCT_OP_BODY_SET_TYPE))) return AGES_ERR_OUT_OF_MEMORY;
+        }
+    }
+    return AGES_OK;
+}
+
+ages_result step(World& w, float dt)
+{
+    if (!(dt > 0.0f) || !finite(dt)) return AGES_ERR_INVALID_ARG;
+    StepBuffers buf(w.host);
+    buf.inverse_dt = 1.0f / dt;
+    // Snapshot: bodies born in this step are evaluated in the next one.
+    for (uint32_t i = 0; i < w.body_ids.size(); ++i) {
+        const Body* b = live_body(w, w.body_ids.id_at(i));
+        if (b && b->dirty && !buf.ids.push(b->id)) return AGES_ERR_OUT_OF_MEMORY;
+    }
+    uint32_t released = 0;
+    for (uint64_t id : buf.ids) {
+        Body* b = live_body(w, id);
+        if (!b) continue;
+        const ages_result r = break_body(w, b, buf, &released);
+        if (r != AGES_OK) return r;
+    }
+    w.momentum.clear();
+    return remove_debris(w, dt, buf);
+}
+
+ages_result drain_ops(World& w, ages_destruct_op* out, uint32_t capacity, uint32_t* out_count, uint32_t* out_remaining)
+{
+    const uint32_t n = w.ops.size() < capacity ? w.ops.size() : capacity;
+    for (uint32_t i = 0; i < n; ++i) {
+        out[i] = w.ops[i];
+        if (out[i].kind == AGES_DESTRUCT_OP_BODY_DESTROY)
+            if (Body* b = w.body(out[i].body.id)) free_body(w, b);
+    }
+    const uint32_t left = w.ops.size() - n;
+    if (left && n) memmove(w.ops.data(), w.ops.data() + n, size_t(left) * sizeof(ages_destruct_op));
+    w.ops.resize(left);
+    *out_count = n;
+    *out_remaining = left;
+    return AGES_OK;
+}
+
+ages_result drain_events(World& w, ages_destruct_event* out, uint32_t capacity, uint32_t* out_count, uint32_t* out_remaining)
+{
+    const uint32_t n = w.events.size() < capacity ? w.events.size() : capacity;
+    if (n) memcpy(out, w.events.data(), size_t(n) * sizeof(ages_destruct_event));
+    const uint32_t left = w.events.size() - n;
+    if (left && n) memmove(w.events.data(), w.events.data() + n, size_t(left) * sizeof(ages_destruct_event));
+    w.events.resize(left);
+    *out_count = n;
+    *out_remaining = left;
+    return AGES_OK;
+}
+
+ages_result pieces_write(const World& w, const ages_destruct_pieces_batch& batch, uint32_t begin, uint32_t end)
+{
+    if (begin > end || end > batch.objects.count || end > batch.first_slot.count || !batch.objects.data ||
+        !batch.first_slot.data || !batch.out.data)
+        return AGES_ERR_INVALID_ARG;
+    if (batch.objects.stride < sizeof(ages_destruct_object) || batch.first_slot.stride < sizeof(uint32_t) ||
+        batch.out.stride < sizeof(ages_transform))
+        return AGES_ERR_INVALID_ARG;
+    ages_result result = AGES_OK;
+    for (uint32_t i = begin; i < end; ++i) {
+        ages_destruct_object handle;
+        uint32_t first;
+        memcpy(&handle, static_cast<const uint8_t*>(batch.objects.data) + size_t(i) * batch.objects.stride, sizeof(handle));
+        memcpy(&first, static_cast<const uint8_t*>(batch.first_slot.data) + size_t(i) * batch.first_slot.stride, sizeof(first));
+        const Object* o = w.object(handle.id);
+        if (!o) {
+            result = AGES_ERR_INVALID_HANDLE;
+            continue;
+        }
+        const uint32_t n = o->asset->view.node_count;
+        if (uint64_t(first) + n > batch.out.count) return AGES_ERR_BUFFER_TOO_SMALL;
+        for (uint32_t k = 0; k < n; ++k) {
+            ages_transform t{};
+            t.rot = dmath::quat_identity();
+            const uint32_t slot = o->owner[k];
+            const Body* b = slot ? w.bodies[slot - 1] : nullptr;
+            if (b) {
+                const float s = b->scale;
+                t = b->transform;
+                // Shrink about the piece's centre.
+                t.pos = to_world(b->transform, dmath::scale(o->asset->view.nodes[k].rest.pos, 1.0f - s));
+                t.scale = ages_vec3{s, s, s};
+            }
+            memcpy(static_cast<uint8_t*>(batch.out.data) + size_t(first + k) * batch.out.stride, &t, sizeof(t));
+        }
+    }
+    return result;
+}
+
+ages_result debug_edges(const World& w, ages_destruct_object object, ages_destruct_debug_edge* out, uint32_t capacity,
+                        uint32_t* out_count)
+{
+    if (object.id && !w.object(object.id)) return AGES_ERR_INVALID_HANDLE;
+    uint32_t total = 0;
+    for (uint32_t i = 0; i < w.object_ids.size(); ++i) {
+        const Object* o = w.object(w.object_ids.id_at(i));
+        if (!o || (object.id && o->id != object.id)) continue;
+        const epic::Asset& asset = o->asset->view;
+        for (uint32_t e = 0; e < asset.edge_count; ++e, ++total) {
+            if (total >= capacity) continue;
+            const ages_destruct_edge& edge = asset.edges[e];
+            ages_destruct_debug_edge d{};
+            d.object.id = o->id;
+            d.node_a = edge.node_a;
+            d.node_b = edge.node_b;
+            const float ta = epic::node_threshold(asset, edge.node_a, o->damage_scale);
+            const float tb = epic::node_threshold(asset, edge.node_b, o->damage_scale);
+            const float sa = ta > 0.0f ? o->damage[edge.node_a] / ta : 0.0f;
+            const float sb = tb > 0.0f ? o->damage[edge.node_b] / tb : 0.0f;
+            d.strain = sa > sb ? sa : sb;
+            if (o->owner[edge.node_a] != o->owner[edge.node_b] || !o->owner[edge.node_a]) d.flags = AGES_DESTRUCT_DEBUG_EDGE_BROKEN;
+            out[total] = d;
+        }
+    }
+    *out_count = total;
+    return capacity < total ? AGES_ERR_BUFFER_TOO_SMALL : AGES_OK;
+}
+
+} // namespace ages::destruct

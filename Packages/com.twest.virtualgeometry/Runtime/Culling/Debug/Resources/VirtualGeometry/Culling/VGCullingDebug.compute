@@ -1,0 +1,16 @@
+// Debug only: fills _VGVisBuffer with synthetic depth (a near wall over the left half, or nothing).
+#pragma kernel SyntheticDepth
+
+#include "Packages/com.twest.virtualgeometry/Runtime/ShaderLibrary/VGCommon.hlsl"
+
+RWByteAddressBuffer _VGVisBuffer;
+float _VGDebugWallDepth; // device depth; 0 = empty buffer
+
+[numthreads(8, 8, 1)]
+void SyntheticDepth(uint3 id : SV_DispatchThreadID)
+{
+    uint2 size = (uint2)_VGViewport.xy;
+    if (any(id.xy >= size)) return;
+    bool wall = id.x < size.x / 2u && _VGDebugWallDepth > 0.0;
+    _VGVisBuffer.Store2(VGPixelByteOffset(id.xy), wall ? uint2(1u, asuint(_VGDebugWallDepth)) : uint2(0u, 0u));
+}

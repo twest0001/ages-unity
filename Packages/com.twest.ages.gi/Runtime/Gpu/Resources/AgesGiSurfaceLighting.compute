@@ -1,0 +1,12 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: the Unity adapter that compiles the kernels of Shaders/src/SurfaceCacheLighting.hlsl.
+#pragma use_dxc
+#pragma kernel AgesGiSurfaceReset
+#pragma kernel AgesGiSurfaceDirect
+#pragma kernel AgesGiRadiosityTrace
+#pragma kernel AgesGiRadiosityFilter
+#pragma kernel AgesGiRadiosityProjectSh
+#pragma kernel AgesGiRadiosityIntegrate
+#pragma kernel AgesGiSurfaceCombine
+
+#include "Packages/com.twest.ages.gi/Shaders/src/SurfaceCacheLighting.hlsl"

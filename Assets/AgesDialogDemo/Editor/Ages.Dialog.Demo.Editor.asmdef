@@ -1,0 +1,7 @@
+{
+  "name": "Ages.Dialog.Demo.Editor",
+  "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.Dialog", "Ages.Dialog.Editor", "UnityEngine.UI", "Unity.Collections", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "allowUnsafeCode": true,
+  "autoReferenced": false
+}

@@ -1,0 +1,19 @@
+{
+  "name": "com.twest.ages.stream",
+  "version": "0.1.0",
+  "displayName": "AGES World Streaming",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Grid-based world streaming: cells loaded as additive scenes around streaming sources, runtime layers and proxy (hierarchical LOD) switching.",
+  "unity": "6000.7",
+  "license": "MIT (C# binding); Unreal Engine EULA only (the ages_stream native library)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.burst": "2.0.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.mathematics": "1.4.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

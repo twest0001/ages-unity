@@ -1,0 +1,13 @@
+{
+    "name": "Ages.Motion",
+    "rootNamespace": "Ages.Motion",
+    "references": [
+        "Ages.Runtime",
+        "Ages.Anim",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

@@ -1,0 +1,27 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Writes page buffer updates and streamed tiles.
+#pragma kernel AgesVolumePageScatter
+#pragma kernel AgesVolumeTileUpload
+
+struct AgesVolumePageUpdate { uint index; uint value; };
+
+StructuredBuffer<AgesVolumePageUpdate> _Updates;
+RWStructuredBuffer<uint> _Pages;
+uint _Count;
+
+StructuredBuffer<float4> _Tile;  // 18^3 voxels, x fastest
+RWTexture3D<float4> _Atlas;
+int4 _Origin;
+
+[numthreads(64, 1, 1)]
+void AgesVolumePageScatter(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < _Count) _Pages[_Updates[id.x].index] = _Updates[id.x].value;
+}
+
+[numthreads(4, 4, 4)]
+void AgesVolumeTileUpload(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id >= 18)) return;
+    _Atlas[uint3(_Origin.xyz) + id] = _Tile[id.x + 18 * (id.y + 18 * id.z)];
+}

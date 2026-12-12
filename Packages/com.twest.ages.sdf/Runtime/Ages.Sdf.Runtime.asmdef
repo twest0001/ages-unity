@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Sdf.Runtime",
+    "rootNamespace": "Ages.Sdf",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics",
+                   "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

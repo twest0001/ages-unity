@@ -1,0 +1,27 @@
+{
+  "name": "com.twest.ages.shadows",
+  "version": "0.1.0",
+  "displayName": "AGES Virtual Shadow Maps",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Paged virtual shadow maps for URP: 16k virtual shadow maps for directional (clipmap) and local lights, with page caching and invalidation. Shaders/EpicDerived and the native library's epic/ code are licensed only under the Unreal Engine EULA (LICENSE-UnrealEngine-EULA.md); the rest is AGES's own code (MIT).",
+  "unity": "6000.7",
+  "license": "MIT (AGES own code); Unreal Engine EULA (Shaders/EpicDerived and the ages_vsm native library)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.render-pipelines.universal": "17.7.0",
+    "com.unity.burst": "2.0.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.mathematics": "1.4.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  },
+  "samples": [
+    {
+      "displayName": "Virtual Shadow Map Test Scene",
+      "description": "Ground, static, spinning and skinned casters, a virtual-geometry patch field (needs com.twest.virtualgeometry) and a shadowed sun. Run Tools/AGES/Shadows/Set Up Scene after opening it.",
+      "path": "Samples~/VsmTest"
+    }
+  ]
+}

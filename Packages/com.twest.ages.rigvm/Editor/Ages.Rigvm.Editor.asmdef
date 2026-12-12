@@ -1,0 +1,16 @@
+{
+    "name": "Ages.Rigvm.Editor",
+    "rootNamespace": "Ages.Rigvm.EditorTools",
+    "references": [
+        "Ages.Rigvm",
+        "Ages.Editor",
+        "Ages.EditorKit",
+        "Ages.Anim",
+        "Ages.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

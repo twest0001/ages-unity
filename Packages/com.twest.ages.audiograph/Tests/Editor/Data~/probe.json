@@ -1,0 +1,51 @@
+{
+  "layout": "Stereo",
+  "inputs": [
+    {"name": "Cutoff", "type": "Float", "value": "800"},
+    {"name": "Play", "type": "Trigger", "role": "Play"},
+    {"name": "Mode", "type": "Enum", "value": "Highpass"},
+    {"name": "Times", "type": "Float[]", "value": "1, 2, 3.5", "capacity": 8},
+    {"name": "Count", "type": "Int32", "value": "-3"},
+    {"name": "Dur", "type": "Time", "value": "0.5"},
+    {"name": "Sample", "type": "Buffer", "value": "7"},
+    {"name": "Label", "type": "String", "value": "hello"},
+    {"name": "Off", "type": "Bool", "value": "true", "isPrivate": true},
+    {"name": "Azimuth", "type": "Float", "role": "Azimuth"}
+  ],
+  "nodes": [
+    {"id": "getFb", "op": "ages.var.get.float", "variable": "Feedback"},
+    {"id": "filter", "uid": 42, "op": "ages.filter.biquad", "name": "Filter", "pins": [
+      {"name": "Type", "input": "Mode"},
+      {"name": "Cutoff Frequency", "input": "Cutoff"},
+      {"name": "Gain", "value": "-6"}
+    ]},
+    {"id": "echo", "op": "ages.delay.delay", "name": "Echo", "pins": [
+      {"name": "In", "from": "filter.Out"},
+      {"name": "Delay Time", "value": "0.25"},
+      {"name": "Feedback", "from": "getFb.Value"},
+      {"name": "Max Delay Time", "value": "2"},
+      {"name": "Reset", "input": "Play"}
+    ]},
+    {"id": "plate", "op": "ages.reverb.plate", "pins": [
+      {"name": "Bypass", "value": "false"},
+      {"name": "In Left", "from": "echo.Out"},
+      {"name": "In Right", "from": "echo.Out"},
+      {"name": "Wet Level", "value": "0.5"}
+    ]},
+    {"id": "setLevel", "op": "ages.var.set.float", "variable": "Level", "pins": [{"name": "Value", "input": "Cutoff"}]},
+    {"id": "getLevel", "op": "ages.var.get.float", "variable": "Level"}
+  ],
+  "variables": [
+    {"name": "Feedback", "type": "Float", "value": "0.25"},
+    {"name": "Level", "type": "Float"}
+  ],
+  "outputs": [
+    {"name": "Left", "type": "Audio", "role": "Channel0", "from": "plate.Out Left"},
+    {"name": "Right", "type": "Audio", "role": "Channel1", "from": "plate.Out Right"},
+    {"name": "Done", "type": "Trigger", "role": "Finished", "input": "Play"},
+    {"name": "Level", "type": "Float", "watch": true, "from": "getLevel.Value"},
+    {"name": "Const", "type": "Float", "value": "2.5"},
+    {"name": "Same", "type": "Float", "input": "Cutoff"}
+  ],
+  "order": [{"before": "filter", "after": "echo"}]
+}

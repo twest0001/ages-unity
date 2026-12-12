@@ -1,0 +1,9 @@
+{
+    "name": "Ages.Move.Tests",
+    "rootNamespace": "Ages.Move",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Ages.Move", "Ages.Move.Editor", "Ages.Move.Netcode", "Ages.Netcode", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false,
+    "versionDefines": [{ "name": "com.twest.ages.move.netcode", "expression": "", "define": "AGES_MOVE_NETCODE" }]
+}

@@ -1,0 +1,35 @@
+// Builds the HZB (min device depth = farthest, reversed Z) from the vis buffer's depth word.
+#pragma kernel Mip0
+#pragma kernel Downsample
+
+#include "Packages/com.twest.virtualgeometry/Runtime/ShaderLibrary/VGCommon.hlsl"
+
+ByteAddressBuffer _VGVisBuffer;
+RWTexture2D<float> _VGHzbSrc;
+RWTexture2D<float> _VGHzbDst;
+float4 _VGHzbMipSize; // xy destination size, zw source size
+
+[numthreads(8, 8, 1)]
+void Mip0(uint3 id : SV_DispatchThreadID)
+{
+    uint2 dst = (uint2)_VGHzbMipSize.xy, src = (uint2)_VGViewport.xy;
+    if (any(id.xy >= dst)) return;
+    // Conservative footprint: every source pixel the texel touches.
+    uint2 p0 = id.xy * src / dst;
+    uint2 p1 = min(((id.xy + 1u) * src + dst - 1u) / dst, src);
+    float d = 1.0;
+    for (uint y = p0.y; y < p1.y; y++)
+        for (uint x = p0.x; x < p1.x; x++)
+            d = min(d, VGVisBufferLoad(_VGVisBuffer, uint2(x, y)).depth);
+    _VGHzbDst[id.xy] = d;
+}
+
+[numthreads(8, 8, 1)]
+void Downsample(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= (uint2)_VGHzbMipSize.xy)) return;
+    uint2 last = (uint2)_VGHzbMipSize.zw - 1u;
+    uint2 a = min(id.xy * 2u, last), b = min(id.xy * 2u + 1u, last);
+    _VGHzbDst[id.xy] = min(min(_VGHzbSrc[a], _VGHzbSrc[uint2(b.x, a.y)]),
+                           min(_VGHzbSrc[uint2(a.x, b.y)], _VGHzbSrc[b]));
+}

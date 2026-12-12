@@ -1,0 +1,37 @@
+{
+  "layout": "Mono",
+  "inputs": [
+    {"name": "Play", "type": "Trigger", "role": "Play"},
+    {"name": "Cutoff", "type": "Float", "value": "700"}
+  ],
+  "nodes": [
+    {"id": "echo_read", "uid": 1, "op": "ages.var.get_delayed.audio", "name": "echo_read", "variable": "Echo"},
+    {"id": "osc", "uid": 2, "op": "ages.osc.saw.audio", "name": "osc", "pins": [{"name": "Frequency", "value": "55"}]},
+    {"id": "mix", "uid": 3, "op": "ages.mix.mixer.mono.2", "name": "mix", "pins": [
+      {"name": "In 0", "from": "osc.Audio"},
+      {"name": "Gain 0", "value": "0.25"},
+      {"name": "In 1", "from": "echo_read.Value"},
+      {"name": "Gain 1", "value": "0.6"}
+    ]},
+    {"id": "echo", "uid": 4, "op": "ages.delay.delay", "name": "echo", "pins": [
+      {"name": "In", "from": "mix.Out"},
+      {"name": "Delay Time", "value": "0.17"},
+      {"name": "Dry Level", "value": "0"},
+      {"name": "Wet Level", "value": "1"},
+      {"name": "Max Delay Time", "value": "0.5"}
+    ]},
+    {"id": "tone", "uid": 5, "op": "ages.filter.biquad", "name": "tone", "pins": [
+      {"name": "In", "from": "echo.Out"},
+      {"name": "Cutoff Frequency", "input": "Cutoff"}
+    ]},
+    {"id": "echo_write", "uid": 6, "op": "ages.var.set.audio", "name": "echo_write", "variable": "Echo", "pins": [
+      {"name": "Value", "from": "tone.Out"}
+    ]}
+  ],
+  "variables": [
+    {"name": "Echo", "type": "Audio"}
+  ],
+  "outputs": [
+    {"name": "Out Mono", "type": "Audio", "role": "Channel0", "from": "mix.Out"}
+  ]
+}

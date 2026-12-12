@@ -1,0 +1,13 @@
+{
+    "name": "Ages.Rigvm",
+    "rootNamespace": "Ages.Rigvm",
+    "references": [
+        "Ages.Runtime",
+        "Ages.Anim",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

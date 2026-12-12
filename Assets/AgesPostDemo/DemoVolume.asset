@@ -1,0 +1,182 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-7986176528305653608
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97c23e3b12dc18c42a140437e53d3951, type: 3}
+  m_Name: Tonemapping
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.Tonemapping
+  active: 1
+  mode:
+    m_OverrideState: 1
+    m_Value: 2
+  neutralHDRRangeReductionMode:
+    m_OverrideState: 1
+    m_Value: 2
+  acesPreset:
+    m_OverrideState: 1
+    m_Value: 3
+  agxContrast:
+    m_OverrideState: 1
+    m_Value: 1.193
+  agxMidGrey:
+    m_OverrideState: 1
+    m_Value: 0.18
+  hueShiftAmount:
+    m_OverrideState: 1
+    m_Value: 0
+  detectPaperWhite:
+    m_OverrideState: 1
+    m_Value: 0
+  paperWhite:
+    m_OverrideState: 1
+    m_Value: 300
+  detectBrightnessLimits:
+    m_OverrideState: 1
+    m_Value: 1
+  minNits:
+    m_OverrideState: 1
+    m_Value: 0.005
+  maxNits:
+    m_OverrideState: 1
+    m_Value: 1000
+--- !u!114 &-5983124021187629805
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: AgesLocalExposure
+  m_EditorClassIdentifier: Ages.Post.Runtime:Ages.Post:AgesLocalExposure
+  active: 1
+  enable:
+    m_OverrideState: 1
+    m_Value: 0
+  highlightContrast:
+    m_OverrideState: 1
+    m_Value: 0.8
+  shadowContrast:
+    m_OverrideState: 1
+    m_Value: 0.8
+  highlightThreshold:
+    m_OverrideState: 1
+    m_Value: 0
+  shadowThreshold:
+    m_OverrideState: 1
+    m_Value: 0
+  detailStrength:
+    m_OverrideState: 1
+    m_Value: 1
+  middleGreyBias:
+    m_OverrideState: 1
+    m_Value: 0
+--- !u!114 &-2192494891284676126
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: AgesLensFlares
+  m_EditorClassIdentifier: Ages.Post.Runtime:Ages.Post:AgesLensFlares
+  active: 1
+  enable:
+    m_OverrideState: 1
+    m_Value: 0
+  intensity:
+    m_OverrideState: 1
+    m_Value: 0.25
+  tint:
+    m_OverrideState: 1
+    m_Value: {r: 1, g: 1, b: 1, a: 1}
+  threshold:
+    m_OverrideState: 1
+    m_Value: 8
+  bokehSize:
+    m_OverrideState: 1
+    m_Value: 1.5
+  ghostCount:
+    m_OverrideState: 1
+    m_Value: 4
+  ghostScale:
+    m_OverrideState: 1
+    m_Value: 0.6
+--- !u!114 &-764945642181178540
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: AgesAutoExposure
+  m_EditorClassIdentifier: Ages.Post.Runtime:Ages.Post:AgesAutoExposure
+  active: 1
+  enable:
+    m_OverrideState: 1
+    m_Value: 0
+  method:
+    m_OverrideState: 1
+    m_Value: 0
+  compensation:
+    m_OverrideState: 1
+    m_Value: 0.5
+  lowPercent:
+    m_OverrideState: 1
+    m_Value: 10
+  highPercent:
+    m_OverrideState: 1
+    m_Value: 90
+  minEv100:
+    m_OverrideState: 1
+    m_Value: -4
+  maxEv100:
+    m_OverrideState: 1
+    m_Value: 16
+  speedUp:
+    m_OverrideState: 1
+    m_Value: 2
+  speedDown:
+    m_OverrideState: 1
+    m_Value: 1.5
+  usePhysicalCamera:
+    m_OverrideState: 1
+    m_Value: 0
+  shutterSpeed:
+    m_OverrideState: 1
+    m_Value: 60
+  iso:
+    m_OverrideState: 1
+    m_Value: 100
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7fd9488000d3734a9e00ee676215985, type: 3}
+  m_Name: DemoVolume
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
+  components:
+  - {fileID: -7986176528305653608}
+  - {fileID: -764945642181178540}
+  - {fileID: -5983124021187629805}
+  - {fileID: -2192494891284676126}

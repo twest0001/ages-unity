@@ -1,0 +1,22 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    float radius = _TgParam[0].x * _TgSize.x;
+    if (radius < 0.5f) return AGES_TG_SAMPLE(0, uv);
+    float2 step_uv = _TgInfo.w == 0u ? float2(_TgSize.z, 0) : float2(0, _TgSize.w);
+    float sigma = radius / 3.0f;
+    int taps = int(ceil(radius));
+    float4 sum = 0;
+    float total = 0;
+    for (int i = -taps; i <= taps; ++i)
+    {
+        float w = exp(-0.5f * (i * i) / (sigma * sigma));
+        sum += w * AGES_TG_SAMPLE(0, uv + step_uv * i);
+        total += w;
+    }
+    return sum / total;
+}

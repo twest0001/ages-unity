@@ -1,0 +1,205 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 360674ac8f12985babbe68de114f2913, type: 3}
+  m_Name: DummyHit
+  m_EditorClassIdentifier: Ages.Ability::Ages.Ability.EffectDefinition
+  id: 91796563636501985
+  cooked: 41474141040000000100000000000000e1bd27ff7c204601d001000000000000000000000800000000000000ffffffff00000000000000000000000000000000000000000000000000000000000000000000803f00000000000000000000000078010000010000003801000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000060d4f72d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000041000000000000803f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000y
+  cookError: 
+  cookedTicks: 639325525962134080
+  duration: 0
+  durationSeconds:
+    kind: 0
+    value:
+      value: 1
+      table: {fileID: 0}
+      row: 
+    coefficient:
+      value: 1
+      table: {fileID: 0}
+      row: 
+    preAdd:
+      value: 0
+      table: {fileID: 0}
+      row: 
+    postAdd:
+      value: 0
+      table: {fileID: 0}
+      row: 
+    attribute: 
+    captureSource: 0
+    snapshot: 0
+    attributeCalc: 0
+    finalChannel: 0
+    lookupRow: 
+    lookupTable: {fileID: 0}
+    setByCallerTag: 
+    sourceTagFilter:
+      tags: []
+    targetTagFilter:
+      tags: []
+    formula: {fileID: 0}
+  clampDuration: 0
+  maxDurationSeconds:
+    kind: 0
+    value:
+      value: 0
+      table: {fileID: 0}
+      row: 
+    coefficient:
+      value: 1
+      table: {fileID: 0}
+      row: 
+    preAdd:
+      value: 0
+      table: {fileID: 0}
+      row: 
+    postAdd:
+      value: 0
+      table: {fileID: 0}
+      row: 
+    attribute: 
+    captureSource: 0
+    snapshot: 0
+    attributeCalc: 0
+    finalChannel: 0
+    lookupRow: 
+    lookupTable: {fileID: 0}
+    setByCallerTag: 
+    sourceTagFilter:
+      tags: []
+    targetTagFilter:
+      tags: []
+    formula: {fileID: 0}
+  period:
+    value: 0
+    table: {fileID: 0}
+    row: 
+  executeOnApply: 0
+  periodWhenUninhibited: 0
+  modifiers:
+  - attribute: Damage
+    op: 0
+    channel: 0
+    magnitude:
+      kind: 0
+      value:
+        value: 8
+        table: {fileID: 0}
+        row: 
+      coefficient:
+        value: 1
+        table: {fileID: 0}
+        row: 
+      preAdd:
+        value: 0
+        table: {fileID: 0}
+        row: 
+      postAdd:
+        value: 0
+        table: {fileID: 0}
+        row: 
+      attribute: 
+      captureSource: 0
+      snapshot: 0
+      attributeCalc: 0
+      finalChannel: 0
+      lookupRow: 
+      lookupTable: {fileID: 0}
+      setByCallerTag: 
+      sourceTagFilter:
+        tags: []
+      targetTagFilter:
+        tags: []
+      formula: {fileID: 0}
+    sourceTags:
+      require:
+        tags: []
+      ignore:
+        tags: []
+      query:
+        match: 0
+        tags:
+          tags: []
+    targetTags:
+      require:
+        tags: []
+      ignore:
+        tags: []
+      query:
+        match: 0
+        tags:
+          tags: []
+  executions: []
+  stacking: 0
+  stackLimit: 0
+  stackDuration: 0
+  stackPeriod: 0
+  stackExpiration: 0
+  factorInStackCount: 1
+  denyOverflow: 0
+  clearStackOnOverflow: 0
+  overflowEffects: []
+  chanceToApply:
+    value: 1
+    table: {fileID: 0}
+    row: 
+  canApply: []
+  assetTags:
+    tags: []
+  grantedTags:
+    tags: []
+  blockedAbilityTags:
+    tags: []
+  cancelAbilitiesWithTags:
+    tags: []
+  cancelAbilitiesWithoutTags:
+    tags: []
+  cancelMode: 0
+  applicationTags:
+    require:
+      tags: []
+    ignore:
+      tags: []
+    query:
+      match: 0
+      tags:
+        tags: []
+  ongoingTags:
+    require:
+      tags: []
+    ignore:
+      tags: []
+    query:
+      match: 0
+      tags:
+        tags: []
+  removalTags:
+    require:
+      tags: []
+    ignore:
+      tags: []
+    query:
+      match: 0
+      tags:
+        tags: []
+  immunity: []
+  removeOther: []
+  onApplication: []
+  onCompleteAlways: []
+  onCompleteExpired: []
+  onCompleteRemoved: []
+  grantedAbilities: []
+  cues: []
+  cuesNeedModifierSuccess: 0
+  noStackingCues: 0
+  copyDataToConditionalEffects: 0

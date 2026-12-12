@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Cameras.Editor",
+    "rootNamespace": "Ages.Cameras.Editor",
+    "references": ["Ages.Cameras.Runtime", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

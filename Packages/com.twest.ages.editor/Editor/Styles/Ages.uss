@@ -1,0 +1,307 @@
+/* AGES house stylesheet. Builds on Unity's editor theme variables (with fallbacks),
+   so every AGES window follows the light and dark skins. Status colours come from
+   AgesDark.uss / AgesLight.uss. See docs/EDITOR-UX.md section 2. */
+
+.ages-root {
+    flex-grow: 1;
+    background-color: var(--unity-colors-window-background, #383838);
+    color: var(--unity-colors-default-text, #c4c4c4);
+}
+
+/* ---- window anatomy ---- */
+.ages-header {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 26px;
+    padding: 2px 6px;
+    background-color: var(--unity-colors-toolbar-background, #3c3c3c);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--unity-colors-default-border, #232323);
+}
+.ages-header__title {
+    -unity-font-style: bold;
+    font-size: 13px;
+    margin-right: 8px;
+}
+.ages-header__icon {
+    width: 16px;
+    height: 16px;
+    margin-right: 4px;
+}
+.ages-header__disclosure {
+    flex-shrink: 0;
+    font-size: 10px;
+    padding: 1px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0.8;
+    background-color: var(--unity-colors-toolbar-background, #3c3c3c);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--unity-colors-default-border, #232323);
+}
+.ages-toolbar {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+}
+.ages-content {
+    flex-grow: 1;
+    flex-shrink: 1;
+    padding: 6px;
+}
+.ages-statusbar {
+    flex-direction: row;
+    flex-shrink: 0;
+    min-height: 18px;
+    padding: 1px 6px;
+    border-top-width: 1px;
+    border-top-color: var(--unity-colors-default-border, #232323);
+    background-color: var(--unity-colors-toolbar-background, #3c3c3c);
+}
+.ages-statusbar Label {
+    font-size: 11px;
+    color: var(--ages-muted);
+}
+.ages-icon-button {
+    width: 22px;
+    min-width: 22px;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+/* ---- layout helpers ---- */
+.ages-row { flex-direction: row; align-items: center; }
+.ages-wrap { flex-wrap: wrap; }
+.ages-grow { flex-grow: 1; flex-shrink: 1; }
+.ages-spacer { flex-grow: 1; }
+.ages-muted { color: var(--ages-muted); }
+.ages-mono { font-size: 11px; }
+.ages-bold { -unity-font-style: bold; }
+.ages-wrap-text { white-space: normal; }
+.ages-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ages-empty {
+    padding: 16px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: var(--ages-muted);
+}
+
+/* ---- cards and sections ---- */
+.ages-card {
+    background-color: var(--ages-panel);
+    border-width: 1px;
+    border-color: var(--ages-panel-border);
+    border-radius: 4px;
+    padding: 6px 8px;
+    margin: 0 0 6px 0;
+}
+.ages-card__title {
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+}
+.ages-section {
+    margin-bottom: 4px;
+}
+.ages-section > .unity-foldout__toggle {
+    margin-left: 0;
+}
+.ages-section > .unity-foldout__toggle .unity-foldout__text {
+    -unity-font-style: bold;
+}
+.ages-section > .unity-foldout__content {
+    margin-left: 12px;
+}
+
+/* ---- buttons ---- */
+.ages-primary {
+    background-color: var(--ages-accent);
+    color: #ffffff;
+    -unity-font-style: bold;
+    border-color: var(--ages-accent);
+}
+.ages-confirm {
+    background-color: var(--ages-warn);
+    color: #101010;
+}
+
+/* ---- status chip ---- */
+.ages-chip {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 18px;
+    padding: 0 7px 0 5px;
+    margin: 0 3px;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: var(--ages-panel-border);
+    background-color: var(--ages-track);
+}
+.ages-chip__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    margin-right: 5px;
+    background-color: var(--ages-off);
+}
+.ages-chip__text { font-size: 11px; padding: 0; margin: 0; }
+.ages-chip--ok .ages-chip__dot { background-color: var(--ages-ok); }
+.ages-chip--warn .ages-chip__dot { background-color: var(--ages-warn); }
+.ages-chip--error .ages-chip__dot { background-color: var(--ages-error); }
+.ages-chip--busy .ages-chip__dot { background-color: var(--ages-busy); }
+.ages-chip--off .ages-chip__text { color: var(--ages-muted); }
+
+/* ---- stats panel ---- */
+.ages-stats__row {
+    flex-direction: row;
+    min-height: 16px;
+}
+.ages-stats__key {
+    width: 45%;
+    color: var(--ages-muted);
+    font-size: 11px;
+}
+.ages-stats__value {
+    flex-grow: 1;
+    font-size: 11px;
+    -unity-text-align: middle-right;
+    transition-property: color;
+    transition-duration: 0.3s;
+}
+.ages-stats__value--changed { color: var(--ages-accent); }
+.ages-stats__value--ok { color: var(--ages-ok); }
+.ages-stats__value--warn { color: var(--ages-warn); }
+.ages-stats__value--error { color: var(--ages-error); }
+
+/* ---- issue list ---- */
+.ages-issues {
+    flex-shrink: 0;
+    border-top-width: 1px;
+    border-top-color: var(--unity-colors-default-border, #232323);
+}
+.ages-issues--empty { display: none; }
+.ages-issue {
+    flex-direction: row;
+    align-items: center;
+    min-height: 20px;
+    padding: 1px 4px;
+}
+.ages-issue:hover { background-color: var(--unity-colors-highlight-background-hover, rgba(255,255,255,0.06)); }
+.ages-issue__icon { width: 16px; height: 16px; margin-right: 4px; flex-shrink: 0; }
+.ages-issue__text { flex-grow: 1; flex-shrink: 1; white-space: normal; }
+.ages-issue__fix { flex-shrink: 0; }
+
+/* ---- log view ---- */
+.ages-log__list { flex-grow: 1; min-height: 80px; }
+.ages-log__row { flex-direction: row; padding: 0 4px; }
+.ages-log__time { width: 64px; color: var(--ages-muted); font-size: 11px; flex-shrink: 0; }
+.ages-log__system { width: 72px; color: var(--ages-accent); font-size: 11px; flex-shrink: 0; }
+.ages-log__text { flex-grow: 1; font-size: 11px; }
+.ages-log__row--warn .ages-log__text { color: var(--ages-warn); }
+.ages-log__row--error .ages-log__text { color: var(--ages-error); }
+
+/* ---- timeline strip and plot ---- */
+.ages-timeline {
+    height: 38px;
+    min-height: 38px;
+    background-color: var(--ages-track);
+    border-width: 1px;
+    border-color: var(--ages-panel-border);
+    border-radius: 3px;
+    --timeline-tick: var(--ages-grid);
+    --timeline-playhead: var(--ages-accent);
+    --timeline-key: var(--ages-muted);
+    --timeline-range: var(--ages-plot-3);
+    --timeline-marker-1: var(--ages-plot-2);
+    --timeline-marker-2: var(--ages-plot-1);
+    --timeline-marker-3: var(--ages-plot-5);
+}
+.ages-timeline__label {
+    position: absolute;
+    font-size: 9px;
+    color: var(--ages-muted);
+    padding: 0;
+    margin: 0;
+}
+.ages-plot {
+    min-height: 90px;
+    flex-grow: 1;
+    background-color: var(--ages-track);
+    border-width: 1px;
+    border-color: var(--ages-panel-border);
+    border-radius: 3px;
+    --plot-grid: var(--ages-grid);
+    --plot-1: var(--ages-plot-1);
+    --plot-2: var(--ages-plot-2);
+    --plot-3: var(--ages-plot-3);
+    --plot-4: var(--ages-plot-4);
+    --plot-5: var(--ages-plot-5);
+    --plot-6: var(--ages-plot-6);
+}
+.ages-plot__axis {
+    position: absolute;
+    font-size: 9px;
+    color: var(--ages-muted);
+    left: 3px;
+    padding: 0;
+    margin: 0;
+}
+.ages-plot__legend { flex-direction: row; flex-wrap: wrap; margin-top: 2px; }
+.ages-plot__legend-item { flex-direction: row; align-items: center; margin-right: 10px; }
+.ages-plot__swatch { width: 10px; height: 3px; margin-right: 4px; }
+
+/* ---- tag field ---- */
+.ages-tag-field__chips { flex-direction: row; flex-wrap: wrap; flex-grow: 1; align-items: center; }
+.ages-tag {
+    flex-direction: row;
+    align-items: center;
+    height: 18px;
+    padding: 0 2px 0 6px;
+    margin: 1px 2px;
+    border-radius: 3px;
+    background-color: var(--ages-track);
+    border-width: 1px;
+    border-color: var(--ages-panel-border);
+}
+.ages-tag--unknown { border-color: var(--ages-error); }
+.ages-tag--unknown Label { color: var(--ages-error); }
+.ages-tag__remove { width: 16px; height: 16px; padding: 0; margin: 0 0 0 2px; border-width: 0; background-color: rgba(0,0,0,0); }
+.ages-mixed { color: var(--ages-muted); }
+
+/* ---- managed reference list ---- */
+.ages-reflist__item { margin-bottom: 3px; }
+.ages-reflist__header { flex-direction: row; align-items: center; }
+.ages-reflist__type { -unity-font-style: bold; flex-grow: 1; }
+
+/* ---- drag and drop ---- */
+.ages-drop-target {
+    border-width: 2px;
+    border-color: var(--ages-accent);
+}
+
+/* ---- hub ---- */
+.ages-hub__system {
+    flex-direction: row;
+    align-items: flex-start;
+}
+.ages-hub__system-main { flex-grow: 1; flex-shrink: 1; }
+.ages-hub__system-name { -unity-font-style: bold; font-size: 13px; }
+.ages-hub__tools { flex-direction: row; flex-wrap: wrap; margin-top: 3px; }
+.ages-hub__tools Button { margin: 1px 4px 1px 0; }
+.ages-hub__lib { margin-top: 3px; }
+.ages-hub__notice {
+    white-space: normal;
+    -unity-font-style: italic;
+    margin-bottom: 4px;
+}
+
+/* ---- cook status ---- */
+.ages-cook__error { color: var(--ages-error); margin-top: 2px; }
+
+/* ---- toggle button ---- */
+.ages-toggle--on {
+    background-color: var(--unity-colors-button-background-pressed, #46607c);
+    border-color: var(--ages-accent);
+}

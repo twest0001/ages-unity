@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Samples.VirtualTexture.Editor",
+    "rootNamespace": "Ages.Samples.VirtualTexture",
+    "references": ["Ages.Vt.Runtime", "Ages.Vt.Tests", "Ages.Runtime", "Ages.EditorKit",
+                   "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

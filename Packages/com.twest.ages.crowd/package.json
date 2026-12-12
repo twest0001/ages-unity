@@ -1,0 +1,19 @@
+{
+  "name": "com.twest.ages.crowd",
+  "version": "0.1.0",
+  "displayName": "AGES Crowd",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Lane graph authoring and crowds that walk it, avoid each other and scale by level of detail.",
+  "unity": "6000.7",
+  "license": "MIT (C#); Unreal Engine EULA only (the ages_crowd native library)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.burst": "2.0.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.mathematics": "1.4.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

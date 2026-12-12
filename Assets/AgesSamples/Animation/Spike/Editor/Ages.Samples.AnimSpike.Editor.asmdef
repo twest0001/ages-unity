@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.AnimSpike.Editor",
+    "rootNamespace": "Ages.Samples.AnimSpike",
+    "references": ["Ages.Samples.AnimSpike"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

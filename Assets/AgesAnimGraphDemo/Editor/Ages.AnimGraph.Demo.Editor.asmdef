@@ -1,0 +1,7 @@
+{
+  "name": "Ages.AnimGraph.Demo.Editor",
+  "references": ["Ages.Runtime", "Ages.Anim", "Ages.Anim.Editor", "Ages.AnimGraph", "Ages.AnimGraph.Editor", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "allowUnsafeCode": true,
+  "autoReferenced": false
+}

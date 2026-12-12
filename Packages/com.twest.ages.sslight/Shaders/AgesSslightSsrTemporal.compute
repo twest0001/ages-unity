@@ -1,0 +1,51 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+//
+// Our temporal filter for the reflection buffer: reproject by the surface, clip
+// the history to the neighbourhood's variance box, blend.
+#pragma kernel SsrTemporalCS
+
+#include "../ShaderLibrary/ages_sslight_common.hlsl"
+
+Texture2D<float4> AgesSS_SsrInput;
+Texture2D<float4> AgesSS_SsrHistory;
+RWTexture2D<float4> AgesSS_SsrOutput;
+uint AgesSS_SsrHistoryValid; // 0 (also when unset): ignore the history
+
+[numthreads(8, 8, 1)]
+void SsrTemporalCS(uint3 id : SV_DispatchThreadID)
+{
+    uint2 size;
+    AgesSS_SsrInput.GetDimensions(size.x, size.y);
+    if (any(id.xy >= size))
+        return;
+
+    float4 now = AgesSS_SsrInput.Load(int3(id.xy, 0));
+    float2 uv = (float2(id.xy) + 0.5) / float2(size);
+    float depth = AGES_SSLIGHT_LOAD_DEPTH(int2(uv * AgesSS_Viewport.xy));
+    float2 previous = AgesSSPreviousUv(uv, depth);
+    if (AgesSS_SsrHistoryValid == 0u || any(previous != saturate(previous)))
+    {
+        AgesSS_SsrOutput[id.xy] = now;
+        return;
+    }
+
+    float4 mean = 0.0;
+    float4 square = 0.0;
+    [unroll] for (int y = -1; y <= 1; y++)
+    {
+        [unroll] for (int x = -1; x <= 1; x++)
+        {
+            float4 c = AgesSS_SsrInput.Load(int3(clamp(int2(id.xy) + int2(x, y), 0, int2(size) - 1), 0));
+            mean += c;
+            square += c * c;
+        }
+    }
+    mean /= 9.0;
+    float4 deviation = sqrt(max(square / 9.0 - mean * mean, 0.0));
+
+    float4 history = AgesSS_SsrHistory.SampleLevel(sampler_LinearClamp, previous, 0);
+    history.rgb *= AgesSS_Scales.x / AgesSS_Scales.z;
+    history = clamp(history, mean - 1.25 * deviation, mean + 1.25 * deviation);
+
+    AgesSS_SsrOutput[id.xy] = lerp(history, now, AgesSS_SsrParams.w);
+}

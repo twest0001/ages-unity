@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c243a41cda6c2912b35fe86edd816b7, type: 3}
+  m_Name: DrumKit
+  m_EditorClassIdentifier: Ages.Music::Ages.Music.AgesInstrument
+  id: 5012786778732778972
+  zones:
+  - clip: {fileID: 8300000, guid: 2430468c2fc5daa62908490f25f7a266, type: 3}
+    rootNote: 36
+    minNote: 36
+    maxNote: 36
+    minVelocity: 1
+    maxVelocity: 127
+    gainDb: 0
+    pan: 0
+    loop: 0
+  - clip: {fileID: 8300000, guid: a5c0ed4f99849799ca4ae46c0d769e20, type: 3}
+    rootNote: 38
+    minNote: 38
+    maxNote: 38
+    minVelocity: 1
+    maxVelocity: 127
+    gainDb: 0
+    pan: 0
+    loop: 0
+  - clip: {fileID: 8300000, guid: ebdc8bb00a7994f6994da37dbf88d859, type: 3}
+    rootNote: 39
+    minNote: 39
+    maxNote: 39
+    minVelocity: 1
+    maxVelocity: 127
+    gainDb: 0
+    pan: 0
+    loop: 0
+  - clip: {fileID: 8300000, guid: b856765c43fac9fc3b2bc04858cbe473, type: 3}
+    rootNote: 42
+    minNote: 42
+    maxNote: 42
+    minVelocity: 1
+    maxVelocity: 127
+    gainDb: 0
+    pan: 0
+    loop: 0
+  volumeDb: -3
+  attack: 0.002
+  decay: 0.1
+  sustain: 1
+  release: 0.3

@@ -1,0 +1,1073 @@
+{
+  "dependencies": {
+    "com.twest.ages": {
+      "version": "file:com.twest.ages",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.ability": {
+      "version": "file:com.twest.ages.ability",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.modules.particlesystem": "1.0.0"
+      }
+    },
+    "com.twest.ages.ability.netcode": {
+      "version": "file:com.twest.ages.ability.netcode",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.ability": "0.1.0",
+        "com.twest.ages.netcode": "0.1.0",
+        "com.unity.netcode.gameobjects": "3.2.1"
+      }
+    },
+    "com.twest.ages.anim": {
+      "version": "file:com.twest.ages.anim",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.animgraph": {
+      "version": "file:com.twest.ages.animgraph",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.anim": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.audiograph": {
+      "version": "file:com.twest.ages.audiograph",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.audio": "1.0.0"
+      }
+    },
+    "com.twest.ages.audiomod": {
+      "version": "file:com.twest.ages.audiomod",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.modules.physics": "1.0.0"
+      }
+    },
+    "com.twest.ages.camera": {
+      "version": "file:com.twest.ages.camera",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.cine": {
+      "version": "file:com.twest.ages.cine",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.cloth": {
+      "version": "file:com.twest.ages.cloth",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.cloth": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0"
+      }
+    },
+    "com.twest.ages.crowd": {
+      "version": "file:com.twest.ages.crowd",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.custom": {
+      "version": "file:com.twest.ages.custom",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.deform": {
+      "version": "file:com.twest.ages.deform",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.destruct": {
+      "version": "file:com.twest.ages.destruct",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.physics": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.dialog": {
+      "version": "file:com.twest.ages.dialog",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.editor": {
+      "version": "file:com.twest.ages.editor",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0"
+      }
+    },
+    "com.twest.ages.envq": {
+      "version": "file:com.twest.ages.envq",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.ai": "1.0.0",
+        "com.unity.modules.physics": "1.0.0"
+      }
+    },
+    "com.twest.ages.ephem": {
+      "version": "file:com.twest.ages.ephem",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0"
+      }
+    },
+    "com.twest.ages.facerig": {
+      "version": "file:com.twest.ages.facerig",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.flesh": {
+      "version": "file:com.twest.ages.flesh",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.geom": {
+      "version": "file:com.twest.ages.geom",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.physics": "1.0.0"
+      }
+    },
+    "com.twest.ages.gi": {
+      "version": "file:com.twest.ages.gi",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.gplay": {
+      "version": "file:com.twest.ages.gplay",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.physics": "1.0.0"
+      }
+    },
+    "com.twest.ages.hair": {
+      "version": "file:com.twest.ages.hair",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.hsm": {
+      "version": "file:com.twest.ages.hsm",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.input": {
+      "version": "file:com.twest.ages.input",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.inputsystem": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.manylight": {
+      "version": "file:com.twest.ages.manylight",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.render-pipelines.universal": "17.7.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.materials": {
+      "version": "file:com.twest.ages.materials",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.motion": {
+      "version": "file:com.twest.ages.motion",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.anim": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.move": {
+      "version": "file:com.twest.ages.move",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.ai": "1.0.0",
+        "com.unity.modules.animation": "1.0.0"
+      }
+    },
+    "com.twest.ages.move.netcode": {
+      "version": "file:com.twest.ages.move.netcode",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages.move": "0.1.0",
+        "com.twest.ages.netcode": "0.1.0",
+        "com.unity.netcode.gameobjects": "3.2.1"
+      }
+    },
+    "com.twest.ages.music": {
+      "version": "file:com.twest.ages.music",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.modules.audio": "1.0.0"
+      }
+    },
+    "com.twest.ages.nav": {
+      "version": "file:com.twest.ages.nav",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.physics": "1.0.0"
+      }
+    },
+    "com.twest.ages.netcode": {
+      "version": "file:com.twest.ages.netcode",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.netcode.gameobjects": "3.2.1"
+      }
+    },
+    "com.twest.ages.pcg": {
+      "version": "file:com.twest.ages.pcg",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.terrain": "1.0.0"
+      }
+    },
+    "com.twest.ages.physanim": {
+      "version": "file:com.twest.ages.physanim",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.physics": "0.1.0",
+        "com.twest.ages.anim": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.animation": "1.0.0"
+      }
+    },
+    "com.twest.ages.physics": {
+      "version": "file:com.twest.ages.physics",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.terrain": "1.0.0",
+        "com.unity.modules.terrainphysics": "1.0.0"
+      }
+    },
+    "com.twest.ages.post": {
+      "version": "file:com.twest.ages.post",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.replay": {
+      "version": "file:com.twest.ages.replay",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.retarget": {
+      "version": "file:com.twest.ages.retarget",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.anim": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.rigvm": {
+      "version": "file:com.twest.ages.rigvm",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.twest.ages.anim": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.sdf": {
+      "version": "file:com.twest.ages.sdf",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.shadows": {
+      "version": "file:com.twest.ages.shadows",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.render-pipelines.universal": "17.7.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.sky": {
+      "version": "file:com.twest.ages.sky",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.smartobjects": {
+      "version": "file:com.twest.ages.smartobjects",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.sslight": {
+      "version": "file:com.twest.ages.sslight",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.stream": {
+      "version": "file:com.twest.ages.stream",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.terrain": {
+      "version": "file:com.twest.ages.terrain",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.texgraph": {
+      "version": "file:com.twest.ages.texgraph",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.twest.ages.uiflow": {
+      "version": "file:com.twest.ages.uiflow",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.inputsystem": "6.7.0",
+        "com.unity.modules.uielements": "1.0.0"
+      }
+    },
+    "com.twest.ages.vehicles": {
+      "version": "file:com.twest.ages.vehicles",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.vehicles": "1.0.0"
+      }
+    },
+    "com.twest.ages.vfx": {
+      "version": "file:com.twest.ages.vfx",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.volume": {
+      "version": "file:com.twest.ages.volume",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.vt": {
+      "version": "file:com.twest.ages.vt",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.water": {
+      "version": "file:com.twest.ages.water",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.ages.wind": {
+      "version": "file:com.twest.ages.wind",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.twest.ages": "0.1.0",
+        "com.twest.ages.editor": "0.1.0",
+        "com.unity.burst": "2.0.0",
+        "com.unity.collections": "6.7.0",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.wind": "1.0.0",
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.twest.virtualgeometry": {
+      "version": "file:com.twest.virtualgeometry",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.render-pipelines.universal": "17.7.0"
+      }
+    },
+    "com.unity.burst": {
+      "version": "2.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.collections": {
+      "version": "6.7.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.burst": "1.8.25",
+        "com.unity.nuget.mono-cecil": "1.11.6",
+        "com.unity.test-framework": "1.4.6",
+        "com.unity.test-framework.performance": "3.2.0"
+      }
+    },
+    "com.unity.entities": {
+      "version": "6.7.0",
+      "depth": 3,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.nuget.mono-cecil": "1.11.6",
+        "com.unity.profiling.core": "1.0.3",
+        "com.unity.scriptablebuildpipeline": "1.23.1",
+        "com.unity.test-framework.performance": "3.2.0",
+        "com.unity.modules.assetbundle": "1.0.0",
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.unityanalytics": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0",
+        "com.unity.modules.hierarchy": "1.0.0"
+      }
+    },
+    "com.unity.ext.nunit": {
+      "version": "2.1.1",
+      "depth": 3,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.graph-authoring": {
+      "version": "1.0.0",
+      "depth": 2,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.inputsystem": {
+      "version": "6.7.0",
+      "depth": 0,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.modules.uielements": "1.0.0"
+      }
+    },
+    "com.unity.mathematics": {
+      "version": "1.4.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.netcode": {
+      "version": "7.2.0",
+      "depth": 2,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.entities": "6.7.0",
+        "com.unity.transport": "6.7.0",
+        "com.unity.modules.animation": "1.0.0"
+      },
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.netcode.gameobjects": {
+      "version": "3.2.1",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.netcode": "7.2.0",
+        "com.unity.transport": "6.7.0",
+        "com.unity.nuget.mono-cecil": "1.11.4"
+      },
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.nuget.mono-cecil": {
+      "version": "1.11.6",
+      "depth": 2,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.profiling.core": {
+      "version": "1.0.3",
+      "depth": 2,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.render-pipelines.core": {
+      "version": "17.7.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.burst": "1.8.14",
+        "com.unity.collections": "2.4.3",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.profiling.core": "1.0.3"
+      }
+    },
+    "com.unity.render-pipelines.universal": {
+      "version": "17.7.0",
+      "depth": 0,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.render-pipelines.core": "17.7.0",
+        "com.unity.shadergraph": "17.7.0",
+        "com.unity.render-pipelines.universal-config": "17.7.0"
+      }
+    },
+    "com.unity.render-pipelines.universal-config": {
+      "version": "17.7.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.render-pipelines.core": "17.7.0"
+      }
+    },
+    "com.unity.scriptablebuildpipeline": {
+      "version": "4.0.3",
+      "depth": 4,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.test-framework": "1.4.5",
+        "com.unity.modules.assetbundle": "1.0.0"
+      },
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.searcher": {
+      "version": "4.9.5",
+      "depth": 2,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.settings-manager": {
+      "version": "2.1.2",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.shadergraph": {
+      "version": "17.7.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.render-pipelines.core": "17.7.0",
+        "com.unity.searcher": "4.9.5",
+        "com.unity.graph-authoring": "1.0.0"
+      }
+    },
+    "com.unity.splines": {
+      "version": "2.9.2",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.mathematics": "1.2.1",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.settings-manager": "1.0.3"
+      },
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.test-framework": {
+      "version": "1.9.0",
+      "depth": 2,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.ext.nunit": "2.1.0",
+        "com.unity.modules.jsonserialize": "1.0.0"
+      }
+    },
+    "com.unity.test-framework.performance": {
+      "version": "6.7.0",
+      "depth": 2,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.test-framework": "1.1.33",
+        "com.unity.modules.jsonserialize": "1.0.0"
+      }
+    },
+    "com.unity.transport": {
+      "version": "6.7.0",
+      "depth": 2,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.collections": "6.5.0",
+        "com.unity.burst": "1.8.24",
+        "com.unity.mathematics": "1.4.0"
+      }
+    },
+    "com.unity.ugui": {
+      "version": "2.7.0",
+      "depth": 0,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0"
+      }
+    },
+    "com.unity.modules.accessibility": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.ai": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.animation": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.assetbundle": {
+      "version": "1.0.0",
+      "depth": 4,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.audio": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.cloth": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.modules.physics": "1.0.0"
+      }
+    },
+    "com.unity.modules.hierarchy": {
+      "version": "1.0.0",
+      "depth": 4,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.modules.hierarchycore": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0"
+      }
+    },
+    "com.unity.modules.hierarchycore": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.imageconversion": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.imgui": {
+      "version": "1.0.0",
+      "depth": 0,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.jsonserialize": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.particlesystem": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.physics": {
+      "version": "1.0.0",
+      "depth": 0,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.terrain": {
+      "version": "1.0.0",
+      "depth": 0,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.terrainphysics": {
+      "version": "1.0.0",
+      "depth": 0,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.terrain": "1.0.0"
+      }
+    },
+    "com.unity.modules.ui": {
+      "version": "1.0.0",
+      "depth": 0,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.uielements": {
+      "version": "1.0.0",
+      "depth": 0,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.modules.imgui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.hierarchycore": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.accessibility": "1.0.0"
+      }
+    },
+    "com.unity.modules.unityanalytics": {
+      "version": "1.0.0",
+      "depth": 4,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.modules.unitywebrequest": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0"
+      }
+    },
+    "com.unity.modules.unitywebrequest": {
+      "version": "1.0.0",
+      "depth": 4,
+      "source": "builtin",
+      "dependencies": {}
+    },
+    "com.unity.modules.vehicles": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {
+        "com.unity.modules.physics": "1.0.0"
+      }
+    },
+    "com.unity.modules.wind": {
+      "version": "1.0.0",
+      "depth": 1,
+      "source": "builtin",
+      "dependencies": {}
+    }
+  }
+}

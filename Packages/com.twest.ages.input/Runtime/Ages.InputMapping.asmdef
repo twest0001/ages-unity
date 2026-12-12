@@ -1,0 +1,7 @@
+{
+    "name": "Ages.InputMapping",
+    "rootNamespace": "Ages.InputMapping",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Unity.InputSystem", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

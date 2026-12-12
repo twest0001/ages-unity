@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9abd0540b5daf592271b91cbbba90cb2, type: 3}
+  m_Name: SpeedSpace
+  m_EditorClassIdentifier: Ages.AnimGraph::Ages.AnimGraph.AgesBlendSpace
+  m_Blob: 4142535001000000f0000000000000004d93dab89f3581280000000000000000564a167a597fe2c3010000000000000000000000333393409a99193e000000000000000000000000000000000000803f0000000000000000000000000000000000000000030000000200000080000000d00000000000000000000000000000008de37b2f7c31535100000000000000000000803f00000000f2cc0a96a19a52f09a99d93f000000000000803f0000000002da79b58e5215c033339340000000000000803f0000000000000000000000000000000001000000010000000000000001000000020000000200000000000000y
+  m_Id: 6572999323056669882
+  m_CookError: 
+  m_InputHash: 
+  m_CookedUtc: 2026-12-12T00:55:40.2718980Z
+  skeleton: {fileID: 11400000, guid: 0d87e932b2678a75ca9d548670e7f57a, type: 2}
+  dimensions: 1
+  aimOffset: 0
+  axisX:
+    label: Speed
+    min: 0
+    max: 4.6
+    smoothingTime: 0.15
+    snapDivisions: 0
+    wrap: 0
+  axisY:
+    label: Unused
+    min: 0
+    max: 1
+    smoothingTime: 0
+    snapDivisions: 0
+    wrap: 0
+  weightSpeed: 0
+  samples:
+  - clip: {fileID: 11400000, guid: ea0a87523ec579e06b74ed3f0690ff82, type: 2}
+    position: {x: 0, y: 0}
+    rate: 1
+  - clip: {fileID: 11400000, guid: a74fdb899c53ef2328418b44956781f9, type: 2}
+    position: {x: 1.7, y: 0}
+    rate: 1
+  - clip: {fileID: 11400000, guid: c08654f6d3773df6e8ebf81fa189792e, type: 2}
+    position: {x: 4.6, y: 0}
+    rate: 1

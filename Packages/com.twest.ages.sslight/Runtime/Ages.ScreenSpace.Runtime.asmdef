@@ -1,0 +1,13 @@
+{
+    "name": "Ages.ScreenSpace.Runtime",
+    "rootNamespace": "Ages.ScreenSpace",
+    "references": [
+        "Ages.Runtime",
+        "Ages.EditorKit.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.Burst"
+    ],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

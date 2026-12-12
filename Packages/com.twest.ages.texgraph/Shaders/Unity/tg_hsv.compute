@@ -1,0 +1,17 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    float4 c = AGES_TG_SAMPLE(0, uv);
+    float v = max(c.r, max(c.g, c.b)), delta = v - min(c.r, min(c.g, c.b));
+    float h = 0;
+    if (delta > 0)
+        h = v == c.r ? (c.g - c.b) / delta : v == c.g ? 2.0f + (c.b - c.r) / delta : 4.0f + (c.r - c.g) / delta;
+    h = frac(h / 6.0f + _TgParam[0].x);
+    float s = saturate((v > 0 ? delta / v : 0) * _TgParam[1].x);
+    float3 hue = saturate(abs(frac(h + float3(0.0f, 2.0f / 3.0f, 1.0f / 3.0f)) * 6.0f - 3.0f) - 1.0f);
+    return float4(v * _TgParam[2].x * lerp(float3(1, 1, 1), hue, s), c.a);
+}

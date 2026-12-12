@@ -1,0 +1,10 @@
+{
+    "name": "Ages.AnimGraph.Demo.Editor.Tests",
+    "rootNamespace": "Ages.AnimGraph.Demo.Tests",
+    "references": ["Ages.AnimGraph.Demo.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

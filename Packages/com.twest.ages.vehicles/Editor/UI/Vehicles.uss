@@ -1,0 +1,24 @@
+/* Vehicle-only classes (shared ones come from the AGES stylesheet). */
+.ages-vehicle-gauges { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+.ages-vehicle-dial { width: 168px; height: 132px; margin: 0 6px 6px 0; }
+.ages-vehicle-dial__value { position: absolute; left: 0; right: 0; top: 70px; font-size: 20px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.ages-vehicle-dial__unit { position: absolute; left: 0; right: 0; top: 96px; font-size: 10px; color: var(--ages-muted); -unity-text-align: middle-center; }
+.ages-vehicle-gear { width: 78px; margin: 0 6px 6px 0; justify-content: center; align-items: center; }
+.ages-vehicle-gear__value { font-size: 44px; -unity-font-style: bold; }
+.ages-vehicle-inputs { flex-grow: 1; min-width: 180px; margin-bottom: 6px; }
+.ages-vehicle-bar { flex-direction: row; align-items: center; height: 15px; }
+.ages-vehicle-bar__name { width: 66px; font-size: 11px; color: var(--ages-muted); }
+.ages-vehicle-bar__track { flex-grow: 1; height: 8px; background-color: var(--ages-track); border-radius: 3px; overflow: hidden; }
+.ages-vehicle-bar__fill { position: absolute; top: 0; bottom: 0; background-color: var(--ages-accent); }
+.ages-vehicle-bar__value { width: 66px; font-size: 11px; -unity-text-align: middle-right; }
+.ages-vehicle-wheels { flex-direction: row; flex-wrap: wrap; }
+.ages-vehicle-wheel { width: 236px; margin-right: 6px; }
+.ages-vehicle-wheel__top { flex-direction: row; align-items: center; }
+.ages-vehicle-circle { width: 76px; height: 76px; margin: 2px 6px 2px 0; }
+.ages-vehicle-chart { height: 190px; min-height: 190px; margin-bottom: 2px; }
+.ages-vehicle-chart__tick { position: absolute; font-size: 9px; color: var(--ages-muted); padding: 0; margin: 0; }
+.ages-vehicle-table__row { flex-direction: row; min-height: 16px; }
+.ages-vehicle-table__head { -unity-font-style: bold; border-bottom-width: 1px; border-color: var(--ages-panel-border); }
+.ages-vehicle-table__cell { width: 78px; flex-shrink: 0; font-size: 11px; -unity-text-align: middle-right; }
+.ages-vehicle-table__name { flex-grow: 1; flex-shrink: 1; font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.ages-vehicle-overlay { min-width: 190px; padding: 2px 4px; }

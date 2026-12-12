@@ -1,0 +1,11 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Unity entry points for the cloud ray march.
+#pragma kernel AgesSkyCloudTraceCS
+#pragma kernel AgesSkyCloudEmptySpaceSkippingCS
+#pragma multi_compile _ AGES_SKY_CLOUD_SKIP_EMPTY_SPACE
+#pragma multi_compile _ AGES_SKY_FOG_MATCHES_VFOG
+#pragma multi_compile _ AGES_SKY_CLOUD_SAMPLE_LOCAL_LIGHTS
+
+#include "AgesSkyUnityHooks.hlsl"
+#include "../EpicDerived/Clouds/AgesSkyCloudTracing.hlsl"
+#include "../EpicDerived/Clouds/AgesSkyCloudEmptySpaceSkipping.hlsl"

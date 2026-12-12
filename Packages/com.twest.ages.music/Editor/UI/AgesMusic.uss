@@ -1,0 +1,114 @@
+/* Copyright (c) Tanner West. SPDX-License-Identifier: MIT */
+/* Music editor classes. Colours come from the shared AGES variables, so both skins work. */
+.ages-music-map {
+    position: relative;
+    height: 200px;
+    min-height: 120px;
+    background-color: var(--ages-panel);
+    border-width: 1px;
+    border-color: var(--ages-panel-border);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.ages-music-zone {
+    position: absolute;
+    background-color: var(--ages-accent);
+    opacity: 0.55;
+    border-width: 1px;
+    border-color: var(--ages-accent);
+    border-radius: 2px;
+}
+.ages-music-zone--selected {
+    opacity: 0.95;
+    border-width: 2px;
+    border-color: var(--unity-colors-default-text);
+}
+.ages-music-octave {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background-color: var(--ages-panel-border);
+}
+.ages-music-octave-label {
+    position: absolute;
+    bottom: 1px;
+    font-size: 9px;
+    color: var(--ages-muted);
+}
+.ages-music-keys {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    margin-top: 4px;
+}
+.ages-music-key {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 12px;
+    margin: 0 1px 0 0;
+    padding: 0;
+    height: 46px;
+    font-size: 8px;
+    -unity-text-align: lower-center;
+}
+.ages-music-key--black {
+    height: 30px;
+    background-color: var(--ages-panel-border);
+}
+.ages-music-grid {
+    flex-direction: column;
+}
+.ages-music-gridrow {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: nowrap;
+}
+.ages-music-cell {
+    width: 20px;
+    height: 20px;
+    margin: 1px;
+    padding: 0;
+    border-width: 1px;
+    border-color: var(--ages-panel-border);
+    background-color: var(--ages-panel);
+    border-radius: 2px;
+}
+.ages-music-cell--quarter {
+    margin-right: 6px;
+}
+.ages-music-cell--on {
+    background-color: var(--ages-accent);
+}
+.ages-music-cell--tie {
+    background-color: var(--ages-busy);
+}
+.ages-music-cell--head {
+    border-color: var(--ages-warn);
+    border-width: 2px;
+}
+.ages-music-cell--small {
+    width: 11px;
+    height: 11px;
+}
+.ages-music-lamp {
+    width: 22px;
+    height: 22px;
+    margin: 2px;
+    border-radius: 11px;
+    background-color: var(--ages-off);
+}
+.ages-music-lamp--on {
+    background-color: var(--ages-ok);
+}
+.ages-music-rowname {
+    width: 92px;
+    flex-shrink: 0;
+}
+.ages-music-numfield {
+    width: 46px;
+    flex-shrink: 0;
+}
+.ages-music-big {
+    font-size: 20px;
+    -unity-font-style: bold;
+}

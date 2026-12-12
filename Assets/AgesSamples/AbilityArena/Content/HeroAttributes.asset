@@ -1,0 +1,136 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e08d5a12224efe83da487be3b0c20e47, type: 3}
+  m_Name: HeroAttributes
+  m_EditorClassIdentifier: Ages.Ability::Ages.Ability.AttributeSchema
+  id: 9053781291653327772
+  cooked: 414741410200000001000000000000009ceb12a31d7ea57d6001000000000000300000000700000048010000010000009b1b7059000000000000fa4300000000000000000000000000000000000000000000000000000000af456198000000000000fa4300000000010000000000000000000000020000009b1b705900000000de5b4f860000000000004843000000000000000000000000000000000000000000000000000000002aad784000000000000048430000000001000000000000000000000002000000de5b4f86000000009f7772d5000000000000164400000000000000000000000000000000000000000000000000000000d0268a7900000000000000000000000000000000000000000000000000000000000000000000000060d4f72d04000000000000000000000000000000000000000000000000000000000000000000000060d4f72d000000000000000000000000f6bea30dac276584y
+  cookError: 
+  cookedTicks: 639325525962174030
+  attributes:
+  - name: MaxHealth
+    defaultValue:
+      value: 500
+      table: {fileID: 0}
+      row: 
+    min:
+      kind: 0
+      value: 0
+      attribute: 
+    max:
+      kind: 0
+      value: 0
+      attribute: 
+    replicated: 0
+    ownerOnly: 0
+    meta: 0
+  - name: Health
+    defaultValue:
+      value: 500
+      table: {fileID: 0}
+      row: 
+    min:
+      kind: 1
+      value: 0
+      attribute: 
+    max:
+      kind: 2
+      value: 0
+      attribute: MaxHealth
+    replicated: 0
+    ownerOnly: 0
+    meta: 0
+  - name: MaxMana
+    defaultValue:
+      value: 200
+      table: {fileID: 0}
+      row: 
+    min:
+      kind: 0
+      value: 0
+      attribute: 
+    max:
+      kind: 0
+      value: 0
+      attribute: 
+    replicated: 0
+    ownerOnly: 0
+    meta: 0
+  - name: Mana
+    defaultValue:
+      value: 200
+      table: {fileID: 0}
+      row: 
+    min:
+      kind: 1
+      value: 0
+      attribute: 
+    max:
+      kind: 2
+      value: 0
+      attribute: MaxMana
+    replicated: 0
+    ownerOnly: 0
+    meta: 0
+  - name: MoveSpeed
+    defaultValue:
+      value: 600
+      table: {fileID: 0}
+      row: 
+    min:
+      kind: 0
+      value: 0
+      attribute: 
+    max:
+      kind: 0
+      value: 0
+      attribute: 
+    replicated: 0
+    ownerOnly: 0
+    meta: 0
+  - name: Shield
+    defaultValue:
+      value: 0
+      table: {fileID: 0}
+      row: 
+    min:
+      kind: 0
+      value: 0
+      attribute: 
+    max:
+      kind: 0
+      value: 0
+      attribute: 
+    replicated: 0
+    ownerOnly: 0
+    meta: 0
+  - name: Damage
+    defaultValue:
+      value: 0
+      table: {fileID: 0}
+      row: 
+    min:
+      kind: 0
+      value: 0
+      attribute: 
+    max:
+      kind: 0
+      value: 0
+      attribute: 
+    replicated: 0
+    ownerOnly: 0
+    meta: 1
+  metaRules:
+  - metaAttribute: Damage
+    targetAttribute: 
+    scale: 0
+    formula: {fileID: 11400000, guid: 131f7b91bb943d4f49b8cc3b2c2792ce, type: 2}

@@ -1,0 +1,21 @@
+{
+    "name": "Ages.Replay.Tests.Editor",
+    "rootNamespace": "Ages.Replay.Tests",
+    "references": [
+        "Ages.Runtime",
+        "Ages.EditorKit",
+        "Ages.EditorKit.Runtime",
+        "Ages.Replay",
+        "Ages.Replay.Editor",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

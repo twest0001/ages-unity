@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Hsm",
+    "rootNamespace": "Ages.Hsm",
+    "references": ["Ages.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

@@ -1,0 +1,295 @@
+/* Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+ *
+ * ages_tg_catalog.def - the node catalogue of ages_texgraph: ops, pins, pin
+ * order, defaults, ranges and enums. LEAD-OWNED CONTRACT. The native library
+ * (C) and the compute kernels (HLSL) both include this file, so it uses only
+ * the preprocessor.
+ *
+ * Define the macros you need before including; undefined ones expand to nothing.
+ *   AGES_TG_ENUM(enum_id)
+ *   AGES_TG_ENUM_VALUE(enum_id, value, key, display)
+ *   AGES_TG_OP(op, display, category, channels, flags)
+ *       op name "ages.tg.<op>", kernel name "tg_<op>" (none for HOST ops and
+ *       for upload/import ops, marked below)
+ *   AGES_TG_IN(op, slot, key, display, type, x, y, z, w, flags)
+ *       input pin; slot = _TgIn<slot> and _TgConst[slot]
+ *   AGES_TG_PARAM(op, slot, key, display, type, x, y, z, w, min, max, enum_id, flags)
+ *       parameter pin; slot = _TgParam[slot]
+ * flags are numbers: pin 1 VARIANT, 2 ADVANCED, 4 REQUIRES_IMAGE;
+ * op 1 MULTIPASS, 2 SOURCE, 4 HOST. min == max == 0 means unbounded.
+ * Pins are only ever appended (op_version goes up); never renumber.
+ *
+ * Defaults and ranges of nodes that are later ported from UE must be checked
+ * against the 5.9.0 source (DESIGN section 2); changes go through the lead.
+ */
+#ifndef AGES_TG_ENUM
+#define AGES_TG_ENUM(e)
+#endif
+#ifndef AGES_TG_ENUM_VALUE
+#define AGES_TG_ENUM_VALUE(e, v, k, d)
+#endif
+#ifndef AGES_TG_OP
+#define AGES_TG_OP(op, d, cat, ch, f)
+#endif
+#ifndef AGES_TG_IN
+#define AGES_TG_IN(op, s, k, d, t, x, y, z, w, f)
+#endif
+#ifndef AGES_TG_PARAM
+#define AGES_TG_PARAM(op, s, k, d, t, x, y, z, w, mn, mx, e, f)
+#endif
+
+/* ---- enums ------------------------------------------------------------------ */
+AGES_TG_ENUM(noise_type)
+AGES_TG_ENUM_VALUE(noise_type, 0, value, "Value")
+AGES_TG_ENUM_VALUE(noise_type, 1, perlin, "Perlin")
+AGES_TG_ENUM_VALUE(noise_type, 2, worley, "Worley")
+
+AGES_TG_ENUM(gradient_type)
+AGES_TG_ENUM_VALUE(gradient_type, 0, linear, "Linear")
+AGES_TG_ENUM_VALUE(gradient_type, 1, radial, "Radial")
+AGES_TG_ENUM_VALUE(gradient_type, 2, angular, "Angular")
+
+AGES_TG_ENUM(shape_type)
+AGES_TG_ENUM_VALUE(shape_type, 0, disc, "Disc")
+AGES_TG_ENUM_VALUE(shape_type, 1, box, "Box")
+AGES_TG_ENUM_VALUE(shape_type, 2, polygon, "Polygon")
+AGES_TG_ENUM_VALUE(shape_type, 3, ring, "Ring")
+
+AGES_TG_ENUM(axis_type)
+AGES_TG_ENUM_VALUE(axis_type, 0, horizontal, "Horizontal")
+AGES_TG_ENUM_VALUE(axis_type, 1, vertical, "Vertical")
+AGES_TG_ENUM_VALUE(axis_type, 2, diagonal, "Diagonal")
+
+AGES_TG_ENUM(math_op)
+AGES_TG_ENUM_VALUE(math_op, 0, add, "Add")
+AGES_TG_ENUM_VALUE(math_op, 1, subtract, "Subtract")
+AGES_TG_ENUM_VALUE(math_op, 2, multiply, "Multiply")
+AGES_TG_ENUM_VALUE(math_op, 3, divide, "Divide")
+AGES_TG_ENUM_VALUE(math_op, 4, min, "Min")
+AGES_TG_ENUM_VALUE(math_op, 5, max, "Max")
+AGES_TG_ENUM_VALUE(math_op, 6, power, "Power")
+AGES_TG_ENUM_VALUE(math_op, 7, difference, "Difference")
+AGES_TG_ENUM_VALUE(math_op, 8, abs, "Absolute (A)")
+AGES_TG_ENUM_VALUE(math_op, 9, one_minus, "One minus (A)")
+AGES_TG_ENUM_VALUE(math_op, 10, sqrt, "Square root (A)")
+AGES_TG_ENUM_VALUE(math_op, 11, frac, "Fraction (A)")
+AGES_TG_ENUM_VALUE(math_op, 12, step, "Step (B >= A)")
+AGES_TG_ENUM_VALUE(math_op, 13, smoothstep, "Smoothstep (A)")
+
+AGES_TG_ENUM(blend_mode)
+AGES_TG_ENUM_VALUE(blend_mode, 0, normal, "Normal")
+AGES_TG_ENUM_VALUE(blend_mode, 1, add, "Add")
+AGES_TG_ENUM_VALUE(blend_mode, 2, subtract, "Subtract")
+AGES_TG_ENUM_VALUE(blend_mode, 3, multiply, "Multiply")
+AGES_TG_ENUM_VALUE(blend_mode, 4, divide, "Divide")
+AGES_TG_ENUM_VALUE(blend_mode, 5, screen, "Screen")
+AGES_TG_ENUM_VALUE(blend_mode, 6, overlay, "Overlay")
+AGES_TG_ENUM_VALUE(blend_mode, 7, soft_light, "Soft light")
+AGES_TG_ENUM_VALUE(blend_mode, 8, hard_light, "Hard light")
+AGES_TG_ENUM_VALUE(blend_mode, 9, dodge, "Dodge")
+AGES_TG_ENUM_VALUE(blend_mode, 10, burn, "Burn")
+AGES_TG_ENUM_VALUE(blend_mode, 11, darken, "Darken")
+AGES_TG_ENUM_VALUE(blend_mode, 12, lighten, "Lighten")
+AGES_TG_ENUM_VALUE(blend_mode, 13, difference, "Difference")
+AGES_TG_ENUM_VALUE(blend_mode, 14, step, "Step")
+
+AGES_TG_ENUM(channel_type)
+AGES_TG_ENUM_VALUE(channel_type, 0, r, "Red")
+AGES_TG_ENUM_VALUE(channel_type, 1, g, "Green")
+AGES_TG_ENUM_VALUE(channel_type, 2, b, "Blue")
+AGES_TG_ENUM_VALUE(channel_type, 3, a, "Alpha")
+
+AGES_TG_ENUM(wrap_mode)
+AGES_TG_ENUM_VALUE(wrap_mode, 0, repeat, "Repeat")
+AGES_TG_ENUM_VALUE(wrap_mode, 1, clamp, "Clamp")
+AGES_TG_ENUM_VALUE(wrap_mode, 2, mirror, "Mirror")
+
+AGES_TG_ENUM(normal_green)
+AGES_TG_ENUM_VALUE(normal_green, 0, up, "Y up")
+AGES_TG_ENUM_VALUE(normal_green, 1, down, "Y down")
+
+/* ---- inputs ------------------------------------------------------------------ */
+AGES_TG_OP(constant, "Constant", "Input", AGES_TG_CHANNELS_COLOR, 2)
+AGES_TG_PARAM(constant, 0, color, "Colour", COLOR, 1, 1, 1, 1, 0, 0, none, 0)
+
+/* IMPORT pass, no kernel. Channels follow the image's format. */
+AGES_TG_OP(image, "Image", "Input", AGES_TG_CHANNELS_COLOR, 2)
+AGES_TG_PARAM(image, 0, image, "Image", IMAGE_REF, 0, 0, 0, 0, 0, 0, none, 0)
+
+AGES_TG_OP(host_material, "Material", "Input", AGES_TG_CHANNELS_COLOR, 6)
+AGES_TG_IN(host_material, 0, in0, "Input 0", IMAGE, 0, 0, 0, 1, 0)
+AGES_TG_IN(host_material, 1, in1, "Input 1", IMAGE, 0, 0, 0, 1, 0)
+AGES_TG_PARAM(host_material, 0, material, "Material", HOST_REF, 0, 0, 0, 0, 0, 0, none, 0)
+
+/* ---- generators -------------------------------------------------------------- */
+AGES_TG_OP(noise, "Noise", "Generators", AGES_TG_CHANNELS_GRAY, 2)
+AGES_TG_PARAM(noise, 0, noise, "Type", ENUM, 1, 0, 0, 0, 0, 2, noise_type, 1)
+AGES_TG_PARAM(noise, 1, scale, "Scale", FLOAT2, 8, 8, 0, 0, 1, 512, none, 0)
+AGES_TG_PARAM(noise, 2, octaves, "Octaves", INT, 4, 0, 0, 0, 1, 12, none, 0)
+AGES_TG_PARAM(noise, 3, persistence, "Persistence", FLOAT, 0.5, 0, 0, 0, 0, 1, none, 0)
+AGES_TG_PARAM(noise, 4, offset, "Offset", FLOAT2, 0, 0, 0, 0, 0, 0, none, 0)
+AGES_TG_PARAM(noise, 5, seed, "Seed", INT, 0, 0, 0, 0, 0, 0, none, 0)
+
+AGES_TG_OP(gradient, "Gradient", "Generators", AGES_TG_CHANNELS_GRAY, 2)
+AGES_TG_PARAM(gradient, 0, shape, "Shape", ENUM, 0, 0, 0, 0, 0, 2, gradient_type, 1)
+AGES_TG_PARAM(gradient, 1, center, "Centre", FLOAT2, 0.5, 0.5, 0, 0, 0, 0, none, 0)
+AGES_TG_PARAM(gradient, 2, rotation, "Rotation (degrees)", FLOAT, 0, 0, 0, 0, 0, 0, none, 0)
+AGES_TG_PARAM(gradient, 3, repeat, "Repeat", INT, 1, 0, 0, 0, 1, 256, none, 0)
+
+AGES_TG_OP(checker, "Checker", "Generators", AGES_TG_CHANNELS_COLOR, 2)
+AGES_TG_PARAM(checker, 0, tiles, "Tiles", FLOAT2, 8, 8, 0, 0, 1, 512, none, 0)
+AGES_TG_PARAM(checker, 1, color_a, "Colour A", COLOR, 0, 0, 0, 1, 0, 0, none, 0)
+AGES_TG_PARAM(checker, 2, color_b, "Colour B", COLOR, 1, 1, 1, 1, 0, 0, none, 0)
+
+AGES_TG_OP(bricks, "Bricks", "Generators", AGES_TG_CHANNELS_GRAY, 2)
+AGES_TG_PARAM(bricks, 0, tiles, "Tiles", FLOAT2, 4, 8, 0, 0, 1, 512, none, 0)
+AGES_TG_PARAM(bricks, 1, gap, "Gap", FLOAT, 0.05, 0, 0, 0, 0, 0.5, none, 0)
+AGES_TG_PARAM(bricks, 2, row_offset, "Row offset", FLOAT, 0.5, 0, 0, 0, 0, 1, none, 0)
+AGES_TG_PARAM(bricks, 3, bevel, "Bevel", FLOAT, 0, 0, 0, 0, 0, 0.5, none, 0)
+
+AGES_TG_OP(stripes, "Stripes", "Generators", AGES_TG_CHANNELS_GRAY, 2)
+AGES_TG_PARAM(stripes, 0, axis, "Direction", ENUM, 0, 0, 0, 0, 0, 2, axis_type, 1)
+AGES_TG_PARAM(stripes, 1, count, "Count", INT, 8, 0, 0, 0, 1, 512, none, 0)
+AGES_TG_PARAM(stripes, 2, width, "Width", FLOAT, 0.5, 0, 0, 0, 0, 1, none, 0)
+
+AGES_TG_OP(shape, "Shape", "Generators", AGES_TG_CHANNELS_GRAY, 2)
+AGES_TG_PARAM(shape, 0, shape, "Shape", ENUM, 0, 0, 0, 0, 0, 3, shape_type, 1)
+AGES_TG_PARAM(shape, 1, center, "Centre", FLOAT2, 0.5, 0.5, 0, 0, 0, 0, none, 0)
+AGES_TG_PARAM(shape, 2, size, "Size", FLOAT2, 0.5, 0.5, 0, 0, 0, 2, none, 0)
+AGES_TG_PARAM(shape, 3, rotation, "Rotation (degrees)", FLOAT, 0, 0, 0, 0, 0, 0, none, 0)
+AGES_TG_PARAM(shape, 4, sides, "Sides", INT, 6, 0, 0, 0, 3, 64, none, 0)
+AGES_TG_PARAM(shape, 5, softness, "Softness", FLOAT, 0.01, 0, 0, 0, 0, 1, none, 0)
+
+/* ---- math -------------------------------------------------------------------- */
+AGES_TG_OP(math, "Math", "Math", AGES_TG_CHANNELS_WIDEST, 0)
+AGES_TG_IN(math, 0, a, "A", IMAGE, 0, 0, 0, 1, 0)
+AGES_TG_IN(math, 1, b, "B", IMAGE, 0, 0, 0, 1, 0)
+AGES_TG_PARAM(math, 0, operation, "Operation", ENUM, 0, 0, 0, 0, 0, 13, math_op, 1)
+
+AGES_TG_OP(lerp, "Lerp", "Math", AGES_TG_CHANNELS_WIDEST, 0)
+AGES_TG_IN(lerp, 0, a, "A", IMAGE, 0, 0, 0, 1, 0)
+AGES_TG_IN(lerp, 1, b, "B", IMAGE, 1, 1, 1, 1, 0)
+AGES_TG_IN(lerp, 2, t, "T", IMAGE, 0.5, 0.5, 0.5, 0.5, 0)
+
+AGES_TG_OP(remap, "Remap", "Math", AGES_TG_CHANNELS_SAME, 0)
+AGES_TG_IN(remap, 0, x, "Input", IMAGE, 0, 0, 0, 1, 0)
+AGES_TG_PARAM(remap, 0, in_min, "In min", FLOAT, 0, 0, 0, 0, 0, 0, none, 0)
+AGES_TG_PARAM(remap, 1, in_max, "In max", FLOAT, 1, 0, 0, 0, 0, 0, none, 0)
+AGES_TG_PARAM(remap, 2, out_min, "Out min", FLOAT, 0, 0, 0, 0, 0, 0, none, 0)
+AGES_TG_PARAM(remap, 3, out_max, "Out max", FLOAT, 1, 0, 0, 0, 0, 0, none, 0)
+AGES_TG_PARAM(remap, 4, clamp, "Clamp", BOOL, 1, 0, 0, 0, 0, 1, none, 0)
+
+/* ---- colour ------------------------------------------------------------------ */
+AGES_TG_OP(blend, "Blend", "Colour", AGES_TG_CHANNELS_WIDEST, 0)
+AGES_TG_IN(blend, 0, background, "Background", IMAGE, 0, 0, 0, 1, 0)
+AGES_TG_IN(blend, 1, foreground, "Foreground", IMAGE, 1, 1, 1, 1, 0)
+AGES_TG_IN(blend, 2, mask, "Mask", IMAGE, 1, 1, 1, 1, 0)
+AGES_TG_PARAM(blend, 0, mode, "Mode", ENUM, 0, 0, 0, 0, 0, 14, blend_mode, 1)
+AGES_TG_PARAM(blend, 1, opacity, "Opacity", FLOAT, 1, 0, 0, 0, 0, 1, none, 0)
+AGES_TG_PARAM(blend, 2, ignore_alpha, "Ignore alpha", BOOL, 1, 0, 0, 0, 0, 1, none, 0)
+AGES_TG_PARAM(blend, 3, clamp, "Clamp", BOOL, 1, 0, 0, 0, 0, 1, none, 0)
+
+AGES_TG_OP(levels, "Levels", "Colour", AGES_TG_CHANNELS_SAME, 0)
+AGES_TG_IN(levels, 0, x, "Input", IMAGE, 0, 0, 0, 1, 0)
+AGES_TG_PARAM(levels, 0, low, "Low", FLOAT, 0, 0, 0, 0, 0, 1, none, 0)
+AGES_TG_PARAM(levels, 1, mid, "Mid", FLOAT, 0.5, 0, 0, 0, 0, 1, none, 0)
+AGES_TG_PARAM(levels, 2, high, "High", FLOAT, 1, 0, 0, 0, 0, 1, none, 0)
+AGES_TG_PARAM(levels, 3, out_low, "Out low", FLOAT, 0, 0, 0, 0, 0, 1, none, 0)
+AGES_TG_PARAM(levels, 4, out_high, "Out high", FLOAT, 1, 0, 0, 0, 0, 1, none, 0)
+
+AGES_TG_OP(curve_adjust, "Curve", "Colour", AGES_TG_CHANNELS_SAME, 0)
+AGES_TG_IN(curve_adjust, 0, x, "Input", IMAGE, 0, 0, 0, 1, 0)
+AGES_TG_IN(curve_adjust, 1, curve, "Curve", CURVE, 0, 0, 0, 0, 0)
+
+AGES_TG_OP(brightness_contrast, "Brightness and contrast", "Colour", AGES_TG_CHANNELS_SAME, 0)
+AGES_TG_IN(brightness_contrast, 0, x, "Input", IMAGE, 0, 0, 0, 1, 0)
+AGES_TG_PARAM(brightness_contrast, 0, brightness, "Brightness", FLOAT, 0, 0, 0, 0, -1, 1, none, 0)
+AGES_TG_PARAM(brightness_contrast, 1, contrast, "Contrast", FLOAT, 1, 0, 0, 0, 0, 10, none, 0)
+
+AGES_TG_OP(hsv, "Hue, saturation, value", "Colour", AGES_TG_CHANNELS_COLOR, 0)
+AGES_TG_IN(hsv, 0, x, "Input", IMAGE, 0, 0, 0, 1, 0)
+AGES_TG_PARAM(hsv, 0, hue, "Hue shift", FLOAT, 0, 0, 0, 0, -0.5, 0.5, none, 0)
+AGES_TG_PARAM(hsv, 1, saturation, "Saturation", FLOAT, 1, 0, 0, 0, 0, 4, none, 0)
+AGES_TG_PARAM(hsv, 2, value, "Value", FLOAT, 1, 0, 0, 0, 0, 4, none, 0)
+
+AGES_TG_OP(invert, "Invert", "Colour", AGES_TG_CHANNELS_SAME, 0)
+AGES_TG_IN(invert, 0, x, "Input", IMAGE, 0, 0, 0, 1, 0)
+
+AGES_TG_OP(grayscale, "Grayscale", "Colour", AGES_TG_CHANNELS_GRAY, 0)
+AGES_TG_IN(grayscale, 0, x, "Input", IMAGE, 0, 0, 0, 1, 0)
+
+AGES_TG_OP(threshold, "Threshold", "Colour", AGES_TG_CHANNELS_SAME, 0)
+AGES_TG_IN(threshold, 0, x, "Input", IMAGE, 0, 0, 0, 1, 0)
+AGES_TG_PARAM(threshold, 0, threshold, "Threshold", FLOAT, 0.5, 0, 0, 0, 0, 1, none, 0)
+AGES_TG_PARAM(threshold, 1, softness, "Softness", FLOAT, 0, 0, 0, 0, 0, 1, none, 0)
+
+AGES_TG_OP(gradient_map, "Gradient map", "Colour", AGES_TG_CHANNELS_COLOR, 0)
+AGES_TG_IN(gradient_map, 0, x, "Input", IMAGE, 0, 0, 0, 1, 0)
+AGES_TG_IN(gradient_map, 1, ramp, "Ramp", GRADIENT, 0, 0, 0, 0, 0)
+
+/* ---- channels ---------------------------------------------------------------- */
+AGES_TG_OP(channel_extract, "Extract channel", "Channels", AGES_TG_CHANNELS_GRAY, 0)
+AGES_TG_IN(channel_extract, 0, x, "Input", IMAGE, 0, 0, 0, 1, 4)
+AGES_TG_PARAM(channel_extract, 0, channel, "Channel", ENUM, 0, 0, 0, 0, 0, 3, channel_type, 1)
+
+AGES_TG_OP(channel_combine, "Combine channels", "Channels", AGES_TG_CHANNELS_COLOR, 0)
+AGES_TG_IN(channel_combine, 0, r, "Red", IMAGE, 0, 0, 0, 0, 0)
+AGES_TG_IN(channel_combine, 1, g, "Green", IMAGE, 0, 0, 0, 0, 0)
+AGES_TG_IN(channel_combine, 2, b, "Blue", IMAGE, 0, 0, 0, 0, 0)
+AGES_TG_IN(channel_combine, 3, a, "Alpha", IMAGE, 1, 1, 1, 1, 0)
+
+/* ---- filters ----------------------------------------------------------------- */
+AGES_TG_OP(transform, "Transform", "Filters", AGES_TG_CHANNELS_SAME, 0)
+AGES_TG_IN(transform, 0, x, "Input", IMAGE, 0, 0, 0, 1, 4)
+AGES_TG_PARAM(transform, 0, offset, "Offset", FLOAT2, 0, 0, 0, 0, 0, 0, none, 0)
+AGES_TG_PARAM(transform, 1, scale, "Scale", FLOAT2, 1, 1, 0, 0, 0.001, 1000, none, 0)
+AGES_TG_PARAM(transform, 2, rotation, "Rotation (degrees)", FLOAT, 0, 0, 0, 0, 0, 0, none, 0)
+AGES_TG_PARAM(transform, 3, wrap, "Wrap", ENUM, 0, 0, 0, 0, 0, 2, wrap_mode, 0)
+
+AGES_TG_OP(warp, "Warp", "Filters", AGES_TG_CHANNELS_SAME, 0)
+AGES_TG_IN(warp, 0, x, "Input", IMAGE, 0, 0, 0, 1, 4)
+AGES_TG_IN(warp, 1, mask, "Mask", IMAGE, 1, 1, 1, 1, 0)
+AGES_TG_PARAM(warp, 0, intensity, "Intensity", FLOAT, 1, 0, 0, 0, 0, 20, none, 0)
+AGES_TG_PARAM(warp, 1, angle, "Angle (degrees)", FLOAT, 0, 0, 0, 0, 0, 360, none, 0)
+
+/* Separable gaussian: pass index 0 horizontal, 1 vertical. radius is a fraction of the width. */
+AGES_TG_OP(blur, "Blur", "Filters", AGES_TG_CHANNELS_SAME, 1)
+AGES_TG_IN(blur, 0, x, "Input", IMAGE, 0, 0, 0, 1, 4)
+AGES_TG_PARAM(blur, 0, radius, "Radius", FLOAT, 0.01, 0, 0, 0, 0, 0.25, none, 0)
+
+AGES_TG_OP(directional_blur, "Directional blur", "Filters", AGES_TG_CHANNELS_SAME, 0)
+AGES_TG_IN(directional_blur, 0, x, "Input", IMAGE, 0, 0, 0, 1, 4)
+AGES_TG_PARAM(directional_blur, 0, angle, "Angle (degrees)", FLOAT, 0, 0, 0, 0, 0, 0, none, 0)
+AGES_TG_PARAM(directional_blur, 1, radius, "Radius", FLOAT, 0.02, 0, 0, 0, 0, 0.25, none, 0)
+
+AGES_TG_OP(sharpen, "Sharpen", "Filters", AGES_TG_CHANNELS_SAME, 0)
+AGES_TG_IN(sharpen, 0, x, "Input", IMAGE, 0, 0, 0, 1, 4)
+AGES_TG_PARAM(sharpen, 0, amount, "Amount", FLOAT, 1, 0, 0, 0, 0, 10, none, 0)
+AGES_TG_PARAM(sharpen, 1, radius, "Radius (px)", FLOAT, 1, 0, 0, 0, 0.5, 8, none, 0)
+
+AGES_TG_OP(edge_detect, "Edge detect", "Filters", AGES_TG_CHANNELS_SAME, 0)
+AGES_TG_IN(edge_detect, 0, x, "Input", IMAGE, 0, 0, 0, 1, 4)
+AGES_TG_PARAM(edge_detect, 0, width, "Thickness (px)", FLOAT, 1, 0, 0, 0, 0.1, 30, none, 0)
+AGES_TG_PARAM(edge_detect, 1, strength, "Strength", FLOAT, 1, 0, 0, 0, 0, 16, none, 0)
+
+/* Jump flood: seed pass, log2 passes, resolve. Result 0 at the shape, 1 at max_distance. */
+AGES_TG_OP(distance, "Distance", "Filters", AGES_TG_CHANNELS_GRAY, 1)
+AGES_TG_IN(distance, 0, mask, "Mask", IMAGE, 0, 0, 0, 0, 4)
+AGES_TG_PARAM(distance, 0, max_distance, "Max distance", FLOAT, 0.1, 0, 0, 0, 0.001, 1, none, 0)
+AGES_TG_PARAM(distance, 1, threshold, "Threshold", FLOAT, 0.5, 0, 0, 0, 0, 1, none, 0)
+
+AGES_TG_OP(normal_from_height, "Normal from height", "Filters", AGES_TG_CHANNELS_COLOR, 0)
+AGES_TG_IN(normal_from_height, 0, height, "Height", IMAGE, 0.5, 0.5, 0.5, 1, 4)
+AGES_TG_PARAM(normal_from_height, 0, strength, "Strength", FLOAT, 1, 0, 0, 0, 0, 64, none, 0)
+AGES_TG_PARAM(normal_from_height, 1, green, "Green channel", ENUM, 0, 0, 0, 0, 0, 1, normal_green, 0)
+AGES_TG_PARAM(normal_from_height, 2, offset, "Sample offset", FLOAT, 0.002, 0, 0, 0, 0.001, 0.1, none, 0)
+
+/* ---- ramp preview (kernel tg_gradient_ramp samples the uploaded LUT along u) -- */
+AGES_TG_OP(gradient_ramp, "Ramp", "Input", AGES_TG_CHANNELS_COLOR, 2)
+AGES_TG_IN(gradient_ramp, 0, ramp, "Ramp", GRADIENT, 0, 0, 0, 0, 0)
+
+#undef AGES_TG_ENUM
+#undef AGES_TG_ENUM_VALUE
+#undef AGES_TG_OP
+#undef AGES_TG_IN
+#undef AGES_TG_PARAM

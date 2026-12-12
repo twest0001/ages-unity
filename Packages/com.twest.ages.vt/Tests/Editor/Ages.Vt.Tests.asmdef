@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Vt.Tests",
+    "rootNamespace": "Ages.Vt.Tests",
+    "references": ["Ages.Vt.Runtime", "Ages.Vt.Editor", "Ages.Runtime", "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

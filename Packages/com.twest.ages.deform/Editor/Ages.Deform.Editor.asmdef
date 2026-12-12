@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Deform.Editor",
+    "rootNamespace": "Ages.Deform.Editor",
+    "references": ["Ages.Runtime", "Ages.Deform", "Unity.Burst", "Unity.Collections", "Unity.Mathematics", "Ages.EditorKit", "Ages.EditorKit.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

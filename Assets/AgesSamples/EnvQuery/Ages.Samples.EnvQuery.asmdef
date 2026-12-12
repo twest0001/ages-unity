@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Samples.EnvQuery",
+    "rootNamespace": "Ages.Samples.EnvQueries",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Ages.Envq"],
+    "autoReferenced": true
+}

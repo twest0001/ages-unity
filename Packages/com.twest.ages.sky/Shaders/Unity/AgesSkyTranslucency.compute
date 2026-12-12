@@ -1,0 +1,28 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// All fog between the camera and the points of a coarse camera volume, for
+// transparent materials (AgesSkyFog.hlsl samples it).
+#pragma kernel AgesSkyTranslucencyCS
+#pragma multi_compile _ AGES_SKY_FOG_LOCAL_VOLUMES
+#pragma multi_compile _ AGES_SKY_FOG_MATCHES_VFOG
+
+#define discard return 0
+
+#include "AgesSkyUnityHooks.hlsl"
+#include "../EpicDerived/Atmosphere/AgesSkyFogComposite.hlsl"
+
+RWTexture3D<float4> AgesSkyTranslucencyUav; // rgb pre-exposed in-scatter, a transmittance
+float4 AgesSkyTranslucencySize;             // xyz texels
+float4 AgesSkyTranslucencyDepth;            // x first depth scale (host units), y log2(1 + far / x)
+
+[numthreads(4, 4, 4)]
+void AgesSkyTranslucencyCS(uint3 cell : SV_DispatchThreadID)
+{
+    if (any(float3(cell) >= AgesSkyTranslucencySize.xyz))
+        return;
+    float3 uvw = (float3(cell) + 0.5) / AgesSkyTranslucencySize.xyz;
+    float viewDepth = AgesSkyTranslucencyDepth.x * (exp2(uvw.z * AgesSkyTranslucencyDepth.y) - 1.0);
+    float3 origin, direction;
+    AgesSkyViewRay(uvw.xy, origin, direction);
+    float3 positionCR = origin + direction * (viewDepth / max(dot(direction, AgesSky.view.view_forward.xyz), 1.0e-4));
+    AgesSkyTranslucencyUav[cell] = AgesSkyFogAtPosition(uvw.xy * AgesSky.view.viewport.xy, positionCR, true);
+}

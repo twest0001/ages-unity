@@ -1,0 +1,6 @@
+{
+  "name": "Ages.InputMapping.Demo.Editor",
+  "references": ["Ages.Runtime", "Ages.InputMapping", "Ages.InputMapping.Editor", "Ages.EditorKit", "Unity.InputSystem", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "UnityEngine.UI"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

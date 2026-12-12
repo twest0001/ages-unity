@@ -1,0 +1,148 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+//
+// The AGES cloud density model: a coverage map shaped by a height profile,
+// carved out of tiling 3D noise and eroded by finer noise. Written from scratch;
+// the general layering follows the published idea in Schneider, "The Real-Time
+// Volumetric Cloudscapes of Horizon Zero Dawn" (SIGGRAPH 2015).
+//
+// To replace it, define AGES_SKY_CLOUD_MODEL and provide AgesSkyCloudSample()
+// with the signature below before including a cloud kernel file. Your function
+// must report conservativeDensity > 0 everywhere its extinction can be > 0:
+// the ray march skips the rest.
+#ifndef AGES_SKY_CLOUD_MODEL_HLSL
+#define AGES_SKY_CLOUD_MODEL_HLSL
+
+#include "../ages_sky_common.hlsl"
+#include "ages_sky_cloud_bindings.hlsl"
+
+struct AgesSkyCloudModelParams
+{
+    float coverage;          // 0..1, scales the coverage map
+    float densityPerMeter;   // extinction at full density
+    float shapeTiles;        // noise repetitions per host unit
+    float detailTiles;
+    float coverageTiles;
+    float erosion;           // 0..1
+    float bottomSoftness;    // in layer heights
+    float topSoftness;
+    float anvilBias;         // 0..1, widens the tops
+    float3 windOffset;       // accumulated wind, host units
+    float3 albedo;
+    float3 emissive;         // luminance per metre
+    float phaseG;
+    float phaseG2;
+    float phaseBlend;
+    float msScattering;
+    float msExtinction;
+    float msPhase;
+};
+
+// What the lighting reads at one point.
+struct AgesSkyCloudMedium
+{
+    float3 extinction;          // 1/m
+    float3 albedo;
+    float3 emissive;            // luminance per metre
+    float ambientOcclusion;     // used when AGES_SKY_CLOUD_OVERRIDE_AO is 1
+    float phaseG;               // used when AGES_SKY_CLOUD_PER_SAMPLE_PHASE is 1
+    float phaseG2;
+    float phaseBlend;
+    float conservativeDensity;  // 0 = certainly empty
+};
+
+AgesSkyCloudModelParams AgesSkyCloudParams()
+{
+    float worldToMeters = AgesSkyWorldToMeters();
+
+    AgesSkyCloudModelParams p;
+    p.coverage = AgesSky.clouds.model_shape.x;
+    p.densityPerMeter = AgesSky.clouds.model_shape.y / worldToMeters;
+    p.shapeTiles = AgesSky.clouds.model_shape.z;
+    p.detailTiles = AgesSky.clouds.model_shape.w;
+    p.coverageTiles = AgesSky.clouds.model_wind_offset.w;
+    p.erosion = AgesSky.clouds.model_profile.x;
+    p.bottomSoftness = AgesSky.clouds.model_profile.y;
+    p.topSoftness = AgesSky.clouds.model_profile.z;
+    p.anvilBias = AgesSky.clouds.model_profile.w;
+    p.windOffset = AgesSky.clouds.model_wind_offset.xyz;
+    p.albedo = AgesSky.clouds.model_albedo.rgb;
+    p.emissive = AgesSky.clouds.model_emissive.rgb;
+    p.phaseG = AgesSky.clouds.model_phase.x;
+    p.phaseG2 = AgesSky.clouds.model_phase.y;
+    p.phaseBlend = AgesSky.clouds.model_albedo.w;
+    p.msScattering = AgesSky.clouds.model_phase.z;
+    p.msExtinction = AgesSky.clouds.model_phase.w;
+    p.msPhase = AgesSky.clouds.model_emissive.w;
+    return p;
+}
+
+// Two axes spanning the plane across the up axis.
+void AgesSkyCloudGroundAxes(out float3 axisA, out float3 axisB)
+{
+    float3 up = AgesSkyUp();
+    float3 reference = abs(up.x) < 0.9 ? float3(1.0, 0.0, 0.0) : float3(0.0, 1.0, 0.0);
+    axisA = normalize(cross(reference, up));
+    axisB = cross(up, axisA);
+}
+
+float AgesSkyCloudRemap(float v, float low, float high)
+{
+    return saturate((v - low) / max(high - low, 1.0e-5));
+}
+
+#ifndef AGES_SKY_CLOUD_MODEL
+// positionCR: camera-relative host position. heightFraction: 0 at the bottom of
+// the cloud layer, 1 at the top.
+AgesSkyCloudMedium AgesSkyCloudSample(float3 positionCR, float heightFraction, AgesSkyCloudModelParams params)
+{
+    AgesSkyCloudMedium medium;
+    medium.extinction = 0.0;
+    medium.albedo = params.albedo;
+    medium.emissive = 0.0;
+    medium.ambientOcclusion = saturate(0.2 + 0.8 * heightFraction);
+    medium.phaseG = params.phaseG;
+    medium.phaseG2 = params.phaseG2;
+    medium.phaseBlend = params.phaseBlend;
+    medium.conservativeDensity = 0.0;
+
+    // The noise drifts with the wind.
+    float3 samplePos = positionCR + AgesSkyCameraPosition() - params.windOffset;
+
+    float3 axisA, axisB;
+    AgesSkyCloudGroundAxes(axisA, axisB);
+    float2 coverageUv = float2(dot(samplePos, axisA), dot(samplePos, axisB)) * params.coverageTiles;
+    float coverageTexel =
+        AGES_SKY_SAMPLE_LEVEL(AgesSkyCloudCoverageMap, AgesSkyLinearRepeatSampler, coverageUv, 0.0).r;
+
+    float coverage = saturate(params.coverage * coverageTexel * 1.5);
+    // Anvils: raise the coverage near the top of the layer.
+    float anvil = lerp(1.0, 0.5, params.anvilBias * AgesSkyCloudRemap(heightFraction, 0.6, 0.85));
+    coverage = pow(max(coverage, 0.0), anvil);
+
+    float profile = smoothstep(0.0, max(params.bottomSoftness, 1.0e-3), heightFraction) *
+                    smoothstep(0.0, max(params.topSoftness, 1.0e-3), 1.0 - heightFraction);
+
+    // The shape noise is at most 1, so nothing exists where this is 0.
+    medium.conservativeDensity = saturate(profile - (1.0 - coverage));
+    if (medium.conservativeDensity <= 0.0)
+        return medium;
+
+    float shape = AGES_SKY_SAMPLE_LEVEL(AgesSkyCloudShapeNoise, AgesSkyLinearRepeatSampler,
+                                        samplePos * params.shapeTiles, 0.0).r;
+    float density = AgesSkyCloudRemap(shape * profile, 1.0 - coverage, 1.0);
+    if (density <= 0.0)
+        return medium;
+
+    float detail = AGES_SKY_SAMPLE_LEVEL(AgesSkyCloudDetailNoise, AgesSkyLinearRepeatSampler,
+                                         samplePos * params.detailTiles, 0.0).r;
+    // Wisps near the base, billows higher up.
+    float detailShape = lerp(detail, 1.0 - detail, saturate(heightFraction * 4.0));
+    density = AgesSkyCloudRemap(density, params.erosion * detailShape, 1.0);
+
+    medium.extinction = params.densityPerMeter * density;
+    medium.emissive = density > 0.0 ? params.emissive : float3(0.0, 0.0, 0.0);
+    return medium;
+}
+#endif
+
+#endif

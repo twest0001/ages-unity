@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Vehicles.Editor",
+    "rootNamespace": "Ages.Vehicles.EditorTools",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Ages.Vehicles", "Unity.Collections", "Unity.InputSystem"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true,
+    "versionDefines": [
+        { "name": "com.unity.inputsystem", "expression": "1.0.0", "define": "AGES_VEHICLES_INPUTSYSTEM" }
+    ]
+}

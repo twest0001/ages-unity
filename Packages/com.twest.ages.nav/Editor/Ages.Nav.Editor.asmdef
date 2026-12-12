@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Nav.Editor",
+    "rootNamespace": "Ages.Nav.Editor",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.Nav.Runtime", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

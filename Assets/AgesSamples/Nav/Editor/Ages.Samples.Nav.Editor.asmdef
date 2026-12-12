@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Samples.Nav.Editor",
+    "rootNamespace": "Ages.Samples.Nav.EditorTools",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.Nav.Runtime", "Ages.Nav.Editor", "Ages.Nav.Editor.Tests", "Ages.Samples.Nav", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

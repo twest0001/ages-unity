@@ -1,0 +1,19 @@
+{
+    "name": "Ages.Replay.Tests.Ngo.Editor",
+    "rootNamespace": "Ages.Replay.Tests",
+    "references": [
+        "Ages.Replay",
+        "Ages.Replay.Ngo",
+        "Unity.Netcode.Runtime",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS", "AGES_REPLAY_NGO"],
+    "versionDefines": [
+        { "name": "com.unity.netcode.gameobjects", "expression": "3.0.0", "define": "AGES_REPLAY_NGO" }
+    ]
+}

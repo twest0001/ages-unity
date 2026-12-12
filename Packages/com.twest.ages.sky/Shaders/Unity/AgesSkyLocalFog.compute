@@ -1,0 +1,7 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// URP adapter of the local fog volume tile culling.
+#pragma kernel AgesSkyLocalFogResetArgsCS
+#pragma kernel AgesSkyLocalFogCullCS
+
+#include "AgesSkyUnityHooks.hlsl"
+#include "../EpicDerived/Atmosphere/AgesSkyLocalFog.hlsl"

@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6b7e2a1d3efa6750ab29f9db9ea4711, type: 3}
+  m_Name: DrumsBusy
+  m_EditorClassIdentifier: Ages.Music::Ages.Music.AgesPattern
+  id: 5279970739766352809
+  rows:
+  - note: 36
+    velocity: 110
+    on: 1345
+    tie: 0
+    muted: 0
+  - note: 38
+    velocity: 110
+    on: 4112
+    tie: 0
+    muted: 0
+  - note: 39
+    velocity: 110
+    on: 36864
+    tie: 0
+    muted: 0
+  - note: 42
+    velocity: 110
+    on: 54613
+    tie: 0
+    muted: 0
+  pages: 1
+  stepsPerPage: 16
+  step: 4
+  loop: 1
+  autoPage: 1

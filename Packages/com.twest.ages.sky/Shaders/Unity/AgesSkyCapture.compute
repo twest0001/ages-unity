@@ -1,0 +1,34 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Renders the sky (and height fog, when it is visible in captures) into the six
+// faces that feed the ambient probe and the reflection cubemap. The constants
+// bound for a face map clip space to that face's directions.
+#pragma kernel AgesSkyCaptureCS
+#pragma multi_compile _ AGES_SKY_SECOND_LIGHT
+#pragma multi_compile _ AGES_SKY_FOG_MATCHES_VFOG
+
+#define AGES_SKY_FOG_AERIAL_PERSPECTIVE 0
+// The sky file's pixel shaders are compiled with it; compute has no discard.
+#define discard return 0
+
+#include "AgesSkyUnityHooks.hlsl"
+#include "../EpicDerived/Atmosphere/AgesSkyAtmosphereSky.hlsl"
+#include "../EpicDerived/Atmosphere/AgesSkyFogComposite.hlsl"
+
+RWTexture2DArray<float4> AgesSkyCaptureUav;
+uint AgesSkyCaptureFace;
+float AgesSkyCaptureFog;
+
+[numthreads(8, 8, 1)]
+void AgesSkyCaptureCS(uint3 id : SV_DispatchThreadID)
+{
+    float2 pixel = float2(id.xy) + 0.5;
+    float3 color = AgesSkyRenderSky(pixel).rgb;
+    if (AgesSkyCaptureFog > 0.0)
+    {
+        float3 origin, direction;
+        AgesSkyViewRay(AgesSkyPixelToViewportUv(pixel), origin, direction);
+        float4 fog = AgesSkyFogAtPosition(pixel, direction * (100000.0 * AgesSkyMetersToWorld()), false);
+        color = fog.rgb + color * fog.a;
+    }
+    AgesSkyCaptureUav[uint3(id.xy, AgesSkyCaptureFace)] = float4(color, 1.0);
+}

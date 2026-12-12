@@ -1,0 +1,30 @@
+{
+  "name": "com.twest.ages.vehicles",
+  "version": "0.1.0",
+  "displayName": "AGES Vehicles",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Wheeled vehicle simulation (tyres, suspension, drivetrain, aerodynamics) driving any rigid body.",
+  "unity": "6000.7",
+  "license": "MIT (C# binding); Unreal Engine EULA only (the ages_vehicle native library)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.burst": "2.0.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.mathematics": "1.4.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.vehicles": "1.0.0"
+  },
+  "samples": [
+    {
+      "displayName": "Vehicle Sample",
+      "description": "A test track with a sedan, a six-wheel truck and a glider, built by Tools/AGES/Vehicles/Build Sample Scene.",
+      "path": "Samples~/VehicleSample"
+    }
+  ],
+  "author": {
+    "name": "Tanner West"
+  }
+}

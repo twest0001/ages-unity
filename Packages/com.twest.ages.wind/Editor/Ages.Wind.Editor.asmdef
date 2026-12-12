@@ -1,0 +1,9 @@
+{
+    "name": "Ages.Wind.Editor",
+    "rootNamespace": "Ages.Wind.Editor",
+    "references": ["Ages.Wind.Runtime", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime",
+                   "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

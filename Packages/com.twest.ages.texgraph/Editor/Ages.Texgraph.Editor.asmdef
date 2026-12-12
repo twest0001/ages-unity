@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Texgraph.Editor",
+    "rootNamespace": "Ages.Texgraph.Editor",
+    "references": ["Ages.Texgraph", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

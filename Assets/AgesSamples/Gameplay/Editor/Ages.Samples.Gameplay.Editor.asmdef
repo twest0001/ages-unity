@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.Gameplay.Editor",
+    "rootNamespace": "Ages.Samples.Yard",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.Gameplay", "Ages.Gameplay.Editor", "Ages.Samples.Gameplay"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

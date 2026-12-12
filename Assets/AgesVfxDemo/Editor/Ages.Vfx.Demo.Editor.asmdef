@@ -1,0 +1,6 @@
+{
+  "name": "Ages.Vfx.Demo.Editor",
+  "references": ["Ages.Runtime", "Ages.Vfx.Runtime", "Ages.Vfx.Editor", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

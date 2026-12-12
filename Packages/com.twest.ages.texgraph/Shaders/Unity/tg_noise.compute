@@ -1,0 +1,70 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+
+// Lattice noise that repeats with `period` cells, so the texture tiles.
+uint cell_hash(int2 c, int2 period, uint seed)
+{
+    int2 w = ((c % period) + period) % period;
+    return ages_tg_hash(uint(w.x) + ages_tg_hash(uint(w.y) + seed));
+}
+float unit(uint h) { return float(h >> 8) * (1.0f / 16777216.0f); }
+float2 fade(float2 t) { return t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f); }
+float value_noise(float2 p, int2 period, uint seed)
+{
+    int2 i = int2(floor(p));
+    float2 f = fade(p - floor(p));
+    float a = unit(cell_hash(i, period, seed)), b = unit(cell_hash(i + int2(1, 0), period, seed));
+    float c = unit(cell_hash(i + int2(0, 1), period, seed)), d = unit(cell_hash(i + int2(1, 1), period, seed));
+    return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
+}
+float corner(int2 i, int2 period, uint seed, float2 offset)
+{
+    float angle = unit(cell_hash(i, period, seed)) * AGES_TG_TWO_PI;
+    return dot(float2(cos(angle), sin(angle)), offset);
+}
+float perlin_noise(float2 p, int2 period, uint seed)
+{
+    int2 i = int2(floor(p));
+    float2 f = p - floor(p), u = fade(f);
+    float a = corner(i, period, seed, f), b = corner(i + int2(1, 0), period, seed, f - float2(1, 0));
+    float c = corner(i + int2(0, 1), period, seed, f - float2(0, 1)), d = corner(i + int2(1, 1), period, seed, f - float2(1, 1));
+    return 0.5f + 0.7071f * lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+}
+float worley_noise(float2 p, int2 period, uint seed)
+{
+    int2 i = int2(floor(p));
+    float2 f = p - floor(p);
+    float best = 8.0f;
+    for (int y = -1; y <= 1; ++y)
+        for (int x = -1; x <= 1; ++x)
+        {
+            uint h = cell_hash(i + int2(x, y), period, seed);
+            float2 d = float2(x, y) + float2(unit(h), unit(ages_tg_hash(h))) - f;
+            best = min(best, dot(d, d));
+        }
+    return saturate(sqrt(best));
+}
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    uint type = ages_tg_param_uint(0);
+    int2 period = max(int2(round(_TgParam[1].xy)), 1);
+    int octaves = clamp(ages_tg_param_int(2), 1, 12);
+    float persistence = _TgParam[3].x;
+    float2 p = uv + _TgParam[4].xy;
+    uint seed = _TgInfo.x + ages_tg_param_uint(5);
+    float sum = 0, total = 0, amplitude = 1;
+    for (int o = 0; o < octaves; ++o)
+    {
+        int2 f = period * (int)(1u << (uint)o);
+        uint s = ages_tg_hash(seed + uint(o));
+        float v = type == 0u ? value_noise(p * f, f, s) : type == 1u ? perlin_noise(p * f, f, s) : worley_noise(p * f, f, s);
+        sum += v * amplitude;
+        total += amplitude;
+        amplitude *= persistence;
+    }
+    float r = saturate(sum / total);
+    return float4(r, r, r, 1);
+}

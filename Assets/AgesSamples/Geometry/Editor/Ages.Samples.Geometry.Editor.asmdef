@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Samples.Geometry.Editor",
+    "rootNamespace": "Ages.Geometry.Samples",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Ages.Geometry", "Ages.Geometry.Editor", "Ages.Samples.Geometry", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

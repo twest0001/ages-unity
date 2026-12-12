@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Vt.Editor",
+    "rootNamespace": "Ages.Vt.Editor",
+    "references": ["Ages.Vt.Runtime", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime",
+                   "Unity.Collections", "Unity.Mathematics", "Unity.RenderPipelines.Core.Runtime",
+                   "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

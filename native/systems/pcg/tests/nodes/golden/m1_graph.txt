@@ -1,0 +1,8 @@
+cell 0,0,0 entry 0 asset 101 count 450 hash da575238d99ddef8
+cell 0,0,0 entry 1 asset 102 count 156 hash d655c5d0022ed16f
+cell 0,1,0 entry 0 asset 101 count 148 hash 81e23d602ee94032
+cell 0,1,0 entry 1 asset 102 count 40 hash ff34a1e74f76fb50
+cell 1,0,0 entry 0 asset 101 count 345 hash a4c5c4c792395d32
+cell 1,0,0 entry 1 asset 102 count 113 hash 94d765428b895d10
+cell 1,1,0 entry 0 asset 101 count 550 hash a7d9fd7b1d3b2afb
+cell 1,1,0 entry 1 asset 102 count 166 hash fe3045a77c66549c

@@ -1,0 +1,24 @@
+{
+    "name": "Ages.Samples.Animation.Editor",
+    "rootNamespace": "Ages.Samples.Animation",
+    "references": [
+        "Ages.Samples.Animation",
+        "Ages.Runtime",
+        "Ages.Editor",
+        "Ages.EditorKit",
+        "Ages.Anim",
+        "Ages.Anim.Editor",
+        "Ages.Motion",
+        "Ages.Motion.Editor",
+        "Ages.Retarget",
+        "Ages.Retarget.Editor",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

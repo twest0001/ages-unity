@@ -1,0 +1,7 @@
+{
+    "name": "Ages.UiFlow",
+    "rootNamespace": "Ages.UiFlow",
+    "references": ["Ages.Runtime", "Unity.Burst", "Unity.InputSystem"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

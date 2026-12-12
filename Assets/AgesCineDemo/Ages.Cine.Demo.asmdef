@@ -1,0 +1,5 @@
+{
+  "name": "Ages.Cine.Demo",
+  "references": ["Ages.Cine.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "autoReferenced": false
+}

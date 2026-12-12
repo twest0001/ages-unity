@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Pcg.Samples.Editor",
+    "rootNamespace": "Ages.Pcg.Samples",
+    "references": ["Ages.Runtime", "Ages.Pcg", "Ages.Pcg.Editor", "Ages.Pcg.Samples", "Unity.Mathematics", "Unity.Splines"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

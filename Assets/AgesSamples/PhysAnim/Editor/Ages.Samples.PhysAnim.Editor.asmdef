@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.PhysAnim.Editor",
+    "rootNamespace": "Ages.Samples.PhysAnim",
+    "references": ["Ages.Samples.PhysAnim", "Ages.Runtime", "Ages.Editor", "Ages.Anim", "Ages.Physics", "Ages.PhysAnim", "Ages.PhysAnim.Editor"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

@@ -1,0 +1,11 @@
+{
+    "name": "Ages.AudioMod.Editor",
+    "rootNamespace": "Ages.AudioMod.EditorTools",
+    "references": ["Ages.Runtime", "Ages.AudioMod", "Ages.AudioMod.Audiograph", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true,
+    "versionDefines": [
+        { "name": "com.twest.ages.audiograph", "expression": "", "define": "AGES_AUDIOGRAPH" }
+    ]
+}

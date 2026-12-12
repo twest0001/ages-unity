@@ -1,0 +1,10 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: Unity adapter. Compiles EpicDerived/Trace/ScreenTrace.hlsl and the compaction.
+#pragma kernel AgesMLCompactTraces
+#pragma kernel AgesMLInitTraceArgs
+#pragma kernel AgesMLTraceScreen
+#pragma multi_compile _ _GBUFFER_NORMALS_OCT
+
+#include "Packages/com.twest.ages.manylight/Shaders/Unity/AgesMLUrpGeometry.hlsl"
+#include "Packages/com.twest.ages.manylight/Shaders/EpicDerived/Sampling/AgesMLSampleCommon.hlsl"
+#include "Packages/com.twest.ages.manylight/Shaders/EpicDerived/Trace/ScreenTrace.hlsl"

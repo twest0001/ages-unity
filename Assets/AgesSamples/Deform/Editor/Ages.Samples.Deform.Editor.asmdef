@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Samples.Deform.Editor",
+    "rootNamespace": "Ages.Samples.Deform",
+    "references": ["Ages.Runtime", "Ages.Deform", "Ages.Deform.Editor", "Ages.Deform.Editor.Tests",
+                   "Unity.Burst", "Unity.Collections",
+                   "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

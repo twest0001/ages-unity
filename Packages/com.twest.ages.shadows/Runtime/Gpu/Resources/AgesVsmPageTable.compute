@@ -1,0 +1,11 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: the Unity adapter that compiles the kernels of
+// Shaders/EpicDerived/PageManagement.hlsl.
+#pragma use_dxc
+#pragma kernel AgesVsmGenerateHierarchicalPageFlags
+#pragma kernel AgesVsmGeneratePageRectBounds
+#pragma kernel AgesVsmPropagateMappedMips
+#pragma kernel AgesVsmGenerateHierarchicalReceiverMasks AGES_VSM_RECEIVER_MASK=1
+
+#include "Packages/com.twest.ages.shadows/Shaders/AgesVsmBindings.hlsl"
+#include "Packages/com.twest.ages.shadows/Shaders/EpicDerived/PageManagement.hlsl"

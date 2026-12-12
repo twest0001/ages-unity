@@ -1,0 +1,21 @@
+{
+    "name": "Ages.Replay.Entities",
+    "rootNamespace": "Ages.Replay.Entities",
+    "references": [
+        "Ages.Runtime",
+        "Ages.Replay",
+        "Ages.EditorKit.Runtime",
+        "Unity.Entities",
+        "Unity.NetCode",
+        "Unity.Transforms",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "allowUnsafeCode": true,
+    "autoReferenced": true,
+    "defineConstraints": ["AGES_REPLAY_N4E"],
+    "versionDefines": [
+        { "name": "com.unity.netcode", "expression": "7.0.0", "define": "AGES_REPLAY_N4E" }
+    ]
+}

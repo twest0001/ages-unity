@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Vehicles.Samples",
+    "rootNamespace": "Ages.Vehicles.Samples",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Ages.Vehicles"],
+    "autoReferenced": true
+}

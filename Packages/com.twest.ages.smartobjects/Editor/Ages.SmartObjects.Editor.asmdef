@@ -1,0 +1,8 @@
+{
+    "name": "Ages.SmartObjects.Editor",
+    "rootNamespace": "Ages.SmartObjects.EditorTools",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.SmartObjects", "Unity.Collections"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ac851ecebb60d4e8996ce9e7dbf19d2, type: 3}
+  m_Name: ArenaTags
+  m_EditorClassIdentifier: Ages.Runtime::Ages.TagRegistry
+  tags:
+  - name: Ability.Action.Fireball
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Ability.Action.Heal
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Ability.Action.Haste
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Ability.Action.Stun
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Ability.Shield
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Ability.Regen
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Ability.Panic
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Cooldown.Fireball
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Cooldown.Heal
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Cooldown.Haste
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Cooldown.Stun
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Status.Stun
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Status.Burning
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Status.Shielded
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Status.Panic
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Cue.Fireball.Impact
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Cue.Burning
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Cue.Heal
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Cue.Haste
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Cue.Stun
+    parent: 
+    commonReplicated: 0
+    comment: 
+  - name: Cue.Shield
+    parent: 
+    commonReplicated: 0
+    comment: 
+  cueRoot: Cue

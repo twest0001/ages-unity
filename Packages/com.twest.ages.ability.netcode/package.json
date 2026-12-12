@@ -1,0 +1,18 @@
+{
+  "name": "com.twest.ages.ability.netcode",
+  "version": "0.1.0",
+  "displayName": "AGES Ability Netcode",
+  "description": "Multiplayer for AGES Ability over Netcode for GameObjects: server authority, client prediction with rollback, and replicated actor state. It depends on AGES Ability, whose use requires accepting the Unreal Engine EULA, including royalties.",
+  "unity": "6000.7",
+  "license": "MIT (this package); the packages it depends on contain Unreal Engine EULA code",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.ability": "0.1.0",
+    "com.twest.ages.netcode": "0.1.0",
+    "com.unity.netcode.gameobjects": "3.2.1"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

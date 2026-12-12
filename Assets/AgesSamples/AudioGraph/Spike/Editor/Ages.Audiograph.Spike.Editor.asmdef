@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Audiograph.Spike.Editor",
+    "rootNamespace": "Ages.Audiograph.Spike",
+    "references": ["Ages.Runtime", "Ages.Audiograph", "Ages.Audiograph.Editor", "Ages.Audiograph.Spike"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

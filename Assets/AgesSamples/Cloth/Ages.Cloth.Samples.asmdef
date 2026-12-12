@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Cloth.Samples",
+    "rootNamespace": "Ages.Cloth.Samples",
+    "references": ["Ages.Runtime", "Ages.Cloth", "Ages.Cloth.Bindings", "Ages.Cloth.EpicDerived"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

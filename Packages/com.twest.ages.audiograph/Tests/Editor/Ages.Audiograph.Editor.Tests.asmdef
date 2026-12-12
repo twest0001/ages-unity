@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Audiograph.Editor.Tests",
+    "rootNamespace": "Ages.Audiograph.Tests",
+    "references": ["Ages.Runtime", "Ages.Audiograph", "Ages.Audiograph.Editor", "Ages.Editor", "Ages.EditorKit", "Unity.Burst", "Unity.Collections"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

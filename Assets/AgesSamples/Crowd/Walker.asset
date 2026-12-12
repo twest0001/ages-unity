@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8395532db6303b4a6992cc878636ea9b, type: 3}
+  m_Name: Walker
+  m_EditorClassIdentifier: Ages.Crowd::Ages.Crowd.CrowdAgentType
+  radius: 0
+  walkSpeed: 0
+  speedVariance: 0.2
+  maxAcceleration: 0
+  wanderDistance: 0
+  avoidance: 1
+  standingAvoidance: 1
+  queueAtClosedLanes: 1
+  laneEvents: 0
+  representation: 03000000030000000300000000000000i
+  anyTags: 0
+  excludeTags: 0
+  id: 0

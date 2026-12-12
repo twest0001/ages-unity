@@ -1,0 +1,9 @@
+{
+    "name": "Ages.Water.Samples.Editor",
+    "rootNamespace": "Ages.Samples.Water.EditorTools",
+    "references": ["Ages.Water.Samples", "Ages.Water.Runtime", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit",
+                   "Ages.EditorKit.Runtime", "Unity.Collections", "Unity.RenderPipelines.Core.Runtime",
+                   "Unity.RenderPipelines.Universal.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

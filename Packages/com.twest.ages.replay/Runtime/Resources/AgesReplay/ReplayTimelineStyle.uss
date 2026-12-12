@@ -1,0 +1,19 @@
+.rt-root {
+    position: absolute;
+    left: 40px;
+    right: 40px;
+    bottom: 30px;
+    padding: 12px 20px;
+    background-color: rgba(12, 14, 18, 0.82);
+    border-radius: 12px;
+}
+
+.rt-track { height: 34px; margin-bottom: 8px; }
+.rt-scrub { flex-grow: 1; height: 34px; }
+.rt-row { flex-direction: row; align-items: center; }
+.rt-button { font-size: 22px; padding: 6px 18px; margin-right: 8px; }
+.rt-play { min-width: 110px; }
+.rt-speed { width: 120px; font-size: 22px; margin-right: 16px; }
+.rt-time { font-size: 24px; color: rgb(235, 238, 242); -unity-font-style: bold; flex-grow: 1; }
+.rt-pending { font-size: 26px; color: rgb(250, 190, 60); min-width: 60px; }
+.rt-live { color: rgb(255, 120, 110); }

@@ -1,0 +1,10 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+//
+// Shading of the traced samples. The C# renderer feature binds the resources and the
+// AgesManyLightConstants buffer.
+#pragma kernel Resolve
+
+#pragma multi_compile _ _GBUFFER_NORMALS_OCT
+
+#include "Packages/com.twest.ages.manylight/Shaders/Unity/AgesMLSurfaceURP.hlsl"
+#include "Packages/com.twest.ages.manylight/Shaders/EpicDerived/Sampling/AgesMLResolve.hlsl"

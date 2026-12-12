@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.Movement.Editor",
+    "rootNamespace": "Ages.Samples.Movement.EditorTools",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Ages.Move", "Ages.Samples.Movement", "Ages.Move.Netcode", "Ages.Netcode"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

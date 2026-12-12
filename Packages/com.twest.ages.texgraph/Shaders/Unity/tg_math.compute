@@ -1,0 +1,26 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    float4 a = AGES_TG_SAMPLE(0, uv), b = AGES_TG_SAMPLE(1, uv);
+    switch (ages_tg_param_uint(0))
+    {
+        case 1: return a - b;
+        case 2: return a * b;
+        case 3: return a / (b + 0.0001f);  // as UE's FSH_Divide
+        case 4: return min(a, b);
+        case 5: return max(a, b);
+        case 6: return pow(max(a, 0), b);
+        case 7: return abs(a - b);
+        case 8: return abs(a);
+        case 9: return 1.0f - a;
+        case 10: return sqrt(max(a, 0));
+        case 11: return frac(a);
+        case 12: return step(a, b);
+        case 13: { float4 t = saturate(a); return t * t * (3.0f - 2.0f * t); }
+        default: return a + b;
+    }
+}

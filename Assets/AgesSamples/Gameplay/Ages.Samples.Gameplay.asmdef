@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Samples.Gameplay",
+    "rootNamespace": "Ages.Samples.Yard",
+    "references": ["Ages.Runtime", "Ages.Gameplay", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "autoReferenced": true
+}

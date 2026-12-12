@@ -1,0 +1,7 @@
+/* Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+ * Only the plugin entry is exported: GCC keeps operator new/delete visible
+ * whatever their declared visibility. */
+{
+    global: ages_plugin_get;
+    local: *;
+};

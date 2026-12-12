@@ -1,0 +1,25 @@
+Library/
+Temp/
+Obj/
+Logs/
+UserSettings/
+Build/
+Builds/
+*.csproj
+*.sln
+.vs/
+.idea/
+
+# Unity
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+MemoryCaptures/
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# AGES native build output
+native/out/
+native/build*/
+__pycache__/

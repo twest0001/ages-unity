@@ -1,0 +1,14 @@
+{
+    "name": "Ages.Samples.AbilityArena.Editor",
+    "rootNamespace": "Ages.Samples.AbilityArena.EditorTools",
+    "references": [
+        "Ages.Runtime",
+        "Ages.Ability",
+        "Ages.Ability.Editor",
+        "Ages.Samples.AbilityArena"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}

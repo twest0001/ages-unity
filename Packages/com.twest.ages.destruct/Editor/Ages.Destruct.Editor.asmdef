@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Destruct.Editor",
+    "rootNamespace": "Ages.Destruct.Editor",
+    "references": ["Ages.Runtime", "Ages.Destruct", "Ages.Physics", "Ages.EditorKit.Runtime", "Ages.EditorKit"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

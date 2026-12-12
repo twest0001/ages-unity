@@ -1,0 +1,52 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+using Unity.Collections;
+using UnityEngine;
+
+namespace Ages.Hair.Components
+{
+    /// <summary>One groom simulated on this object. Put it on the mesh renderer the binding was built for.</summary>
+    [AddComponentMenu("AGES/Hair/Hair")]
+    [ExecuteAlways]
+    public sealed class AgesHair : MonoBehaviour
+    {
+        public AgesHairGroom groom;
+        [Tooltip("Optional: without it the groom moves rigidly with this object.")]
+        public AgesHairBinding binding;
+        [Tooltip("Optional: the library defaults otherwise.")]
+        public AgesHairPhysics physics;
+        public Vector3 wind;
+        [Tooltip("Above 0 drops strands at a larger screen size; below 0 keeps them longer.")]
+        [Range(-1f, 4f)] public float lodBias;
+        public bool drawGuides;
+        [Tooltip("Strand material (shader AGES/Hair/Strands); the default one if empty.")]
+        public Material material;
+
+        // Owned by AgesHairWorld.
+        internal AgesHairInstance Instance;
+        internal byte[] GroomBlob, BindingBlob;
+        internal string PhysicsJson;
+        internal NativeArray<AgesHairGpuGuideDelta> Deltas;
+        internal NativeArray<Vector3> RootVertices;
+        internal HairSkin Skin;
+        internal GraphicsBuffer DeltaBuffer;
+        internal HairRenderer Renderer;
+        internal int PointsPerGuide;
+        internal AgesHairLod Lod;
+        internal bool ResetRequested = true;
+
+        /// <summary>Guide displacements of the last frame, for renderers.</summary>
+        public GraphicsBuffer GuideDeltaBuffer => DeltaBuffer;
+
+        /// <summary>Snap the strands to rest on the next frame (after a cut or a pose jump).</summary>
+        public void ResetSimulation() => ResetRequested = true;
+
+        void OnEnable() => AgesHairWorld.Add(this);
+
+        void OnDisable() => AgesHairWorld.Remove(this);
+
+        void OnDrawGizmos()
+        {
+            if (drawGuides) AgesHairWorld.DrawGuides(this);
+        }
+    }
+}

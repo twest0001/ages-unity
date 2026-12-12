@@ -1,0 +1,22 @@
+{
+  "layout": "Mono",
+  "inputs": [
+    {"name": "Play", "type": "Trigger", "role": "Play"}
+  ],
+  "nodes": [
+    {"id": "pitch", "uid": 1, "op": "ages.random.get.float", "name": "pitch", "pins": [
+      {"name": "Next", "input": "Play"},
+      {"name": "Min", "value": "-4"},
+      {"name": "Max", "value": "4"}
+    ]},
+    {"id": "player", "uid": 2, "op": "ages.wave.player.mono", "name": "player", "pins": [
+      {"name": "Play", "from": "pitch.On Next"},
+      {"name": "Wave Asset", "value": "1"},
+      {"name": "Pitch Shift", "from": "pitch.Value"}
+    ]}
+  ],
+  "outputs": [
+    {"name": "Out Mono", "type": "Audio", "role": "Channel0", "from": "player.Out Mono"},
+    {"name": "Finished", "type": "Trigger", "role": "Finished", "from": "player.On Finished"}
+  ]
+}

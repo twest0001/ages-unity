@@ -1,0 +1,6 @@
+{
+  "name": "Ages.ManyLight.Demo.Editor",
+  "references": ["Ages.Runtime", "Ages.ManyLight.Runtime", "Ages.ManyLight.Editor", "Ages.ManyLight.Demo", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

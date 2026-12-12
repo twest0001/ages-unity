@@ -1,0 +1,13 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Compile check only: no pass of the package includes the cone shadow trace yet.
+#pragma kernel AgesSdfShadowCompile
+
+#include "../../Shaders/EpicDerived/ages_sdf_shadow.hlsl"
+
+RWStructuredBuffer<float> _AgesSdfShadowResult;
+
+[numthreads(1, 1, 1)]
+void AgesSdfShadowCompile(uint3 id : SV_DispatchThreadID)
+{
+    _AgesSdfShadowResult[0] = AgesSdfSoftShadow(AgesSdf_view_origin.xyz, float3(id), 0.1f, 0.01f, 5.0f, AgesSdf_counts.x);
+}

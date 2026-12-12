@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Hsm.Editor",
+    "rootNamespace": "Ages.Hsm.EditorTools",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.Hsm", "Unity.Collections"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

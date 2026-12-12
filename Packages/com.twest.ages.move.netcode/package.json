@@ -1,0 +1,17 @@
+{
+  "name": "com.twest.ages.move.netcode",
+  "version": "0.1.0",
+  "displayName": "AGES Movement Netcode",
+  "description": "Client prediction for AGES movement over Netcode for GameObjects or any AGES net link: server authority, reconciliation, re-simulation and proxy interpolation.",
+  "unity": "6000.7",
+  "license": "MIT (AGES own code); Unreal Engine EULA (the movement library it loads)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages.move": "0.1.0",
+    "com.twest.ages.netcode": "0.1.0",
+    "com.unity.netcode.gameobjects": "3.2.1"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

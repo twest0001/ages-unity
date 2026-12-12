@@ -1,0 +1,9 @@
+{
+    "name": "Ages.Samples.FaceRigDemo.Editor",
+    "rootNamespace": "Ages.Samples.FaceRigDemos",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.Facerig", "Ages.Facerig.Editor", "Ages.Facerig.EditorTests",
+        "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

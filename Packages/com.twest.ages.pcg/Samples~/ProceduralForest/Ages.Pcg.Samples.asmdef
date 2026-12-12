@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Pcg.Samples",
+    "rootNamespace": "Ages.Pcg.Samples",
+    "references": ["Ages.Runtime", "Ages.Pcg", "Unity.Collections", "Unity.Mathematics", "Unity.Splines"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

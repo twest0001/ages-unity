@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92ceb874a1e44bbfea68fe60d6d2b629, type: 3}
+  m_Name: ArenaCurves
+  m_EditorClassIdentifier: Ages.Ability::Ages.Ability.CurveTable
+  id: 13848173476460655216
+  cooked: 4147414103000000010000000000000070726cf467982ec06000000000000000300000000100000040000000020000007b3797ba0000000002000000000000000000803f0000a04100002041000020410000a040000070420000204100002041y
+  cookError: 
+  cookedTicks: 639325525961987570
+  rows:
+  - name: Heal
+    curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 1
+        value: 20
+        inSlope: 10
+        outSlope: 10
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 5
+        value: 60
+        inSlope: 10
+        outSlope: 10
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4

@@ -1,0 +1,9 @@
+{
+    "name": "Ages.Gi.Editor",
+    "rootNamespace": "Ages.Gi.Editor",
+    "references": ["Ages.Gi.Runtime", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime",
+                   "Unity.Burst", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

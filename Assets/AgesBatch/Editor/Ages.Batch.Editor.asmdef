@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Batch.Editor",
+    "rootNamespace": "Ages.Batch",
+    "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

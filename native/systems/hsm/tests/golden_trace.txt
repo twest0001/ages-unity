@@ -1,0 +1,98 @@
+-- tick 1: start
+enter villager
+enter idle
+  task+ wait (idle, params 0+0)
+   path: villager/idle status 0
+-- tick 2
+   path: villager/idle status 0
+-- tick 3
+   path: villager/idle status 0
+-- tick 4
+   path: villager/idle status 0
+-- tick 5: idle times out at 1 s
+  task- wait (idle, params 0+0)
+exit idle
+enter work
+enter find
+  task+ find_bench (find, params 0+0)
+   path: villager/work/find status 0
+-- tick 6: bench found
+  task- find_bench (find, params 0+0)
+exit find
+enter sit
+enter walk
+  task+ walk (walk, params 2+1)
+   path: villager/work/sit/walk status 0
+-- tick 7: stale result is ignored
+   path: villager/work/sit/walk status 0
+-- tick 8: arrived
+  task- walk (walk, params 2+1)
+exit walk
+enter use
+  task+ use (use, params 0+0)
+   path: villager/work/sit/use status 0
+-- tick 9: done sitting
+  task- use (use, params 0+0)
+exit use
+exit sit
+exit work
+enter idle
+  task+ wait (idle, params 0+0)
+   path: villager/idle status 0
+-- tick 10: wake event
+  task- wait (idle, params 0+0)
+exit idle
+enter work
+enter find
+  task+ find_bench (find, params 0+0)
+   path: villager/work/find status 0
+-- tick 11: no bench: work fails back to idle
+  task- find_bench (find, params 0+0)
+exit find
+exit work
+enter idle
+  task+ wait (idle, params 0+0)
+   path: villager/idle status 0
+-- tick 12: wake again
+  task- wait (idle, params 0+0)
+exit idle
+enter work
+enter find
+  task+ find_bench (find, params 0+0)
+   path: villager/work/find status 0
+-- tick 13: already near: walk is skipped
+  task- find_bench (find, params 0+0)
+exit find
+enter sit
+enter use
+  task+ use (use, params 0+0)
+   path: villager/work/sit/use status 0
+-- tick 14: alarm
+  task- use (use, params 0+0)
+exit use
+exit sit
+exit work
+enter flee
+  task+ run (flee, params 2+1)
+   path: villager/flee status 0
+-- tick 15
+   path: villager/flee status 0
+-- tick 16: flee times out at 0.5 s
+  task- run (flee, params 2+1)
+exit flee
+enter idle
+  task+ wait (idle, params 0+0)
+   path: villager/idle status 0
+-- tick 17: danger: condition transition on the root
+  task- wait (idle, params 0+0)
+exit idle
+enter flee
+  task+ run (flee, params 2+1)
+   path: villager/flee status 0
+-- tick 18: quit: the machine succeeds
+  task- run (flee, params 2+1)
+exit flee
+exit villager
+   path: status 1
+-- tick 19: stopped machines stay stopped
+   path: status 1

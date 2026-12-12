@@ -1,0 +1,16 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    float2 q = uv * round(_TgParam[0].xy);
+    float gap = _TgParam[1].x, bevel = _TgParam[3].x;
+    q.x += frac(floor(q.y) * 0.5f) > 0.25f ? _TgParam[2].x : 0.0f;
+    float2 f = frac(q);
+    float2 d = min(f, 1.0f - f);
+    float edge = min(d.x, d.y) - gap * 0.5f;
+    float v = edge < 0 ? 0.0f : bevel > 0 ? saturate(edge / bevel) : 1.0f;
+    return float4(v, v, v, 1);
+}

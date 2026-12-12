@@ -1,0 +1,9 @@
+{
+    "name": "Ages.Samples.DistanceFields.Editor",
+    "rootNamespace": "Ages.Samples.DistanceFields",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.Sdf.Runtime", "Ages.Sdf.Tests", "Unity.Collections", "Unity.Mathematics",
+                   "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

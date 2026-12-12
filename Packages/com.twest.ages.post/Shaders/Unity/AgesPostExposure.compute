@@ -1,0 +1,135 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Exposure kernels: histogram, adaptation, local exposure grid and blur, apply.
+// The maths is in the EpicDerived includes. Not compiled or run yet.
+#pragma kernel ClearHistogram
+#pragma kernel Histogram
+#pragma kernel Adapt
+#pragma kernel Apply
+#pragma kernel ClearGrid
+#pragma kernel BuildGrid
+#pragma kernel BlurSetup
+#pragma kernel BlurX
+#pragma kernel BlurY
+
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+#include "../EpicDerived/AgesPostLocalExposure.hlsl"
+
+Texture2D<float4> _AgesPostSource;
+RWTexture2D<float4> _AgesPostOutput;
+RWStructuredBuffer<uint> _AgesPostHistogram;
+RWStructuredBuffer<float> _AgesPostExposure;
+
+[numthreads(AGES_POST_HISTOGRAM_BUCKETS, 1, 1)]
+void ClearHistogram(uint3 id : SV_DispatchThreadID)
+{
+    _AgesPostHistogram[id.x] = 0u;
+}
+
+// One sample per 2x2 pixels.
+[numthreads(8, 8, 1)]
+void Histogram(uint3 id : SV_DispatchThreadID)
+{
+    const uint2 pixel = id.xy * 2u;
+    if (any(pixel >= (uint2)view_view_size.xy))
+        return;
+    uint bucket0, bucket1, weight0, weight1;
+    AgesPostHistogramBuckets(AgesPostLuminance(_AgesPostSource.Load(int3(pixel, 0)).rgb),
+                             bucket0, bucket1, weight0, weight1);
+    InterlockedAdd(_AgesPostHistogram[bucket0], weight0);
+    InterlockedAdd(_AgesPostHistogram[bucket1], weight1);
+}
+
+[numthreads(1, 1, 1)]
+void Adapt(uint3 id : SV_DispatchThreadID)
+{
+    const float4 result = AgesPostEyeAdaptation(AgesPostAverageLuminance(_AgesPostHistogram), _AgesPostExposure[0]);
+    _AgesPostExposure[0] = result.x;
+    _AgesPostExposure[1] = result.y;
+    _AgesPostExposure[2] = result.z;
+    _AgesPostExposure[3] = result.w;
+}
+
+[numthreads(8, 8, 1)]
+void Apply(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= (uint2)view_view_size.xy))
+        return;
+    const float4 color = _AgesPostSource.Load(int3(id.xy, 0));
+    float scale = _AgesPostExposure[0];
+    scale = scale > 0.0f ? scale : 1.0f;
+    float gain = scale;
+    if ((view_frame.z & AGES_POST_PASS_LOCAL_EXPOSURE) != 0u)
+        gain *= AgesPostLocalExposure(float2(id.xy) + 0.5f, color.rgb, scale, _AgesPostExposure[3]);
+    _AgesPostOutput[id.xy] = float4(color.rgb * gain, color.a);
+}
+
+// ---- local exposure ----------------------------------------------------------
+
+[numthreads(256, 1, 1)]
+void ClearGrid(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < local_exposure_grid.x * local_exposure_grid.y * local_exposure_grid.z * 2u)
+        _AgesPostGrid[id.x] = 0u;
+}
+
+// One sample per 2x2 pixels, as from a half-resolution scene.
+[numthreads(8, 8, 1)]
+void BuildGrid(uint3 id : SV_DispatchThreadID)
+{
+    const uint2 pixel = id.xy * 2u;
+    if (any(pixel >= (uint2)view_view_size.xy))
+        return;
+    AgesPostGridAccumulate(pixel, AgesPostLuminance(_AgesPostSource.Load(int3(pixel, 0)).rgb));
+}
+
+// log2 luminance of each 32x32 block's mean colour.
+[numthreads(8, 8, 1)]
+void BlurSetup(uint3 id : SV_DispatchThreadID)
+{
+    const uint2 size = AgesPostBlurredSize();
+    if (any(id.xy >= size))
+        return;
+    const uint2 last = (uint2)view_view_size.xy - 1u;
+    float3 sum = 0.0f;
+    for (uint y = 0u; y < 8u; ++y)
+        for (uint x = 0u; x < 8u; ++x)
+            sum += _AgesPostSource.Load(int3(min(id.xy * AGES_POST_BLUR_TILE + uint2(x, y) * 4u + 2u, last), 0)).rgb;
+    _AgesPostBlurred[id.y * size.x + id.x] = log2(AgesPostLuminance(sum / 64.0f));
+}
+
+// A Gaussian of our own, mirrored at the edges. `from` and `to` are buffer offsets.
+void AgesPostBlur(uint2 id, int2 direction, uint from, uint to)
+{
+    const int2 size = (int2)AgesPostBlurredSize();
+    if (any((int2)id >= size))
+        return;
+    const int radius = clamp((int)(local_exposure_blur.y / float(AGES_POST_BLUR_TILE)), 1, 32);
+    const float sigma = max(0.5f * radius, 0.5f);
+    float sum = 0.0f;
+    float total = 0.0f;
+    for (int i = -radius; i <= radius; ++i)
+    {
+        int2 p = (int2)id + direction * i;
+        p = p < 0 ? -p - 1 : p;
+        p = p >= size ? 2 * size - 1 - p : p;
+        p = clamp(p, 0, size - 1);
+        const float weight = exp(-0.5f * (i * i) / (sigma * sigma));
+        sum += _AgesPostBlurred[from + p.y * size.x + p.x] * weight;
+        total += weight;
+    }
+    _AgesPostBlurred[to + id.y * size.x + id.x] = sum / total;
+}
+
+[numthreads(8, 8, 1)]
+void BlurX(uint3 id : SV_DispatchThreadID)
+{
+    const uint2 size = AgesPostBlurredSize();
+    AgesPostBlur(id.xy, int2(1, 0), 0u, size.x * size.y);
+}
+
+[numthreads(8, 8, 1)]
+void BlurY(uint3 id : SV_DispatchThreadID)
+{
+    const uint2 size = AgesPostBlurredSize();
+    AgesPostBlur(id.xy, int2(0, 1), size.x * size.y, 0u);
+}

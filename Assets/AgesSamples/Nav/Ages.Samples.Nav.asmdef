@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.Nav",
+    "rootNamespace": "Ages.Samples.Nav",
+    "references": ["Ages.Runtime", "Ages.Nav.Runtime", "Unity.Collections", "Unity.Mathematics", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

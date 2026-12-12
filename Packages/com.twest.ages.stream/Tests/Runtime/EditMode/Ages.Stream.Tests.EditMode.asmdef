@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Stream.Tests.EditMode",
+    "rootNamespace": "Ages.Stream.Tests",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.Stream.Runtime", "Ages.Stream.Tests.Runtime", "Unity.Collections", "Unity.Mathematics", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "allowUnsafeCode": true
+}

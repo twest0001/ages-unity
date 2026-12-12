@@ -1,0 +1,27 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: fills the R32_UInt textures of the caster tests. (A sampled
+// Texture2D cannot be created in that format, so they are render textures.)
+#pragma kernel Fill
+#pragma kernel Upload
+
+StructuredBuffer<uint> _Source;     // _Width * _Height texels, row by row
+RWTexture2D<uint> _Target;          // one mip level
+RWTexture2DArray<uint> _TargetArray;
+uint _Width;
+uint _Height;
+uint _Slice;
+uint _Value;
+
+[numthreads(8, 8, 1)]
+void Fill(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < _Width && id.y < _Height)
+        _TargetArray[uint3(id.xy, _Slice)] = _Value;
+}
+
+[numthreads(8, 8, 1)]
+void Upload(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < _Width && id.y < _Height)
+        _Target[id.xy] = _Source[id.y * _Width + id.x];
+}

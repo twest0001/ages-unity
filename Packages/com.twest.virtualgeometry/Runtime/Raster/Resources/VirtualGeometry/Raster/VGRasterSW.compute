@@ -1,0 +1,181 @@
+// Compute work of the raster backend: vis-buffer clear, software rasteriser, triangle stats.
+#pragma kernel Clear
+#pragma kernel RasterSW
+#pragma kernel StatsArgs
+#pragma kernel StatsHW
+#pragma require int64bufferatomics
+#pragma use_dxc
+#define VG_VISBUFFER_WRITE
+#define VG_DECLARE_SCENE_BUFFERS
+#include "Packages/com.twest.virtualgeometry/Runtime/ShaderLibrary/VGCommon.hlsl"
+
+RWByteAddressBuffer _VGClearTarget;                  // the vis buffer, 32-bit view
+RWStructuredBuffer<uint64_t> _VGVisBuffer;
+StructuredBuffer<VGVisibleCluster> _VGSwClusters;
+StructuredBuffer<VGVisibleCluster> _VGHwClusters;
+ByteAddressBuffer _VGCounters;
+RWByteAddressBuffer _VGStats;                        // 0 SW triangles, 1 HW triangles
+RWByteAddressBuffer _VGStatsArgs;
+float _VGFrontSign;                                  // sign of the pixel-space area of a front face
+Texture2DArray<float4> _VGBaseMaps;                  // alpha test of VG_MATERIAL_ALPHA_CLIP materials (VGGpuRaster.BaseMaps)
+SamplerState sampler_VGBaseMaps;
+
+[numthreads(8, 8, 1)]
+void Clear(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= (uint2)_VGViewport.xy)) return;
+    _VGClearTarget.Store2(VGPixelByteOffset(id.xy), uint2(0, 0));
+}
+
+// Vertex positions snap to the same 1/256 pixel grid the fixed-function rasteriser uses.
+#define SUBPIXEL 256
+#define GUARD 30000.0
+
+struct RasterVertex { int2 p; float depth; uint valid; };
+groupshared RasterVertex s_Vertices[VG_MAX_CLUSTER_VERTICES];
+
+// Top-left rule for a triangle with positive area in y-down pixel space.
+int EdgeBias(int2 e) { return (e.y < 0 || (e.y == 0 && e.x > 0)) ? 0 : -1; }
+
+// Alpha test of one triangle: per corner (uv / w, 1 / w), so uv interpolates perspective-correct from screen barycentrics.
+struct AlphaTest { uint clip; uint slice; float cutoff; float3 ta, tb, tc; };
+
+// front: sign of the pixel-space area of a front face for this instance, 0 = two-sided (both faces drawn).
+void RasterTriangle(RasterVertex a, RasterVertex b, RasterVertex c, uint visId, float front, AlphaTest alpha)
+{
+    if (!(a.valid && b.valid && c.valid)) return;
+    int64_t area = (int64_t)(b.p.x - a.p.x) * (c.p.y - a.p.y) - (int64_t)(b.p.y - a.p.y) * (c.p.x - a.p.x);
+    if (area == 0) return;                                  // degenerate
+    if (front != 0 && (area > 0) != (front > 0)) return;    // back face of a one-sided material (VGClipBackFacing's rule)
+    if (area < 0) { RasterVertex t = b; b = c; c = t; float3 u = alpha.tb; alpha.tb = alpha.tc; alpha.tc = u; area = -area; }
+
+    // Pixels whose centre lies inside the bounding box (empty = covers no centre).
+    int2 lo = min(a.p, min(b.p, c.p));
+    int2 hi = max(a.p, max(b.p, c.p));
+    int2 first = max((lo + SUBPIXEL / 2 - 1) >> 8, int2(0, 0));
+    int2 last = min((hi - SUBPIXEL / 2) >> 8, (int2)_VGViewport.xy - 1);
+    if (any(first > last)) return;
+
+    int2 e0 = c.p - b.p, e1 = a.p - c.p, e2 = b.p - a.p;
+    int2 s = first * SUBPIXEL + SUBPIXEL / 2;
+    int64_t row0 = (int64_t)e0.x * (s.y - b.p.y) - (int64_t)e0.y * (s.x - b.p.x) + EdgeBias(e0);
+    int64_t row1 = (int64_t)e1.x * (s.y - c.p.y) - (int64_t)e1.y * (s.x - c.p.x) + EdgeBias(e1);
+    int64_t row2 = (int64_t)e2.x * (s.y - a.p.y) - (int64_t)e2.y * (s.x - a.p.x) + EdgeBias(e2);
+    float invArea = 1.0 / (float)area;
+    int bias1 = EdgeBias(e1), bias2 = EdgeBias(e2);
+    // Alpha test: change of (uv / w, 1 / w) per pixel step, for the sample's gradients (the pixel footprint picks the mip).
+    float3 tab = 0, tac = 0, dtx = 0, dty = 0;
+    if (alpha.clip != 0u)
+    {
+        tab = alpha.tb - alpha.ta;
+        tac = alpha.tc - alpha.ta;
+        float pixelStep = (float)SUBPIXEL * invArea; // in float: an edge times SUBPIXEL can pass the int range
+        dtx = (-(float)e1.y * tab - (float)e2.y * tac) * pixelStep;
+        dty = ((float)e1.x * tab + (float)e2.x * tac) * pixelStep;
+    }
+
+    for (int y = first.y; y <= last.y; y++)
+    {
+        int64_t w0 = row0, w1 = row1, w2 = row2;
+        for (int x = first.x; x <= last.x; x++)
+        {
+            if (w0 >= 0 && w1 >= 0 && w2 >= 0)
+            {
+                // z/w is affine in screen space, so plain screen barycentrics (what hardware does).
+                float l1 = (float)(w1 - bias1) * invArea;
+                float l2 = (float)(w2 - bias2) * invArea;
+                float depth = a.depth + l1 * (b.depth - a.depth) + l2 * (c.depth - a.depth);
+                bool keep = true;
+                if (alpha.clip != 0u)
+                {
+                    float3 t = alpha.ta + l1 * tab + l2 * tac;
+                    float2 uv = t.xy / t.z;
+                    float3 tx = t + dtx, ty = t + dty;
+                    float texAlpha = _VGBaseMaps.SampleGrad(sampler_VGBaseMaps, float3(uv, (float)alpha.slice), tx.xy / tx.z - uv, ty.xy / ty.z - uv).a;
+                    keep = texAlpha >= alpha.cutoff;
+                }
+                if (keep) VGVisBufferWrite(_VGVisBuffer, uint2(x, y), depth, visId);
+            }
+            w0 -= (int64_t)e0.y * SUBPIXEL; w1 -= (int64_t)e1.y * SUBPIXEL; w2 -= (int64_t)e2.y * SUBPIXEL;
+        }
+        row0 += (int64_t)e0.x * SUBPIXEL; row1 += (int64_t)e1.x * SUBPIXEL; row2 += (int64_t)e2.x * SUBPIXEL;
+    }
+}
+
+[numthreads(128, 1, 1)]
+void RasterSW(uint3 groupId : SV_GroupID, uint index : SV_GroupIndex)
+{
+    uint linearId = VGLinearGroupId(groupId);
+    bool live = linearId < _VGCounters.Load(VG_CNT_SW_RANGE_COUNT * 4);
+    uint slot = _VGCounters.Load(VG_CNT_SW_RANGE_BASE * 4) + linearId;
+
+    VGVisibleCluster visible = (VGVisibleCluster)0;
+    VGCluster cluster = (VGCluster)0;
+    VGInstance inst = (VGInstance)0;
+    if (live)
+    {
+        visible = _VGSwClusters[slot];
+        cluster = _VGClusters[visible.clusterIndex];
+        inst = _VGInstances[visible.instanceIndex];
+    }
+
+    if (index < VGClusterVertexCount(cluster))
+    {
+        VGVertex v = _VGVertices[cluster.vertexOffset + index];
+        float4 clip = mul(_VGViewProj, float4(VGTransformPoint(inst, v.position), 1.0));
+        RasterVertex r = (RasterVertex)0;
+        if (clip.w > 0 && clip.z <= clip.w) // near-plane crossers belong to the HW path
+        {
+            float2 px = VGNdcToPixel(clip.xy / clip.w);
+            if (all(abs(px) < GUARD))
+            {
+                r.p = (int2)round(px * SUBPIXEL);
+                r.depth = clip.z / clip.w;
+                r.valid = 1;
+            }
+        }
+        s_Vertices[index] = r;
+    }
+    GroupMemoryBarrierWithGroupSync();
+
+    uint triangleCount = VGClusterTriangleCount(cluster);
+    if (index == 0 && triangleCount > 0) _VGStats.InterlockedAdd(0, triangleCount);
+    if (index < triangleCount)
+    {
+        uint3 i = VGUnpackTriangle(_VGTriangles[cluster.triangleOffset + index]);
+        float front = VGClusterTwoSided(inst, cluster) ? 0.0 : (VGInstanceMirrored(inst) ? -_VGFrontSign : _VGFrontSign);
+        AlphaTest alpha = (AlphaTest)0;
+        float4 st;
+        if (VGClusterAlphaClip(inst, cluster, alpha.slice, alpha.cutoff, st))
+        {
+            // Only alpha-clipped clusters reload their corners for uv and w (the shared vertex cache keeps positions only).
+            alpha.clip = 1u;
+            VGVertex v0 = _VGVertices[cluster.vertexOffset + i.x];
+            VGVertex v1 = _VGVertices[cluster.vertexOffset + i.y];
+            VGVertex v2 = _VGVertices[cluster.vertexOffset + i.z];
+            float w0 = 1.0 / mul(_VGViewProj, float4(VGTransformPoint(inst, v0.position), 1.0)).w;
+            float w1 = 1.0 / mul(_VGViewProj, float4(VGTransformPoint(inst, v1.position), 1.0)).w;
+            float w2 = 1.0 / mul(_VGViewProj, float4(VGTransformPoint(inst, v2.position), 1.0)).w;
+            alpha.ta = float3((v0.uv * st.xy + st.zw) * w0, w0);
+            alpha.tb = float3((v1.uv * st.xy + st.zw) * w1, w1);
+            alpha.tc = float3((v2.uv * st.xy + st.zw) * w2, w2);
+        }
+        RasterTriangle(s_Vertices[i.x], s_Vertices[i.y], s_Vertices[i.z], VGPackVisId(slot, index, false), front, alpha);
+    }
+}
+
+[numthreads(1, 1, 1)]
+void StatsArgs()
+{
+    uint count = _VGCounters.Load(VG_CNT_HW_RANGE_COUNT * 4);
+    _VGStatsArgs.Store3(0, VGDispatchArgs2D((count + 63) / 64)); // 2D: more than 4.2M HW clusters stay in range
+}
+
+[numthreads(64, 1, 1)]
+void StatsHW(uint3 groupId : SV_GroupID, uint thread : SV_GroupIndex)
+{
+    uint n = VGLinearGroupId(groupId) * 64u + thread;
+    if (n >= _VGCounters.Load(VG_CNT_HW_RANGE_COUNT * 4)) return;
+    VGVisibleCluster visible = _VGHwClusters[_VGCounters.Load(VG_CNT_HW_RANGE_BASE * 4) + n];
+    _VGStats.InterlockedAdd(4, VGClusterTriangleCount(_VGClusters[visible.clusterIndex]));
+}

@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Deform",
+    "rootNamespace": "Ages.Deform",
+    "references": ["Ages.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics",
+                   "Unity.RenderPipelines.Core.Runtime"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

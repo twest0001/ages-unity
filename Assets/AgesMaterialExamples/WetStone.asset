@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2d7536af9bc821989a9aabe3fcf3020, type: 3}
+  m_Name: WetStone
+  m_EditorClassIdentifier: Ages.Materials.Runtime::Ages.Materials.AgesLayeredMaterial
+  id: 910376901
+  surface: 0
+  twoSided: 0
+  alphaCutoff: 0.5
+  entries:
+  - layer: {fileID: 11400000, guid: 4da63c9804508cec590f45221a5155b6, type: 2}
+    subMaterial: {fileID: 0}
+    blend: {fileID: 0}
+    op: 0
+    disabled: 0
+  - layer: {fileID: 11400000, guid: 5bb8d7a5aedc7d03fb023ece4d27d4aa, type: 2}
+    subMaterial: {fileID: 0}
+    blend: {fileID: 11400000, guid: 360af3bb0c8a7f5b7af87f09c04f043d, type: 2}
+    op: 2
+    disabled: 0
+  variants:
+  - topologyHash: 14439960571160365139
+    shader: {fileID: 4800000, guid: ab4eb5f6c398cb28eb0b71acfb996ff9, type: 3}

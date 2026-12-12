@@ -1,0 +1,39 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+
+// The texture tiles, so distances wrap.
+float torus_distance(float2 a, float2 b)
+{
+    float2 d = abs(a - b);
+    return length(min(d, _TgSize.xy - d));
+}
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    int2 size = int2(_TgSize.xy);
+    int steps = int(firstbithigh(uint(max(size.x, size.y))));
+    int index = int(_TgInfo.w);   // pass index
+    if (index == 0)
+        return AGES_TG_SAMPLE_GRAY(0, uv) >= _TgParam[1].x ? float4(pixel, 1, 0) : float4(0, 0, 0, 0);
+    if (index > steps)
+    {
+        float4 s = _TgIn0.Load(int3(pixel, 0));
+        float v = s.z > 0.5f ? saturate(torus_distance(pixel, s.xy) / (_TgParam[0].x * _TgSize.x)) : 1.0f;
+        return float4(v, v, v, 1);
+    }
+    int jump = (int)(1u << (uint)(steps - index));
+    float4 best = float4(0, 0, 0, 0);
+    float best_distance = 1e30f;
+    for (int y = -1; y <= 1; ++y)
+        for (int x = -1; x <= 1; ++x)
+        {
+            int2 q = (int2(pixel) + int2(x, y) * jump + size * 2) % size;
+            float4 s = _TgIn0.Load(int3(q, 0));
+            if (s.z < 0.5f) continue;
+            float d = torus_distance(pixel, s.xy);
+            if (d < best_distance) { best_distance = d; best = s; }
+        }
+    return best;
+}

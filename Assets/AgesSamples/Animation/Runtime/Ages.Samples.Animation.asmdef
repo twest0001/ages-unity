@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.Animation",
+    "rootNamespace": "Ages.Samples.Animation",
+    "references": ["Ages.Runtime", "Ages.Anim", "Ages.Motion", "Ages.Retarget", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": false,
+    "autoReferenced": false
+}

@@ -1,0 +1,13 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// URP adapter of the atmosphere look-up table kernels.
+#pragma kernel AgesSkyTransmittanceLutCS
+#pragma kernel AgesSkyMultiScatteringLutCS
+#pragma kernel AgesSkyDistantSkyLightCS
+#pragma kernel AgesSkyViewLutCS
+#pragma kernel AgesSkyApVolumeCS
+#pragma multi_compile _ AGES_SKY_SECOND_LIGHT
+#pragma multi_compile _ AGES_SKY_MS_HIGH_QUALITY
+#pragma multi_compile _ AGES_SKY_UNITY_SHADOWS
+
+#include "AgesSkyUnityHooks.hlsl"
+#include "../EpicDerived/Atmosphere/AgesSkyAtmosphereLuts.hlsl"

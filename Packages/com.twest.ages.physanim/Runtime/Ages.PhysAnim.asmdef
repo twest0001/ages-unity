@@ -1,0 +1,7 @@
+{
+    "name": "Ages.PhysAnim",
+    "rootNamespace": "Ages.PhysAnim",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Ages.Physics", "Ages.Anim", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

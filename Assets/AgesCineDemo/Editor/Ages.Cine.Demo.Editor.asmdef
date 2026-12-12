@@ -1,0 +1,6 @@
+{
+  "name": "Ages.Cine.Demo.Editor",
+  "references": ["Ages.Runtime", "Ages.Cine.Runtime", "Ages.Cine.Editor", "Ages.Cine.Tests", "Ages.EditorKit", "Ages.Cine.Demo", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Pcg",
+    "rootNamespace": "Ages.Pcg",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics", "Unity.Splines"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true,
+    "versionDefines": [
+        { "name": "com.unity.splines", "expression": "", "define": "AGES_PCG_SPLINES" }
+    ]
+}

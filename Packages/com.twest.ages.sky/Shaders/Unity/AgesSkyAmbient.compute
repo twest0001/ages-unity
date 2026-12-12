@@ -1,0 +1,114 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Turns the captured sky into lighting: spherical-harmonic projection of the six
+// faces for the ambient probe and a GGX prefilter for the reflection cubemap.
+#pragma kernel AgesSkyShProjectCS
+#pragma kernel AgesSkyPrefilterCS
+
+#define AGES_SKY_AMBIENT_PI 3.14159265358979
+
+Texture2DArray<float4> AgesSkyCaptureTex;
+TextureCube<float4> AgesSkyCaptureCube; // the same faces, with mips
+SamplerState AgesSkyLinearClampSampler;
+
+RWStructuredBuffer<float4> AgesSkyShSums; // 9 per (face, row): rgb = sum of radiance * basis * solid angle
+RWTexture2DArray<float4> AgesSkyPrefilterUav;
+
+uint AgesSkyFaceSize;
+uint AgesSkyPrefilterSize;
+float AgesSkyPrefilterRoughness;
+uint AgesSkyPrefilterSamples;
+
+// Direction through (u, v) in [-1, 1] of cube face 0..5 (+X -X +Y -Y +Z -Z).
+float3 AgesSkyCubeDirection(uint face, float u, float v)
+{
+    float3 d;
+    if (face == 0u) d = float3(1.0, -v, -u);
+    else if (face == 1u) d = float3(-1.0, -v, u);
+    else if (face == 2u) d = float3(u, 1.0, v);
+    else if (face == 3u) d = float3(u, -1.0, -v);
+    else if (face == 4u) d = float3(u, -v, 1.0);
+    else d = float3(-u, -v, -1.0);
+    return d;
+}
+
+// Dispatch (face size, 6): one thread sums one row of one face.
+[numthreads(1, 1, 1)]
+void AgesSkyShProjectCS(uint3 id : SV_DispatchThreadID)
+{
+    uint row = id.x;
+    uint face = id.y;
+    float texel = 2.0 / float(AgesSkyFaceSize);
+    float v = (float(row) + 0.5) * texel - 1.0;
+
+    float3 sums[9];
+    [unroll] for (uint k = 0u; k < 9u; ++k)
+        sums[k] = 0.0;
+
+    [loop] for (uint x = 0u; x < AgesSkyFaceSize; ++x)
+    {
+        float u = (float(x) + 0.5) * texel - 1.0;
+        float3 d = AgesSkyCubeDirection(face, u, v);
+        float lengthSqr = dot(d, d);
+        float solidAngle = texel * texel / (lengthSqr * sqrt(lengthSqr));
+        float3 n = d * rsqrt(lengthSqr);
+        float3 radiance = AgesSkyCaptureTex.Load(int4(x, row, face, 0)).rgb * solidAngle;
+        sums[0] += radiance;
+        sums[1] += radiance * n.y;
+        sums[2] += radiance * n.z;
+        sums[3] += radiance * n.x;
+        sums[4] += radiance * (n.x * n.y);
+        sums[5] += radiance * (n.y * n.z);
+        sums[6] += radiance * (3.0 * n.z * n.z - 1.0);
+        sums[7] += radiance * (n.x * n.z);
+        sums[8] += radiance * (n.x * n.x - n.y * n.y);
+    }
+
+    uint first = (face * AgesSkyFaceSize + row) * 9u;
+    [unroll] for (uint i = 0u; i < 9u; ++i)
+        AgesSkyShSums[first + i] = float4(sums[i], 0.0);
+}
+
+float2 AgesSkyHammersley(uint i, uint count)
+{
+    return float2((float(i) + 0.5) / float(count), float(reversebits(i)) * 2.3283064365386963e-10);
+}
+
+// Dispatch (size, size, 6) for one mip: filtered importance sampling of GGX with
+// the view and normal along the texel's direction.
+[numthreads(8, 8, 1)]
+void AgesSkyPrefilterCS(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= AgesSkyPrefilterSize))
+        return;
+    float texel = 2.0 / float(AgesSkyPrefilterSize);
+    float3 N = normalize(AgesSkyCubeDirection(id.z, (float(id.x) + 0.5) * texel - 1.0, (float(id.y) + 0.5) * texel - 1.0));
+    float3 side = abs(N.y) < 0.99 ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0);
+    float3 T = normalize(cross(side, N));
+    float3 B = cross(N, T);
+
+    float a = AgesSkyPrefilterRoughness * AgesSkyPrefilterRoughness;
+    float a2 = max(a * a, 1.0e-8);
+    float texelSolidAngle = 4.0 * AGES_SKY_AMBIENT_PI / (6.0 * float(AgesSkyFaceSize) * float(AgesSkyFaceSize));
+
+    float3 sum = 0.0;
+    float weight = 0.0;
+    [loop] for (uint i = 0u; i < AgesSkyPrefilterSamples; ++i)
+    {
+        float2 xi = AgesSkyHammersley(i, AgesSkyPrefilterSamples);
+        float cosTheta = sqrt((1.0 - xi.y) / (1.0 + (a2 - 1.0) * xi.y));
+        float sinTheta = sqrt(max(1.0 - cosTheta * cosTheta, 0.0));
+        float phi = 2.0 * AGES_SKY_AMBIENT_PI * xi.x;
+        float3 H = T * (sinTheta * cos(phi)) + B * (sinTheta * sin(phi)) + N * cosTheta;
+        float3 L = 2.0 * dot(N, H) * H - N;
+        float NoL = dot(N, L);
+        if (NoL <= 0.0)
+            continue;
+        float denominator = cosTheta * cosTheta * (a2 - 1.0) + 1.0;
+        float pdf = a2 / (AGES_SKY_AMBIENT_PI * denominator * denominator) * 0.25;
+        float sampleSolidAngle = 1.0 / (float(AgesSkyPrefilterSamples) * max(pdf, 1.0e-6));
+        float mip = max(0.5 * log2(sampleSolidAngle / texelSolidAngle) + 1.0, 0.0);
+        sum += AgesSkyCaptureCube.SampleLevel(AgesSkyLinearClampSampler, L, mip).rgb * NoL;
+        weight += NoL;
+    }
+    AgesSkyPrefilterUav[id] = float4(sum / max(weight, 1.0e-6), 1.0);
+}

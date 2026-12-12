@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Ability.Netcode.Editor",
+    "rootNamespace": "Ages.Ability.Netcode.EditorTools",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.Ability", "Ages.Ability.Netcode", "Unity.Netcode.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

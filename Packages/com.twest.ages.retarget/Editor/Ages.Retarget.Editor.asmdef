@@ -1,0 +1,20 @@
+{
+    "name": "Ages.Retarget.Editor",
+    "rootNamespace": "Ages.Retarget.EditorTools",
+    "references": [
+        "Ages.Retarget",
+        "Ages.Editor",
+        "Ages.EditorKit",
+        "Ages.Anim",
+        "Ages.Anim.Editor",
+        "Ages.Runtime",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

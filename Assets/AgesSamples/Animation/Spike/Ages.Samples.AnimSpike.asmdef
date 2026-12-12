@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.AnimSpike",
+    "rootNamespace": "Ages.Samples.AnimSpike",
+    "references": ["Ages.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

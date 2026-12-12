@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Pcg.Editor.Tests",
+    "rootNamespace": "Ages.Pcg.Tests",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.Pcg", "Ages.Pcg.Editor", "Unity.Burst", "Unity.Collections", "Unity.Mathematics", "Unity.Splines"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

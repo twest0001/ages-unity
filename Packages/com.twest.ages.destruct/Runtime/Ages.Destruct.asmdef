@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Destruct",
+    "rootNamespace": "Ages.Destruct",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Ages.Physics", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Cloth.Samples.Editor",
+    "rootNamespace": "Ages.Cloth.Samples",
+    "references": ["Ages.Runtime", "Ages.Cloth", "Ages.Cloth.Bindings", "Ages.Cloth.EpicDerived", "Ages.Cloth.Editor", "Ages.Cloth.Samples", "Ages.EditorKit", "Ages.EditorKit.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

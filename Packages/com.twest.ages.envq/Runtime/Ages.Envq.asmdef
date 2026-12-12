@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Envq",
+    "rootNamespace": "Ages.Envq",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

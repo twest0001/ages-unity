@@ -1,0 +1,61 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+using System;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.Rendering;
+using UnityEngine;
+
+namespace Ages.Post.Editor
+{
+    /// <summary>
+    /// -executeMethod Ages.Post.Editor.AgesPostValidators.RunAll prints one
+    /// PASS or FAIL line per check and throws if any failed.
+    /// </summary>
+    public static unsafe class AgesPostValidators
+    {
+        [MenuItem("Tools/AGES/Post/Run Validators")]
+        public static void RunAll()
+        {
+            var failures = new List<string>();
+            Check(failures, "library", Library);
+            Check(failures, "exposure-shader", ExposureShader);
+            if (failures.Count > 0)
+                throw new InvalidOperationException("[ages:post] validators failed: " + string.Join(", ", failures));
+        }
+
+        static void Check(List<string> failures, string name, Func<string> check)
+        {
+            string error;
+            try { error = check(); }
+            catch (Exception e) { error = e.Message; }
+            if (error == null) Debug.Log($"[ages:post] PASS {name}");
+            else
+            {
+                Debug.LogError($"[ages:post] FAIL {name}: {error}");
+                failures.Add(name);
+            }
+        }
+
+        static string Library()
+        {
+            if (!PostSystem.TryGet(out var api, out var ctx)) return PostSystem.Error ?? "the library did not open";
+            float ev;
+            if (api.camera_ev100(ctx, 1f, 1f, 100f, &ev) < 0 || Mathf.Abs(ev) > 1e-4f) return "camera_ev100(1, 1, 100) is not 0";
+            return null;
+        }
+
+        // Compute errors can pass silently, so every kernel is compiled on request.
+        static string ExposureShader()
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<ComputeShader>(
+                "Packages/com.twest.ages.post/Shaders/Unity/AgesPostExposure.compute");
+            if (shader == null) return "the shader is missing";
+            foreach (var message in ShaderUtil.GetComputeShaderMessages(shader))
+                if (message.severity == ShaderCompilerMessageSeverity.Error) return message.message;
+            foreach (var kernel in new[] { "ClearHistogram", "Histogram", "Adapt", "Apply", "ClearGrid", "BuildGrid",
+                         "BlurSetup", "BlurX", "BlurY" })
+                if (!shader.HasKernel(kernel)) return "no kernel " + kernel;
+            return null;
+        }
+    }
+}

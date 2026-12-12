@@ -1,0 +1,90 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own screen-shadow helpers around the page pipeline's output texture.
+#pragma kernel AgesVsmFillPattern
+#pragma kernel AgesVsmFillLit
+#pragma kernel AgesVsmApplyStrength
+#pragma kernel AgesVsmCleanNormals
+
+RWTexture2D<unorm float> _AgesVsmScreenOutput;
+uint4 _AgesVsmScreenSize;   // xy = pixels
+float _AgesVsmShadowStrength;
+
+// Left half shadowed, right half lit: used by the injection test and as a debug view.
+[numthreads(8, 8, 1)]
+void AgesVsmFillPattern(uint2 id : SV_DispatchThreadID)
+{
+    if (any(id >= _AgesVsmScreenSize.xy)) return;
+    _AgesVsmScreenOutput[id] = id.x < _AgesVsmScreenSize.x / 2 ? 0.0 : 1.0;
+}
+
+// Fully lit: shown when there is no directional shadow map this frame.
+[numthreads(8, 8, 1)]
+void AgesVsmFillLit(uint2 id : SV_DispatchThreadID)
+{
+    if (any(id >= _AgesVsmScreenSize.xy)) return;
+    _AgesVsmScreenOutput[id] = 1.0;
+}
+
+// Light.shadowStrength: the screen-space path of the Lit shaders doesn't apply it.
+[numthreads(8, 8, 1)]
+void AgesVsmApplyStrength(uint2 id : SV_DispatchThreadID)
+{
+    if (any(id >= _AgesVsmScreenSize.xy)) return;
+    _AgesVsmScreenOutput[id] = lerp(1.0, _AgesVsmScreenOutput[id], _AgesVsmShadowStrength);
+}
+
+// Renderers that add depth after the prepass without writing normals (virtual
+// geometry) leave the normal of whatever is behind them. Where the normal does
+// not fit the depth, zero it: the projection then takes the normal from depth.
+Texture2D<float> _AgesVsmDepth;
+Texture2D<float4> _AgesVsmNormals;
+RWTexture2D<float4> _AgesVsmCleanNormals;
+float4x4 _AgesVsmPixelToWorld;  // (pixel x, pixel y, device depth, 1)
+float4 _AgesVsmEye;             // w = 1: camera position; w = 0: view direction
+
+float3 AgesVsmWorldAt(int2 pixel, float z)
+{
+    const float4 h = mul(_AgesVsmPixelToWorld, float4(float2(pixel) + 0.5, z, 1.0));
+    return h.xyz / h.w;
+}
+
+[numthreads(8, 8, 1)]
+void AgesVsmCleanNormals(uint2 id : SV_DispatchThreadID)
+{
+    if (any(id >= _AgesVsmScreenSize.xy)) return;
+    const int2 pixel = int2(id);
+    float3 normal = _AgesVsmNormals[pixel].xyz;
+    const float z = _AgesVsmDepth[pixel];
+    const float lengthSq = dot(normal, normal);
+    if (z > 0.0 && lengthSq > 0.01)
+    {
+        // The nearer neighbour on each axis, so silhouettes don't bend the plane.
+        const int2 maxPixel = int2(_AgesVsmScreenSize.xy) - 1;
+        const float3 center = AgesVsmWorldAt(pixel, z);
+        float3 axis[2];
+        for (uint a = 0; a < 2; ++a)
+        {
+            const int2 dir = a == 0 ? int2(1, 0) : int2(0, 1);
+            const int2 plus = min(pixel + dir, maxPixel);
+            const int2 minus = max(pixel - dir, 0);
+            const float zPlus = _AgesVsmDepth[plus];
+            const float zMinus = _AgesVsmDepth[minus];
+            const float3 toPlus = AgesVsmWorldAt(plus, zPlus) - center;
+            const float3 fromMinus = center - AgesVsmWorldAt(minus, zMinus);
+            const bool usePlus = zMinus <= 0.0 || all(minus == pixel)
+                || (zPlus > 0.0 && any(plus != pixel) && dot(toPlus, toPlus) < dot(fromMinus, fromMinus));
+            axis[a] = usePlus ? toPlus : fromMinus;
+        }
+        float3 geometric = cross(axis[0], axis[1]);
+        const float geometricSq = dot(geometric, geometric);
+        if (geometricSq > 0.0)
+        {
+            const float3 away = _AgesVsmEye.w > 0.5 ? center - _AgesVsmEye.xyz : _AgesVsmEye.xyz;
+            if (dot(geometric, away) > 0.0) geometric = -geometric;
+            // cos 53 degrees: normal maps and curved surfaces stay within it.
+            if (dot(normal * rsqrt(lengthSq), geometric * rsqrt(geometricSq)) < 0.6)
+                normal = 0.0;
+        }
+    }
+    _AgesVsmCleanNormals[pixel] = float4(normal, 0.0);
+}

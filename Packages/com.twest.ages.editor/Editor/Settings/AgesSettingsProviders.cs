@@ -1,0 +1,76 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+using System.Collections.Generic;
+using Ages.EditorTools;
+using UnityEditor;
+using UnityEngine.UIElements;
+
+namespace Ages.EditorKit
+{
+    /// <summary>Preferences > AGES (per user) and Project Settings > AGES (per project).</summary>
+    static class AgesSettingsProviders
+    {
+        [SettingsProvider]
+        static SettingsProvider User() => new SettingsProvider("Preferences/AGES", SettingsScope.User)
+        {
+            label = "AGES",
+            keywords = new HashSet<string> { "AGES", "hot-swap", "native", "log", "preset" },
+            activateHandler = (search, root) =>
+            {
+                AgesStyles.Apply(root);
+                root.style.paddingLeft = 10;
+                root.style.paddingTop = 6;
+                var title = new Label("AGES");
+                title.AddToClassList("ages-header__title");
+                root.Add(title);
+                var watch = new Toggle("Watch native/out for new builds") { value = HotSwapWatcher.Enabled };
+                watch.RegisterValueChangedCallback(e => HotSwapWatcher.Enabled = e.newValue);
+                root.Add(watch);
+                var preset = new TextField("Native build preset") { value = Ages.SystemPaths.Preset, isDelayed = true, tooltip = "Folder under native/out/ the editor loads and watches." };
+                preset.RegisterValueChangedCallback(e => Ages.SystemPaths.Preset = e.newValue);
+                root.Add(preset);
+                var verbose = new Toggle("Show debug-level native log") { value = EditorPrefs.GetBool("Ages.VerboseLog", false) };
+                verbose.RegisterValueChangedCallback(e =>
+                {
+                    EditorPrefs.SetBool("Ages.VerboseLog", e.newValue);
+                    Ages.AgesHost.VerboseLog = e.newValue;
+                });
+                root.Add(verbose);
+                var capacity = new IntegerField("Log lines kept") { value = AgesLogBuffer.Capacity, isDelayed = true };
+                capacity.RegisterValueChangedCallback(e => AgesLogBuffer.Capacity = e.newValue);
+                root.Add(capacity);
+            },
+        };
+
+        [SettingsProvider]
+        static SettingsProvider Project() => new SettingsProvider("Project/AGES", SettingsScope.Project)
+        {
+            label = "AGES",
+            keywords = new HashSet<string> { "AGES", "EULA", "licence", "license", "build" },
+            activateHandler = (search, root) =>
+            {
+                AgesStyles.Apply(root);
+                root.style.paddingLeft = 10;
+                root.style.paddingTop = 6;
+                var title = new Label("AGES");
+                title.AddToClassList("ages-header__title");
+                root.Add(title);
+                var notice = new Label(AgesLicense.ForkNotice);
+                notice.AddToClassList("ages-hub__notice");
+                root.Add(notice);
+                var chip = new StatusChip();
+                void Update() => chip.Set(AgesLicense.Accepted ? AgesStatus.Ok : AgesStatus.Warn,
+                    AgesLicense.Accepted ? "EULA accepted for this project" : "EULA not accepted");
+                Update();
+                root.Add(chip);
+                root.Add(new Button(() => AboutWindow.Open()) { text = "Review licence…" });
+                var gate = new Toggle("Block player builds until accepted") { value = AgesLicenseGate.blockBuildsUntilAccepted };
+                gate.RegisterValueChangedCallback(e => AgesLicenseGate.blockBuildsUntilAccepted = e.newValue);
+                root.Add(gate);
+                root.schedule.Execute(Update).Every(1000);
+            },
+        };
+
+        [InitializeOnLoadMethod]
+        static void ApplyVerbose() => Ages.AgesHost.VerboseLog = EditorPrefs.GetBool("Ages.VerboseLog", false);
+    }
+}

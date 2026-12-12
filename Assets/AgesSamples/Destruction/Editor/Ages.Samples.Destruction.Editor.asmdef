@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.Destruction.Editor",
+    "rootNamespace": "Ages.Samples.Destruction.Editor",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.Destruct", "Ages.Destruct.Editor", "Ages.Physics", "Ages.Samples.Destruction"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

@@ -1,0 +1,31 @@
+# Release notes
+
+## 0.1.0-experimental
+
+> **Independently maintained fork of Unreal Engine systems, not affiliated with or endorsed by Epic Games.**
+> Parts of AGES are derived from Unreal Engine source and are licensed under the Unreal Engine EULA (`LICENSE-UnrealEngine-EULA.md`); AGES's own code is MIT. Epic's royalty terms apply to products that ship the derived parts past Epic's thresholds. No representations or warranties are made about the Unreal Engine technology.
+
+**First public release. Experimental.** Interfaces, asset formats and the native ABI can change without notice.
+
+### What is in it
+
+- Native libraries behind a plain C ABI with a hot-swap loader, and Unity (URP) packages for rendering (virtual geometry, virtual shadow maps, global illumination, many lights, screen-space lighting, distance fields, virtual texturing, sky, volumetrics, post-processing, materials, terrain, water, wind, hair, particle effects, deformers, texture graphs), physics and animation (physics, ragdolls, destruction, cloth, flesh, vehicles, animation, animation graphs, rig graphs, face rigs, customizable characters, geometry processing), gameplay and world (smart objects, state machines, abilities and movement with prediction, environment queries, navigation, crowds, dialogue, gameplay extras, input mapping, UI flow, cameras, cinematics, world streaming, replay, procedural generation, ephemeris) and audio (audio graph, audio modulation, music). The per-system list is in `README.md`; measurements and gaps are in `docs/STATUS.md`.
+- **Disclosure everywhere it is required:** an AGES About window (Tools > AGES > About, Window > AGES > About), a disclosure line under the header of every AGES editor window, `ages_loader_about()` in the native loader (and `AgesCore.About()` in C#) for headless and API use, and a notice in each package's README and LICENSE.
+- Each package ships `README.md`, `LICENSE.md` and, where it contains or links Unreal-derived code, `LICENSE-UnrealEngine-EULA.md`.
+- `THIRD-PARTY-NOTICES.md` lists vendored third-party code and its licences.
+
+### Core ABI
+
+- Added `ages_loader_about()` (returns a static UTF-8 string with release, disclosure and licence summary). Additive: the loader version does not change.
+
+### Known limits
+
+- Tested almost entirely on Linux (Vulkan). Most systems have also been tested on Windows 11 (Direct3D 12) (`docs/STATUS.md`). No macOS build.
+- Unity 6000.7.0f1 with URP 17.7 only.
+- ML deformer: not built.
+- Customizable characters are experimental: there is no compiler or graph editor yet.
+- See "Known issues" in `docs/STATUS.md` (open items and timing targets that are missed under load).
+
+### Install
+
+See `README.md` (Package Manager git URLs, one per package, and a quick start).

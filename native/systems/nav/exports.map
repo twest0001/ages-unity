@@ -1,0 +1,4 @@
+{
+  global: ages_plugin_get;
+  local: *;
+};

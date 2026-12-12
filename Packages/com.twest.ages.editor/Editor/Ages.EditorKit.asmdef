@@ -1,0 +1,8 @@
+{
+    "name": "Ages.EditorKit",
+    "rootNamespace": "Ages.EditorKit",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

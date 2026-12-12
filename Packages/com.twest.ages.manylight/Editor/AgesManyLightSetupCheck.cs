@@ -1,0 +1,48 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+//
+// Project setup problems that would leave the many lights dark or missing.
+using System.Collections.Generic;
+using Ages.EditorKit;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Ages.ManyLight.Editor
+{
+    static class AgesManyLightSetupCheck
+    {
+        // A list, not an iterator: URP hands out its renderers as a span.
+        public static List<AgesIssue> Issues()
+        {
+            var issues = new List<AgesIssue>();
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp))
+            {
+                issues.Add(AgesIssue.Error("The active render pipeline is not URP. Assign a URP asset in Project Settings > Graphics."));
+                return issues;
+            }
+
+            bool found = false, deferred = false;
+            foreach (var data in urp.rendererDataList)
+            {
+                if (!(data is UniversalRendererData renderer)) continue;
+                foreach (var feature in renderer.rendererFeatures)
+                {
+                    if (!(feature is AgesManyLightRendererFeature) || !feature.isActive) continue;
+                    found = true;
+                    deferred |= renderer.renderingMode == RenderingMode.Deferred ||
+                                renderer.renderingMode == RenderingMode.DeferredPlus;
+                    if (!deferred)
+                        issues.Add(AgesIssue.Error("The renderer is not Deferred or Deferred+. Many Lights reads the G-buffer and does nothing otherwise.", renderer));
+                }
+            }
+            if (!found)
+                issues.Add(AgesIssue.Warning("No active AGES Many Lights feature on the URP renderers. Add it with Add Renderer Feature.", urp));
+            if (!SystemInfo.supportsComputeShaders)
+                issues.Add(AgesIssue.Error("This device has no compute shader support."));
+            if (!SystemInfo.supportsInlineRayTracing)
+                issues.Add(AgesIssue.Info("No inline ray tracing here: shadows come from screen traces only, so occluders outside the screen do not shadow."));
+            return issues;
+        }
+    }
+}

@@ -1,0 +1,407 @@
+// AGES: derived from Unreal Engine 5.9.0 source, tag 5.9.0-release, commit 3eff67728f3af055923319b71972e86b39cc77bd
+// Original: Engine/Shaders/Private/PostProcessAmbientOcclusion.usf (GTAO entry points)
+// Modified Code / Licensed Technology under the Unreal Engine EULA only
+// (see LICENSE-UnrealEngine-EULA.md). Not covered by the AGES licence.
+// Copyright Epic Games, Inc. All Rights Reserved.
+// Use of this file is governed by the Unreal Engine End User License Agreement in LICENSE.txt (https://www.unrealengine.com/eula), unless a custom license from Epic governs your use.
+//
+// Modified by AGES: engine-neutral bindings; tap count is a runtime value; Substrate
+// and mobile removed; one spatial pass that also applies power and intensity when
+// the filter is off; our own depth-aware upsample.
+//
+// Pass order: GTAOCombinedCS (or HorizonSearchCS then GTAOInnerIntegrateCS),
+// GTAOSpatialFilterCS, GTAOTemporalFilterCS, GTAOUpsampleCS. Values are stored
+// times 2/pi up to the spatial pass, which decodes them. Use GTAOCombinedCS unless
+// ao_num_angles is 1 or 2: the split passes hold two horizon pairs a quarter turn
+// apart (as in the source), and the Ultra preset asks for four angles.
+#pragma kernel GTAOCombinedCS
+#pragma kernel HorizonSearchCS
+#pragma kernel GTAOInnerIntegrateCS
+#pragma kernel GTAOSpatialFilterCS
+#pragma kernel GTAOTemporalFilterCS
+#pragma kernel GTAOUpsampleCS
+
+#include "../../ShaderLibrary/ages_sslight_common.hlsl"
+
+#define AGES_SS_AO_SPATIAL     (1u << 0)
+#define AGES_SS_AO_USE_NORMALS (1u << 3)
+#define GTAO_MAX_PIXEL_SCREEN_RADIUS 256.0
+
+Texture2D<float> AgesSS_HzbFurthest;
+Texture2D<float4> AgesSS_HorizonsTexture; // GTAOInnerIntegrateCS
+Texture2D<float> AgesSS_AoInput;          // spatial, temporal, upsample
+Texture2D<float> AgesSS_AoHistory;
+uint AgesSS_AoHistoryValid;               // 0 (also when unset): ignore the history
+
+RWTexture2D<float> AgesSS_AOOutput;
+RWTexture2D<float4> AgesSS_HorizonsOutput;
+
+float2 AoSize() { return AgesSS_GtaoParams[2].xy; }
+float2 AoInvSize() { return AgesSS_GtaoParams[2].zw; }
+
+// Centre of an AO texel in viewport uv, nudged off the full-resolution pixel edge.
+float2 AoUv(uint2 id) { return (float2(id) + 0.5 + 0.125) * AoInvSize(); }
+
+float DeviceDepthAt(float2 uv)
+{
+    int2 p = clamp(int2(uv * AgesSS_Viewport.xy), 0, int2(AgesSS_Viewport.xy) - 1);
+    return AGES_SSLIGHT_LOAD_DEPTH(p);
+}
+
+float3 ViewPosAtZ(float2 uv, float z)
+{
+    float2 ndc = AgesSSUvToNdc(uv) - 2.0 * AgesSS_Jitter.xy * AgesSS_Viewport.zw;
+    float2 xy = ndc * AgesSS_Unproject.xy + AgesSS_Unproject.zw;
+    return float3(xy * (AgesSSOrtho() ? 1.0 : z), z);
+}
+
+float HzbViewZ(float2 uv, float mip)
+{
+    float k = AgesSS_HzbFurthest.SampleLevel(sampler_PointClamp, uv * AgesSS_HzbScale.xy, mip);
+    return AgesSSViewZ(AgesSSDepthK(k));
+}
+
+float SmallerAbsDelta(float left, float mid, float right)
+{
+    float a = mid - left;
+    float b = right - mid;
+    return abs(a) < abs(b) ? a : b;
+}
+
+float3 ViewNormalAt(float2 uv, float3 position)
+{
+    if ((AgesSS_AoInfo.x & AGES_SS_AO_USE_NORMALS) != 0u)
+        return AGES_SSLIGHT_LOAD_VIEW_NORMAL(int2(uv * AgesSS_Viewport.xy));
+
+    float2 du = float2(AgesSS_Viewport.z, 0.0);
+    float2 dv = float2(0.0, -AgesSSViewUpSign() * AgesSS_Viewport.w); // down the view
+    float d = DeviceDepthAt(uv);
+    float ddx_d = SmallerAbsDelta(DeviceDepthAt(uv - du), d, DeviceDepthAt(uv + du));
+    float ddy_d = SmallerAbsDelta(DeviceDepthAt(uv - dv), d, DeviceDepthAt(uv + dv));
+    float3 right = AgesSSViewPosition(uv + du, d + ddx_d) - position;
+    float3 down = AgesSSViewPosition(uv + dv, d + ddy_d) - position;
+    return normalize(cross(right, down));
+}
+
+// Two horizons along +dir and -dir (dir in viewport uv per step pixel).
+float2 SearchForLargestAngleDual(uint steps, float2 uv, float2 dir, float step_radius, float initial_offset,
+                                 float3 view_pos, float3 view_dir, float attenuation)
+{
+    float2 best = float2(-1.0, -1.0);
+    float thickness = AgesSS_GtaoParams[1].y;
+
+    [loop] for (uint i = 1; i < steps + 1; i++)
+    {
+        float2 offset = dir * max(step_radius * (float(i) + initial_offset), float(i + 1));
+        offset.y *= AgesSSViewUpSign();
+        float4 uv2 = uv.xyxy + float4(offset, -offset);
+
+        float mip = steps <= 4u ? 2.0 : (steps <= 6u ? 1.0 : 0.0); // fewer taps, coarser depth
+        if (i == 2) mip += 1.0;
+        if (i > 3) mip += 2.0;
+
+        [unroll] for (uint side = 0; side < 2; side++)
+        {
+            float2 at = side == 0 ? uv2.xy : uv2.zw;
+            float3 v = ViewPosAtZ(at, HzbViewZ(at, mip)) - view_pos;
+            float len_sq = dot(v, v);
+            float falloff = saturate(len_sq * attenuation);
+            if (falloff < 1.0)
+            {
+                float angle = dot(v, view_dir) * rsqrt(len_sq + 0.0001);
+                float current = side == 0 ? best.x : best.y;
+                angle = lerp(angle, current, falloff);
+                // Thickness heuristic: a horizon that falls again is partly let go.
+                current = angle > current ? angle : lerp(angle, current, thickness);
+                if (side == 0) best.x = current; else best.y = current;
+            }
+        }
+    }
+    return acos(clamp(best, -1.0, 1.0));
+}
+
+float ComputeInnerIntegral(float2 angles, float2 screen_dir, float3 view_dir, float3 normal)
+{
+    float3 plane_normal = normalize(cross(float3(screen_dir, 0.0), view_dir));
+    float3 perp = cross(view_dir, plane_normal);
+    float3 projected = normal - plane_normal * dot(normal, plane_normal);
+
+    float len = length(projected) + 0.000001;
+    float cos_ang = dot(projected, perp) / len;
+    float gamma = acos(clamp(cos_ang, -1.0, 1.0)) - 0.5 * AGES_SS_PI;
+    float cos_gamma = dot(projected, view_dir) / len;
+    float sin_gamma = cos_ang * -2.0;
+
+    // Clamp to the normal's hemisphere.
+    angles.x = gamma + max(-angles.x - gamma, -0.5 * AGES_SS_PI);
+    angles.y = gamma + min(angles.y - gamma, 0.5 * AGES_SS_PI);
+
+    return len * 0.25 *
+        ((angles.x * sin_gamma + cos_gamma - cos(2.0 * angles.x - gamma)) +
+         (angles.y * sin_gamma + cos_gamma - cos(2.0 * angles.y - gamma)));
+}
+
+// xy direction, z step offset. A fixed spatial pattern rotated per frame.
+float3 RandomVector(uint2 pixel)
+{
+    pixel.y = 16384u - pixel.y;
+    float noise = frac(52.9829189 * frac(float(pixel.x) * 0.06711056 + float(pixel.y) * 0.00583715));
+    float2 dir = float2(cos(noise * AGES_SS_PI), sin(noise * AGES_SS_PI));
+    float c = AgesSS_GtaoParams[0].x;
+    float s = AgesSS_GtaoParams[0].y;
+    float offset = 0.25 * float((pixel.y - pixel.x) & 3u);
+    return float3(dot(dir, float2(c, -s)), dot(dir, float2(s, c)), frac(offset + AgesSS_GtaoParams[0].z));
+}
+
+float2 RotateByStep(float2 dir)
+{
+    float s = AgesSS_GtaoParams[4].z;
+    float c = AgesSS_GtaoParams[4].w;
+    return float2(dir.x * c - dir.y * s, dir.x * s + dir.y * c);
+}
+
+float FadeByDistance(float ao, float view_z)
+{
+    return lerp(ao, 1.0, saturate(view_z * AgesSS_AoFade.x + AgesSS_AoFade.y));
+}
+
+struct GtaoPixel
+{
+    float2 uv;
+    float view_z;
+    float3 position;
+    float3 view_dir;
+    float step_radius;
+    float attenuation;
+    float3 random;
+};
+
+bool SetupPixel(uint2 id, out GtaoPixel p)
+{
+    p = (GtaoPixel)0;
+    p.uv = AoUv(id);
+    float d = DeviceDepthAt(p.uv);
+    p.view_z = AgesSSViewZ(d);
+    // The far plane, or beyond the fade distance: unoccluded.
+    if (AgesSSDepthK(d) <= 0.0 || p.view_z * AgesSS_AoFade.x + AgesSS_AoFade.y >= 1.0)
+        return false;
+
+    p.position = AgesSSViewPosition(p.uv, d);
+    p.view_dir = normalize(-p.position);
+    float radius = AgesSS_GtaoParams[3].y;
+    float taps = float(AgesSS_AoInfo.y);
+    float pixels = radius * AgesSS_AoFade.w / (AgesSSOrtho() ? 1.0 : p.view_z);
+    pixels = max(min(pixels, GTAO_MAX_PIXEL_SCREEN_RADIUS), taps);
+    p.step_radius = pixels / (taps + 1.0);
+    p.attenuation = 2.0 / (radius * radius);
+    p.random = RandomVector(id);
+    return true;
+}
+
+float2 Horizons(GtaoPixel p, float2 screen_dir)
+{
+    // The radius is in AO pixels and is applied to full-resolution pixels, as in the source.
+    return SearchForLargestAngleDual(AgesSS_AoInfo.y, p.uv, screen_dir * AgesSS_Viewport.zw, p.step_radius,
+                                     p.random.z, p.position, p.view_dir, p.attenuation);
+}
+
+[numthreads(8, 8, 1)]
+void GTAOCombinedCS(uint3 id : SV_DispatchThreadID)
+{
+    GtaoPixel p;
+    if (!SetupPixel(id.xy, p))
+    {
+        AgesSS_AOOutput[id.xy] = 1.0;
+        return;
+    }
+    float3 normal = ViewNormalAt(p.uv, p.position);
+    uint angles = (uint)AgesSS_GtaoParams[4].y;
+    float2 screen_dir = p.random.xy;
+    float sum = 0.0;
+    [loop] for (uint a = 0; a < angles; a++)
+    {
+        sum += ComputeInnerIntegral(Horizons(p, screen_dir), screen_dir, p.view_dir, normal);
+        screen_dir = RotateByStep(screen_dir);
+        p.random.z = frac(p.random.z + 0.617);
+    }
+    float ao = sum / float(angles) * (2.0 / AGES_SS_PI);
+    AgesSS_AOOutput[id.xy] = FadeByDistance(ao, p.view_z);
+}
+
+[numthreads(8, 8, 1)]
+void HorizonSearchCS(uint3 id : SV_DispatchThreadID)
+{
+    GtaoPixel p;
+    float4 horizons = 0.0;
+    if (SetupPixel(id.xy, p))
+    {
+        horizons.xy = Horizons(p, p.random.xy) / AGES_SS_PI;
+        if (AgesSS_GtaoParams[4].y > 1.0)
+            horizons.zw = Horizons(p, RotateByStep(p.random.xy)) / AGES_SS_PI;
+    }
+    AgesSS_HorizonsOutput[id.xy] = horizons;
+}
+
+[numthreads(8, 8, 1)]
+void GTAOInnerIntegrateCS(uint3 id : SV_DispatchThreadID)
+{
+    GtaoPixel p;
+    if (!SetupPixel(id.xy, p))
+    {
+        AgesSS_AOOutput[id.xy] = 1.0;
+        return;
+    }
+    float4 angles = AgesSS_HorizonsTexture.Load(int3(id.xy, 0)) * AGES_SS_PI;
+    float3 normal = ViewNormalAt(p.uv, p.position);
+    float2 screen_dir = p.random.xy;
+    float ao = ComputeInnerIntegral(angles.xy, screen_dir, p.view_dir, normal);
+    if (AgesSS_GtaoParams[4].y > 1.0)
+    {
+        screen_dir = float2(-screen_dir.y, screen_dir.x);
+        ao = 0.5 * (ao + ComputeInnerIntegral(angles.zw, screen_dir, p.view_dir, normal));
+    }
+    AgesSS_AOOutput[id.xy] = FadeByDistance(ao * (2.0 / AGES_SS_PI), p.view_z);
+}
+
+// ---- spatial filter: 16x8 group with a 2 pixel apron --------------------------
+
+#define LDS_WIDTH 20
+#define LDS_HEIGHT 12
+groupshared float s_AO[LDS_WIDTH * LDS_HEIGHT];
+groupshared float s_Z[LDS_WIDTH * LDS_HEIGHT];
+
+[numthreads(16, 8, 1)]
+void GTAOSpatialFilterCS(uint index : SV_GroupIndex, uint3 group : SV_GroupID,
+                         uint3 id : SV_DispatchThreadID, uint3 local : SV_GroupThreadID)
+{
+    int2 origin = int2(group.xy) * int2(16, 8) - 2;
+    int2 limit = int2(AoSize()) - 1;
+    // 128 threads fill 240 cells, two each.
+    [unroll] for (uint c = 0; c < 2; c++)
+    {
+        uint cell = index * 2 + c;
+        if (cell < LDS_WIDTH * LDS_HEIGHT)
+        {
+            int2 p = clamp(origin + int2(cell % LDS_WIDTH, cell / LDS_WIDTH), 0, limit);
+            s_AO[cell] = AgesSS_AoInput.Load(int3(p, 0));
+            s_Z[cell] = DeviceDepthAt((float2(p) + 0.5) * AoInvSize());
+        }
+    }
+    GroupMemoryBarrierWithGroupSync();
+
+    int centre = int(local.x) + 2 + (int(local.y) + 2) * LDS_WIDTH;
+    float sum = s_AO[centre];
+
+    if ((AgesSS_AoInfo.x & AGES_SS_AO_SPATIAL) != 0u)
+    {
+        float z = s_Z[centre];
+
+        // Depth slope from whichever side extrapolates to the centre better.
+        float2 slope;
+        {
+            float m2 = s_Z[centre - 2], m1 = s_Z[centre - 1], p1 = s_Z[centre + 1], p2 = s_Z[centre + 2];
+            slope.x = abs(m1 + (m1 - m2) - z) < abs(p1 + (p1 - p2) - z) ? m1 - m2 : p2 - p1;
+            m2 = s_Z[centre - 2 * LDS_WIDTH];
+            m1 = s_Z[centre - LDS_WIDTH];
+            p1 = s_Z[centre + LDS_WIDTH];
+            p2 = s_Z[centre + 2 * LDS_WIDTH];
+            slope.y = abs(m1 + (m1 - m2) - z) < abs(p1 + (p1 - p2) - z) ? m1 - m2 : p2 - p1;
+        }
+
+        int lo = -2;
+        int hi = AgesSS_AoInfo.z >= 5u ? 2 : 1;
+        float total = 0.0;
+        float weights = 0.0;
+        [loop] for (int y = lo; y <= hi; y++)
+        {
+            [loop] for (int x = lo; x <= hi; x++)
+            {
+                int cell = centre + x + y * LDS_WIDTH;
+                float plane = z + slope.x * x + slope.y * y;
+                float w = 1.0 - saturate(abs(plane - s_Z[cell]) * 20000.0);
+                total += s_AO[cell] * w;
+                weights += w;
+            }
+        }
+        if (weights > 0.0)
+            sum = total / weights;
+    }
+
+    float ao = sum * (0.5 * AGES_SS_PI);
+    ao = 1.0 - (1.0 - pow(abs(ao), AgesSS_AoParams.y * 0.5)) * AgesSS_AoParams.x;
+    AgesSS_AOOutput[id.xy] = saturate(ao);
+}
+
+// ---- temporal filter ----------------------------------------------------------
+
+float HistoryClamped(float2 uv, float lo, float hi)
+{
+    float2 pixel = uv * AoSize() - 0.5;
+    float2 base = floor(pixel);
+    float2 f = pixel - base;
+    int2 limit = int2(AoSize()) - 1;
+    float4 h;
+    [unroll] for (uint i = 0; i < 4; i++)
+        h[i] = AgesSS_AoHistory.Load(int3(clamp(int2(base) + int2(i & 1u, i >> 1u), 0, limit), 0));
+    h = clamp(h, lo, hi);
+    float4 w = float4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+    return dot(h, w);
+}
+
+[numthreads(8, 8, 1)]
+void GTAOTemporalFilterCS(uint3 id : SV_DispatchThreadID)
+{
+    float2 uv = AoUv(id.xy);
+    float now = AgesSS_AoInput.Load(int3(id.xy, 0));
+    if (AgesSS_AoHistoryValid == 0u)
+    {
+        AgesSS_AOOutput[id.xy] = now;
+        return;
+    }
+
+    float depth = DeviceDepthAt(uv);
+    float2 previous = AgesSSPreviousUv(uv, depth);
+    float2 velocity = uv - previous;
+    float speed = saturate(length(velocity) * 100.0);  // AGES-AXIS-OK: uv velocity sensitivity
+
+    float2 destination = previous - AgesSSPreviousUv(previous, DeviceDepthAt(previous));
+    float2 delta = velocity - destination;
+    float agree = 1.0 - saturate(abs(delta.x + delta.y) * 100.0);  // AGES-AXIS-OK: uv velocity sensitivity
+
+    float range = lerp(0.1, 0.0, speed);
+    float lo = saturate(now - range);
+    float hi = saturate(now + range);
+
+    float here = clamp(AgesSS_AoHistory.SampleLevel(sampler_LinearClamp, uv, 0), lo, hi);
+    float there = all(previous == saturate(previous)) ? HistoryClamped(previous, lo, hi) : now;
+    float history = lerp(here, there, agree);
+
+    AgesSS_AOOutput[id.xy] = lerp(history, now, AgesSS_GtaoParams[4].x);
+}
+
+// ---- upsample to the viewport (AGES) ------------------------------------------
+
+[numthreads(8, 8, 1)]
+void GTAOUpsampleCS(uint3 id : SV_DispatchThreadID)
+{
+    float2 uv = (float2(id.xy) + 0.5) * AgesSS_Viewport.zw;
+    float z = AgesSSViewZ(AGES_SSLIGHT_LOAD_DEPTH(int2(id.xy)));
+    float2 pixel = uv * AoSize() - 0.5;
+    float2 base = floor(pixel);
+    float2 f = pixel - base;
+    int2 limit = int2(AoSize()) - 1;
+
+    float total = 0.0;
+    float weights = 0.0;
+    [unroll] for (uint i = 0; i < 4; i++)
+    {
+        int2 offset = int2(i & 1u, i >> 1u);
+        int2 p = clamp(int2(base) + offset, 0, limit);
+        float bilinear = (offset.x ? f.x : 1.0 - f.x) * (offset.y ? f.y : 1.0 - f.y);
+        float zi = AgesSSViewZ(DeviceDepthAt((float2(p) + 0.5) * AoInvSize()));
+        float w = (bilinear + 0.001) / (abs(zi - z) / max(abs(z), 0.0001) + 0.001);
+        total += AgesSS_AoInput.Load(int3(p, 0)) * w;
+        weights += w;
+    }
+    AgesSS_AOOutput[id.xy] = total / weights;
+}

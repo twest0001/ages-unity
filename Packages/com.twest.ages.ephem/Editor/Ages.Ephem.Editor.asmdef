@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Ephem.Editor",
+    "rootNamespace": "Ages.Ephem.Editor",
+    "references": ["Ages.Ephem.Runtime", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Unity.Burst"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

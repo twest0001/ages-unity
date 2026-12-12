@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="rt-root" class="rt-root">
+        <ui:VisualElement name="rt-track" class="rt-track" />
+        <ui:VisualElement class="rt-row">
+            <ui:Button name="rt-back" class="rt-button" />
+            <ui:Button name="rt-play" class="rt-button rt-play" />
+            <ui:Button name="rt-forward" class="rt-button" />
+            <ui:DropdownField name="rt-speed" class="rt-speed" />
+            <ui:Label name="rt-time" class="rt-time" />
+            <ui:Label name="rt-pending" class="rt-pending" />
+            <ui:Button name="rt-live" class="rt-button rt-live" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

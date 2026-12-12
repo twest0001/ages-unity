@@ -1,0 +1,6 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Compiles the cloud shadow temporal kernel on its own for
+// AgesSkyCloudShadowTemporalValidate.cs.
+#pragma kernel AgesSkyCloudShadowTemporal0CS
+
+#include "../../Shaders/EpicDerived/Clouds/AgesSkyCloudShadows.hlsl"

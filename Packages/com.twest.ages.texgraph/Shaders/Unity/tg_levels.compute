@@ -1,0 +1,13 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// The included EpicDerived file is under the Unreal Engine EULA only.
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+#include "Packages/com.twest.ages.texgraph/Shaders/EpicDerived/Levels.hlsl"
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    float4 c = AGES_TG_SAMPLE(0, uv);
+    bool gray = AGES_TG_IS_GRAY(0) && !AGES_TG_IS_CONSTANT(0);
+    return AgesTgLevels(c, gray ? c.r : ages_tg_luma(c.rgb), gray, _TgParam[0].x, _TgParam[1].x, _TgParam[2].x, _TgParam[3].x, _TgParam[4].x);
+}

@@ -1,0 +1,8 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: Unity adapter. Compiles EpicDerived/Classify/Classification.hlsl.
+#pragma kernel AgesMLDownsample
+#pragma kernel AgesMLClassify
+#pragma multi_compile _ _GBUFFER_NORMALS_OCT
+
+#include "Packages/com.twest.ages.manylight/Shaders/Unity/AgesMLUrpGeometry.hlsl"
+#include "Packages/com.twest.ages.manylight/Shaders/EpicDerived/Classify/Classification.hlsl"

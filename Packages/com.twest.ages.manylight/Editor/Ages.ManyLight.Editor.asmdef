@@ -1,0 +1,16 @@
+{
+  "name": "Ages.ManyLight.Editor",
+  "rootNamespace": "Ages.ManyLight.Editor",
+  "references": [
+    "Ages.Runtime",
+    "Ages.Editor",
+    "Ages.EditorKit",
+    "Ages.EditorKit.Runtime",
+    "Ages.ManyLight.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.Mathematics"
+  ],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

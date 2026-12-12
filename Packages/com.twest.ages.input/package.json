@@ -1,0 +1,20 @@
+{
+  "name": "com.twest.ages.input",
+  "version": "0.1.0",
+  "displayName": "AGES Input Mapping",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Actions, prioritised mapping contexts, modifiers, triggers, chords and key remapping on top of the Input System.",
+  "unity": "6000.7",
+  "license": "MIT (C# binding); Unreal Engine EULA only (the ages_input native library)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.burst": "2.0.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.inputsystem": "6.7.0",
+    "com.unity.mathematics": "1.4.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

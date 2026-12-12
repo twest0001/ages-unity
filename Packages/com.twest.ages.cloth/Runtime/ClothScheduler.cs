@@ -1,0 +1,407 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
+using Unity.Jobs;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.Jobs;
+using Debug = UnityEngine.Debug;
+
+namespace Ages.Cloth
+{
+    /// <summary>How a frame is stepped. Both give bit-identical results.</summary>
+    public enum ClothSchedule
+    {
+        /// <summary>Burst jobs, one per cloth (step_range), then deform jobs; the main thread stays free.</summary>
+        Jobs,
+        /// <summary>The library's MAIN step, which fans out itself through the host's parallel_for.</summary>
+        Step,
+    }
+
+    /// <summary>
+    /// Runs the cloth frame for a set of AgesCloth components: Tick gathers bones and colliders
+    /// and starts the step and deform work, Finish waits for it and uploads the vertices.
+    /// AgesClothWorld drives one in play mode; the editor preview and validators drive their own.
+    /// </summary>
+    public sealed unsafe class ClothScheduler : IDisposable
+    {
+        public ClothSchedule schedule = ClothSchedule.Jobs;
+        /// <summary>5.9 MaxPhysicsDeltaTime, seconds.</summary>
+        public float maxDeltaTime = 1f / 30f;
+        /// <summary>Record contacts and self-collision pairs for the debug lines (costs time).</summary>
+        public bool recordDebug;
+
+        readonly List<ClothBody> _bodies = new List<ClothBody>();
+        readonly List<ClothBody> _active = new List<ClothBody>();
+        readonly ClothWorldColliders _worldQuery = new ClothWorldColliders();
+        bool _dirty = true, _inFlight, _disposed;
+        JobHandle _job;
+
+        TransformAccessArray _transforms;
+        NativeArray<int> _componentOf, _componentIndex, _status, _deformStatus;
+        NativeArray<int2> _bones;
+        NativeArray<float4x4> _localToWorld, _worldToComponent;
+        NativeArray<AgesTransform> _boneResults;
+        NativeArray<AgesClothStepItem> _items;
+        NativeArray<AgesClothStepResult> _results;
+        NativeArray<AgesClothDeformItem> _deformItems;
+        NativeArray<AgesClothCollider> _world;
+        NativeArray<AgesClothCommand> _commands;
+        NativeArray<ClothVertex> _vertices;
+        NativeArray<AgesClothStepFrame> _stepFrame;
+        NativeArray<AgesClothDeformFrame> _deformFrame;
+        int _boneTotal, _vertexTotal, _worldTotal;
+
+        /// <summary>Main-thread milliseconds of the last Tick and Finish.</summary>
+        public double TickMilliseconds { get; private set; }
+        public double FinishMilliseconds { get; private set; }
+        public int ClothCount => _active.Count;
+        public int VertexCount => _vertexTotal;
+
+        public ClothScheduler()
+        {
+            ClothSystem.Releasing += ReleaseInstances;
+        }
+
+        public void Add(AgesCloth cloth)
+        {
+            if (!cloth || cloth.Owner == this) return;
+            cloth.Owner?.Remove(cloth);
+            Finish();
+            var body = new ClothBody(cloth);
+            cloth.Owner = this;
+            cloth.Body = body;
+            _bodies.Add(body);
+        }
+
+        public void Remove(AgesCloth cloth)
+        {
+            if (!cloth || cloth.Owner != this) return;
+            Finish();
+            var body = cloth.Body;
+            if (body != null)
+            {
+                body.Dispose();
+                _bodies.Remove(body);
+                _active.Remove(body);
+                _dirty = true;
+            }
+            cloth.Body = null;
+            cloth.Owner = null;
+        }
+
+        /// <summary>Starts one frame of every cloth.</summary>
+        public void Tick(float deltaTime, float time)
+        {
+            if (_disposed) return;
+            Finish();
+            long start = Stopwatch.GetTimestamp();
+            SyncBodies();
+            if (_dirty) Layout();
+            int n = _active.Count;
+            if (n == 0) return;
+
+            var system = ClothSystem.Handle;
+            system.Complete();
+            SendCommands(system);
+            FillItems(deltaTime, time);
+            _status[0] = 0;
+
+            var gather = new ClothGatherJob
+            {
+                ComponentOf = _componentOf, LocalToWorld = _localToWorld, WorldToComponent = _worldToComponent,
+            }.ScheduleReadOnly(_transforms, 32);
+            var bones = new ClothBoneJob
+            {
+                Bones = _bones, LocalToWorld = _localToWorld, WorldToComponent = _worldToComponent, Result = _boneResults,
+            }.Schedule(_boneTotal, 64, gather);
+            var items = new ClothItemJob
+            {
+                ComponentIndex = _componentIndex, LocalToWorld = _localToWorld, Items = _items,
+            }.Schedule(n, 16, gather);
+            var ready = JobHandle.CombineDependencies(bones, items);
+
+            var step = (AgesClothStepFrame*)_stepFrame.GetUnsafePtr();
+            var deform = (AgesClothDeformFrame*)_deformFrame.GetUnsafePtr();
+            FillFrames(step, deform);
+
+            JobHandle stepped;
+            if (schedule == ClothSchedule.Step)
+            {
+                ready.Complete();
+                _status[0] = Math.Min(0, system.Api.step(system.Context, step));
+                stepped = default;
+            }
+            else
+                stepped = new ClothStepJob { Frame = step, Status = _status }.Schedule(n, 1, ready);
+
+            _job = new ClothDeformJob { Frame = deform, Status = _deformStatus }.Schedule(n, 1, stepped);
+            system.AddDependency(_job);
+            _inFlight = true;
+            JobHandle.ScheduleBatchedJobs();
+            TickMilliseconds = Since(start);
+        }
+
+        /// <summary>Waits for the frame in flight and uploads its vertices. Safe to call twice.</summary>
+        public void Finish()
+        {
+            if (!_inFlight) return;
+            long start = Stopwatch.GetTimestamp();
+            _job.Complete();
+            _job = default;
+            _inFlight = false;
+            AgesHost.DrainLog();
+            if (_status[0] < 0) Debug.LogWarning($"[ages] cloth step: {AgesCore.ResultName(_status[0])} ({_status[0]})");
+
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var body = _active[i];
+                var r = _results[i];
+                body.Report(r.result, "step");
+                body.Report(_deformStatus[i], "deform");
+                if (r.result < 0 || body.Render == null || !body.Cloth) continue;
+                // A disabled instance is not stepped: its result is empty and the old bounds hold.
+                if ((r.flags & AgesClothH.AGES_CLOTH_STATE_ENABLED) != 0)
+                {
+                    body.LastFlags = r.flags;
+                    var bounds = new Bounds();
+                    bounds.SetMinMax(new Vector3(r.bounds_min.x, r.bounds_min.y, r.bounds_min.z),
+                        new Vector3(r.bounds_max.x, r.bounds_max.y, r.bounds_max.z));
+                    body.WorldBounds = bounds;
+                    body.Render.Mesh.bounds = ToLocal(body.Component.worldToLocalMatrix, bounds);
+                }
+                if (_deformStatus[i] >= 0) body.Render.Upload(_vertices, body.VertexOffset);
+            }
+            FinishMilliseconds = Since(start);
+        }
+
+        static double Since(long start) => (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
+
+        static Bounds ToLocal(Matrix4x4 m, Bounds world)
+        {
+            var e = world.extents;
+            var extents = new Vector3(
+                Mathf.Abs(m.m00) * e.x + Mathf.Abs(m.m01) * e.y + Mathf.Abs(m.m02) * e.z,
+                Mathf.Abs(m.m10) * e.x + Mathf.Abs(m.m11) * e.y + Mathf.Abs(m.m12) * e.z,
+                Mathf.Abs(m.m20) * e.x + Mathf.Abs(m.m21) * e.y + Mathf.Abs(m.m22) * e.z);
+            return new Bounds(m.MultiplyPoint3x4(world.center), extents * 2);
+        }
+
+        void SyncBodies()
+        {
+            if (_bodies.Count == 0) return;
+            ClothSystem.Handle.Complete();
+            for (int i = 0; i < _bodies.Count; i++)
+            {
+                var body = _bodies[i];
+                if (!body.NeedsRebuild()) continue;
+                body.Create();
+                _dirty = true;
+            }
+        }
+
+        /// <summary>Rebuilds the shared arrays after cloths come, go or change.</summary>
+        void Layout()
+        {
+            _dirty = false;
+            _active.Clear();
+            foreach (var b in _bodies)
+                if (b.Created)
+                    _active.Add(b);
+
+            int n = _active.Count, transforms = 0, worlds = 0;
+            _boneTotal = 0;
+            _vertexTotal = 0;
+            foreach (var b in _active) transforms += 1 + b.Skeleton.Count;
+            if (_transforms.isCreated) _transforms.Dispose();
+            if (n == 0) return;
+
+            var list = new Transform[transforms];
+            AgesCore.Reserve(ref _componentOf, transforms);
+            AgesCore.Reserve(ref _localToWorld, transforms);
+            AgesCore.Reserve(ref _worldToComponent, n);
+            AgesCore.Reserve(ref _componentIndex, n);
+            AgesCore.Reserve(ref _bones, transforms - n);
+            AgesCore.Reserve(ref _boneResults, transforms - n);
+            int at = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var b = _active[i];
+                _componentIndex[i] = at;
+                _componentOf[at] = i;
+                list[at++] = b.Component;
+                b.BoneOffset = _boneTotal;
+                foreach (var t in b.Skeleton)
+                {
+                    _bones[_boneTotal++] = new int2(i, at);
+                    _componentOf[at] = -1;
+                    list[at++] = t;
+                }
+                b.VertexOffset = _vertexTotal;
+                _vertexTotal += b.Render.VertexCount;
+                b.WorldSlot = b.WorldCollision ? worlds++ : -1;
+            }
+            _transforms = new TransformAccessArray(list);
+
+            _worldTotal = worlds * (int)AgesClothH.AGES_CLOTH_MAX_WORLD_COLLIDERS;
+            AgesCore.Reserve(ref _items, n);
+            AgesCore.Reserve(ref _deformStatus, n);
+            AgesCore.Reserve(ref _results, n);
+            AgesCore.Reserve(ref _deformItems, n);
+            AgesCore.Reserve(ref _commands, n * ClothBody.MaxCommands);
+            AgesCore.Reserve(ref _world, _worldTotal);
+            AgesCore.Reserve(ref _vertices, _vertexTotal);
+            if (!_status.IsCreated) _status = new NativeArray<int>(1, Allocator.Persistent);
+            if (!_stepFrame.IsCreated) _stepFrame = new NativeArray<AgesClothStepFrame>(1, Allocator.Persistent);
+            if (!_deformFrame.IsCreated) _deformFrame = new NativeArray<AgesClothDeformFrame>(1, Allocator.Persistent);
+            // Rest data: what a binding without tangents leaves untouched.
+            foreach (var b in _active)
+            {
+                var data = b.Cloth.asset.render;
+                for (int v = 0; v < b.Render.VertexCount; v++) _vertices[b.VertexOffset + v] = ClothRenderCopy.Rest(data, v);
+            }
+        }
+
+        void SendCommands(SystemHandle<AgesClothApi> system)
+        {
+            var commands = (AgesClothCommand*)_commands.GetUnsafePtr();
+            int count = 0;
+            for (int i = 0; i < _active.Count; i++) count += _active[i].Update(commands + count);
+            if (count == 0) return;
+            int r = system.Api.instances_command(system.Context, commands, (uint)count);
+            if (r < 0) Debug.LogWarning($"[ages] cloth instances_command: {AgesCore.ResultName(r)} ({r})");
+        }
+
+        void FillItems(float deltaTime, float time)
+        {
+            var gravity = Physics.gravity;
+            var physics = Physics.defaultPhysicsScene;
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var body = _active[i];
+                var cloth = body.Cloth;
+                var item = new AgesClothStepItem
+                {
+                    instance = body.Handle,
+                    gravity = ClothCook.Vec(gravity),
+                    dt = deltaTime,
+                    wind_velocity = ClothCook.Vec(AgesClothWind.Sample(body.WorldBounds.center, time)),
+                    flags = cloth.PendingStepFlags,
+                    bone_offset = (uint)body.BoneOffset,
+                    velocity_scale = cloth.velocityScale,
+                };
+                cloth.PendingStepFlags = 0;
+                if (!cloth.updateWhenOffscreen && Application.isPlaying && !body.Render.Renderer.isVisible)
+                    item.flags |= AgesClothH.AGES_CLOTH_STEP_NO_SIMULATE;
+                if (body.WorldSlot >= 0)
+                {
+                    int offset = body.WorldSlot * (int)AgesClothH.AGES_CLOTH_MAX_WORLD_COLLIDERS;
+                    var query = body.WorldBounds;
+                    query.Expand(cloth.worldQueryPadding * 2);
+                    item.world_collider_offset = (uint)offset;
+                    item.world_collider_count = (uint)_worldQuery.Gather(physics, query, cloth.worldCollision,
+                        body.CharacterRoot, _world, offset);
+                }
+                _items[i] = item;
+                _results[i] = default;
+                _deformItems[i] = new AgesClothDeformItem
+                {
+                    instance = body.Handle,
+                    binding_id = body.BindingId,
+                    vertex_offset = (uint)body.VertexOffset,
+                    bone_offset = (uint)body.BoneOffset,
+                    space = AgesClothH.AGES_CLOTH_SPACE_COMPONENT,
+                };
+            }
+        }
+
+        void FillFrames(AgesClothStepFrame* step, AgesClothDeformFrame* deform)
+        {
+            // The bone and item jobs are already scheduled and write these arrays; only jobs that depend on them use the
+            // pointers, so they are taken without the safety check (a checked pointer throws here in the editor).
+            var bones = (AgesTransform*)NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(_boneResults);
+            *step = new AgesClothStepFrame
+            {
+                size = (uint)sizeof(AgesClothStepFrame),
+                version = AgesClothH.AGES_CLOTH_DESC_VERSION,
+                items = (AgesClothStepItem*)NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(_items),
+                item_count = (uint)_active.Count,
+                flags = recordDebug ? AgesClothH.AGES_CLOTH_FRAME_RECORD_DEBUG : 0u,
+                bones = bones,
+                bone_total = (ulong)_boneTotal,
+                world_colliders = _worldTotal > 0 ? (AgesClothCollider*)_world.GetUnsafePtr() : null,
+                world_collider_total = (ulong)_worldTotal,
+                results = (AgesClothStepResult*)_results.GetUnsafePtr(),
+                max_dt = maxDeltaTime,
+            };
+            var vertices = (byte*)_vertices.GetUnsafePtr();
+            uint stride = (uint)sizeof(ClothVertex);
+            *deform = new AgesClothDeformFrame
+            {
+                size = (uint)sizeof(AgesClothDeformFrame),
+                version = AgesClothH.AGES_CLOTH_DESC_VERSION,
+                items = (AgesClothDeformItem*)_deformItems.GetUnsafePtr(),
+                item_count = (uint)_active.Count,
+                bones = bones,
+                bone_total = (ulong)_boneTotal,
+                positions = new AgesView { data = vertices, count = (ulong)_vertexTotal, stride = stride },
+                normals = new AgesView { data = vertices + 12, count = (ulong)_vertexTotal, stride = stride },
+                tangents = new AgesView { data = vertices + 24, count = (ulong)_vertexTotal, stride = stride },
+            };
+        }
+
+        void ReleaseInstances()
+        {
+            Finish();
+            foreach (var b in _bodies) b.Dispose();
+            _active.Clear();
+            _dirty = true;
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            Finish();
+            _disposed = true;
+            ClothSystem.Releasing -= ReleaseInstances;
+            foreach (var b in _bodies)
+            {
+                b.Dispose();
+                if (b.Cloth)
+                {
+                    b.Cloth.Body = null;
+                    b.Cloth.Owner = null;
+                }
+            }
+            _bodies.Clear();
+            _active.Clear();
+            _worldQuery.Dispose();
+            if (_transforms.isCreated) _transforms.Dispose();
+            Free(ref _componentOf);
+            Free(ref _componentIndex);
+            Free(ref _status);
+            Free(ref _deformStatus);
+            Free(ref _bones);
+            Free(ref _localToWorld);
+            Free(ref _worldToComponent);
+            Free(ref _boneResults);
+            Free(ref _items);
+            Free(ref _results);
+            Free(ref _deformItems);
+            Free(ref _world);
+            Free(ref _commands);
+            Free(ref _vertices);
+            Free(ref _stepFrame);
+            Free(ref _deformFrame);
+        }
+
+        static void Free<T>(ref NativeArray<T> a) where T : unmanaged
+        {
+            if (a.IsCreated) a.Dispose();
+            a = default;
+        }
+    }
+}

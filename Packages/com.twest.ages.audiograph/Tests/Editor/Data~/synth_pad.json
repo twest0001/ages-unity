@@ -1,0 +1,46 @@
+{
+  "layout": "Stereo",
+  "inputs": [
+    {"name": "Play", "type": "Trigger", "role": "Play"},
+    {"name": "Cutoff", "type": "Float", "value": "800"}
+  ],
+  "nodes": [
+    {"id": "clock", "uid": 1, "op": "ages.trigger.repeat", "name": "clock", "pins": [
+      {"name": "Start", "input": "Play"},
+      {"name": "Period", "value": "0.5"}
+    ]},
+    {"id": "sine", "uid": 2, "op": "ages.osc.sine.audio", "name": "sine", "pins": [{"name": "Frequency", "value": "220"}]},
+    {"id": "saw", "uid": 3, "op": "ages.osc.saw.audio", "name": "saw", "pins": [{"name": "Frequency", "value": "110.5"}]},
+    {"id": "mix", "uid": 4, "op": "ages.mix.mixer.mono.2", "name": "mix", "pins": [
+      {"name": "In 0", "from": "sine.Audio"},
+      {"name": "Gain 0", "value": "0.5"},
+      {"name": "In 1", "from": "saw.Audio"},
+      {"name": "Gain 1", "value": "0.3"}
+    ]},
+    {"id": "envelope", "uid": 5, "op": "ages.env.adsr.audio", "name": "envelope", "pins": [
+      {"name": "Trigger Attack", "from": "clock.RepeatOut"},
+      {"name": "Attack Time", "value": "0.01"},
+      {"name": "Decay Time", "value": "0.4"},
+      {"name": "Sustain Level", "value": "0"},
+      {"name": "Release Time", "value": "0.1"}
+    ]},
+    {"id": "gate", "uid": 6, "op": "ages.math.mul.audio", "name": "gate", "pins": [
+      {"name": "PrimaryOperand", "from": "mix.Out"},
+      {"name": "AdditionalOperands", "from": "envelope.Out Envelope"}
+    ]},
+    {"id": "filter", "uid": 7, "op": "ages.filter.biquad", "name": "filter", "pins": [
+      {"name": "In", "from": "gate.Out"},
+      {"name": "Cutoff Frequency", "input": "Cutoff"}
+    ]},
+    {"id": "reverb", "uid": 8, "op": "ages.reverb.plate", "name": "reverb", "pins": [
+      {"name": "In Left", "from": "filter.Out"},
+      {"name": "In Right", "from": "filter.Out"},
+      {"name": "Dry Level", "value": "0.7"},
+      {"name": "Wet Level", "value": "0.3"}
+    ]}
+  ],
+  "outputs": [
+    {"name": "Out Left", "type": "Audio", "role": "Channel0", "from": "reverb.Out Left"},
+    {"name": "Out Right", "type": "Audio", "role": "Channel1", "from": "reverb.Out Right"}
+  ]
+}

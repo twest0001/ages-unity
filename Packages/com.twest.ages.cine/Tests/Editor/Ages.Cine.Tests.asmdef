@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Cine.Tests",
+    "rootNamespace": "Ages.Cine.Tests",
+    "references": ["Ages.Cine.Runtime", "Ages.Cine.Editor", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

@@ -1,0 +1,7 @@
+{
+    "name": "Ages.AudioMod.Sample.Editor",
+    "rootNamespace": "Ages.AudioMod.Sample",
+    "references": ["Ages.Runtime", "Ages.AudioMod", "Ages.AudioMod.Editor", "Ages.AudioMod.Sample", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

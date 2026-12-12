@@ -1,0 +1,17 @@
+{
+  "name": "com.twest.ages",
+  "version": "0.1.0",
+  "displayName": "AGES Core",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Native loader binding, hot-swap, host services and the binding framework.",
+  "unity": "6000.7",
+  "license": "MIT (AGES own code); Unreal Engine EULA (native system libraries it loads)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.unity.burst": "2.0.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.mathematics": "1.4.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

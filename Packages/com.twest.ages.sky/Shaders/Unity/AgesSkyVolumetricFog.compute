@@ -1,0 +1,19 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// URP adapter of the froxel volumetric fog kernels.
+#pragma kernel AgesSkyFogConservativeDepthCS
+#pragma kernel AgesSkyFogMaterialSetupCS
+#pragma kernel AgesSkyFogLightScatteringCS
+#pragma kernel AgesSkyFogFinalIntegrationCS
+#pragma multi_compile _ AGES_SKY_FOG_MATCHES_VFOG
+#pragma multi_compile _ AGES_SKY_VFOG_HEIGHT_FOG_COLORS
+#pragma multi_compile _ AGES_SKY_VFOG_USE_LOCAL_FOG
+#pragma multi_compile _ AGES_SKY_UNITY_SHADOWS
+#pragma multi_compile _ AGES_SKY_UNITY_NO_CONSERVATIVE_DEPTH
+
+#ifdef AGES_SKY_UNITY_NO_CONSERVATIVE_DEPTH
+#define AGES_SKY_VFOG_USE_CONSERVATIVE_DEPTH 0
+#endif
+
+#include "AgesSkyUnityHooks.hlsl"
+#include "../EpicDerived/Atmosphere/AgesSkyVolumetricFog.hlsl"
+#include "../../ShaderLibrary/ages_sky_fog_conservative_depth.hlsl"

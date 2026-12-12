@@ -1,0 +1,17 @@
+{
+  "name": "com.twest.ages.flesh",
+  "version": "0.1.0",
+  "displayName": "AGES Flesh",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Soft bodies (muscle and flesh) simulated on a tetrahedral mesh with corotated XPBD, skinned-bone attachments, simple colliders, and embedded deformation of the render mesh, in a hot-swappable native library driven from Burst jobs.",
+  "unity": "6000.7",
+  "license": "MIT (C# outside Runtime/EpicDerived); Unreal Engine EULA only (Runtime/EpicDerived and the native library)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.burst": "2.0.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.mathematics": "1.4.0"
+  },
+  "author": { "name": "Tanner West" }
+}

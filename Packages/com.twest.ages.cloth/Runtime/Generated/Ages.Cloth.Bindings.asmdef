@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Cloth.Bindings",
+    "rootNamespace": "Ages.Cloth",
+    "references": ["Ages.Runtime"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

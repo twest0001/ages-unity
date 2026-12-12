@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Audiograph.Spike",
+    "rootNamespace": "Ages.Audiograph.Spike",
+    "references": ["Ages.Runtime", "Ages.Audiograph"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

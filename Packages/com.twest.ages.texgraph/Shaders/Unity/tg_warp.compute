@@ -1,0 +1,13 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// The included EpicDerived file is under the Unreal Engine EULA only.
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+#include "Packages/com.twest.ages.texgraph/Shaders/EpicDerived/DirectionalWarp.hlsl"
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    float mask = AGES_TG_SAMPLE_WITH(1, sampler_LinearClamp, uv).r;
+    float2 from = AgesTgDirectionalWarpUV(uv, mask, _TgParam[0].x, radians(_TgParam[1].x));
+    return AGES_TG_SAMPLE_WITH(0, sampler_LinearClamp, from);
+}

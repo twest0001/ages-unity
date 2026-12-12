@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Audiograph.Sample.Editor",
+    "rootNamespace": "Ages.Audiograph.Sample",
+    "references": ["Ages.Runtime", "Ages.Audiograph", "Ages.Audiograph.Editor", "Ages.Audiograph.Sample",
+                   "Ages.Audiograph.Editor.Tests", "Ages.Audiograph.FenceTest.Editor", "Ages.Editor", "Ages.EditorKit"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

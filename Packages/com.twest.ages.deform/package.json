@@ -1,0 +1,20 @@
+{
+  "name": "com.twest.ages.deform",
+  "version": "0.1.0",
+  "displayName": "AGES Deform",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. GPU mesh deformer graphs: compute kernels over skinned and static meshes.",
+  "unity": "6000.7",
+  "license": "MIT (C# binding); Unreal Engine EULA only (Runtime/EpicDerived, the ages_deform native library and the compute shaders it generates)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.burst": "2.0.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.mathematics": "1.4.0",
+    "com.unity.render-pipelines.universal": "17.7.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

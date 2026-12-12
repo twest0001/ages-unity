@@ -1,0 +1,5 @@
+ages_replay binaries, GCC Release (Linux) and MinGW Release (Windows).
+Built by scripts/build.sh all release --install from the native sources of the replay merge onto main
+(tracks R1-R4 merged, sample_channel takes const ages_view*; built on 2026-12-10).
+Contain code under the Unreal Engine EULA (native/systems/replay/epic/).
+Rebuild and reinstall: scripts/build.sh all release --install

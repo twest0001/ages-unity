@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Crowd.Editor",
+    "rootNamespace": "Ages.Crowd.EditorTools",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.Crowd", "Unity.Collections"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

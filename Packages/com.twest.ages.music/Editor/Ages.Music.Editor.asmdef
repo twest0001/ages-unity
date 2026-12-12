@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Music.Editor",
+    "rootNamespace": "Ages.Music.EditorTools",
+    "references": ["Ages.Runtime", "Ages.Music", "Ages.Editor", "Ages.EditorKit", "Unity.Collections"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

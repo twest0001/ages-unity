@@ -1,0 +1,11 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: the Unity adapter that compiles the kernels of
+// Shaders/EpicDerived/DebugView.hlsl.
+#pragma use_dxc
+#pragma multi_compile_local _ AGES_VSM_RECEIVER_MASK
+#pragma kernel AgesVsmDebugScreen
+#pragma kernel AgesVsmDebugClipmap
+#pragma kernel AgesVsmDebugPool
+
+#include "Packages/com.twest.ages.shadows/Shaders/AgesVsmBindings.hlsl"
+#include "Packages/com.twest.ages.shadows/Shaders/EpicDerived/DebugView.hlsl"

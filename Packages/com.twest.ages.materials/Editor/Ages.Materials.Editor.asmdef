@@ -1,0 +1,9 @@
+{
+    "name": "Ages.Materials.Editor",
+    "rootNamespace": "Ages.Materials.Editor",
+    "references": ["Ages.Materials.Runtime", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime",
+                   "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

@@ -1,0 +1,10 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    float2 tile = floor(uv * round(_TgParam[0].xy));
+    return frac((tile.x + tile.y) * 0.5f) < 0.25f ? _TgParam[1] : _TgParam[2];
+}

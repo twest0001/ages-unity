@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Audiograph",
+    "rootNamespace": "Ages.Audiograph",
+    "references": ["Ages.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

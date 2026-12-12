@@ -1,0 +1,8 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+//
+// Visible / hidden light history. The C# renderer feature binds the resources and the
+// AgesManyLightConstants buffer.
+#pragma kernel UpdateLightHash
+#pragma kernel FilterLightHash
+
+#include "Packages/com.twest.ages.manylight/Shaders/EpicDerived/Sampling/AgesMLLightHistory.hlsl"

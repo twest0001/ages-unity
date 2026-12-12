@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0433e1b78bf4fb989558564028c78a2, type: 3}
+  m_Name: Heal
+  m_EditorClassIdentifier: Ages.Ability::Ages.Ability.AbilityDefinition
+  id: 14715076633688485712
+  cooked: 41474141050000000100000000000000502fa7093c7436ccc800000000000000010000000000000000000000000000001800000000000000c0d835068a9eca9b481d2a934248fb860000000000000000b0000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000b800000001000000490b5cfd00000000962de66c37b692480000000000000000y
+  cookError: 
+  cookedTicks: 639325525962167360
+  instancing: 1
+  netExecution: 0
+  netSecurity: 0
+  replicated: 0
+  retrigger: 0
+  serverRespectsRemoteCancel: 0
+  activateOnGranted: 0
+  autoCommit: 1
+  autoEnd: 1
+  autoEndDelay: 0
+  cost: {fileID: 11400000, guid: 3c336566ce4f122728b5ab9639d4fdab, type: 2}
+  cooldown: {fileID: 11400000, guid: a14de26e755771e94aa62bef84256b0b, type: 2}
+  behaviour:
+    rid: -2
+  abilityTags:
+    tags:
+    - Ability.Action.Heal
+  cancelAbilitiesWithTags:
+    tags: []
+  blockAbilitiesWithTags:
+    tags: []
+  ownedTags:
+    tags: []
+  requiredTags:
+    tags: []
+  blockedTags:
+    tags: []
+  sourceRequiredTags:
+    tags: []
+  sourceBlockedTags:
+    tags: []
+  targetRequiredTags:
+    tags: []
+  targetBlockedTags:
+    tags: []
+  triggers: []
+  onActivate:
+  - effect: {fileID: 11400000, guid: 06abf6efe7711218fb7f8a9db0c4d7a9, type: 2}
+    target: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }

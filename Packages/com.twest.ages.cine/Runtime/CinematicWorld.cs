@@ -1,0 +1,445 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// The frame of docs/systems/cine/DESIGN.md section 4.3: advance, answer captures,
+// evaluate, apply. Main thread for now; evaluate moves into a job with the
+// appliers (track D step 5).
+using System;
+using System.Collections.Generic;
+using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
+using UnityEngine;
+
+namespace Ages.Cine
+{
+    [AddComponentMenu("")]
+    internal sealed unsafe partial class CinematicWorld : MonoBehaviour
+    {
+        internal sealed class Instance
+        {
+            public CinematicPlayer Owner;
+            public AgesCinePlayer Id;
+            public CookedSequence Cooked;
+            public AgesCineSlotDesc[] Slots;
+            public AgesCineBindingDesc[] Bindings;
+            public GameObject[] Objects;           // per linked binding
+            public GameObject[] Spawned;
+            public double[][] Saved;               // per slot: the value to restore
+            public Camera[] SavedCameras;          // per slot: Camera.main when the cut began
+            public Camera[] CutCameras;            // per slot: the camera the cut switched to
+            public AnimationSlot[] Animations;     // per slot, created on first sample
+            public AudioSource[][] Sources;        // per slot, one per sample
+            public uint ValueCount, SampleCount;
+            public double TicksPerSecond;
+        }
+
+        static CinematicWorld s_Current;
+
+        /// <summary>The world if it exists; teardown must not create one.</summary>
+        internal static CinematicWorld Existing => s_Current;
+
+        internal static CinematicWorld Current
+        {
+            get
+            {
+                if (s_Current) return s_Current;
+                var go = new GameObject("AGES Cinematic World") { hideFlags = HideFlags.HideAndDontSave };
+                DontDestroyOnLoad(go);
+                return s_Current = go.AddComponent<CinematicWorld>();
+            }
+        }
+
+        readonly List<Instance> _instances = new List<Instance>();
+        readonly Dictionary<ulong, Instance> _byId = new Dictionary<ulong, Instance>();
+        readonly HashSet<ulong> _registered = new HashSet<ulong>();
+        readonly double[] _scratch = new double[9];
+
+        NativeList<AgesCinePlayer> _players;
+        NativeList<uint> _valueBase, _sampleBase, _slotBase, _sampleCounts, _flags;
+        NativeList<double> _values;
+        NativeList<AgesCineSample> _samples;
+        NativeArray<AgesCineRecord> _records;
+
+        void Awake()
+        {
+            _players = new NativeList<AgesCinePlayer>(Allocator.Persistent);
+            _valueBase = new NativeList<uint>(Allocator.Persistent);
+            _sampleBase = new NativeList<uint>(Allocator.Persistent);
+            _slotBase = new NativeList<uint>(Allocator.Persistent);
+            _sampleCounts = new NativeList<uint>(Allocator.Persistent);
+            _flags = new NativeList<uint>(Allocator.Persistent);
+            _values = new NativeList<double>(Allocator.Persistent);
+            _samples = new NativeList<AgesCineSample>(Allocator.Persistent);
+            _records = new NativeArray<AgesCineRecord>(256, Allocator.Persistent);
+        }
+
+        void OnDestroy()
+        {
+            while (_instances.Count > 0) Remove(_instances[_instances.Count - 1]);
+            _players.Dispose(); _valueBase.Dispose(); _sampleBase.Dispose(); _slotBase.Dispose();
+            _sampleCounts.Dispose(); _flags.Dispose(); _values.Dispose(); _samples.Dispose(); _records.Dispose();
+        }
+
+        // ---- setup ----------------------------------------------------------
+
+        void Register(CookedSequence cooked)
+        {
+            foreach (var child in cooked.Children) Register(child);
+            if (!_registered.Add(cooked.ContentHash)) return;
+            var handle = CineSystem.Handle;
+            // The library outlives Play sessions, so an earlier world may have registered it.
+            var known = new AgesCineAssetInfo { size = (uint)sizeof(AgesCineAssetInfo), version = 1 };
+            if (handle.Api.asset_info(handle.Context, cooked.ContentHash, &known) != AgesAbiH.AGES_ERR_NOT_FOUND) return;
+            fixed (byte* p = cooked.Blob)
+                AgesCore.Check(handle.Api.asset_register(handle.Context, cooked.ContentHash, p,
+                                                         (ulong)cooked.Blob.Length), "asset_register");
+        }
+
+        internal Instance Add(CinematicPlayer owner)
+        {
+            if (!CineSystem.TryOpen()) return null;
+            var handle = CineSystem.Handle;
+            handle.Complete();
+            var inst = new Instance { Owner = owner, Cooked = CineCooker.Cook(owner.sequence) };
+            Register(inst.Cooked);
+            ulong asset = inst.Cooked.ContentHash;
+
+            var desc = new AgesCinePlayerDesc
+            {
+                size = (uint)sizeof(AgesCinePlayerDesc), version = 1, asset = asset,
+                finish = owner.holdOnFinish ? AgesCineH.AGES_CINE_FINISH_HOLD : AgesCineH.AGES_CINE_FINISH_RESTORE,
+            };
+            AgesCinePlayer id;
+            AgesCore.Check(handle.Api.player_create(handle.Context, &desc, &id), "player_create");
+            inst.Id = id;
+
+            var info = new AgesCineAssetInfo { size = (uint)sizeof(AgesCineAssetInfo), version = 1 };
+            AgesCore.Check(handle.Api.asset_info(handle.Context, asset, &info), "asset_info");
+            inst.ValueCount = info.value_count;
+            inst.SampleCount = info.sample_count;
+            inst.TicksPerSecond = (double)info.tick_rate.num / info.tick_rate.den;
+
+            inst.Slots = new AgesCineSlotDesc[info.slot_count];
+            uint n;
+            fixed (AgesCineSlotDesc* p = inst.Slots)
+                AgesCore.Check(handle.Api.asset_slots(handle.Context, asset, p, info.slot_count, &n), "asset_slots");
+            inst.Bindings = new AgesCineBindingDesc[info.binding_count];
+            fixed (AgesCineBindingDesc* p = inst.Bindings)
+                AgesCore.Check(handle.Api.asset_bindings(handle.Context, asset, p, info.binding_count, &n),
+                               "asset_bindings");
+
+            inst.Objects = new GameObject[info.binding_count];
+            inst.Spawned = new GameObject[info.binding_count];
+            for (int i = 0; i < inst.Bindings.Length; i++)
+                if ((inst.Bindings[i].flags & AgesCineH.AGES_CINE_BINDING_SPAWNABLE) == 0)
+                    inst.Objects[i] = owner.Resolve(inst.Bindings[i].name_id);
+            inst.Saved = new double[info.slot_count][];
+            inst.SavedCameras = new Camera[info.slot_count];
+            inst.CutCameras = new Camera[info.slot_count];
+            inst.Animations = new AnimationSlot[info.slot_count];
+            inst.Sources = new AudioSource[info.slot_count][];
+
+            _instances.Add(inst);
+            _byId[id.id] = inst;
+            return inst;
+        }
+
+        internal void Remove(Instance inst)
+        {
+            if (inst == null || !_instances.Remove(inst)) return;
+            _byId.Remove(inst.Id.id);
+            for (int s = 0; s < inst.Slots.Length; s++) Restore(inst, s);
+            ReleaseMedia(inst);
+            foreach (var go in inst.Spawned)
+                if (go) Destroy(go);
+            var handle = CineSystem.Handle;
+            if (!handle.IsAttached) return;
+            handle.Complete();
+            handle.Api.player_destroy(handle.Context, inst.Id);
+        }
+
+        // ---- transport ------------------------------------------------------
+
+        internal void Play(Instance inst, float rate, int loopMode, int loopCount)
+        {
+            var handle = CineSystem.Handle;
+            handle.Complete();
+            var p = new AgesCinePlayParams
+            {
+                size = (uint)sizeof(AgesCinePlayParams), version = 1,
+                rate = rate, loop_mode = loopMode, loop_count = loopCount,
+            };
+            AgesCore.Check(handle.Api.player_play(handle.Context, inst.Id, &p), "player_play");
+        }
+
+        internal void Pause(Instance inst) =>
+            AgesCore.Check(CineSystem.Handle.Api.player_pause(CineSystem.Handle.Context, inst.Id), "player_pause");
+
+        internal void Stop(Instance inst) =>
+            AgesCore.Check(CineSystem.Handle.Api.player_stop(CineSystem.Handle.Context, inst.Id), "player_stop");
+
+        internal void SetTime(Instance inst, double seconds, bool scrub)
+        {
+            double ticks = seconds * inst.TicksPerSecond;
+            var time = new AgesCineTime
+            {
+                tick = (int)Math.Floor(ticks), subframe = (float)(ticks - Math.Floor(ticks)),
+            };
+            var handle = CineSystem.Handle;
+            AgesCore.Check(handle.Api.player_set_time(handle.Context, inst.Id, time,
+                scrub ? AgesCineH.AGES_CINE_SET_SCRUB : AgesCineH.AGES_CINE_SET_JUMP), "player_set_time");
+        }
+
+        // ---- frame ----------------------------------------------------------
+
+        void LateUpdate()
+        {
+            if (_instances.Count == 0) return;
+            var handle = CineSystem.Handle;
+            if (!handle.IsAttached) return;
+            handle.Complete();
+
+            uint count;
+            int r = handle.Api.advance(handle.Context, Time.deltaTime,
+                (AgesCineRecord*)_records.GetUnsafePtr(), (uint)_records.Length, &count);
+            if (r == AgesAbiH.AGES_ERR_BUFFER_TOO_SMALL)
+            {
+                // Nothing changed; grow and run the same step again.
+                _records.Dispose();
+                _records = new NativeArray<AgesCineRecord>(Mathf.NextPowerOfTwo((int)count), Allocator.Persistent);
+                r = handle.Api.advance(handle.Context, Time.deltaTime,
+                    (AgesCineRecord*)_records.GetUnsafePtr(), (uint)_records.Length, &count);
+            }
+            AgesCore.Check(r, "advance");
+            for (int i = 0; i < count; i++) Handle(_records[i]);
+
+            Evaluate(handle);
+        }
+
+        void Evaluate(SystemHandle<AgesCineApi> handle)
+        {
+            _players.Clear(); _valueBase.Clear(); _sampleBase.Clear(); _slotBase.Clear();
+            uint values = 0, samples = 0, slots = 0;
+            foreach (var inst in _instances)
+            {
+                _players.Add(inst.Id);
+                _valueBase.Add(values);
+                _sampleBase.Add(samples);
+                _slotBase.Add(slots);
+                values += inst.ValueCount;
+                samples += inst.SampleCount;
+                slots += (uint)inst.Slots.Length;
+            }
+            _values.ResizeUninitialized((int)values);
+            _samples.ResizeUninitialized((int)samples);
+            _sampleCounts.ResizeUninitialized((int)slots);
+            _flags.ResizeUninitialized((int)slots);
+
+            var batch = new AgesCineEvalBatch
+            {
+                size = (uint)sizeof(AgesCineEvalBatch), version = 1,
+                players = (AgesCinePlayer*)_players.GetUnsafePtr(),
+                value_base = (uint*)_valueBase.GetUnsafePtr(),
+                sample_base = (uint*)_sampleBase.GetUnsafePtr(),
+                slot_base = (uint*)_slotBase.GetUnsafePtr(),
+                values = (double*)_values.GetUnsafePtr(),
+                samples = (AgesCineSample*)_samples.GetUnsafePtr(),
+                sample_counts = (uint*)_sampleCounts.GetUnsafePtr(),
+                slot_flags = (uint*)_flags.GetUnsafePtr(),
+                count = (uint)_players.Length,
+                value_capacity = values, sample_capacity = samples, slot_capacity = slots,
+            };
+            AgesCore.Check(handle.Api.evaluate(handle.Context, &batch, 0, batch.count), "evaluate");
+
+            for (int i = 0; i < _instances.Count; i++) Apply(_instances[i], i);
+        }
+
+        // ---- records --------------------------------------------------------
+
+        void Handle(in AgesCineRecord record)
+        {
+            if (!_byId.TryGetValue(record.player.id, out var inst)) return;
+            switch (record.type)
+            {
+                case AgesCineH.AGES_CINE_RECORD_CAPTURE: Capture(inst, record.slot); break;
+                case AgesCineH.AGES_CINE_RECORD_RESTORE: Restore(inst, record.slot); break;
+                case AgesCineH.AGES_CINE_RECORD_RELEASE:
+                    inst.Saved[record.slot] = null;
+                    inst.SavedCameras[record.slot] = null;
+                    inst.CutCameras[record.slot] = null;
+                    break;
+                case AgesCineH.AGES_CINE_RECORD_EVENT:
+                    if (inst.Cooked.EventNames.TryGetValue(record.id, out var name))
+                        inst.Owner.eventFired.Invoke(name, record.payload_int, record.payload_float);
+                    break;
+                case AgesCineH.AGES_CINE_RECORD_SPAWN:
+                {
+                    var prefab = inst.Owner.Resolve(inst.Bindings[record.binding].name_id);
+                    if (!prefab) break;
+                    var go = Instantiate(prefab, inst.Owner.transform);
+                    inst.Spawned[record.binding] = go;
+                    inst.Objects[record.binding] = go;
+                    break;
+                }
+                case AgesCineH.AGES_CINE_RECORD_DESPAWN:
+                    if (inst.Spawned[record.binding]) Destroy(inst.Spawned[record.binding]);
+                    inst.Spawned[record.binding] = null;
+                    inst.Objects[record.binding] = null;
+                    break;
+                case AgesCineH.AGES_CINE_RECORD_TRIGGER:
+                    PlayTrigger(inst, record.id);
+                    break;
+                case AgesCineH.AGES_CINE_RECORD_FINISHED: inst.Owner.finished.Invoke(); break;
+            }
+        }
+
+        static GameObject Target(Instance inst, in AgesCineSlotDesc slot) =>
+            slot.binding >= 0 ? inst.Objects[slot.binding] : null;
+
+        void Capture(Instance inst, int s)
+        {
+            var slot = inst.Slots[s];
+            if (slot.kind == AgesCineH.AGES_CINE_SLOT_CAMERA_CUT) { inst.SavedCameras[s] = Camera.main; return; }
+            if (slot.kind != AgesCineH.AGES_CINE_SLOT_VALUE) return;
+            var go = Target(inst, slot);
+            if (!go) return;
+            var v = new double[slot.component_count];
+            switch ((CineTrackType)slot.track_type)
+            {
+                case CineTrackType.Transform:
+                {
+                    var t = go.transform;
+                    Vector3 p = t.localPosition, e = t.localEulerAngles, sc = t.localScale;
+                    v[0] = p.x; v[1] = p.y; v[2] = p.z;
+                    v[3] = e.x; v[4] = e.y; v[5] = e.z;
+                    v[6] = sc.x; v[7] = sc.y; v[8] = sc.z;
+                    break;
+                }
+                case CineTrackType.Activation: v[0] = go.activeSelf ? 1 : 0; break;
+                case CineTrackType.Visibility:
+                {
+                    var renderer = go.GetComponentInChildren<Renderer>();
+                    v[0] = renderer && renderer.enabled ? 1 : 0;
+                    break;
+                }
+                default:
+                {
+                    var target = go.GetComponent<ICinematicPropertyTarget>();
+                    if (target == null || !target.TryGet(slot.property_id, _scratch, v.Length)) return;
+                    Array.Copy(_scratch, v, v.Length);
+                    break;
+                }
+            }
+            inst.Saved[s] = v;
+            var handle = CineSystem.Handle;
+            fixed (double* p = v)
+                AgesCore.Check(handle.Api.player_set_initial(handle.Context, inst.Id, (uint)s, p, (uint)v.Length),
+                               "player_set_initial");
+        }
+
+        void Restore(Instance inst, int s)
+        {
+            var slot = inst.Slots[s];
+            if (slot.kind == AgesCineH.AGES_CINE_SLOT_ANIMATION)
+            {
+                // Dropping the graph hands the Animator back to its controller.
+                inst.Animations[s]?.Dispose();
+                inst.Animations[s] = null;
+                return;
+            }
+            if (slot.kind == AgesCineH.AGES_CINE_SLOT_CAMERA_CUT)
+            {
+                // Camera.main cannot find the original while it is disabled, so use what was stored.
+                SwitchCamera(inst.CutCameras[s], inst.SavedCameras[s]);
+                inst.SavedCameras[s] = null;
+                inst.CutCameras[s] = null;
+                return;
+            }
+            var saved = inst.Saved[s];
+            if (saved == null) return;
+            Write(inst, slot, saved, 0);
+            inst.Saved[s] = null;
+        }
+
+        // ---- apply ----------------------------------------------------------
+
+        void Apply(Instance inst, int index)
+        {
+            int slotBase = (int)_slotBase[index];
+            for (int s = 0; s < inst.Slots.Length; s++)
+            {
+                var slot = inst.Slots[s];
+                if ((_flags[slotBase + s] & AgesCineH.AGES_CINE_OUT_WRITTEN) == 0)
+                {
+                    if (slot.kind == AgesCineH.AGES_CINE_SLOT_AUDIO) StopAudio(inst, s);
+                    continue;
+                }
+                if (slot.kind == AgesCineH.AGES_CINE_SLOT_VALUE)
+                {
+                    int at = (int)(_valueBase[index] + slot.value_offset);
+                    for (int c = 0; c < slot.component_count; c++) _scratch[c] = _values[at + c];
+                    Write(inst, slot, _scratch, 0);
+                }
+                else if (slot.kind == AgesCineH.AGES_CINE_SLOT_CAMERA_CUT)
+                {
+                    ApplyCamera(inst, index, s, (int)_sampleCounts[slotBase + s]);
+                }
+                else if (slot.kind == AgesCineH.AGES_CINE_SLOT_ANIMATION)
+                {
+                    ApplyAnimation(inst, index, s, (int)_sampleCounts[slotBase + s]);
+                }
+                else if (slot.kind == AgesCineH.AGES_CINE_SLOT_AUDIO)
+                {
+                    ApplyAudio(inst, index, s, (int)_sampleCounts[slotBase + s]);
+                }
+            }
+        }
+
+        static void Write(Instance inst, in AgesCineSlotDesc slot, double[] v, int at)
+        {
+            var go = Target(inst, slot);
+            if (!go) return;
+            switch ((CineTrackType)slot.track_type)
+            {
+                case CineTrackType.Transform:
+                    var t = go.transform;
+                    t.localPosition = new Vector3((float)v[at], (float)v[at + 1], (float)v[at + 2]);
+                    t.localEulerAngles = new Vector3((float)v[at + 3], (float)v[at + 4], (float)v[at + 5]);
+                    t.localScale = new Vector3((float)v[at + 6], (float)v[at + 7], (float)v[at + 8]);
+                    break;
+                case CineTrackType.Activation:
+                    if (go.activeSelf != v[at] > 0.5) go.SetActive(v[at] > 0.5);
+                    break;
+                case CineTrackType.Visibility:
+                    foreach (var renderer in go.GetComponentsInChildren<Renderer>(true))
+                        renderer.enabled = v[at] > 0.5;
+                    break;
+                default:
+                    go.GetComponent<ICinematicPropertyTarget>()
+                      ?.Set(slot.property_id, v, (int)slot.component_count);
+                    break;
+            }
+        }
+
+        // Hard switch to the heavier camera; eased blends are track D step 5.
+        void ApplyCamera(Instance inst, int index, int s, int count)
+        {
+            int at = (int)_sampleBase[index] + inst.Slots[s].sample_offset;
+            int best = -1;
+            for (int i = 0; i < count; i++)
+                if (best < 0 || _samples[at + i].weight > _samples[at + best].weight) best = i;
+            if (best < 0) return;
+            var go = inst.Objects[_samples[at + best].clip_id];
+            var camera = go ? go.GetComponent<Camera>() : null;
+            if (!camera) return;
+            var from = inst.CutCameras[s] ? inst.CutCameras[s] : inst.SavedCameras[s];
+            if (camera == from && camera.enabled) return;
+            SwitchCamera(from, camera);
+            inst.CutCameras[s] = camera;
+        }
+
+        static void SwitchCamera(Camera from, Camera to)
+        {
+            if (from && from != to) from.enabled = false;
+            if (to) to.enabled = true;
+        }
+    }
+}

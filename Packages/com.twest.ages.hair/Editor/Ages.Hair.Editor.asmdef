@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Hair.Editor",
+    "rootNamespace": "Ages.Hair.Editor",
+    "references": ["Ages.Hair", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime",
+                   "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true,
+    "defineConstraints": []
+}

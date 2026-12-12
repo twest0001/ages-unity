@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Water.Physics",
+    "rootNamespace": "Ages.Water",
+    "references": ["Ages.Runtime", "Ages.Water.Runtime", "Ages.Physics", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true,
+    "defineConstraints": ["AGES_WATER_AGES_PHYSICS"],
+    "versionDefines": [
+        { "name": "com.twest.ages.physics", "expression": "0.0.1", "define": "AGES_WATER_AGES_PHYSICS" }
+    ]
+}

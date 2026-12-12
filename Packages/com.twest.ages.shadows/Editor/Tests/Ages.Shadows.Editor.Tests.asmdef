@@ -1,0 +1,24 @@
+{
+    "name": "Ages.Shadows.Editor.Tests",
+    "rootNamespace": "Ages.Shadows.Editor.Tests",
+    "references": [
+        "Ages.Runtime",
+        "Ages.Editor",
+        "Ages.EditorKit",
+        "Ages.EditorKit.Runtime",
+        "Ages.Shadows.Runtime",
+        "Ages.Shadows.Editor",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.Collections",
+        "Unity.Mathematics",
+        "VirtualGeometry.Runtime"
+    ],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true,
+    "defineConstraints": ["AGES_SHADOWS_VG"],
+    "versionDefines": [
+        { "name": "com.twest.virtualgeometry", "expression": "0.0.1", "define": "AGES_SHADOWS_VG" }
+    ]
+}

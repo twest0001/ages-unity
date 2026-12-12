@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05dffa117db1e9a09c08ea17a7a5c2a1, type: 3}
+  m_Name: SpeedSpaceGraph
+  m_EditorClassIdentifier: Ages.AnimGraph::Ages.AnimGraph.AgesAnimGraph
+  m_Blob: 414752460100000030010000000000001fc099aa7cc0ea140000000000000000564a167a597fe2c30f00000001000000020000000100000000000000000000000000000000000000000000000000000000000000800000009000000020010000300100003001000030010000300100003001000030010000300100000000000080c7807b0000000000000000000000000b00000001000000000000000000000000000000ffffffffffffffffffffffff00000000000000000000803f000000004d93dab89f3581280000000000000000000000000000000001000000000000000000000001000000ffffffffffffffffffffffffffffffff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000y
+  m_Id: 6929294138315613346
+  m_CookError: 
+  m_InputHash: 
+  m_CookedUtc: 2026-12-12T00:55:40.2719080Z
+  skeleton: {fileID: 11400000, guid: 0d87e932b2678a75ca9d548670e7f57a, type: 2}
+  parameters:
+  - name: speed
+    type: 0
+    defaultValue: 0
+  nodes:
+  - kind: 11
+    flags: 1
+    inputs: 
+    parameters:
+    - speed
+    values: {x: 0, y: 0, z: 1, w: 0}
+    clip: {fileID: 0}
+    blendSpace: {fileID: 11400000, guid: ea887fa81cf172cf4ba16f6b60587736, type: 2}
+    blendProfile: {fileID: 0}
+    name: 
+    syncRole: 0
+    machine: 0
+    weightParameters: []
+    blendTimes: []
+    bone: 
+    vector: {x: 0, y: 0, z: 0, w: 0}
+  - kind: 1
+    flags: 0
+    inputs: 00000000i
+    parameters: []
+    values: {x: 0, y: 0, z: 0, w: 0}
+    clip: {fileID: 0}
+    blendSpace: {fileID: 0}
+    blendProfile: {fileID: 0}
+    name: 
+    syncRole: 0
+    machine: 0
+    weightParameters: []
+    blendTimes: []
+    bone: 
+    vector: {x: 0, y: 0, z: 0, w: 0}
+  machines: []
+  boneFilters: []

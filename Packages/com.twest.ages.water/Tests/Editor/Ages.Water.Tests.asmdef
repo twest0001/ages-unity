@@ -1,0 +1,12 @@
+{
+    "name": "Ages.Water.Tests",
+    "rootNamespace": "Ages.Water.Tests",
+    "references": ["Ages.Water.Runtime", "Ages.Water.Editor", "Ages.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics",
+                   "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "autoReferenced": false
+}

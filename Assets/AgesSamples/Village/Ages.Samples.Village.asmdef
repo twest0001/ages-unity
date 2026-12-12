@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.Village",
+    "rootNamespace": "Ages.Samples",
+    "references": ["Ages.Runtime", "Ages.SmartObjects", "Ages.Hsm", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

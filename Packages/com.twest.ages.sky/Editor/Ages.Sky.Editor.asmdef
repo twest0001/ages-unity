@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Sky.Editor",
+    "rootNamespace": "Ages.Sky.Editor",
+    "references": ["Ages.Sky.Runtime", "Ages.Sky.Editor.ShaderChecks", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Unity.Burst",
+                   "Unity.Collections", "Unity.Mathematics", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime",
+                   "Unity.RenderPipelines.Core.Editor", "Unity.RenderPipelines.Universal.Editor"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

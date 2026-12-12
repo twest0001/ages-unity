@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1a797e809401e01ab18c2297e979861, type: 3}
+  m_Name: EphemSampleDay
+  m_EditorClassIdentifier: Ages.Ephem.Runtime::Ages.Ephem.AgesDayProfile
+  latitudeDeg: 45
+  longitudeDeg: 0
+  altitudeM: 0
+  utcOffsetHours: 0
+  northOffsetDeg: 0
+  year: 2026
+  month: 6
+  day: 21
+  dayLengthHours: 24
+  realSecondsPerDay: 240
+  startHour: 6
+  run: 1
+  advanceDate: 1
+  daylightSaving: 0
+  dstStart:
+    kind: 0
+    nth: 2
+    weekday: 6
+    dayOfMonth: 1
+    month: 3
+  dstEnd:
+    kind: 0
+    nth: 1
+    weekday: 6
+    dayOfMonth: 1
+    month: 11
+  dstSwitchHour: 2
+  sunSolver: 0
+  timeCurve:
+    serializedVersion: 2
+    m_Curve: []
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  channels: []

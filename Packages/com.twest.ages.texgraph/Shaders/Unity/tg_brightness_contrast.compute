@@ -1,0 +1,11 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// The included EpicDerived file is under the Unreal Engine EULA only.
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+#include "Packages/com.twest.ages.texgraph/Shaders/EpicDerived/BrightnessContrast.hlsl"
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    return AgesTgBrightnessContrast(AGES_TG_SAMPLE(0, uv), _TgParam[0].x, _TgParam[1].x);
+}

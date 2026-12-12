@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Gameplay.Editor",
+    "rootNamespace": "Ages.Gameplay.Editor",
+    "references": ["Ages.Runtime", "Ages.Gameplay", "Unity.Burst", "Unity.Collections", "Unity.Mathematics", "Ages.EditorKit", "Ages.EditorKit.Runtime"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

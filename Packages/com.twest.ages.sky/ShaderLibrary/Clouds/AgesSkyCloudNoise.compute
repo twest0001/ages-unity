@@ -1,0 +1,5 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+#pragma kernel AgesSkyCloudShapeNoiseCS
+#pragma kernel AgesSkyCloudDetailNoiseCS
+#pragma kernel AgesSkyCloudCoverageNoiseCS
+#include "ages_sky_cloud_noise.hlsl"

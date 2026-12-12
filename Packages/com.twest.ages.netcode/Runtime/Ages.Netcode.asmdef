@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Netcode",
+    "rootNamespace": "Ages.Netcode",
+    "references": ["Unity.Netcode.Runtime", "Unity.Collections"],
+    "autoReferenced": true
+}

@@ -1,0 +1,365 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Adapter between the Unity bindings and the ported sampling and march loops.
+#pragma kernel AgesVolumeRelight AGES_VOLUME_RELIGHT
+#pragma kernel AgesVolumeMarch
+#pragma kernel AgesVolumeResolve
+
+#include "../../ShaderLibrary/ages_volume_bindings.hlsl"
+#include "../../Shaders/EpicDerived/ages_volume_svt.hlsl"
+
+#ifdef AGES_VOLUME_RELIGHT
+RWTexture3D<float> _AgesVolumeCache;
+#else
+Texture3D<float> _AgesVolumeCache;
+RWTexture2D<float4> _AgesVolumeColor;   // rgb in-scattered light, a transmittance
+RWTexture2D<float> _AgesVolumeHitT;     // distance of the nearest significant smoke, 0 where none
+Texture2D<float> _AgesVolumeDepth;
+#endif
+
+uint _AgesVolumeInstanceIndex;
+int2 _AgesVolumeSliceRange;
+
+#define AGES_PI 3.14159265
+#define AGES_CLIP_REVERSED_Z 2u
+#define AGES_CLIP_UV_Y_DOWN 4u
+#define AGES_CLIP_ORTHOGRAPHIC 8u
+
+struct AgesMedium
+{
+    float extinction;   // per host unit
+    float3 albedo;
+    float3 emission;    // radiance per host unit
+};
+
+float3 AgesToVoxel(AgesVolumeInstance v, float3 p, float w)
+{
+    const float4 q = float4(p, w);
+    return float3(dot(v.worldToVoxel[0], q), dot(v.worldToVoxel[1], q), dot(v.worldToVoxel[2], q));
+}
+
+float3 AgesToWorld(AgesVolumeInstance v, float3 p)
+{
+    const float4 q = float4(p, 1.0);
+    return float3(dot(v.voxelToWorld[0], q), dot(v.voxelToWorld[1], q), dot(v.voxelToWorld[2], q));
+}
+
+// ages_volume.h semantic map: 4 bits each, 0 absent else 1 + texture * 4 + channel.
+float AgesChannel(AgesVolumeInstance v, uint semantic, float4 a, float4 b, float absent)
+{
+    const uint s = (v.mapping.x >> (4u * semantic)) & 15u;
+    if (s == 0u)
+        return absent;
+    return s <= 4u ? a[s - 1u] : b[s - 5u];
+}
+
+// Planck's law at three wavelengths, relative to 6500 K.
+float3 AgesBlackBody(float kelvin)
+{
+    const float3 lambdaNm = float3(612.0, 549.0, 465.0);
+    const float3 c = 1.4388e7 / lambdaNm;
+    return (exp(c / 6500.0) - 1.0) / (exp(c / max(kelvin, 500.0)) - 1.0);
+}
+
+AgesMedium AgesSampleMedium(AgesVolumeInstance v, float3 voxelPos)
+{
+    const uint mip = uint(v.emission.z);
+    float4 a, b;
+    AgesSvtSample(v.pageBaseA, v.voxels.xyz, voxelPos, mip, v.fallbackA, v.fallbackB, a, b);
+    if (v.density.z > 0.0)
+    {
+        float4 a1, b1;
+        AgesSvtSample(v.pageBaseB, v.voxels.xyz, voxelPos, mip, v.fallbackA, v.fallbackB, a1, b1);
+        a = lerp(a, a1, v.density.z);
+        b = lerp(b, b1, v.density.z);
+    }
+    AgesMedium m;
+    m.extinction = max(AgesChannel(v, 0u, a, b, 0.0), 0.0) * v.density.x;
+    m.albedo = v.albedoTempScale.rgb * float3(AgesChannel(v, 3u, a, b, 1.0), AgesChannel(v, 4u, a, b, 1.0),
+        AgesChannel(v, 5u, a, b, 1.0));
+    float3 emission = max(AgesChannel(v, 2u, a, b, 0.0), 0.0) * v.emissionTempBias.rgb;
+    const float temperature = AgesChannel(v, 1u, a, b, 0.0);
+    const float kelvin = temperature * v.albedoTempScale.w + v.emissionTempBias.w;
+    if (temperature > 0.0 && v.albedoTempScale.w > 0.0)
+        emission += AgesBlackBody(kelvin) * v.emissionTempBias.rgb;
+    // Authored per metre.
+    m.emission = emission * v.emission.x * _AgesVolumeExposure.w;
+    return m;
+}
+
+float3 AgesDirectInscattering(AgesVolumeInstance v, float3 voxelPos);
+
+#include "../../Shaders/EpicDerived/ages_volume_raymarch.hlsl"
+
+float2 AgesIntersectBox(float3 o, float3 d, float3 size)
+{
+    const float3 inv = rcp(abs(d) < 1e-8 ? 1e-8 : d);
+    const float3 t0 = -o * inv;
+    const float3 t1 = (size - o) * inv;
+    const float3 lo = min(t0, t1);
+    const float3 hi = max(t0, t1);
+    return float2(max(max(lo.x, lo.y), max(lo.z, 0.0)), min(hi.x, min(hi.y, hi.z)));
+}
+
+// Transmittance from a point toward a light, through this volume only.
+float AgesShadow(AgesVolumeInstance v, float3 voxelPos, float3 toLight, float distanceToLight, uint maxSteps)
+{
+    const float3 d = AgesToVoxel(v, toLight, 0.0);
+    const float voxelsPerUnit = max(length(d), 1e-8);
+    const float2 hit = AgesIntersectBox(voxelPos, d, float3(v.voxels.xyz));
+    const float stepSize = _AgesVolumeSteps.w * float(1u << uint(v.emission.z)) / voxelsPerUnit;
+    return AgesRayMarchTransmittance(v, voxelPos, d, 0.0, min(hit.y, distanceToLight), stepSize, maxSteps,
+        _AgesVolumeCacheParams.z);
+}
+
+void AgesLightAt(AgesVolumeLight l, float3 worldPos, out float3 toLight, out float distanceToLight, out float3 color)
+{
+    color = l.colorSourceRadius.rgb;
+    if (l.directionType.w < 0.5)
+    {
+        toLight = l.directionType.xyz;
+        distanceToLight = 1e9;
+        return;
+    }
+    const float3 d = l.positionInvRange.xyz - worldPos;
+    const float distanceSq = max(dot(d, d), 1e-8);
+    distanceToLight = sqrt(distanceSq);
+    toLight = d / distanceToLight;
+    const float x = distanceSq * l.positionInvRange.w * l.positionInvRange.w;
+    const float window = saturate(1.0 - x * x);
+    const float radius = max(l.colorSourceRadius.w, 0.01);
+    float attenuation = window * window / max(distanceSq, radius * radius);
+    if (l.directionType.w > 1.5)
+    {
+        const float cone = saturate((dot(-toLight, l.directionType.xyz) - l.cone.x) * l.cone.y);
+        attenuation *= cone * cone;
+    }
+    color *= attenuation;
+}
+
+#ifdef AGES_VOLUME_RELIGHT
+
+float3 AgesDirectInscattering(AgesVolumeInstance v, float3 voxelPos) { return 0.0; }
+
+// The cache holds the first light's transmittance (the brightest directional).
+[numthreads(8, 8, 4)]
+void AgesVolumeRelight(uint3 id : SV_DispatchThreadID)
+{
+    const AgesVolumeInstance v = _AgesVolumeInstances[_AgesVolumeInstanceIndex];
+    const uint3 size = uint3(v.cacheSize.xyz);
+    const uint3 texel = uint3(id.xy, id.z + uint(_AgesVolumeSliceRange.x));
+    if (any(texel >= size) || texel.z >= uint(_AgesVolumeSliceRange.y) || _AgesVolumeCounts.y == 0u)
+        return;
+    const float3 voxelPos = (float3(texel) + 0.5) / float3(size) * float3(v.voxels.xyz);
+    float3 toLight, color;
+    float distanceToLight;
+    AgesLightAt(_AgesVolumeLights[0], AgesToWorld(v, voxelPos), toLight, distanceToLight, color);
+    _AgesVolumeCache[uint3(v.cacheOrigin.xyz) + texel] =
+        AgesShadow(v, voxelPos, toLight, distanceToLight, uint(_AgesVolumeSteps.y));
+}
+
+#else
+
+static float3 AgesViewDirection;
+// 0: earlier behaviour; 1: smooth cache filter and a jitter fixed over frames; 2: smooth cache filter and a
+// jitter that moves every frame (for the temporal resolve).
+float _AgesVolumeAA;
+
+float AgesCacheFetch(AgesVolumeInstance v, float3 texel)
+{
+    const float3 uvw = (v.cacheOrigin.xyz + clamp(texel, 0.5, v.cacheSize.xyz - 0.5)) / _AgesVolumeCacheParams.x;
+    return _AgesVolumeCache.SampleLevel(sampler_linear_clamp, uvw, 0.0);
+}
+
+// Cubic B-spline through 8 bilinear fetches: the shading is continuous across cache cells, so cell edges
+// no longer show as a grid. Only the lighting is smoothed, never the density, so silhouettes stay sharp.
+float AgesCachedShadow(AgesVolumeInstance v, float3 voxelPos)
+{
+    const float3 texel = voxelPos / float3(v.voxels.xyz) * v.cacheSize.xyz;
+    if (_AgesVolumeAA < 0.5)
+        return AgesCacheFetch(v, texel);
+    const float3 coord = texel - 0.5;
+    const float3 i = floor(coord);
+    const float3 f = coord - i;
+    const float3 f2 = f * f, f3 = f2 * f;
+    const float3 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0;
+    const float3 w1 = (3.0 * f3 - 6.0 * f2 + 4.0) / 6.0;
+    const float3 w2 = (-3.0 * f3 + 3.0 * f2 + 3.0 * f + 1.0) / 6.0;
+    const float3 w3 = f3 / 6.0;
+    const float3 g0 = w0 + w1, g1 = w2 + w3;
+    const float3 p0 = i - 1.0 + w1 / g0 + 0.5;
+    const float3 p1 = i + 1.0 + w3 / g1 + 0.5;
+    float r = 0.0;
+    [unroll] for (uint k = 0; k < 8; ++k)
+    {
+        const bool bx = (k & 1u) != 0u, by = (k & 2u) != 0u, bz = (k & 4u) != 0u;
+        const float3 w = float3(bx ? g1.x : g0.x, by ? g1.y : g0.y, bz ? g1.z : g0.z);
+        r += w.x * w.y * w.z * AgesCacheFetch(v, float3(bx ? p1.x : p0.x, by ? p1.y : p0.y, bz ? p1.z : p0.z));
+    }
+    return r;
+}
+
+float AgesPhase(float g, float cosTheta)
+{
+    const float d = 1.0 + g * g - 2.0 * g * cosTheta;
+    return (1.0 - g * g) / (4.0 * AGES_PI * d * sqrt(max(d, 1e-6)));
+}
+
+float3 AgesDirectInscattering(AgesVolumeInstance v, float3 voxelPos)
+{
+    const float3 worldPos = AgesToWorld(v, voxelPos);
+    float3 sum = 0.0;
+    for (uint i = 0; i < _AgesVolumeCounts.y; ++i)
+    {
+        float3 toLight, color;
+        float distanceToLight;
+        AgesLightAt(_AgesVolumeLights[i], worldPos, toLight, distanceToLight, color);
+        if (all(color <= 0.0))
+            continue;
+        const float shadow = (i == 0u && v.cacheOrigin.w > 0.5)
+            ? AgesCachedShadow(v, voxelPos)
+            : AgesShadow(v, voxelPos, toLight, distanceToLight, uint(_AgesVolumeSteps.y) / (i == 0u ? 1u : 4u));
+        sum += color * shadow * AgesPhase(v.density.y, dot(AgesViewDirection, toLight));
+    }
+    // URP light colours are irradiance / pi.
+    return sum * AGES_PI;
+}
+
+float3 AgesUnproject(float2 ndc, float depth)
+{
+    const float4 p = mul(_AgesVolumeClipToCr, float4(ndc, depth, 1.0));
+    return p.xyz / p.w;
+}
+
+// Interleaved gradient noise (Jimenez 2014).
+float AgesNoise(float2 pixel, uint frame)
+{
+    pixel += 5.588238 * float(frame & 63u);
+    return frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
+}
+
+float AgesJitter(float2 pixel)
+{
+    if (_AgesVolumeAA < 0.5)
+        return AgesNoise(pixel, _AgesVolumeCounts.z);
+    const float n = AgesNoise(pixel, 0u);
+    // One value per pixel and an R1 (golden ratio) step per frame: the samples of any few frames cover [0,1) evenly.
+    return _AgesVolumeAA < 1.5 ? n : frac(n + float(_AgesVolumeCounts.z) * 0.61803398875);
+}
+
+[numthreads(8, 8, 1)]
+void AgesVolumeMarch(uint3 id : SV_DispatchThreadID)
+{
+    if (any(float2(id.xy) >= _AgesVolumeMarchSize.xy))
+        return;
+    float4 accumulated = _AgesVolumeColor[id.xy];
+    if (accumulated.a <= _AgesVolumeCacheParams.z)
+        return;
+    const AgesVolumeInstance v = _AgesVolumeInstances[_AgesVolumeInstanceIndex];
+
+    const float2 uv = (float2(id.xy) + 0.5) * _AgesVolumeMarchSize.zw;
+    float2 ndc = uv * 2.0 - 1.0;
+    if (_AgesVolumeCounts.w & AGES_CLIP_UV_Y_DOWN)
+        ndc.y = -ndc.y;
+    const bool reversed = (_AgesVolumeCounts.w & AGES_CLIP_REVERSED_Z) != 0u;
+    const float3 nearPoint = AgesUnproject(ndc, reversed ? 1.0 : 0.0);
+    const float3 rayOrigin = (_AgesVolumeCounts.w & AGES_CLIP_ORTHOGRAPHIC) ? nearPoint : 0.0;
+    const float3 rayDirection = normalize(AgesUnproject(ndc, 0.5) - rayOrigin);
+    AgesViewDirection = rayDirection;
+
+    const float depth = _AgesVolumeDepth.Load(int3(uv * _AgesVolumeViewport.xy, 0));
+    const bool sky = reversed ? depth <= 0.0 : depth >= 1.0;
+    const float sceneT = sky ? 1e9 : dot(AgesUnproject(ndc, depth) - rayOrigin, rayDirection);
+
+    const float3 o = AgesToVoxel(v, rayOrigin, 1.0);
+    const float3 d = AgesToVoxel(v, rayDirection, 0.0);
+    float2 hit = AgesIntersectBox(o, d, float3(v.voxels.xyz));
+    hit.y = min(hit.y, sceneT);
+    if (hit.y <= hit.x)
+        return;
+
+    const float voxelsPerUnit = max(length(d), 1e-8);
+    const float stepSize = _AgesVolumeSteps.z * v.density.w * float(1u << uint(v.emission.z)) / voxelsPerUnit;
+    float3 radiance = 0.0;
+    float transmittance = 1.0;
+    AgesFirstSignificantT = 0.0;
+    AgesRayMarchSingleScattering(v, o, d, hit.x, hit.y, stepSize,
+        AgesJitter(id.xy), uint(_AgesVolumeSteps.x), _AgesVolumeCacheParams.z,
+        radiance, transmittance);
+
+    accumulated.rgb += accumulated.a * radiance * _AgesVolumeExposure.x;
+    accumulated.a *= transmittance;
+    _AgesVolumeColor[id.xy] = accumulated;
+    if (AgesFirstSignificantT > 0.0)
+    {
+        const float nearest = _AgesVolumeHitT[id.xy];
+        if (nearest <= 0.0 || AgesFirstSignificantT < nearest)
+            _AgesVolumeHitT[id.xy] = AgesFirstSignificantT;
+    }
+}
+
+// ---- temporal resolve ---------------------------------------------------------
+// Blends the jittered march into a reprojected history. The history is clamped to the colour box of the
+// current pixel's 3x3 neighbourhood (mean +- gamma * standard deviation), so what the smoke no longer matches
+// cannot ghost. The march itself is not blurred: with a static camera the history is read texel for texel.
+Texture2D<float4> _AgesVolumeCurrent;
+Texture2D<float> _AgesVolumeHitTIn;
+Texture2D<float4> _AgesVolumeHistory;
+RWTexture2D<float4> _AgesVolumeResolved;
+RWTexture2D<float4> _AgesVolumeHistoryOut;
+float4x4 _AgesVolumePrevClip;       // previous frame, camera relative
+float4 _AgesVolumePrevDelta;        // xyz: this camera position minus the previous one; w: 1 when the history is valid
+float4 _AgesVolumeTemporal;         // x: weight of the new frame, y: variance clip gamma
+
+[numthreads(8, 8, 1)]
+void AgesVolumeResolve(uint3 id : SV_DispatchThreadID)
+{
+    if (any(float2(id.xy) >= _AgesVolumeMarchSize.xy))
+        return;
+    const int2 last = int2(_AgesVolumeMarchSize.xy) - 1;
+    const float4 current = _AgesVolumeCurrent[id.xy];
+    float4 m1 = 0.0, m2 = 0.0;
+    [unroll] for (int y = -1; y <= 1; ++y)
+        [unroll] for (int x = -1; x <= 1; ++x)
+        {
+            const float4 s = _AgesVolumeCurrent[clamp(int2(id.xy) + int2(x, y), 0, last)];
+            m1 += s;
+            m2 += s * s;
+        }
+    const float4 mean = m1 / 9.0;
+    const float4 sigma = sqrt(max(m2 / 9.0 - mean * mean, 0.0));
+
+    float4 result = current;
+    if (_AgesVolumePrevDelta.w > 0.5)
+    {
+        const float2 uv = (float2(id.xy) + 0.5) * _AgesVolumeMarchSize.zw;
+        float2 ndc = uv * 2.0 - 1.0;
+        const bool flipY = (_AgesVolumeCounts.w & AGES_CLIP_UV_Y_DOWN) != 0u;
+        if (flipY)
+            ndc.y = -ndc.y;
+        const bool reversed = (_AgesVolumeCounts.w & AGES_CLIP_REVERSED_Z) != 0u;
+        const float3 nearPoint = AgesUnproject(ndc, reversed ? 1.0 : 0.0);
+        const float3 origin = (_AgesVolumeCounts.w & AGES_CLIP_ORTHOGRAPHIC) ? nearPoint : 0.0;
+        const float3 dir = normalize(AgesUnproject(ndc, 0.5) - origin);
+        const float hit = _AgesVolumeHitTIn[id.xy];
+        const float3 position = origin + dir * (hit > 0.0 ? hit : 200.0); // no smoke here: far, i.e. no parallax
+        const float4 clip = mul(_AgesVolumePrevClip, float4(position + _AgesVolumePrevDelta.xyz, 1.0));
+        if (clip.w > 1e-5)
+        {
+            float2 prevNdc = clip.xy / clip.w;
+            if (flipY)
+                prevNdc.y = -prevNdc.y;
+            const float2 prevUv = prevNdc * 0.5 + 0.5;
+            if (all(prevUv > 0.0) && all(prevUv < 1.0))
+            {
+                float4 history = _AgesVolumeHistory.SampleLevel(sampler_linear_clamp, prevUv, 0.0);
+                const float4 slack = sigma * _AgesVolumeTemporal.y;
+                history = clamp(history, mean - slack, mean + slack);
+                result = lerp(history, current, _AgesVolumeTemporal.x);
+            }
+        }
+    }
+    _AgesVolumeResolved[id.xy] = result;
+    _AgesVolumeHistoryOut[id.xy] = result;
+}
+
+#endif

@@ -1,0 +1,25 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// The included EpicDerived file is under the Unreal Engine EULA only.
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+#include "Packages/com.twest.ages.texgraph/Shaders/EpicDerived/BlendModes.hlsl"
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    float4 bg = AGES_TG_SAMPLE(0, uv), fg = AGES_TG_SAMPLE(1, uv);
+    float mask = AGES_TG_SAMPLE_GRAY(2, uv);
+    uint mode = ages_tg_param_uint(0);
+    float4 value;
+    // Screen, soft light, hard light, dodge and burn are ours; the rest are UE's.
+    switch (mode)
+    {
+        case 5: value = 1.0f - (1.0f - bg) * (1.0f - fg); break;
+        case 7: value = (1.0f - 2.0f * fg) * bg * bg + 2.0f * fg * bg; break;
+        case 8: value = AgesTgOverlay(fg, bg); break;
+        case 9: value = saturate(bg / max(1.0f - fg, 1e-6f)); break;
+        case 10: value = 1.0f - saturate((1.0f - bg) / max(fg, 1e-6f)); break;
+        default: value = AgesTgBlendValue(mode, bg, fg); break;
+    }
+    return AgesTgBlendApply(bg, value, mask, _TgParam[1].x, ages_tg_param_uint(2) != 0u, ages_tg_param_uint(3) != 0u);
+}

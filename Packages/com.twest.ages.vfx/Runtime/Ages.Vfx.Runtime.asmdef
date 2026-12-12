@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Vfx.Runtime",
+    "rootNamespace": "Ages.Vfx",
+    "references": ["Ages.Runtime", "Ages.EditorKit.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

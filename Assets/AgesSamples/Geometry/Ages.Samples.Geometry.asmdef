@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.Geometry",
+    "rootNamespace": "Ages.Geometry.Samples",
+    "references": ["Ages.Runtime", "Ages.Geometry", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

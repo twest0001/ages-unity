@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Crowd",
+    "rootNamespace": "Ages.Crowd",
+    "references": ["Ages.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

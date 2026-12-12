@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Terrain.Tests",
+    "rootNamespace": "Ages.Terrain.Tests",
+    "references": ["Ages.Terrain.Runtime", "Ages.Runtime", "Ages.Editor"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Envq.Editor",
+    "rootNamespace": "Ages.Envq.EditorTools",
+    "references": ["Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Ages.Envq", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Volumetrics.Tests.Editor",
+    "rootNamespace": "Ages.Volumetrics.Tests",
+    "references": ["Ages.Runtime", "Ages.Volumetrics.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

@@ -1,0 +1,166 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: per-cell light lists. Two levels, so thousands of lights stay
+// affordable: AgesMLCullCoarse tests every light against blocks of cells,
+// AgesMLCullFine tests each cell against its block's list.
+//
+// Cell layout (what the sampler reads): stride = 1 + maxLights words, word 0 =
+// count, then light indices; cell = (z * gridY + y) * gridX + x, x/y = pixel /
+// pixelsPerCell, z = clamp(floor(log2(viewDepth) * zScale + zBias), 0, gridZ-1).
+// A full list keeps the lights with the largest brightness / distance^2.
+// Perspective cameras only.
+#pragma kernel AgesMLCullCoarse
+#pragma kernel AgesMLCullFine
+
+#include "Packages/com.twest.ages.manylight/ShaderLibrary/ages_manylight_constants.hlsl"
+#include "Packages/com.twest.ages.manylight/ShaderLibrary/ages_manylight_lights.hlsl"
+
+StructuredBuffer<uint> _AgesMLCoarseCells;
+RWStructuredBuffer<uint> _AgesMLOutCells;
+
+float4 _AgesMLCullGrid;            // xyz cells of this level, w stride
+float4 _AgesMLCullCoarseGrid;      // xyz coarse cells, w coarse stride
+float4 _AgesMLCullZ;               // pixels per cell of this level, z scale, z bias, max lights
+uint _AgesMLCullSliceStep;         // fine slices per cell of this level
+uint _AgesMLCullFineSlices;
+uint _AgesMLCullBlock;             // fine cells per coarse cell, each of x, y, z
+
+#define AGES_ML_FAR 1e12
+
+float3 AgesMLCornerRay(float2 pixel)
+{
+    float2 ndc = pixel / AgesML_ViewSize.xy * 2.0 - 1.0;
+    if (AgesML_Counts.z & AGES_ML_CLIP_UV_Y_DOWN)
+        ndc.y = -ndc.y;
+    float4 p = mul(AgesML_ClipToWorldCr, float4(ndc, 0.5, 1.0));
+    float3 ray = p.xyz / p.w;
+    // Scaled to unit view depth.
+    return ray / dot(ray, AgesML_CameraForwardNear.xyz);
+}
+
+float AgesMLSliceDepth(uint slice)
+{
+    return exp2(((float)slice - _AgesMLCullZ.z) / max(_AgesMLCullZ.y, 1e-6));
+}
+
+struct AgesMLCellBounds
+{
+    float3 plane[4];   // inward normals through the camera
+    float nearDepth;
+    float farDepth;
+    float3 centre;
+};
+
+AgesMLCellBounds AgesMLBoundsOf(uint3 cell)
+{
+    float2 lo = cell.xy * _AgesMLCullZ.x;
+    float2 hi = min(lo + _AgesMLCullZ.x, AgesML_ViewSize.xy);
+    float3 r00 = AgesMLCornerRay(lo);
+    float3 r10 = AgesMLCornerRay(float2(hi.x, lo.y));
+    float3 r01 = AgesMLCornerRay(float2(lo.x, hi.y));
+    float3 r11 = AgesMLCornerRay(hi);
+    float3 mid = AgesMLCornerRay((lo + hi) * 0.5);
+
+    AgesMLCellBounds b;
+    b.plane[0] = normalize(cross(r00, r10));
+    b.plane[1] = normalize(cross(r10, r11));
+    b.plane[2] = normalize(cross(r11, r01));
+    b.plane[3] = normalize(cross(r01, r00));
+    // Orient inward whatever the handedness.
+    for (uint i = 0u; i < 4u; ++i)
+        if (dot(b.plane[i], mid) < 0.0)
+            b.plane[i] = -b.plane[i];
+
+    uint firstSlice = cell.z * _AgesMLCullSliceStep;
+    uint endSlice = min(firstSlice + _AgesMLCullSliceStep, _AgesMLCullFineSlices);
+    bool oneSlice = _AgesMLCullFineSlices <= 1u;
+    b.nearDepth = (oneSlice || firstSlice == 0u) ? 0.0 : AgesMLSliceDepth(firstSlice);
+    b.farDepth = (oneSlice || endSlice >= _AgesMLCullFineSlices) ? AGES_ML_FAR : AgesMLSliceDepth(endSlice);
+    float centreDepth = b.farDepth < AGES_ML_FAR ? 0.5 * (b.nearDepth + b.farDepth) : max(b.nearDepth, 1.0);
+    b.centre = mid * centreDepth;
+    return b;
+}
+
+bool AgesMLTouches(AgesMLCellBounds b, AgesMLLight light)
+{
+    float radius = 1.0 / max(light.invRange, 1e-6);
+    float depth = dot(light.positionCr, AgesML_CameraForwardNear.xyz);
+    if (depth + radius < b.nearDepth || depth - radius > b.farDepth)
+        return false;
+    for (uint i = 0u; i < 4u; ++i)
+        if (dot(b.plane[i], light.positionCr) < -radius)
+            return false;
+    return true;
+}
+
+float AgesMLImportance(AgesMLCellBounds b, AgesMLLight light)
+{
+    float3 d = light.positionCr - b.centre;
+    return dot(light.color, float3(0.3, 0.59, 0.11)) / max(dot(d, d), 1e-4);
+}
+
+void AgesMLAppend(AgesMLCellBounds b, uint base, inout uint count, uint lightIndex)
+{
+    uint capacity = (uint)_AgesMLCullZ.w;
+    if (count < capacity)
+    {
+        _AgesMLOutCells[base + 1u + count] = lightIndex;
+        ++count;
+        return;
+    }
+    // Overflow: replace the weakest stored light if this one is stronger.
+    uint weakest = 0u;
+    float weakestValue = 3.402823e38;
+    for (uint i = 0u; i < capacity; ++i)
+    {
+        float v = AgesMLImportance(b, _AgesMLLights[_AgesMLOutCells[base + 1u + i]]);
+        if (v < weakestValue)
+        {
+            weakestValue = v;
+            weakest = i;
+        }
+    }
+    if (AgesMLImportance(b, _AgesMLLights[lightIndex]) > weakestValue)
+        _AgesMLOutCells[base + 1u + weakest] = lightIndex;
+}
+
+[numthreads(64, 1, 1)]
+void AgesMLCullCoarse(uint3 id : SV_DispatchThreadID)
+{
+    uint3 grid = (uint3)_AgesMLCullGrid.xyz;
+    uint index = id.x;
+    if (index >= grid.x * grid.y * grid.z)
+        return;
+    uint3 cell = uint3(index % grid.x, (index / grid.x) % grid.y, index / (grid.x * grid.y));
+    AgesMLCellBounds b = AgesMLBoundsOf(cell);
+    uint base = index * (uint)_AgesMLCullGrid.w;
+    uint count = 0u;
+    for (uint i = 0u; i < AgesML_Counts.x; ++i)
+        if (AgesMLTouches(b, _AgesMLLights[i]))
+            AgesMLAppend(b, base, count, i);
+    _AgesMLOutCells[base] = count;
+}
+
+[numthreads(64, 1, 1)]
+void AgesMLCullFine(uint3 id : SV_DispatchThreadID)
+{
+    uint3 grid = (uint3)_AgesMLCullGrid.xyz;
+    uint index = id.x;
+    if (index >= grid.x * grid.y * grid.z)
+        return;
+    uint3 cell = uint3(index % grid.x, (index / grid.x) % grid.y, index / (grid.x * grid.y));
+    AgesMLCellBounds b = AgesMLBoundsOf(cell);
+    uint3 coarseGrid = (uint3)_AgesMLCullCoarseGrid.xyz;
+    uint3 coarse = min(cell / _AgesMLCullBlock, coarseGrid - 1u);
+    uint source = ((coarse.z * coarseGrid.y + coarse.y) * coarseGrid.x + coarse.x) * (uint)_AgesMLCullCoarseGrid.w;
+    uint sourceCount = _AgesMLCoarseCells[source];
+
+    uint base = index * (uint)_AgesMLCullGrid.w;
+    uint count = 0u;
+    for (uint i = 0u; i < sourceCount; ++i)
+    {
+        uint light = _AgesMLCoarseCells[source + 1u + i];
+        if (AgesMLTouches(b, _AgesMLLights[light]))
+            AgesMLAppend(b, base, count, light);
+    }
+    _AgesMLOutCells[base] = count;
+}

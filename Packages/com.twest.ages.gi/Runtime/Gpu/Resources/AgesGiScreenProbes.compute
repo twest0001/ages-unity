@@ -1,0 +1,9 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: the Unity adapter that compiles the kernels of Shaders/src/ScreenProbeGather.hlsl.
+#pragma use_dxc
+#pragma kernel AgesGiPlaceScreenProbes
+#pragma kernel AgesGiTraceScreenProbes
+#pragma kernel AgesGiFilterScreenProbes
+#pragma kernel AgesGiProjectScreenProbes
+
+#include "Packages/com.twest.ages.gi/Shaders/src/ScreenProbeGather.hlsl"

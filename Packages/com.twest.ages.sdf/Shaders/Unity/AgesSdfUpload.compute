@@ -1,0 +1,46 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Applies one frame's brick uploads and word writes.
+#pragma kernel AgesSdfUploadBricks
+#pragma kernel AgesSdfWriteIndirection
+#pragma kernel AgesSdfWritePageTable
+
+#include "../../ShaderLibrary/Generated/ages_sdf_types.g.hlsl"
+
+StructuredBuffer<AgesSdfBrickUpload> _AgesSdfBrickUploads;
+uint _AgesSdfFirstUpload;
+ByteAddressBuffer _AgesSdfBrickData;
+RWTexture3D<unorm float> _AgesSdfBrickAtlasRW;
+
+// One group per brick.
+[numthreads(8, 8, 8)]
+void AgesSdfUploadBricks(uint3 group : SV_GroupID, uint3 voxel : SV_GroupThreadID)
+{
+    const AgesSdfBrickUpload u = _AgesSdfBrickUploads[_AgesSdfFirstUpload + group.x];
+    const uint3 brick = uint3(u.atlas_brick & 1023u, (u.atlas_brick >> 10) & 1023u, u.atlas_brick >> 20);
+    const uint at = u.data_offset + (voxel.z * 8u + voxel.y) * 8u + voxel.x;
+    const uint value = (_AgesSdfBrickData.Load(at & ~3u) >> ((at & 3u) * 8u)) & 0xFFu;
+    _AgesSdfBrickAtlasRW[brick * 8u + voxel] = value / 255.0f;
+}
+
+StructuredBuffer<AgesSdfWordWrite> _AgesSdfWrites;
+uint _AgesSdfWriteCount;
+RWStructuredBuffer<uint> _AgesSdfIndirectionRW;
+
+[numthreads(64, 1, 1)]
+void AgesSdfWriteIndirection(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _AgesSdfWriteCount) return;
+    _AgesSdfIndirectionRW[_AgesSdfWrites[id.x].offset] = _AgesSdfWrites[id.x].value;
+}
+
+RWTexture3D<uint> _AgesSdfPageTableRW;
+uint _AgesSdfPagesPerEdge;
+
+[numthreads(64, 1, 1)]
+void AgesSdfWritePageTable(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _AgesSdfWriteCount) return;
+    const uint at = _AgesSdfWrites[id.x].offset;
+    const uint n = _AgesSdfPagesPerEdge;
+    _AgesSdfPageTableRW[uint3(at % n, (at / n) % n, at / (n * n))] = _AgesSdfWrites[id.x].value;
+}

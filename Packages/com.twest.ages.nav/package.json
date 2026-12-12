@@ -1,0 +1,20 @@
+{
+  "name": "com.twest.ages.nav",
+  "version": "0.1.0",
+  "displayName": "AGES Navigation",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Tiled navigation meshes, path, point and ray queries, off-mesh links and moving agents with local avoidance, simulated in a hot-swappable native library.",
+  "unity": "6000.7",
+  "license": "MIT (C# binding and C# glue); Unreal Engine EULA only (the ages_nav native library and anything under EpicDerived)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.burst": "2.0.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.mathematics": "1.4.0",
+    "com.unity.modules.physics": "1.0.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

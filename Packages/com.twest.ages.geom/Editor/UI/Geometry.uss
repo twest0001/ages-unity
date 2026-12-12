@@ -1,0 +1,66 @@
+/* Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+ * Geometry tools: only .ages-geom- classes; shared classes are never restyled. */
+.ages-geom-side {
+    padding: 4px 6px;
+    min-width: 170px;
+}
+
+.ages-geom-group {
+    margin-top: 8px;
+    margin-left: 4px;
+    -unity-font-style: bold;
+}
+
+.ages-geom-op {
+    -unity-text-align: middle-left;
+    margin: 1px 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    padding-left: 12px;
+}
+
+.ages-geom-op:hover {
+    background-color: var(--unity-colors-button-background-hover, rgba(127, 127, 127, 0.2));
+}
+
+.ages-geom-op--on {
+    background-color: var(--unity-colors-highlight-background, rgba(70, 130, 220, 0.45));
+    -unity-font-style: bold;
+}
+
+.ages-geom-main {
+    padding: 4px 8px;
+}
+
+.ages-geom-preview {
+    height: 330px;
+    min-height: 200px;
+    border-width: 1px;
+    border-color: var(--ages-panel-border);
+    margin-top: 4px;
+    overflow: hidden;
+}
+
+.ages-geom-uv {
+    width: 260px;
+    height: 260px;
+    margin: 4px;
+}
+
+.ages-geom-progress {
+    flex-grow: 1;
+    margin-left: 6px;
+}
+
+.ages-geom-report {
+    white-space: normal;
+    margin: 4px 0;
+}
+
+.ages-geom-report--failed {
+    color: var(--ages-error);
+}
+
+.ages-geom-chain {
+    white-space: normal;
+}

@@ -1,0 +1,10 @@
+== generator box
+-- pin 0
+kind 16 tags 0
+rows 0
+bounds 2.0000,16.0000,-2.0000 18.0000,24.0000,2.0000
+== generator box in a cell
+-- pin 0
+kind 16 tags 0
+rows 0
+bounds 8.0000,0.0000,-2.0000 16.0000,8.0000,2.0000

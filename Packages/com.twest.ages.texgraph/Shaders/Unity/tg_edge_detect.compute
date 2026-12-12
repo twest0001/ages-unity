@@ -1,0 +1,14 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// The included EpicDerived file is under the Unreal Engine EULA only.
+#pragma kernel CSMain
+
+#include "Packages/com.twest.ages.texgraph/ShaderLibrary/ages_tg_common.hlsl"
+#define AGES_TG_EDGE_SAMPLE(uv) AGES_TG_SAMPLE_WITH(0, sampler_LinearClamp, uv)
+#include "Packages/com.twest.ages.texgraph/Shaders/EpicDerived/EdgeDetect.hlsl"
+
+float4 ages_tg_eval(uint2 pixel, float2 uv)
+{
+    float4 center = AGES_TG_EDGE_SAMPLE(uv);
+    float2 step_uv = _TgParam[0].x * _TgSize.zw;
+    return float4(AgesTgSobel(step_uv.x, step_uv.y, uv) * center.xyz * _TgParam[1].x, center.a);
+}

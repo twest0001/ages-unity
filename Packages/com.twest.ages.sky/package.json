@@ -1,0 +1,27 @@
+{
+  "name": "com.twest.ages.sky",
+  "version": "0.1.0",
+  "displayName": "AGES Sky",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Physically based sky and atmosphere, height fog, volumetric fog, volumetric clouds and local fog volumes for URP.",
+  "unity": "6000.7",
+  "license": "MIT (C# binding and our own shaders); Unreal Engine EULA only (EpicDerived shaders and the ages_sky native library)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.burst": "2.0.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.mathematics": "1.4.0",
+    "com.unity.render-pipelines.universal": "17.7.0"
+  },
+  "samples": [
+    {
+      "displayName": "Sky sample",
+      "description": "A 120 km ground plane, boxes at 0.1, 1, 10 and 50 km, a time-of-day slider, a fog volume and a preset switcher.",
+      "path": "Samples~/SkySample"
+    }
+  ],
+  "author": {
+    "name": "Tanner West"
+  }
+}

@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Post.Editor",
+    "rootNamespace": "Ages.Post.Editor",
+    "references": ["Ages.Post.Runtime", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime",
+                   "Unity.Collections", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime",
+                   "Unity.RenderPipelines.Core.Editor", "Unity.RenderPipelines.Universal.Editor"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

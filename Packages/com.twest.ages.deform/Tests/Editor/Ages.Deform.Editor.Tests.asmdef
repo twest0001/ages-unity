@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Deform.Editor.Tests",
+    "rootNamespace": "Ages.Deform.Tests",
+    "references": ["Ages.Runtime", "Ages.Deform", "Ages.Deform.Editor", "Unity.Burst", "Unity.Collections"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

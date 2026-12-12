@@ -1,0 +1,14 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Unity entry points for the cloud shadow maps and sky occlusion.
+#pragma kernel AgesSkyCloudShadowTrace0CS
+#pragma kernel AgesSkyCloudShadowTrace1CS
+#pragma kernel AgesSkyCloudShadowTemporal0CS
+#pragma kernel AgesSkyCloudShadowTemporal1CS
+#pragma kernel AgesSkyCloudShadowStore0CS
+#pragma kernel AgesSkyCloudShadowStore1CS
+#pragma kernel AgesSkyCloudShadowFilterCS
+#pragma kernel AgesSkyCloudSkyAoTraceCS
+#pragma kernel AgesSkyCloudSkyAoFilterCS
+
+#include "AgesSkyUnityHooks.hlsl"
+#include "../EpicDerived/Clouds/AgesSkyCloudShadows.hlsl"

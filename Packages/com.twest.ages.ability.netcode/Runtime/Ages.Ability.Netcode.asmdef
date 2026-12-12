@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Ability.Netcode",
+    "rootNamespace": "Ages.Ability.Netcode",
+    "references": ["Ages.Runtime", "Ages.Ability", "Ages.Netcode", "Unity.Netcode.Runtime", "Unity.Collections"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

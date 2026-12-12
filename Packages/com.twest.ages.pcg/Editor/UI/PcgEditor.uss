@@ -1,0 +1,61 @@
+/* Graph node badges and the pieces shared by the procedural graph tools. */
+.ages-pcg-status {
+    flex-direction: row;
+    align-items: center;
+    padding: 2px 8px 3px 8px;
+    min-width: 90px;
+}
+
+.ages-pcg-status__dot {
+    width: 8px;
+    height: 8px;
+    margin-right: 5px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    background-color: #8a8a8a;
+}
+
+.ages-pcg-status--ok .ages-pcg-status__dot { background-color: #3fa653; }
+.ages-pcg-status--busy .ages-pcg-status__dot { background-color: #2f8ce8; }
+.ages-pcg-status--error .ages-pcg-status__dot { background-color: #d9463c; }
+
+.ages-pcg-status__text {
+    font-size: 10px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.ages-pcg-list {
+    flex-grow: 1;
+}
+
+.ages-pcg-cell {
+    padding-left: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+}
+
+.ages-pcg-pickers {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    padding: 2px 4px;
+}
+
+.ages-pcg-pickers > * {
+    min-width: 150px;
+    margin-right: 6px;
+}
+
+.ages-pcg-pickers .unity-base-field__label {
+    min-width: 32px;
+    width: auto;
+}
+
+.ages-pcg-empty {
+    padding: 16px;
+    white-space: normal;
+    -unity-text-align: upper-center;
+}

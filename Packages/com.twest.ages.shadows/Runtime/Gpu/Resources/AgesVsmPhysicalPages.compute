@@ -1,0 +1,34 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: the Unity adapter that compiles the kernels of
+// Shaders/EpicDerived/PhysicalPageManagement.hlsl.
+#pragma use_dxc
+#pragma multi_compile_local _ AGES_VSM_HAS_CACHE_DATA
+#pragma multi_compile_local _ AGES_VSM_WAVE_OPS
+// Only the wave variant needs wave support (Vulkan 1.1).
+#pragma require wavebasic waveballot wavevote wavemath : AGES_VSM_WAVE_OPS
+#pragma kernel AgesVsmInitPageRectBounds
+#pragma kernel AgesVsmUpdatePhysicalPageAddresses
+#pragma kernel AgesVsmUpdatePhysicalPages
+#pragma kernel AgesVsmPackAvailablePages
+#pragma kernel AgesVsmAppendPhysicalPageLists
+#pragma kernel AgesVsmAllocateNewPageMappings
+#pragma kernel AgesVsmSelectPagesToInitialize
+#pragma kernel AgesVsmInitializePhysicalPages
+#pragma kernel AgesVsmSelectPagesToMerge
+#pragma kernel AgesVsmMergeStaticPhysicalPages
+#pragma kernel AgesVsmUpdateAndClearDirtyFlags
+#pragma kernel AgesVsmFeedbackStatus
+#pragma kernel AgesVsmCopyStats
+#pragma kernel AgesVsmSelectPagesForHzb
+#pragma kernel AgesVsmBuildHzbPerPage
+#pragma kernel AgesVsmBuildHzbPerPageTop
+
+#ifndef AGES_VSM_HAS_CACHE_DATA
+#define AGES_VSM_HAS_CACHE_DATA 0
+#endif
+#ifndef AGES_VSM_WAVE_OPS
+#define AGES_VSM_WAVE_OPS 0
+#endif
+
+#include "Packages/com.twest.ages.shadows/Shaders/AgesVsmBindings.hlsl"
+#include "Packages/com.twest.ages.shadows/Shaders/EpicDerived/PhysicalPageManagement.hlsl"

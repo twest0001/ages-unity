@@ -1,0 +1,29 @@
+{
+  "name": "com.twest.ages.move",
+  "version": "0.1.0",
+  "displayName": "AGES Movement",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Kinematic character movement (walking, falling, flying, nav walking), layered moves, moving platforms and a motion debugger.",
+  "unity": "6000.7",
+  "license": "MIT (C# binding); Unreal Engine EULA only (the ages_move native library and Runtime/EpicDerived)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.burst": "2.0.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.mathematics": "1.4.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.ai": "1.0.0",
+    "com.unity.modules.animation": "1.0.0"
+  },
+  "samples": [
+    {
+      "displayName": "Motion Playground",
+      "description": "Ramps, stairs, a crouch tunnel, moving platforms, a jump pad, a teleporter and a hot-swap mid-jump comparison.",
+      "path": "Samples~/MotionSample"
+    }
+  ],
+  "author": {
+    "name": "Tanner West"
+  }
+}

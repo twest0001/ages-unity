@@ -1,0 +1,20 @@
+{
+    "name": "Ages.Shadows.Editor",
+    "rootNamespace": "Ages.Shadows.Editor",
+    "references": [
+        "Ages.Runtime",
+        "Ages.Editor",
+        "Ages.EditorKit",
+        "Ages.EditorKit.Runtime",
+        "Ages.Shadows.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Core.Editor",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Universal.Editor",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

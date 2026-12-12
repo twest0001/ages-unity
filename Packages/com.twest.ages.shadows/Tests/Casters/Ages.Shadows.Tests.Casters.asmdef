@@ -1,0 +1,19 @@
+{
+  "name": "Ages.Shadows.Tests.Casters",
+  "rootNamespace": "Ages.Shadows.Tests.Casters",
+  "references": [
+    "Ages.Shadows.Runtime",
+    "Ages.Shadows.Casters",
+    "Ages.Shadows.Casters.Clusters",
+    "VirtualGeometry.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": ["Editor"],
+  "allowUnsafeCode": true,
+  "autoReferenced": false,
+  "defineConstraints": ["AGES_HAS_VIRTUALGEOMETRY"],
+  "versionDefines": [
+    { "name": "com.twest.virtualgeometry", "expression": "0.0.1", "define": "AGES_HAS_VIRTUALGEOMETRY" }
+  ]
+}

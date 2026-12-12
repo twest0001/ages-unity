@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Editor",
+    "rootNamespace": "Ages.EditorTools",
+    "references": ["Ages.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

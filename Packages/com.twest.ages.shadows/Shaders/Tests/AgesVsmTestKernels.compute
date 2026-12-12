@@ -1,0 +1,167 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+// Our own code: kernels the GPU validator uses to echo the frame constants and to
+// stand in for page marking and for the caster rasterisers.
+#pragma use_dxc
+#pragma kernel AgesVsmTestEchoConstants
+#pragma kernel AgesVsmTestRequestPages
+#pragma kernel AgesVsmTestWriteStep
+#pragma kernel AgesVsmTestWritePlates
+#pragma kernel AgesVsmTestMaskOverlap AGES_VSM_RECEIVER_MASK=1
+
+#include "Packages/com.twest.ages.shadows/Shaders/AgesVsmPageAccess.hlsl"
+
+RWStructuredBuffer<uint> _AgesVsmTestOutput;
+
+// Every accessor, in the order of the word table.
+[numthreads(1, 1, 1)]
+void AgesVsmTestEchoConstants()
+{
+    uint n = 0u;
+#define AGES_VSM_ECHO(value)  _AgesVsmTestOutput[n++] = asuint(value)
+#define AGES_VSM_ECHO2(value) { const int2 v = (value); AGES_VSM_ECHO(v.x); AGES_VSM_ECHO(v.y); }
+#define AGES_VSM_ECHO4(value) { const float4 v = (value); AGES_VSM_ECHO(v.x); AGES_VSM_ECHO(v.y); AGES_VSM_ECHO(v.z); AGES_VSM_ECHO(v.w); }
+    AGES_VSM_ECHO(AgesVsmNumFullShadowMaps());
+    AGES_VSM_ECHO(AgesVsmNumSinglePageShadowMaps());
+    AGES_VSM_ECHO(AgesVsmMaxPhysicalPages());
+    AGES_VSM_ECHO(AgesVsmNumShadowMapSlots());
+    AGES_VSM_ECHO(AgesVsmStaticCachedArrayIndex());
+    AGES_VSM_ECHO(AgesVsmStaticHzbArrayIndex());
+    AGES_VSM_ECHO(AgesVsmPhysicalPageRowMask());
+    AGES_VSM_ECHO(AgesVsmPhysicalPageRowShift());
+    AGES_VSM_ECHO(AgesVsmPackedShadowMaskMaxLightCount());
+    AGES_VSM_ECHO4(AgesVsmRecPhysicalPoolSize());
+    AGES_VSM_ECHO2(AgesVsmPhysicalPoolSize());
+    AGES_VSM_ECHO2(AgesVsmPhysicalPoolSizePages());
+    AGES_VSM_ECHO(AgesVsmPageTableRowShift());
+    AGES_VSM_ECHO(AgesVsmPageTableRowMask());
+    AGES_VSM_ECHO4(AgesVsmPageTableTextureSizeInvSize());
+    AGES_VSM_ECHO4(AgesVsmPageReceiverMaskTextureSizeInvSize());
+    AGES_VSM_ECHO(AgesVsmExcludeNonClusteredFromCoarsePages());
+    AGES_VSM_ECHO(AgesVsmCoarsePagePixelThresholdDynamic());
+    AGES_VSM_ECHO(AgesVsmCoarsePagePixelThresholdStatic());
+    AGES_VSM_ECHO(AgesVsmCoarsePagePixelThresholdDynamicCluster());
+    AGES_VSM_ECHO(AgesVsmSceneFrameNumber());
+    AGES_VSM_ECHO(AgesVsmGlobalResolutionLodBias());
+    AGES_VSM_ECHO(AgesVsmMipModeLocal());
+    AGES_VSM_ECHO(AgesVsmScreenRayLength());
+    AGES_VSM_ECHO(AgesVsmNormalBias());
+    AGES_VSM_ECHO(AgesVsmSmrtAdaptiveRayCount());
+    AGES_VSM_ECHO(AgesVsmSmrtRayCountLocal());
+    AGES_VSM_ECHO(AgesVsmSmrtSamplesPerRayLocal());
+    AGES_VSM_ECHO(AgesVsmSmrtExtrapolateMaxSlopeLocal());
+    AGES_VSM_ECHO(AgesVsmSmrtTexelDitherScaleLocal());
+    AGES_VSM_ECHO(AgesVsmSmrtMaxSlopeBiasLocal());
+    AGES_VSM_ECHO(AgesVsmSmrtCotMaxRayAngleFromLight());
+    AGES_VSM_ECHO(AgesVsmSmrtRayCountDirectional());
+    AGES_VSM_ECHO(AgesVsmSmrtSamplesPerRayDirectional());
+    AGES_VSM_ECHO(AgesVsmSmrtExtrapolateMaxSlopeDirectional());
+    AGES_VSM_ECHO(AgesVsmSmrtTexelDitherScaleDirectional());
+    AGES_VSM_ECHO(AgesVsmSmrtRayLengthScaleDirectional());
+    AGES_VSM_ECHO(AgesVsmSmrtHairRayCount());
+    AGES_VSM_ECHO4(AgesVsmRecFilterablePhysicalPoolSize());
+    AGES_VSM_ECHO(AgesVsmMaxLightGridEntryIndex());
+    AGES_VSM_ECHO(AgesVsmDirectionalLightIdCount());
+}
+
+// Entries: page table texel x, y, request flags (RequestPages) or
+// vsm id, page x, page y (WriteStep).
+StructuredBuffer<uint4> _AgesVsmTestPages;
+uint _AgesVsmTestPageCount;
+
+RWTexture2D<uint> _AgesVsmPageRequestFlags;
+
+[numthreads(64, 1, 1)]
+void AgesVsmTestRequestPages(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _AgesVsmTestPageCount)
+        return;
+    const uint4 entry = _AgesVsmTestPages[id.x];
+    _AgesVsmPageRequestFlags[entry.xy] = entry.z;
+}
+
+float _AgesVsmTestStepU;        // texels of virtual u below this hold the occluder
+float _AgesVsmTestStepDepth;
+uint _AgesVsmTestSlice;         // 0 dynamic, 1 static
+
+// One group row per listed page: 16 x 16 groups of 8 x 8 cover its 128 x 128 texels.
+[numthreads(8, 8, 1)]
+void AgesVsmTestWriteStep(uint3 id : SV_DispatchThreadID)
+{
+    if (id.z >= _AgesVsmTestPageCount)
+        return;
+    const uint4 entry = _AgesVsmTestPages[id.z];
+    const AgesVsmPhysicalPage page =
+        AgesVsmGetPhysicalPage(AgesVsmCalcPageOffset(AgesVsmMakeHandle(entry.x), 0u, entry.yz));
+    if (!page.isThisLodValid)
+        return;
+    const uint2 virtualTexel = entry.yz * uint(AGES_VSM_PAGE_SIZE) + id.xy;
+    const float u = (float(virtualTexel.x) + 0.5f) / float(AGES_VSM_VIRTUAL_RESOLUTION);
+    if (u < _AgesVsmTestStepU)
+        _AgesVsmPhysicalPool[uint3(page.physicalAddress * uint(AGES_VSM_PAGE_SIZE) + id.xy, _AgesVsmTestSlice)] = asuint(_AgesVsmTestStepDepth);
+}
+
+// ---- local lights: horizontal plates as casters --------------------------------
+// Writes into every allocated page of one light the depth of the plates seen
+// from the light, which sits at the origin of its shadow translated world; or,
+// for a directional map, from straight above.
+StructuredBuffer<AgesVsmPageMetadata> _AgesVsmPageMetadataIn;
+float4 _AgesVsmTestFaceRows[48];    // per face: 4 rows of uv to world, 4 of world to uv
+uint _AgesVsmTestFirstId;
+uint _AgesVsmTestFaceCount;
+float4 _AgesVsmTestPlates[2];       // min x, min z, max x, max z
+float4 _AgesVsmTestPlateHeights;    // x, y: height of each plate
+uint _AgesVsmTestOrtho;             // the light shines straight down
+
+[numthreads(8, 8, 1)]
+void AgesVsmTestWritePlates(uint3 id : SV_DispatchThreadID)
+{
+    const AgesVsmPageMetadata metadata = _AgesVsmPageMetadataIn[id.z];
+    if ((metadata.flags & AGES_VSM_FLAG_ALLOCATED) == 0u)
+        return;
+    const uint face = metadata.vsmId - _AgesVsmTestFirstId;
+    if (face >= _AgesVsmTestFaceCount)
+        return;
+
+    const float dims = float(uint(AGES_VSM_VIRTUAL_RESOLUTION) >> metadata.mipLevel);
+    const float2 uv = (float2(metadata.pageAddress * uint(AGES_VSM_PAGE_SIZE) + id.xy) + 0.5f) / dims;
+    const uint rows = face * 8u;
+    const float4x4 uvToWorld = float4x4(_AgesVsmTestFaceRows[rows], _AgesVsmTestFaceRows[rows + 1u],
+                                        _AgesVsmTestFaceRows[rows + 2u], _AgesVsmTestFaceRows[rows + 3u]);
+    const float4x4 worldToUv = float4x4(_AgesVsmTestFaceRows[rows + 4u], _AgesVsmTestFaceRows[rows + 5u],
+                                        _AgesVsmTestFaceRows[rows + 6u], _AgesVsmTestFaceRows[rows + 7u]);
+    const float4 onRay = mul(float4(uv, 0.5f, 1.0f), uvToWorld);
+    const float3 point0 = onRay.xyz / onRay.w;
+    const float3 direction = normalize(point0);
+
+    float depth = 0.0f;
+    for (uint i = 0u; i < 2u; i++)
+    {
+        const float t = _AgesVsmTestPlateHeights[i] / direction.y;
+        const float3 hit = _AgesVsmTestOrtho != 0u ? float3(point0.x, _AgesVsmTestPlateHeights[i], point0.z) : direction * t;
+        if ((_AgesVsmTestOrtho != 0u || t > 0.0f) && all(hit.xz >= _AgesVsmTestPlates[i].xy) && all(hit.xz <= _AgesVsmTestPlates[i].zw))
+        {
+            const float4 clip = mul(float4(hit, 1.0f), worldToUv);
+            depth = max(depth, clip.z / clip.w);        // reversed: the nearest wins
+        }
+    }
+    if (depth > 0.0f)
+    {
+        const uint2 texel = AgesVsmPhysicalIndexToPageAddress(id.z) * uint(AGES_VSM_PAGE_SIZE) + id.xy;
+        _AgesVsmPhysicalPool[uint3(texel, 0u)] = asuint(depth);
+    }
+}
+
+// ---- receiver masks ------------------------------------------------------------
+#if AGES_VSM_RECEIVER_MASK
+#include "Packages/com.twest.ages.shadows/Casters/Shaders/AgesVsmCasterMath.hlsl"
+#include "Packages/com.twest.ages.shadows/Shaders/EpicDerived/Raster/AgesVsmPageOverlap.hlsl"
+
+// The caster test on _AgesVsmTestPageCount texel rects of one map's finest mip.
+[numthreads(64, 1, 1)]
+void AgesVsmTestMaskOverlap(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x < _AgesVsmTestPageCount)
+        _AgesVsmTestOutput[id.x] =
+            AgesVsmOverlapsReceiverMask(int(_AgesVsmTestFirstId), 0u, _AgesVsmTestPages[id.x]) ? 1u : 0u;
+}
+#endif

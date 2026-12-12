@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Volumetrics.Demo.Runtime",
+    "rootNamespace": "Ages.Volumetrics.Demo",
+    "references": ["Ages.Volumetrics.Runtime"],
+    "autoReferenced": true
+}

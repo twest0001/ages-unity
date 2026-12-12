@@ -1,0 +1,6 @@
+{
+  "name": "Ages.Cameras.Demo.Editor",
+  "references": ["Ages.Runtime", "Ages.Cameras.Runtime", "Ages.Cameras.Editor", "Ages.Cameras.Demo", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

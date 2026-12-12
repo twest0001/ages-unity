@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Samples.WorldStreaming.Editor",
+    "rootNamespace": "Ages.Samples.WorldStreaming",
+    "references": ["Ages.Samples.WorldStreaming", "Ages.Stream.Runtime", "Ages.Stream.Editor"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

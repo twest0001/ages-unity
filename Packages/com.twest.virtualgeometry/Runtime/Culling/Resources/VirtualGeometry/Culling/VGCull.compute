@@ -1,0 +1,427 @@
+// GPU instance + cluster culling with two-phase HZB occlusion. See docs/DESIGN.md "Instance and cluster culling".
+#pragma kernel Reset
+#pragma kernel InstanceCullMain
+#pragma kernel ResetPost
+#pragma kernel InstanceCullPost
+#pragma kernel PrepareClusterArgs
+#pragma kernel ClusterCull
+#pragma kernel OccludedClusterCull
+#pragma kernel Finalize
+#pragma kernel RewindPost
+
+#define VG_DECLARE_SCENE_BUFFERS
+#include "Packages/com.twest.virtualgeometry/Runtime/ShaderLibrary/VGCommon.hlsl"
+
+#define BATCH_SIZE 64u
+
+// Track B private words in _VGCounters / _VGArgs.
+#define CNT_BATCHES          8
+#define CNT_OCC_INSTANCES    9
+#define CNT_OCC_CLUSTERS     10
+#define CNT_BATCH_DROPS      11  // per frame: batches that did not fit in _VGBatches (their instances are skipped)
+#define CNT_SW_DEMAND        12  // per frame: SW appends wanted (Main + Post), including the ones the full list dropped
+#define CNT_HW_DEMAND        13
+#define CNT_PRESSURE         14  // kept across frames: asuint(overflow pressure, >= 1); 0 reads as 1. See Pressure().
+#define CNT_OVERFLOW_FRAMES  15  // kept across frames: frames in which a list or _VGBatches dropped work
+#define ARGS_CLUSTER_CULL    8
+#define ARGS_POST_INSTANCES  12
+#define ARGS_POST_CLUSTERS   16
+
+RWStructuredBuffer<VGVisibleCluster> _VGSwClusters;
+RWStructuredBuffer<VGVisibleCluster> _VGHwClusters;
+RWByteAddressBuffer _VGCounters;
+RWByteAddressBuffer _VGArgs;
+
+RWStructuredBuffer<uint4> _VGBatches;                   // x instance, y first cluster, z count
+RWStructuredBuffer<uint>  _VGOccludedInstances;
+RWStructuredBuffer<VGVisibleCluster> _VGOccludedClusters; // capacity _VGSceneCounts.z
+StructuredBuffer<VGMeshInfo> _VGMeshInfo;                // per mesh, by VGInstance.meshIndex
+StructuredBuffer<float4> _VGInstanceSpheres;             // per instance: world sphere around its world AABB
+
+Texture2D<float> _VGHzb;       // min (farthest) depth, mip 0 = power-of-two <= half resolution
+float4 _VGHzbSize;             // x width, y height, z mip count
+float4 _VGCullPlanes[6];       // world-space frustum planes (xyz normal, w distance), inside = positive
+int _VGPostPhase;
+int _VGFinalPhase;             // 1 in the last cull phase of this view's frame (Post, or Main for views without Post)
+int _VGLodFeedback;            // 1 = raise the LOD threshold while a list is full (VGSettings.handleListOverflow)
+uint _VGBatchCapacity;         // elements in _VGBatches
+float _VGLodFloorWS;           // world-space LOD error allowed at any distance (shadow cascades: VGSettings.shadowLodTexels); 0 = none
+int _VGLodRange;               // 1 = instances emit only the clusters whose LOD can be selected (VGSettings.lodRangeCulling)
+int _VGSpheres;                // 1 = test _VGInstanceSpheres before loading an instance (0 only for timing comparisons)
+float4 _VGReceiverPlanes[6];   // shadow views: the volume whose shadows matter (xyz normal, w distance, inside positive)
+float4 _VGShadowSweep;         // xyz direction shadows travel (away from the light); w 1 = test casters against _VGReceiverPlanes
+uint _VGHwChunkTriangles;      // 0 = one HW entry per cluster; else one entry per this many triangles (shadow views, 32)
+
+uint Load(uint word)              { return _VGCounters.Load(word * 4); }
+void Store(uint word, uint value) { _VGCounters.Store(word * 4, value); }
+
+void WriteDispatch(uint word, uint groups) { _VGArgs.Store3(word * 4, VGDispatchArgs2D(groups)); }
+
+// Overflow pressure p >= 1, raised by Finalize while a visible-cluster list overflows, relaxed when it has room.
+// p up to MAX_LOD_BIAS multiplies the LOD threshold (coarser clusters). Past it the LOD stays at that multiple and
+// instances smaller than SizeCullPx() on screen are skipped instead: root clusters cannot get coarser, and this way
+// the smallest, farthest instances go first while terrain and other large content always stay.
+#define MAX_LOD_BIAS 8.0
+float Pressure()
+{
+    float p = asfloat(Load(CNT_PRESSURE));
+    return (_VGLodFeedback != 0 && p >= 1.0) ? p : 1.0; // also maps 0 and NaN to 1
+}
+float LodBias() { return min(Pressure(), MAX_LOD_BIAS); }
+float Threshold() { return _VGLodParams.y * LodBias(); }
+float SizeCullPx() { return max(0.5 * (Pressure() / MAX_LOD_BIAS - 1.0), 0.0); } // diameter in pixels
+
+// Bounding-sphere diameter in pixels (same distance rule as the LOD error), compared with SizeCullPx().
+bool TooSmall(float3 c, float3 e)
+{
+    float cut = SizeCullPx();
+    if (cut <= 0.0) return false;
+    float r = length(e);
+    return 2.0 * VGProjectedErrorPx(c, r, r) < cut;
+}
+
+// ---- LOD ----
+// World-space error allowed for a LOD sphere: the camera's pixel threshold at the sphere's nearest distance, or the
+// view's floor where that is larger. Still a valid cut: it is a function of the sphere alone (clusters that share a
+// group sphere decide alike) and it shrinks for an enclosing sphere, so error / allowed grows up the DAG.
+float AllowedErrorWS(float3 centerWS, float radiusWS, float thresholdPx)
+{
+    float d = max(distance(centerWS, _VGCameraPosWS.xyz) - radiusWS, _VGCameraPosWS.w);
+    return max(thresholdPx * d / _VGLodParams.x, _VGLodFloorWS);
+}
+
+bool Selected(VGCluster c, VGInstance inst, float thresholdPx)
+{
+    if (_VGLodFloorWS <= 0.0) return VGIsClusterSelectedAt(c, inst, thresholdPx); // the camera's rule, as VGLodMath has it
+    float s = inst.maxScale;
+    return c.lodError * s <= AllowedErrorWS(VGTransformPoint(inst, c.lodSphere.xyz), c.lodSphere.w * s, thresholdPx)
+        && c.parentLodError * s > AllowedErrorWS(VGTransformPoint(inst, c.parentLodSphere.xyz), c.parentLodSphere.w * s, thresholdPx);
+}
+
+// First cluster of an instance that its LOD can select (VGSettings.lodRangeCulling). A sorted mesh's clusters ascend by
+// parentLodError. Every LOD sphere of the instance lies within lodReach x (Frobenius norm >= largest stretch) of its
+// bounds centre, so no sphere is nearer than d below, where the allowed error is smallest; a cluster whose parent error
+// does not exceed that is never selected, and the binary search skips that prefix. 0.999 keeps rounding on the safe side.
+uint SelectableStart(VGInstance inst)
+{
+    if (_VGLodRange == 0) return 0u;
+    VGMeshInfo mesh = _VGMeshInfo[inst.meshIndex];
+    if ((mesh.flags & VG_MESH_SORTED_BY_PARENT_ERROR) == 0u) return 0u;
+    float stretch = sqrt(dot(inst.localToWorld0.xyz, inst.localToWorld0.xyz) + dot(inst.localToWorld1.xyz, inst.localToWorld1.xyz)
+                       + dot(inst.localToWorld2.xyz, inst.localToWorld2.xyz));
+    float d = distance(VGTransformPoint(inst, inst.localBoundsCenter), _VGCameraPosWS.xyz) - mesh.lodReach * stretch;
+    float minParent = 0.999 * max(Threshold() * max(d, _VGCameraPosWS.w) / _VGLodParams.x, _VGLodFloorWS) / inst.maxScale;
+    uint lo = 0u, hi = inst.clusterCount;
+    while (lo < hi)
+    {
+        uint mid = (lo + hi) >> 1;
+        if (_VGClusters[inst.firstCluster + mid].parentLodError > minParent) hi = mid;
+        else lo = mid + 1u;
+    }
+    return lo;
+}
+
+// ---- Tests ----
+void WorldBox(VGInstance inst, float3 c, float3 e, out float3 center, out float3 extents)
+{
+    center = VGTransformPoint(inst, c);
+    extents = float3(dot(abs(inst.localToWorld0.xyz), e), dot(abs(inst.localToWorld1.xyz), e), dot(abs(inst.localToWorld2.xyz), e));
+}
+
+bool InFrustum(float3 c, float3 e, float slack)
+{
+    for (uint i = 0; i < 6; i++)
+    {
+        float4 p = _VGCullPlanes[i];
+        if (dot(p.xyz, c) + dot(abs(p.xyz), e) + p.w < -slack) return false;
+    }
+    return true;
+}
+
+// Sphere version of InFrustum, for the 16-byte pre-test: it encloses the AABB, so it never rejects what InFrustum keeps.
+bool SphereInFrustum(float4 s, float slack)
+{
+    if (_VGSpheres == 0) return true;
+    for (uint i = 0; i < 6; i++)
+    {
+        float4 p = _VGCullPlanes[i];
+        if (dot(p.xyz, s.xyz) + p.w < -(s.w * length(p.xyz) + slack)) return false;
+    }
+    return true;
+}
+
+// Shadow receiver culling: a caster matters only if its bounds, swept along the shadow direction, reach the receiver
+// volume. Per plane: bounds wholly outside it, swept in a direction that does not head inwards, stay outside, so the
+// caster shades nothing in the volume. Conservative (each plane alone), so no shadow inside the volume changes.
+bool CastsOnReceivers(float3 c, float3 e)
+{
+    if (_VGShadowSweep.w == 0) return true;
+    for (uint i = 0; i < 6; i++)
+    {
+        float4 p = _VGReceiverPlanes[i];
+        if (dot(p.xyz, c) + dot(abs(p.xyz), e) + p.w < 0 && dot(p.xyz, _VGShadowSweep.xyz) <= 0) return false;
+    }
+    return true;
+}
+
+// Sphere version, for the 16-byte pre-test (the sphere encloses the AABB).
+bool SphereCastsOnReceivers(float4 s)
+{
+    if (_VGShadowSweep.w == 0 || _VGSpheres == 0) return true;
+    for (uint i = 0; i < 6; i++)
+    {
+        float4 p = _VGReceiverPlanes[i];
+        if (dot(p.xyz, s.xyz) + p.w < -s.w * length(p.xyz) && dot(p.xyz, _VGShadowSweep.xyz) <= 0) return false;
+    }
+    return true;
+}
+
+struct ScreenRect
+{
+    float2 mn, mx;      // pixels, unclamped
+    float  nearest;     // largest device depth (reversed Z)
+    bool   crossesNear;
+};
+
+ScreenRect Project(float4x4 viewProj, float3 c, float3 e)
+{
+    ScreenRect r;
+    r.mn = 1e30; r.mx = -1e30; r.nearest = 0; r.crossesNear = false;
+    for (uint k = 0; k < 8; k++)
+    {
+        float3 corner = c + e * float3((k & 1u) ? 1.0 : -1.0, (k & 2u) ? 1.0 : -1.0, (k & 4u) ? 1.0 : -1.0);
+        float4 clip = mul(viewProj, float4(corner, 1.0));
+        if (clip.w <= _VGCameraPosWS.w) { r.crossesNear = true; continue; }
+        float3 ndc = clip.xyz / clip.w;
+        float2 px = VGNdcToPixel(ndc.xy);
+        r.mn = min(r.mn, px);
+        r.mx = max(r.mx, px);
+        r.nearest = max(r.nearest, ndc.z);
+    }
+    return r;
+}
+
+// Occluded iff the box's nearest depth is farther than the farthest depth over its screen rect.
+bool IsOccluded(ScreenRect r)
+{
+    if (r.crossesNear) return false;
+    float2 uv0 = r.mn * _VGViewport.zw, uv1 = r.mx * _VGViewport.zw;
+    if (any(uv1 <= 0.0) || any(uv0 >= 1.0)) return false;
+    int2 size = (int2)_VGHzbSize.xy;
+    float2 a = saturate(uv0) * size, b = saturate(uv1) * size;
+    int mip = (int)ceil(log2(max(max(b.x - a.x, b.y - a.y), 1.0)));
+    int2 t0 = min((int2)a, size - 1), t1 = min((int2)b, size - 1);
+    if (any((t1 >> mip) - (t0 >> mip) > 1)) mip++;
+    mip = min(mip, (int)_VGHzbSize.z - 1);
+    int2 last = max(size >> mip, 1) - 1;
+    t0 = min(t0 >> mip, last);
+    t1 = min(t1 >> mip, last);
+    float farthest = min(min(_VGHzb.Load(int3(t0.x, t0.y, mip)), _VGHzb.Load(int3(t1.x, t0.y, mip))),
+                         min(_VGHzb.Load(int3(t0.x, t1.y, mip)), _VGHzb.Load(int3(t1.x, t1.y, mip))));
+    return r.nearest < farthest;
+}
+
+// Main tests against last frame (only with history); Post against the HZB built this frame.
+bool OcclusionEnabled() { return _VGPostPhase != 0 || _VGSceneCounts.w != 0.0; }
+
+bool IsBoxOccluded(float3 c, float3 e)
+{
+    if (!OcclusionEnabled()) return false;
+    return IsOccluded(Project(_VGPostPhase != 0 ? _VGViewProj : _VGPrevViewProj, c, e));
+}
+
+// SW/HW split uses this frame's camera, then appends. Overflow is dropped here (Finalize clamps the counter and
+// records the demand); the pressure then makes the next frames coarser until the list fits.
+void Append(VGVisibleCluster v, VGCluster cluster, float3 c, float3 e)
+{
+    ScreenRect r = Project(_VGViewProj, c, e);
+    float2 d = r.mx - r.mn;
+    bool hw = r.crossesNear || max(d.x, d.y) > _VGLodParams.z;
+    // Chunked HW entries (shadow views): a small cluster draws 3 x _VGHwChunkTriangles vertices per chunk instead of
+    // 3 x 128, most of them degenerate. The chunk index rides in the top bits of instanceIndex (VG_HW_CHUNK_SHIFT).
+    uint entries = hw && _VGHwChunkTriangles != 0u ? max(1u, (VGClusterTriangleCount(cluster) + _VGHwChunkTriangles - 1u) / _VGHwChunkTriangles) : 1u;
+    uint slot;
+    _VGCounters.InterlockedAdd((hw ? VG_CNT_HW_TOTAL : VG_CNT_SW_TOTAL) * 4, entries, slot);
+    if (!hw)
+    {
+        if (slot < (uint)_VGSceneCounts.z) _VGSwClusters[slot] = v;
+        return;
+    }
+    for (uint k = 0; k < entries && slot + k < (uint)_VGSceneCounts.z; k++)
+    {
+        VGVisibleCluster chunk = v;
+        chunk.instanceIndex |= k << VG_HW_CHUNK_SHIFT;
+        _VGHwClusters[slot + k] = chunk;
+    }
+}
+
+// ---- Instance cull ----
+void EmitBatches(uint instanceIndex, VGInstance inst)
+{
+    uint start = SelectableStart(inst);
+    uint firstCluster = inst.firstCluster + start, clusterCount = inst.clusterCount - start;
+    uint n = (clusterCount + BATCH_SIZE - 1u) / BATCH_SIZE;
+    if (n == 0u) return;
+    uint first;
+    _VGCounters.InterlockedAdd(CNT_BATCHES * 4, n, first);
+    if (first + n > _VGBatchCapacity)
+    {
+        // Never write past the buffer. Slots below the capacity get empty batches so stale entries are not culled.
+        for (uint e = first; e < _VGBatchCapacity; e++) _VGBatches[e] = uint4(0, 0, 0, 0);
+        _VGCounters.InterlockedAdd(CNT_BATCH_DROPS * 4, n);
+        return;
+    }
+    for (uint b = 0; b < n; b++)
+        _VGBatches[first + b] = uint4(instanceIndex, firstCluster + b * BATCH_SIZE, min(BATCH_SIZE, clusterCount - b * BATCH_SIZE), 0);
+}
+
+[numthreads(1, 1, 1)]
+void Reset(uint3 id : SV_DispatchThreadID)
+{
+    for (uint w = 0; w < VG_CNT_HW_RANGE_COUNT + 1; w++) Store(w, 0);
+    for (uint p = CNT_BATCHES; p <= CNT_HW_DEMAND; p++) Store(p, 0); // CNT_PRESSURE and CNT_OVERFLOW_FRAMES persist
+}
+
+// 2D dispatch (see VGLinearGroupId): one thread per instance, any instance count.
+[numthreads(64, 1, 1)]
+void InstanceCullMain(uint3 groupId : SV_GroupID, uint thread : SV_GroupIndex)
+{
+    uint i = VGLinearGroupId(groupId) * 64u + thread;
+    if (i >= (uint)_VGSceneCounts.x) return;
+    float4 sphere = _VGInstanceSpheres[i];
+    if (!SphereInFrustum(sphere, 1e-3)) return; // most off-screen instances never load their 144 bytes
+    if (!SphereCastsOnReceivers(sphere)) return;
+    VGInstance inst = _VGInstances[i];
+    float3 c, e;
+    WorldBox(inst, inst.localBoundsCenter, inst.localBoundsExtents, c, e);
+    if (!InFrustum(c, e, 1e-3)) return; // slack: never reject an instance whose clusters would pass
+    if (!CastsOnReceivers(c, e)) return;
+    if (TooSmall(c, e)) return;
+    if (IsBoxOccluded(c, e))
+    {
+        uint slot;
+        _VGCounters.InterlockedAdd(CNT_OCC_INSTANCES * 4, 1u, slot);
+        _VGOccludedInstances[slot] = i;
+        return;
+    }
+    EmitBatches(i, inst);
+}
+
+[numthreads(1, 1, 1)]
+void ResetPost(uint3 id : SV_DispatchThreadID) { Store(CNT_BATCHES, 0); }
+
+[numthreads(64, 1, 1)]
+void InstanceCullPost(uint3 groupId : SV_GroupID, uint thread : SV_GroupIndex)
+{
+    uint n = VGLinearGroupId(groupId) * 64u + thread;
+    if (n >= Load(CNT_OCC_INSTANCES)) return;
+    uint i = _VGOccludedInstances[n];
+    VGInstance inst = _VGInstances[i];
+    float3 c, e;
+    WorldBox(inst, inst.localBoundsCenter, inst.localBoundsExtents, c, e);
+    if (IsBoxOccluded(c, e) || TooSmall(c, e)) return;
+    EmitBatches(i, inst);
+}
+
+[numthreads(1, 1, 1)]
+void PrepareClusterArgs(uint3 id : SV_DispatchThreadID) { WriteDispatch(ARGS_CLUSTER_CULL, min(Load(CNT_BATCHES), _VGBatchCapacity)); }
+
+// ---- Cluster cull: one group per batch ----
+[numthreads(64, 1, 1)]
+void ClusterCull(uint3 groupId : SV_GroupID, uint thread : SV_GroupIndex)
+{
+    uint b = VGLinearGroupId(groupId);
+    if (b >= min(Load(CNT_BATCHES), _VGBatchCapacity)) return;
+    uint4 batch = _VGBatches[b];
+    if (thread >= batch.z) return;
+
+    VGVisibleCluster v;
+    v.instanceIndex = batch.x;
+    v.clusterIndex = batch.y + thread;
+    VGInstance inst = _VGInstances[v.instanceIndex];
+    VGCluster cluster = _VGClusters[v.clusterIndex];
+    if (!Selected(cluster, inst, Threshold())) return;
+    float3 c, e;
+    WorldBox(inst, cluster.boundsCenter, cluster.boundsExtents, c, e);
+    if (!InFrustum(c, e, 0.0)) return;
+    if (!CastsOnReceivers(c, e)) return;
+    if (IsBoxOccluded(c, e))
+    {
+        if (_VGPostPhase != 0) return; // hidden in this frame's depth too
+        uint slot;
+        _VGCounters.InterlockedAdd(CNT_OCC_CLUSTERS * 4, 1u, slot);
+        if (slot < (uint)_VGSceneCounts.z) _VGOccludedClusters[slot] = v;
+        return;
+    }
+    Append(v, cluster, c, e);
+}
+
+[numthreads(64, 1, 1)]
+void OccludedClusterCull(uint3 groupId : SV_GroupID, uint thread : SV_GroupIndex)
+{
+    uint n = VGLinearGroupId(groupId) * 64u + thread;
+    if (n >= min(Load(CNT_OCC_CLUSTERS), (uint)_VGSceneCounts.z)) return;
+    VGVisibleCluster v = _VGOccludedClusters[n];
+    VGInstance inst = _VGInstances[v.instanceIndex];
+    VGCluster cluster = _VGClusters[v.clusterIndex];
+    float3 c, e;
+    WorldBox(inst, cluster.boundsCenter, cluster.boundsExtents, c, e);
+    if (IsBoxOccluded(c, e)) return;
+    Append(v, cluster, c, e);
+}
+
+// Overflow feedback, once per view per frame. Visible clusters scale about with 1 / threshold^2 (screen-space
+// density), so the pressure moves by sqrt(demand / target). It rises as soon as demand passes 90% of the capacity
+// and relaxes by at most 10% a frame once demand is below 50%, which keeps it from oscillating.
+void UpdatePressure(uint cap)
+{
+    uint demand = max(max(Load(CNT_SW_DEMAND), Load(CNT_HW_DEMAND)), Load(CNT_OCC_CLUSTERS));
+    bool dropped = demand > cap || Load(CNT_BATCH_DROPS) != 0u;
+    if (dropped) Store(CNT_OVERFLOW_FRAMES, Load(CNT_OVERFLOW_FRAMES) + 1u);
+    if (_VGLodFeedback == 0) return;
+    float p = Pressure();
+    float d = (float)demand, c = (float)cap;
+    if (d > 0.9 * c) p *= clamp(sqrt(d / (0.7 * c)), 1.05, 4.0);
+    else if (d < 0.5 * c) p *= max(sqrt(d / (0.7 * c)), 0.9);
+    Store(CNT_PRESSURE, asuint(clamp(p, 1.0, 65536.0)));
+}
+
+// ---- Finalize: ranges for this phase, raster args, and (Main) Post's dispatch args ----
+[numthreads(1, 1, 1)]
+void Finalize(uint3 id : SV_DispatchThreadID)
+{
+    uint cap = (uint)_VGSceneCounts.z;
+    uint rawSw = Load(VG_CNT_SW_TOTAL), rawHw = Load(VG_CNT_HW_TOTAL);
+    uint sw = min(rawSw, cap);
+    uint hw = min(rawHw, cap);
+    uint swBase = _VGPostPhase != 0 ? Load(VG_CNT_SW_RANGE_BASE) + Load(VG_CNT_SW_RANGE_COUNT) : 0u;
+    uint hwBase = _VGPostPhase != 0 ? Load(VG_CNT_HW_RANGE_BASE) + Load(VG_CNT_HW_RANGE_COUNT) : 0u;
+    // A phase starts at the previous phase's clamped total, so raw - base is what this phase asked for.
+    Store(CNT_SW_DEMAND, Load(CNT_SW_DEMAND) + (rawSw - swBase));
+    Store(CNT_HW_DEMAND, Load(CNT_HW_DEMAND) + (rawHw - hwBase));
+    Store(VG_CNT_SW_TOTAL, sw);
+    Store(VG_CNT_HW_TOTAL, hw);
+    Store(VG_CNT_SW_RANGE_BASE, swBase);
+    Store(VG_CNT_SW_RANGE_COUNT, sw - swBase);
+    Store(VG_CNT_HW_RANGE_BASE, hwBase);
+    Store(VG_CNT_HW_RANGE_COUNT, hw - hwBase);
+    WriteDispatch(VG_ARGS_SW_DISPATCH, sw - swBase);
+    _VGArgs.Store4(VG_ARGS_HW_DRAW * 4, uint4((_VGHwChunkTriangles != 0u ? _VGHwChunkTriangles : VG_MAX_CLUSTER_TRIANGLES) * 3, hw - hwBase, 0, 0));
+    if (_VGPostPhase == 0)
+    {
+        WriteDispatch(ARGS_POST_INSTANCES, (Load(CNT_OCC_INSTANCES) + 63u) / 64u);
+        WriteDispatch(ARGS_POST_CLUSTERS, (min(Load(CNT_OCC_CLUSTERS), cap) + 63u) / 64u);
+    }
+    if (_VGFinalPhase != 0) UpdatePressure(cap);
+}
+
+
+// Timing aid only (VGCullingDebug.RepeatCount): undoes a finished Post phase so it can be dispatched again.
+[numthreads(1, 1, 1)]
+void RewindPost(uint3 id : SV_DispatchThreadID)
+{
+    uint sw = Load(VG_CNT_SW_RANGE_BASE), hw = Load(VG_CNT_HW_RANGE_BASE);
+    Store(VG_CNT_SW_TOTAL, sw);   Store(VG_CNT_HW_TOTAL, hw);
+    Store(VG_CNT_SW_RANGE_BASE, 0); Store(VG_CNT_HW_RANGE_BASE, 0);
+    Store(VG_CNT_SW_RANGE_COUNT, sw); Store(VG_CNT_HW_RANGE_COUNT, hw);
+}

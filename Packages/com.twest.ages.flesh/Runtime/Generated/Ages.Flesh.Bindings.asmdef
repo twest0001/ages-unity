@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Flesh.Bindings",
+    "rootNamespace": "Ages.Flesh",
+    "references": ["Ages.Runtime"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

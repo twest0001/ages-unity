@@ -1,0 +1,17 @@
+== scalar
+-- pin 0
+kind 512 tags 0
+rows 1
+attr Radius type 2: 2.5000
+== vector, renamed
+-- pin 0
+kind 512 tags 0
+rows 1
+attr Shift type 6: 1.0000,2.0000,3.0000
+== integer
+-- pin 0
+kind 512 tags 0
+rows 1
+attr Count type 3: 42
+== missing
+diag 10

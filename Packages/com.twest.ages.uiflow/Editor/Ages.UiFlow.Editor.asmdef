@@ -1,0 +1,8 @@
+{
+    "name": "Ages.UiFlow.Editor",
+    "rootNamespace": "Ages.UiFlow.EditorTools",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.UiFlow"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

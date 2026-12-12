@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Samples.Movement",
+    "rootNamespace": "Ages.Samples.Movement",
+    "references": ["Ages.Runtime", "Ages.Move", "Ages.Move.Netcode", "Ages.Netcode"],
+    "autoReferenced": true
+}

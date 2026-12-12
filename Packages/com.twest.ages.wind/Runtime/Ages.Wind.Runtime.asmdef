@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Wind.Runtime",
+    "rootNamespace": "Ages.Wind",
+    "references": ["Ages.Runtime", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "allowUnsafeCode": true,
+    "autoReferenced": true
+}

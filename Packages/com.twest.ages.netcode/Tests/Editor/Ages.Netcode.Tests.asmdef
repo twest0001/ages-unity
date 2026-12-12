@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Netcode.Tests",
+    "rootNamespace": "Ages.Netcode.Tests",
+    "references": ["Ages.Netcode", "Unity.Netcode.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

@@ -1,0 +1,105 @@
+// AGES: derived from Unreal Engine 5.9.0 source, tag 5.9.0-release, commit 3eff67728f3af055923319b71972e86b39cc77bd
+// Original: Engine/Shaders/Private/ScreenSpaceShadows.usf
+// Modified Code / Licensed Technology under the Unreal Engine EULA only
+// (see LICENSE-UnrealEngine-EULA.md). Not covered by the AGES licence.
+// Copyright Epic Games, Inc. All Rights Reserved.
+// Use of this file is governed by the Unreal Engine End User License Agreement in LICENSE.txt (https://www.unrealengine.com/eula), unless a custom license from Epic governs your use.
+//
+// Modified by AGES: one light per dispatch, written as a visibility in 0..1; the
+// per-primitive intensity mode and mobile paths are removed.
+//
+// The engine sets, per dispatch: AgesSS_LightIndex, AgesSS_LightIntensity and, for
+// Bend, AgesSS_LightCoordinate and AgesSS_WaveOffset from build_frame's list.
+#pragma kernel ScreenSpaceShadowsBendCS
+#pragma kernel ScreenSpaceShadowsMarchCS
+
+#include "ages_sslight_trace.hlsl"
+
+#define WAVE_SIZE 64
+#define SAMPLE_COUNT 60
+#define HARD_SHADOW_SAMPLES 4
+#define FADE_OUT_SAMPLES 8
+#define TRACK_HIT_UV 0
+
+float AgesSSBendDepth(float2 pixel, float far_value)
+{
+    if (any(pixel < 0.0) || any(pixel >= AgesSS_Viewport.xy))
+        return far_value;
+    return AGES_SSLIGHT_LOAD_DEPTH(int2(pixel));
+}
+
+#include "ages_sslight_bend.hlsl"
+
+uint AgesSS_LightIndex;
+float AgesSS_LightIntensity; // the host must set it; 1 = full
+float4 AgesSS_LightCoordinate;
+int4 AgesSS_WaveOffset;
+RWTexture2D<float> AgesSS_ShadowOutput;
+
+float OcclusionIntensity(float view_z)
+{
+    float casting = AgesSS_ShadowIntensity.x;
+    if ((int)AgesSS_ShadowInfo.y == AGES_SSLIGHT_SHADOW_INTENSITY_BY_DEPTH)
+    {
+        float t = saturate((view_z - AgesSS_ShadowIntensity.z) * AgesSS_ShadowIntensity.w);
+        casting = lerp(AgesSS_ShadowIntensity.y, AgesSS_ShadowIntensity.x, t);
+    }
+    return casting * AgesSS_LightIntensity;
+}
+
+[numthreads(WAVE_SIZE, 1, 1)]
+void ScreenSpaceShadowsBendCS(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
+{
+    DispatchParameters parameters;
+    parameters.SetDefaults();
+    parameters.LightCoordinate = AgesSS_LightCoordinate;
+    parameters.WaveOffset = AgesSS_WaveOffset.xy;
+    parameters.FarDepthValue = AgesSS_Depth.w;
+    parameters.NearDepthValue = 1.0 - AgesSS_Depth.w;
+    parameters.InvDepthTextureSize = AgesSS_Viewport.zw;
+    parameters.SurfaceThickness = AgesSS_ShadowParams.x;
+    parameters.BilinearThreshold = AgesSS_ShadowParams.y;
+    parameters.ShadowContrast = AgesSS_ShadowParams.z;
+
+    float visibility;
+    int2 pixel;
+    float2 hit_uv;
+    WriteScreenSpaceShadow(parameters, int3(group), int(local.x), visibility, pixel, hit_uv);
+
+    if (any(pixel < 0) || any(pixel >= int2(AgesSS_Viewport.xy)))
+        return;
+    float view_z = AgesSSViewZ(AGES_SSLIGHT_LOAD_DEPTH(pixel));
+    AgesSS_ShadowOutput[pixel] = 1.0 - (1.0 - visibility) * OcclusionIntensity(view_z);
+}
+
+[numthreads(8, 8, 1)]
+void ScreenSpaceShadowsMarchCS(uint3 id : SV_DispatchThreadID)
+{
+    float2 uv = (float2(id.xy) + 0.5) * AgesSS_Viewport.zw;
+    float depth = AGES_SSLIGHT_LOAD_DEPTH(int2(id.xy));
+    if (AgesSSDepthK(depth) <= 0.0)
+    {
+        AgesSS_ShadowOutput[id.xy] = 1.0;
+        return;
+    }
+    float3 position = AgesSSViewPosition(uv, depth);
+
+    float4 light = AgesSS_ShadowLights[AgesSS_LightIndex];
+    float ray_length = abs(light.w);
+    if ((AgesSS_ShadowInfo.z & AGES_SSLIGHT_SHADOW_LENGTH_IN_WORLD) == 0u)
+        ray_length *= (AgesSSOrtho() ? 1.0 : position.z) * AgesSS_Unproject.y; // screen fraction
+
+    float3 direction = light.xyz;
+    if (light.w < 0.0)
+    {
+        float3 to_light = light.xyz - position;
+        float distance_to_light = max(length(to_light), 0.0001);
+        direction = to_light / distance_to_light;
+        ray_length = min(ray_length, distance_to_light);
+    }
+
+    float dither = AgesSSGradientNoise(float2(id.xy) + 0.5, float(AgesSS_Frame.y));
+    uint steps = max(1u, (uint)AgesSS_ShadowParams.w);
+    float hit = AgesSSCastShadowRay(position, direction, ray_length, steps, dither, 2.0);
+    AgesSS_ShadowOutput[id.xy] = hit > 0.0 ? 1.0 - OcclusionIntensity(position.z) : 1.0;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Ages.Post.Demo.Editor",
+  "references": ["Ages.Runtime", "Ages.Post.Runtime", "Ages.Post.Editor", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

@@ -1,0 +1,6 @@
+{
+    "name": "Ages.EditorKit.Runtime",
+    "rootNamespace": "Ages.EditorKit",
+    "references": [],
+    "autoReferenced": true
+}

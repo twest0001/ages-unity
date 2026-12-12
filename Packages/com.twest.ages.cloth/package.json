@@ -1,0 +1,29 @@
+{
+  "name": "com.twest.ages.cloth",
+  "version": "0.1.0",
+  "displayName": "AGES Cloth",
+  "description": "Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties. Skinned-mesh cloth simulation with collision, wind, weight painting and live preview.",
+  "unity": "6000.7",
+  "license": "MIT (C# outside Runtime/EpicDerived); Unreal Engine EULA only (Runtime/EpicDerived and the ages_cloth native library)",
+  "licensesUrl": "https://www.unrealengine.com/eula/unreal",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.burst": "2.0.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.mathematics": "1.4.0",
+    "com.unity.modules.cloth": "1.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0"
+  },
+  "samples": [
+    {
+      "displayName": "Cloth sample",
+      "description": "Six procedural scenes: cape run, skirt, flag in wind, curtain and spheres, a crowd of 32 capes, hot swap.",
+      "path": "Samples~/ClothSample"
+    }
+  ],
+  "author": {
+    "name": "Tanner West"
+  }
+}

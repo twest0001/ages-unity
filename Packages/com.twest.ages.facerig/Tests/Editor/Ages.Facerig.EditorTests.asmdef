@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Facerig.EditorTests",
+    "rootNamespace": "Ages.Facerig.EditorTests",
+    "references": ["Ages.Facerig", "Ages.Facerig.Editor", "Ages.Runtime", "Ages.EditorKit", "Unity.Burst", "Unity.Collections", "Unity.Mathematics"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "autoReferenced": false
+}

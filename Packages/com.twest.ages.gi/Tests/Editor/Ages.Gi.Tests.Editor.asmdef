@@ -1,0 +1,8 @@
+{
+    "name": "Ages.Gi.Tests.Editor",
+    "rootNamespace": "Ages.Gi.Tests",
+    "references": ["Ages.Gi.Runtime", "Ages.Runtime", "Ages.EditorKit.Runtime",
+                   "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
