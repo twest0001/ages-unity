@@ -1,8 +1,8 @@
 {
     "name": "Ages.Cine.Tests.PlayMode",
     "rootNamespace": "Ages.Cine.Tests",
-    "references": ["Ages.Cine.Runtime", "Ages.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
-    "includePlatforms": ["Editor"],
+    "references": ["Ages.Cine.Runtime", "Ages.Runtime", "UnityEngine.TestRunner"],
+    "includePlatforms": [],
     "allowUnsafeCode": true,
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],

@@ -74,7 +74,8 @@ namespace Ages.EditorKit.Tests
                 Assert.IsNotEmpty(e.gettingStarted, e.name + " has no Getting started text");
                 StringAssert.StartsWith("https://", e.docsUrl, e.name);
                 StringAssert.EndsWith(e.docsPath, e.docsUrl, e.name);
-                if (e.hasSamples) Assert.IsEmpty(e.sampleMenu ?? "", e.name + ": a package sample and a sample menu are both listed");
+                // A package sample may also name a menu command: the imported code adds it and it builds the sample scene.
+                if (!string.IsNullOrEmpty(e.sampleMenu)) StringAssert.StartsWith("Tools/AGES/", e.sampleMenu, e.name);
             }
             CollectionAssert.IsNotEmpty(c.Categories.ToList());
         }

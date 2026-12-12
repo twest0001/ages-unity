@@ -98,7 +98,14 @@ namespace Ages.Post
             }
         }
 
-        /// <summary>The library's default settings. Valid after TryGet returned true.</summary>
-        public static AgesPostSettings Defaults => s_Defaults;
+        /// <summary>The library's default settings (opens the library on first use).</summary>
+        public static AgesPostSettings Defaults
+        {
+            get
+            {
+                TryGet(out _, out _);
+                return s_Defaults;
+            }
+        }
     }
 }

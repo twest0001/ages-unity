@@ -362,6 +362,8 @@ namespace Ages.Ability.Tests
             var comments = new Regex(@"/\*.*?\*/|//[^\n]*", RegexOptions.Singleline);
             var found = new List<string>();
             foreach (var root in new[] { "Packages/com.twest.ages.ability", "Assets/AgesSamples/AbilityArena" })
+            {
+                if (!Directory.Exists(root)) continue; // a project without the repository sample assets
                 foreach (var file in Directory.GetFiles(root, "*", SearchOption.AllDirectories))
                 {
                     if (file.EndsWith(".meta") || file.Contains("LICENSE") || file.Contains("Tests")) continue;
@@ -370,6 +372,7 @@ namespace Ages.Ability.Tests
                     var m = banned.Match(comments.Replace(File.ReadAllText(file), ""));
                     if (m.Success) found.Add($"{file}: {m.Value}");
                 }
+            }
             Assert.IsEmpty(found, string.Join("\n", found));
         }
     }

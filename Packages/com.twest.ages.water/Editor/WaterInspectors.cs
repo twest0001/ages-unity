@@ -21,6 +21,10 @@ namespace Ages.Water.Editor
         }
     }
 
+    /// <summary>The URP renderer feature that draws the water.</summary>
+    [CustomEditor(typeof(AgesWaterRendererFeature))]
+    sealed class AgesWaterRendererFeatureInspector : AgesInspector { }
+
     [CustomEditor(typeof(AgesWaterSurface))]
     sealed class AgesWaterSurfaceInspector : AgesInspector
     {

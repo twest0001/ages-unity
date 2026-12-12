@@ -150,6 +150,7 @@ namespace Ages.Cine
         static byte[] Write(AgesCineSequenceDesc desc)
         {
             var handle = CineSystem.Handle;
+            if (!handle.IsAttached) handle.Open(); // the cooker may run before anything else opened the library
             ulong size = 0;
             int r = handle.Api.sequence_cook(handle.Context, &desc, null, 0, &size);
             if (r != AgesAbiH.AGES_ERR_BUFFER_TOO_SMALL) AgesCore.Check(r, "sequence_cook");

@@ -17,6 +17,19 @@ namespace Ages.EditorKit
     /// </summary>
     public static class AgesEditorAudit
     {
+        /// <summary>True when the nearest assembly definition above the file is limited to the Editor platform.</summary>
+        static bool InEditorOnlyAssembly(string file, string packageRoot)
+        {
+            for (string dir = Path.GetDirectoryName(file); !string.IsNullOrEmpty(dir) && dir.Length >= packageRoot.Length; dir = Path.GetDirectoryName(dir))
+            {
+                string[] defs = Directory.GetFiles(dir, "*.asmdef", SearchOption.TopDirectoryOnly);
+                if (defs.Length == 0) continue;
+                string json = File.ReadAllText(defs[0]);
+                return System.Text.RegularExpressions.Regex.IsMatch(json, "\"includePlatforms\"\\s*:\\s*\\[\\s*\"Editor\"\\s*\\]");
+            }
+            return false;
+        }
+
         static readonly string[] s_Blocking =
             { "DisplayDialog(", "DisplayDialogComplex(", "DisplayProgressBar(", "DisplayCancelableProgressBar(", "ShowModal(", "ShowModalUtility(" };
 
@@ -79,7 +92,7 @@ namespace Ages.EditorKit
                         if (code.Contains("EditorUtility." + b) || code.Contains("." + b) && b.StartsWith("ShowModal"))
                             issues.Add(AgesIssue.Error($"{rel}:{n + 1} uses a blocking dialog ({b.TrimEnd('(')}) (rule 15)."));
                 }
-                bool editorFolder = rel.Split('/').Any(s => s == "Editor" || s == "Tests");
+                bool editorFolder = rel.Split('/').Any(s => s == "Editor" || s == "Tests") || InEditorOnlyAssembly(file, info.resolvedPath);
                 string text = string.Join("\n", lines);
                 if (!editorFolder && text.Contains("UnityEditor") && !text.Contains("#if UNITY_EDITOR"))
                     issues.Add(AgesIssue.Error($"{rel} references UnityEditor outside #if UNITY_EDITOR in runtime code (rule 16)."));
