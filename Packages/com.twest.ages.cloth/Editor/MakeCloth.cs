@@ -267,6 +267,7 @@ namespace Ages.Cloth.EditorTools
             var cloth = Undo.AddComponent<AgesCloth>(go);
             cloth.asset = asset;
             cloth.worldCollision = 0;
+            cloth.updateWhenOffscreen = false; // no camera sees it: no simulation (it picks up where it was)
             if (options.autoColliders && geometry != null && geometry.Colliders != null)
                 result.colliders = geometry.Colliders.Add(cloth, bounds, options.colliderMargin, geometry, FreeVertices(asset.lods[0], matrix));
             ClothPresets.Apply(cloth, preset);

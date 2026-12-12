@@ -279,22 +279,35 @@ namespace Ages.Cloth
         {
             var gravity = Physics.gravity;
             var physics = Physics.defaultPhysicsScene;
+            bool lod = Application.isPlaying && GatherCameras();
+            int frame = Time.frameCount;
             for (int i = 0; i < _active.Count; i++)
             {
                 var body = _active[i];
                 var cloth = body.Cloth;
+                bool skip = false;
+                float dt = deltaTime;
+                if (lod && (cloth.halfRateDistance > 0 || cloth.stopDistance > 0))
+                {
+                    float distance = NearestCamera(body.WorldBounds);
+                    if (cloth.stopDistance > 0 && distance > cloth.stopDistance) skip = true;
+                    else if (cloth.halfRateDistance > 0 && distance > cloth.halfRateDistance && ((frame + i) & 1) != 0) skip = true;
+                    // The time of skipped frames joins the next step, but never past the solver's time cap: a longer step teleports.
+                    if (skip) body.SkippedTime = Mathf.Min(body.SkippedTime + deltaTime, maxDeltaTime);
+                    else { dt = Mathf.Max(deltaTime, Mathf.Min(deltaTime + body.SkippedTime, maxDeltaTime)); body.SkippedTime = 0; }
+                }
                 var item = new AgesClothStepItem
                 {
                     instance = body.Handle,
                     gravity = ClothCook.Vec(gravity),
-                    dt = deltaTime,
+                    dt = dt,
                     wind_velocity = ClothCook.Vec(AgesClothWind.Sample(body.WorldBounds.center, time)),
                     flags = cloth.PendingStepFlags,
                     bone_offset = (uint)body.BoneOffset,
                     velocity_scale = cloth.velocityScale,
                 };
                 cloth.PendingStepFlags = 0;
-                if (!cloth.updateWhenOffscreen && Application.isPlaying && !body.Render.Renderer.isVisible)
+                if (skip || (!cloth.updateWhenOffscreen && Application.isPlaying && !body.Render.Renderer.isVisible))
                     item.flags |= AgesClothH.AGES_CLOTH_STEP_NO_SIMULATE;
                 if (body.WorldSlot >= 0)
                 {
@@ -316,6 +329,24 @@ namespace Ages.Cloth
                     space = AgesClothH.AGES_CLOTH_SPACE_COMPONENT,
                 };
             }
+        }
+
+        readonly List<Vector3> _cameraPositions = new List<Vector3>();
+
+        // The positions of the cameras that render the game (the nearest one decides a cloth's update rate).
+        bool GatherCameras()
+        {
+            _cameraPositions.Clear();
+            foreach (var camera in Camera.allCameras)
+                if (camera.enabled && camera.cameraType == CameraType.Game) _cameraPositions.Add(camera.transform.position);
+            return _cameraPositions.Count > 0;
+        }
+
+        float NearestCamera(Bounds bounds)
+        {
+            float best = float.MaxValue;
+            foreach (var p in _cameraPositions) best = Mathf.Min(best, Mathf.Sqrt(bounds.SqrDistance(p)));
+            return best;
         }
 
         void FillFrames(AgesClothStepFrame* step, AgesClothDeformFrame* deform)

@@ -168,10 +168,24 @@ namespace VirtualGeometry
                 // VG depth is blended into that too, or the sky and screen-space passes would see VG pixels as empty sky.
                 // (Without a prepass it is a copy of the depth buffer made after opaques, which includes VG.)
                 var depthTexture = frameData.Get<UniversalResourceData>().cameraDepthTexture;
-                if (depthTexture.IsValid() && m_Raster is Raster.VGGpuRaster gpu)
+                var resources = frameData.Get<UniversalResourceData>();
+                if (m_Raster is Raster.VGGpuRaster gpu)
                 {
-                    gpu.RecordDepthExport(rg, m_Ctx, depthTexture);
-                    mark?.Invoke(rg, "VG depth export");
+                    if (depthTexture.IsValid())
+                    {
+                        gpu.RecordDepthExport(rg, m_Ctx, depthTexture);
+                        mark?.Invoke(rg, "VG depth export");
+                    }
+                    // The depth buffer URP draws opaques into: with VG depth in it before the GBuffer and forward opaques, ordinary
+                    // meshes behind a VG surface fail the depth test instead of being drawn (and lit, and seen by passes that read
+                    // the GBuffer) and overwritten later.
+                    var active = resources.activeDepthTexture;
+                    // (When it is the imported back buffer it has no descriptor to ask; it is a depth attachment by definition.)
+                    if (active.IsValid() && !active.Equals(depthTexture))
+                    {
+                        gpu.RecordDepthExport(rg, m_Ctx, active, isDepthAttachment: true);
+                        mark?.Invoke(rg, "VG depth export (active depth)");
+                    }
                 }
                 frameData.GetOrCreate<VGFrameData>().Context = m_Ctx;
 

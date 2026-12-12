@@ -146,6 +146,25 @@ namespace VirtualGeometry.Tests
         }
 
         [Test]
+        public void Refresh_StillUpdatesObjectsThatTheSizeSettingNowExcludes()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var mat = new Material(DefaultMaterial()) { name = "VGTestRefresh" };
+            AssetDatabase.CreateAsset(mat, Folder + "/Refresh.mat");
+            var ball = Object("ball", SphereAsset("VGTestRefreshBall", 24, 32), true, mat);
+            VGJobs.RunNow(VGAuto.ConvertScene(scene, new VGResult()));
+            var r = ball.GetComponent<VirtualGeometryRenderer>();
+            Assert.IsNotNull(r);
+
+            VGProjectSettings.instance.minTriangles = 1000000; // the ball is now "tiny"
+            mat.SetColor("_BaseColor", new Color(0.1f, 0.6f, 0.2f, 1f));
+            var again = new VGResult();
+            VGJobs.RunNow(VGAuto.ConvertScene(scene, again));
+            Assert.AreEqual(1, again.updated, "the existing renderer follows its material");
+            Assert.AreEqual(0.6f, r.baseColor.g, 0.01f);
+        }
+
+        [Test]
         public void SceneConvert_CarriesMaterialTexturesIntoTheTextureSet()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);

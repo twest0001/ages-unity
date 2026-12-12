@@ -1,0 +1,7 @@
+{
+    "name": "Ages.AssetFetch.Editor",
+    "rootNamespace": "Ages.AssetFetch.EditorTools",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Ages.Credits", "Ages.Credits.Editor", "Ages.AssetFetch"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

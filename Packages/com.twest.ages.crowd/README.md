@@ -32,7 +32,6 @@ Presets add a ready-made, editable setup to the open scene in one click, as one 
 
 Each builds the lane graph, the crowd world and the spawner; press Play to watch them walk.
 
-
 ## Limits of this version
 
 - The presenter shows one set of visuals per world, not one per agent type.

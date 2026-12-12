@@ -73,7 +73,6 @@ Presets add a ready-made, editable setup to the open scene in one click, as one 
 
 Each adds a global volume with its own profile asset.
 
-
 ## Limits
 
 - One histogram sample per 2x2 pixels, uniform metering, no meter mask and no

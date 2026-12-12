@@ -1,0 +1,15 @@
+{
+  "name": "com.twest.ages.credits",
+  "version": "0.1.0",
+  "displayName": "AGES Credits",
+  "description": "Licence and credits tracker: a record for every imported asset (source, author, licence, link, date, licence text), a window that lists problems (credit needed, non-commercial, unknown), and an auto-generated CREDITS file and in-game credits list. Pure AGES code (MIT).",
+  "unity": "6000.7",
+  "license": "MIT",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

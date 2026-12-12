@@ -29,6 +29,23 @@ namespace Ages.EditorKit.Tests
         }
 
         [Test]
+        public void EmptyFeatureEntriesAreFoundAndRemovedByTheFix()
+        {
+            var so = new SerializedObject(_data);
+            so.FindProperty("m_RendererFeatures").arraySize = 2;
+            so.FindProperty("m_RendererFeatureMap").arraySize = 2;
+            so.ApplyModifiedProperties();
+            Assert.AreEqual(2, AgesFixes.CountMissingRendererFeatures(_data));
+            var issue = AgesFixes.MissingRendererFeaturesIssue(_data);
+            Assert.IsNotNull(issue);
+            Assert.IsNotNull(issue.Fix, "the issue offers a Fix button");
+            issue.Fix();
+            Assert.AreEqual(0, _data.FeatureCount);
+            Assert.AreEqual(0, AgesFixes.CountMissingRendererFeatures(_data));
+            Assert.IsNull(AgesFixes.MissingRendererFeaturesIssue(_data));
+        }
+
+        [Test]
         public void NothingIsAddedWhileNoSceneObjectNeedsTheFeature()
         {
             Assert.IsEmpty(AgesRendererFeatures.EnsureForOpenScenes(_data));

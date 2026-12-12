@@ -86,7 +86,6 @@ Presets add a ready-made, editable setup to the open scene in one click, as one 
 
 Each preset creates a terrain, the source objects (tagged spline or area), a generator and a `.procgraph` asset, and generates at once. The meshes and materials are made from primitives (`Procedural/Presets`), so a preset works in an empty URP scene. Applying a preset again reuses the existing graph asset, so your graph edits stay.
 
-
 ## Tests
 
 ```

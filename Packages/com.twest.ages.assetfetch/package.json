@@ -1,0 +1,16 @@
+{
+  "name": "com.twest.ages.assetfetch",
+  "version": "0.1.0",
+  "displayName": "AGES Asset Fetch",
+  "description": "Asset browser and automatic setup: search and download from Poly Haven, ambientCG and Sketchfab (your own token), watch a Downloads folder for Fab and Megascans files, list Asset Store downloads, then set each asset up (scale, pivot, URP materials, LODs, colliders, mass, category, prefab) and record its licence. Pure AGES code (MIT).",
+  "unity": "6000.7",
+  "license": "MIT",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.twest.ages.credits": "0.1.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

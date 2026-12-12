@@ -95,7 +95,6 @@ Presets add a ready-made, editable setup to the open scene in one click, as one 
 | Dense Fog | Thick fog under a dim sun. |
 | Fog Bank | A local fog volume to move and scale. |
 
-
 ## Limits in this version
 
 - Temporal Anti-aliasing on the camera (it needs Post Processing on) gives the smoothest clouds. The cloud

@@ -213,7 +213,11 @@ namespace VirtualGeometry.EditorTools
             else if (!VGFeatureSetup.IsInstalled())
                 yield return AgesIssue.Error("The Virtual Geometry renderer feature is missing from the active URP renderer.")
                     .WithFix("Add renderer feature", () => VGFeatureSetup.Install());
+            var emptyEntries = Ages.EditorKit.AgesFixes.MissingRendererFeaturesIssue(VGFeatureSetup.ActiveRenderer());
+            if (emptyEntries != null) yield return emptyEntries;
             int untextured = VGAuto.CountMissingTextures(scene);
+            if (untextured == 0 && VGAuto.TextureSetMissing(scene))
+                yield return AgesIssue.Warning("The texture set that the converted objects use is missing.").WithFix("Rebuild textures", () => VGAuto.RefreshMaterials(scene));
             if (untextured > 0)
                 yield return AgesIssue.Warning($"{untextured} object{(untextured == 1 ? "" : "s")} draw without their material textures (converted by an older version).")
                     .WithFix("Add textures", () => VGAuto.RefreshMaterials(scene));

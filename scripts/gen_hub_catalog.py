@@ -74,6 +74,8 @@ CATEGORY = {
     "com.twest.ages.move.netcode": "Netcode",
     "com.twest.ages.replay": "Netcode",
     "com.twest.ages.geom": "Tools",
+    "com.twest.ages.credits": "Tools",
+    "com.twest.ages.assetfetch": "Tools",
     "com.twest.ages.sockets": "Tools",
     "com.twest.ages.props": "Tools",
     "com.twest.ages.neighborhood": "Tools",

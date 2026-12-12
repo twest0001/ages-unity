@@ -25,6 +25,7 @@ namespace VirtualGeometry.EditorTools
         public static bool Install(ScriptableRendererData data)
         {
             if (data == null) return false;
+            AgesFixes.RemoveMissingRendererFeatures(data); // empty entries from deleted feature scripts
             var existing = FeatureOf(data);
             if (existing != null)
             {

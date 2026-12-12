@@ -49,7 +49,6 @@ Presets add a ready-made, editable setup to the open scene in one click, as one 
 
 Each reuses or adds the wind world and adds a directional source along its forward axis.
 
-
 ## Limits in this version
 
 - Continuous force strength is not delayed by distance (`history_samples`, `propagation_compression` have no effect). Events do travel.

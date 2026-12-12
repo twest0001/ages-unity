@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Credits.Tests.Editor",
+    "rootNamespace": "Ages.Credits.Tests",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.Credits", "Ages.Credits.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

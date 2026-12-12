@@ -81,6 +81,23 @@
       "sampleMenu": ""
     },
     {
+      "name": "com.twest.ages.assetfetch",
+      "displayName": "AGES Asset Fetch",
+      "description": "Asset browser and automatic setup: search and download from Poly Haven, ambientCG and Sketchfab (your own token)",
+      "category": "Tools",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.credits",
+        "com.twest.ages.editor"
+      ],
+      "gettingStarted": "1. Open Window > AGES > Asset Fetch > Asset Browser and pick Poly Haven. 2. Search, click an asset and press Download and set up. It lands in Assets/AGES/Asset Library as a prefab with real-world scale, a bottom pivot, URP Lit materials, LODs, colliders, a Rigidbody with a mass, a category tag and a licence record. 3. Find it again under Project library, double-click to add it to the scene. Window > AGES > Credits > Licences shows the credits.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.assetfetch/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
+    },
+    {
       "name": "com.twest.ages.audiograph",
       "displayName": "AGES Audio Graph",
       "description": "Procedural audio graphs: block-based, sample-accurate DSP that plays on Unity's audio thread and hot-swaps without a click",
@@ -159,6 +176,22 @@
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.cloth/Documentation~/index.md",
       "hasSamples": true,
       "sampleMenu": "Tools/AGES/Cloth/Create Sample Scene"
+    },
+    {
+      "name": "com.twest.ages.credits",
+      "displayName": "AGES Credits",
+      "description": "Licence and credits tracker: a record for every imported asset (source, author, licence, link, date, licence text)",
+      "category": "Tools",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ],
+      "gettingStarted": "1. Open Window > AGES > Credits > Licences. Assets set up with AGES Asset Fetch already have a record. For other assets, select them in the Project window and use Assets > AGES > Credits > Record Licence. 2. Set the licence on each record. Fix every red and yellow row in the issue list at the bottom of the window. 3. Add GameObject > AGES > Credits > Credits Roll to a menu scene. It shows credits-ingame.txt, which is rewritten on every change.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.credits/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.crowd",

@@ -88,6 +88,10 @@ namespace Ages.Cloth
         [Min(0), AgesUnit("m")] public float worldQueryPadding = 0.2f;
         [Tooltip("Keep simulating while no camera sees the cloth.")]
         public bool updateWhenOffscreen = true;
+        [Tooltip("Beyond this distance in meters from the nearest camera the cloth is simulated every other frame (with the time of both). 0 simulates every frame at any distance.")]
+        [Min(0), AgesUnit("m")] public float halfRateDistance = 15f;
+        [Tooltip("Beyond this distance in meters from the nearest camera the cloth is not simulated (it stays posed by its animation). 0 never stops it.")]
+        [Min(0), AgesUnit("m")] public float stopDistance = 0f;
 
         /// <summary>Bumped on inspector edits.</summary>
         public int Version { get; private set; }

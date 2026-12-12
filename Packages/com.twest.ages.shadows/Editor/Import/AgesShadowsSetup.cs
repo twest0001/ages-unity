@@ -95,6 +95,7 @@ namespace Ages.Shadows.Editor
 
         public static AgesShadowsRendererFeature AddFeature(ScriptableRendererData data, AgesShadowSettings settings = null)
         {
+            AgesFixes.RemoveMissingRendererFeatures(data); // empty entries from deleted feature scripts
             var existing = FindFeature(data);
             if (existing != null) return existing;
             return (AgesShadowsRendererFeature)AddFeatureOfType(data, typeof(AgesShadowsRendererFeature), "AgesShadows",
@@ -168,6 +169,8 @@ namespace Ages.Shadows.Editor
             // can be another one than the default (the URP template has a PC and a Mobile renderer).
             foreach (var renderer in AllRenderers())
             {
+                var empty = AgesFixes.MissingRendererFeaturesIssue(renderer);
+                if (empty != null) issues.Add(empty);
                 if (FindFeature(renderer) != null) continue;
                 var r = renderer;
                 string where = r == data ? $"The active renderer '{r.name}'" : $"The renderer '{r.name}' (used by {UsedBy(r)})";

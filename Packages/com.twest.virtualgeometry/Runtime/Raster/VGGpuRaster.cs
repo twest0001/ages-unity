@@ -284,6 +284,11 @@ namespace VirtualGeometry.Raster
 
         public void RecordResolve(RenderGraph rg, VGFrameContext ctx, ContextContainer frameData)
         {
+            RecordResolveColor(rg, ctx, frameData);
+        }
+
+        void RecordResolveColor(RenderGraph rg, VGFrameContext ctx, ContextContainer frameData)
+        {
             var resources = frameData.Get<UniversalResourceData>();
             PackAmbient(RenderSettings.ambientProbe);
 
@@ -321,11 +326,11 @@ namespace VirtualGeometry.Raster
         }
 
         /// <summary>Writes the vis buffer's depth into <paramref name="depth"/> (for URP's prepass depth texture).</summary>
-        public void RecordDepthExport(RenderGraph rg, VGFrameContext ctx, TextureHandle depth)
+        public void RecordDepthExport(RenderGraph rg, VGFrameContext ctx, TextureHandle depth, bool isDepthAttachment = false)
         {
             // URP gives the depth texture a colour format (a copy) when a depth-normals prepass or MSAA is in play; a
             // depth attachment would not fit then, so VG's depth is blended into the colour copy instead.
-            bool colour = !UnityEngine.Experimental.Rendering.GraphicsFormatUtility.IsDepthFormat(rg.GetTextureDesc(depth).format);
+            bool colour = !isDepthAttachment && !UnityEngine.Experimental.Rendering.GraphicsFormatUtility.IsDepthFormat(rg.GetTextureDesc(depth).format);
             using var builder = rg.AddRasterRenderPass<PassData>(colour ? "VG Depth Export (color)" : "VG Depth Export", out var data);
             data.Ctx = ctx;
             data.Depth = depth;

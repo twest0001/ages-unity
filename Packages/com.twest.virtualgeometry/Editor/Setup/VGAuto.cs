@@ -350,6 +350,10 @@ namespace VirtualGeometry.EditorTools
                 var f = filters[i];
                 var why = Check(f);
                 if (why == VGSkip.NoMesh) continue;
+                // The size and static settings decide what gets converted; an object that already has generated data keeps
+                // following its materials when the settings change afterwards.
+                if ((why == VGSkip.Tiny || why == VGSkip.NotStatic) && f.TryGetComponent<VirtualGeometryRenderer>(out var existing) && IsGenerated(existing))
+                    why = VGSkip.None;
                 if (why == VGSkip.None && f.GetComponent<VirtualGeometryRenderer>() == null && !OwnedHere(f.gameObject, overrides))
                     why = VGSkip.PrefabInstance;
                 if (why != VGSkip.None) { result.Skip(why, f.gameObject); continue; }
@@ -507,7 +511,23 @@ namespace VirtualGeometry.EditorTools
                     var m = source;
                     Queue.Add("mesh:" + DataPath(m), () => { if (IsStale(m)) EnsureData(m, s_Result); });
                 }
+                // Converted by an older version (no textures), or the texture set was deleted: bring the materials up to date.
+                Queue.Add("textures:" + scene.path + "#" + scene.handle, () =>
+                {
+                    if (scene.IsValid() && scene.isLoaded && (CountMissingTextures(scene) > 0 || TextureSetMissing(scene))) RefreshMaterials(scene);
+                });
             });
+        }
+
+        /// <summary>True when renderers point into the texture set but the active feature has none (it was deleted or never assigned).</summary>
+        public static bool TextureSetMissing(Scene scene)
+        {
+            bool any = false;
+            foreach (var r in Renderers(scene))
+                if (IsGenerated(r) && (r.baseMapSlice >= 0 || r.normalMapSlice >= 0 || r.maskMapSlice >= 0)) { any = true; break; }
+            if (!any) return false;
+            var set = VGFeatureSetup.FeatureOf(VGFeatureSetup.ActiveRenderer())?.textureSet;
+            return set == null || set.baseMaps == null;
         }
 
         /// <summary>Rebuilds stale data used by renderers of a scene now, with a progress bar. Returns how many meshes were rebuilt.</summary>

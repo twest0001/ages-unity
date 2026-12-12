@@ -30,6 +30,8 @@ namespace Ages.Cloth
 
         // Layout in the scheduler's shared arrays.
         public int BoneOffset, VertexOffset, WorldSlot = -1;
+        /// <summary>Time of frames the cloth skipped (distance LOD), added to its next simulated step.</summary>
+        public float SkippedTime;
 
         readonly List<AgesClothShape> _shapes = new List<AgesClothShape>();
         ulong _assetId;

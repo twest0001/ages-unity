@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Credits.Editor",
+    "rootNamespace": "Ages.Credits.EditorTools",
+    "references": ["Ages.Runtime", "Ages.EditorKit", "Ages.EditorKit.Runtime", "Ages.Credits"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

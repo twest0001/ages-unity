@@ -119,6 +119,50 @@ namespace Ages.EditorKit
             return list.GetArrayElementAtIndex(index).objectReferenceValue as ScriptableObject;
         }
 
+        /// <summary>How many entries of the renderer data's feature list point at nothing (a deleted or renamed feature script).</summary>
+        public static int CountMissingRendererFeatures(ScriptableObject rendererData)
+        {
+            if (rendererData == null) return 0;
+            var features = new SerializedObject(rendererData).FindProperty("m_RendererFeatures");
+            int n = 0;
+            for (int i = 0; features != null && i < features.arraySize; i++)
+                if (features.GetArrayElementAtIndex(i).objectReferenceValue == null) n++;
+            return n;
+        }
+
+        /// <summary>Takes the empty entries out of the feature list and its id map. Returns how many were removed.</summary>
+        public static int RemoveMissingRendererFeatures(ScriptableObject rendererData)
+        {
+            if (rendererData == null) return 0;
+            var so = new SerializedObject(rendererData);
+            var features = so.FindProperty("m_RendererFeatures");
+            var map = so.FindProperty("m_RendererFeatureMap");
+            if (features == null) return 0;
+            Undo.RecordObject(rendererData, "Remove missing renderer features");
+            int removed = 0;
+            for (int i = features.arraySize - 1; i >= 0; i--)
+            {
+                if (features.GetArrayElementAtIndex(i).objectReferenceValue != null) continue;
+                features.DeleteArrayElementAtIndex(i);
+                if (map != null && i < map.arraySize) map.DeleteArrayElementAtIndex(i);
+                removed++;
+            }
+            if (removed == 0) return 0;
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(rendererData);
+            AssetDatabase.SaveAssetIfDirty(rendererData);
+            return removed;
+        }
+
+        /// <summary>A warning with a Fix button when the renderer data has empty feature entries (URP logs "is missing RendererFeatures"), else null.</summary>
+        public static AgesIssue MissingRendererFeaturesIssue(ScriptableObject rendererData)
+        {
+            int n = CountMissingRendererFeatures(rendererData);
+            if (n == 0) return null;
+            return AgesIssue.Warning($"The renderer '{rendererData.name}' has {n} empty renderer feature entr{(n == 1 ? "y" : "ies")} (a feature script was deleted or renamed), which URP reports as an error.", rendererData)
+                .WithFix("Remove empty entries", () => RemoveMissingRendererFeatures(rendererData));
+        }
+
         /// <summary>True when the renderer data has an active feature of this type.</summary>
         public static bool HasRendererFeature(ScriptableObject rendererData, Type featureType)
         {

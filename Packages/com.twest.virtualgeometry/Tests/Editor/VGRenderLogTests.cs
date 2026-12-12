@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 using VirtualGeometry.EditorTools;
 
 namespace VirtualGeometry.Tests
@@ -66,6 +67,89 @@ namespace VirtualGeometry.Tests
             return m;
         }
 
+        void InstallPipeline(string dir, bool deferred)
+        {
+            Ages.EditorKit.AgesPaths.Ensure(dir);
+            var data = ScriptableObject.CreateInstance<UniversalRendererData>();
+            data.renderingMode = deferred ? RenderingMode.Deferred : RenderingMode.Forward;
+            AssetDatabase.CreateAsset(data, dir + "/Renderer" + (deferred ? "Deferred" : "Forward") + ".asset");
+            Assert.IsTrue(VGFeatureSetup.Install(data));
+            var asset = UniversalRenderPipelineAsset.Create(data);
+            AssetDatabase.CreateAsset(asset, dir + "/Pipeline" + (deferred ? "Deferred" : "Forward") + ".asset");
+            GraphicsSettings.defaultRenderPipeline = asset;
+            QualitySettings.renderPipeline = asset;
+        }
+
+        // A VG sphere of radius 1 at the origin; a small unlit red cube at the given z; a camera on -z. Returns the centre pixel.
+        Color32 CenterPixelWithCubeAt(float cubeZ, Scene scene, GameObject cube, Camera cam, RenderTexture rt)
+        {
+            cube.transform.position = new Vector3(0, 0, cubeZ);
+            for (int i = 0; i < 10; i++) cam.Render();
+            var previous = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            RenderTexture.active = previous;
+            var pixel = tex.GetPixel(rt.width / 2, rt.height / 2);
+            Object.DestroyImmediate(tex);
+            return pixel;
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PlainMeshBehindAVirtualGeometryWall_IsHidden_AndVisibleInFront(bool deferred)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null || !SystemInfo.supportsComputeShaders)
+                Assert.Ignore("needs a GPU with compute shaders");
+            string dir = Folder + "/LogTest";
+            InstallPipeline(dir, deferred);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var mesh = Sphere("VGLogTestWall");
+            AssetDatabase.CreateAsset(mesh, dir + "/Wall" + (deferred ? "D" : "F") + ".asset");
+            var lit = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            lit.SetColor("_BaseColor", Color.green);
+            AssetDatabase.CreateAsset(lit, dir + "/Wall" + (deferred ? "D" : "F") + ".mat");
+            var wall = new GameObject("wall") { isStatic = true };
+            wall.AddComponent<MeshFilter>().sharedMesh = mesh;
+            wall.AddComponent<MeshRenderer>().sharedMaterial = lit;
+            var s = VGProjectSettings.instance;
+            int savedMin = s.minTriangles; bool savedStatic = s.staticOnly;
+            s.minTriangles = 200; s.staticOnly = true;
+            try { VGJobs.RunNow(VGAuto.ConvertScene(scene, new VGResult())); }
+            finally { s.minTriangles = savedMin; s.staticOnly = savedStatic; }
+            Assert.IsNotNull(wall.GetComponent<VirtualGeometryRenderer>(), "the wall was converted");
+
+            var unlit = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            unlit.SetColor("_BaseColor", Color.red);
+            AssetDatabase.CreateAsset(unlit, dir + "/Red" + (deferred ? "D" : "F") + ".mat");
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.GetComponent<MeshRenderer>().sharedMaterial = unlit;
+            cube.transform.localScale = Vector3.one * 0.3f;
+            var light = new GameObject("sun").AddComponent<Light>();
+            light.type = LightType.Directional;
+            var rt = new RenderTexture(64, 64, 24);
+            var cam = new GameObject("cam").AddComponent<Camera>();
+            cam.transform.position = new Vector3(0, 0, -4);
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.blue;
+            cam.targetTexture = rt;
+            try
+            {
+                var wallOnly = CenterPixelWithCubeAt(4f, scene, cube, cam, rt);  // far behind the sphere
+                Assert.Greater(wallOnly.g, wallOnly.r, $"the VG wall is not drawn at all (pixel {wallOnly}, deferred {deferred})");
+                var behind = CenterPixelWithCubeAt(1.6f, scene, cube, cam, rt); // just behind the sphere's far side: hidden whichever way it is wound
+                var front = CenterPixelWithCubeAt(-2f, scene, cube, cam, rt);   // between camera and sphere: visible
+                Assert.Less(behind.r, 200, $"the cube behind the VG wall shows through (pixel {behind}, deferred {deferred})");
+                Assert.Greater(front.r, 200, $"the cube in front of the VG wall is not drawn (pixel {front}, deferred {deferred})");
+            }
+            finally
+            {
+                Object.DestroyImmediate(cam.gameObject);
+                rt.Release();
+                Object.DestroyImmediate(rt);
+            }
+        }
+
         [Test]
         public void GameSceneAndPreviewCamerasAndReflectionProbe_LeaveNoBufferUnbound()
         {
@@ -73,14 +157,7 @@ namespace VirtualGeometry.Tests
                 Assert.Ignore("needs a GPU with compute shaders");
 
             string dir = Folder + "/LogTest";
-            Ages.EditorKit.AgesPaths.Ensure(dir);
-            var data = ScriptableObject.CreateInstance<UniversalRendererData>();
-            AssetDatabase.CreateAsset(data, dir + "/Renderer.asset");
-            Assert.IsTrue(VGFeatureSetup.Install(data));
-            var asset = UniversalRenderPipelineAsset.Create(data);
-            AssetDatabase.CreateAsset(asset, dir + "/Pipeline.asset");
-            GraphicsSettings.defaultRenderPipeline = asset;
-            QualitySettings.renderPipeline = asset;
+            InstallPipeline(dir, false);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             var mesh = Sphere("VGLogTest");
