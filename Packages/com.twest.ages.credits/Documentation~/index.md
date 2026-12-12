@@ -18,9 +18,9 @@ Tracks where every imported asset came from and what its licence asks of your ga
 
 Records live in `Assets/AGES/Credits/licences.json`, one file that diffs and merges well.
 
-## The Licences window
+## The Licenses window
 
-Window > AGES > Credits > Licences (F1 opens this page). The list on the left has a coloured chip per record: green (fine), yellow (needs a credit, forbids changes, or must be shared alike) and red (unknown, or not allowed in a paid game). The issue list at the bottom says what is wrong and has a button for the fix where there is one.
+Window > AGES > Credits > Licenses (F1 opens this page). The list on the left has a coloured chip per record: green (fine), yellow (needs a credit, forbids changes, or must be shared alike) and red (unknown, or not allowed in a paid game). The issue list at the bottom says what is wrong and has a button for the fix where there is one.
 
 | Problem | Level | Fix button |
 |---|---|---|

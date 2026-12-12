@@ -98,7 +98,7 @@ namespace Ages.AssetFetch.EditorTools
             var reply = await AgesHttp.Current.GetString($"{BaseUrl}/files/{asset.Id}", null, ct).ConfigureAwait(false);
             if (!reply.Ok) return FetchResult.Fail(Failure("Poly Haven", reply));
             if (!MiniJson.TryParse(reply.Text, out object files)) return FetchResult.Fail("Poly Haven's file list could not be read.");
-            var plan = Plan(files, asset.Kind, options.Resolution);
+            var plan = Plan(files, asset.Kind, options.Resolution, options.PreferGltf);
             if (plan.Count == 0) return FetchResult.Fail("Poly Haven lists no files this tool can use for " + asset.Name + ".");
 
             var result = new FetchResult { Asset = asset };
@@ -130,7 +130,7 @@ namespace Ages.AssetFetch.EditorTools
         static readonly string[] s_mapKeys = { "Diffuse", "nor_gl", "arm", "Rough", "Metal", "AO" };
 
         /// <summary>Which files to download for an asset, from Poly Haven's /files answer.</summary>
-        public static List<PlannedFile> Plan(object files, AssetKind kind, string resolution)
+        public static List<PlannedFile> Plan(object files, AssetKind kind, string resolution, bool preferGltf = false)
         {
             var plan = new List<PlannedFile>();
             if (kind == AssetKind.Hdri)
@@ -151,8 +151,14 @@ namespace Ages.AssetFetch.EditorTools
             {
                 var fbx = MiniJson.Dict(MiniJson.At(files, "fbx"));
                 string res = fbx == null ? null : AssetSources.NearestResolution(fbx.Keys, resolution);
-                if (res != null && MiniJson.At(fbx[res], "fbx") is Dictionary<string, object> m) plan.Add(Make(m, "model"));
-                else return plan; // no FBX: nothing the importer can read without extra packages
+                bool haveFbx = res != null && MiniJson.At(fbx[res], "fbx") is Dictionary<string, object>;
+                if (preferGltf || !haveFbx)
+                {
+                    var gltf = PlanGltf(files, resolution);
+                    if (gltf != null) return gltf; // the glTF lists its own textures
+                }
+                if (!haveFbx) return plan;
+                plan.Add(Make((Dictionary<string, object>)MiniJson.At(fbx[res], "fbx"), "model"));
             }
 
             // Texture maps: jpg for colour, png for data; the packed "arm" map (occlusion, roughness, metal) wins over single maps.
@@ -170,6 +176,21 @@ namespace Ages.AssetFetch.EditorTools
                 if (ext != null && byExt[ext] is Dictionary<string, object> f) plan.Add(Make(f, "textures"));
             }
             if (kind == AssetKind.Model && plan.Count == 1) PlanVariant(files, resolution, plan);
+            return plan;
+        }
+
+        /// <summary>The glTF and the files it points to (.bin, textures), kept in their relative places next to it. Null if there is no glTF.</summary>
+        static List<PlannedFile> PlanGltf(object files, string resolution)
+        {
+            var gltf = MiniJson.Dict(MiniJson.At(files, "gltf"));
+            string res = gltf == null ? null : AssetSources.NearestResolution(gltf.Keys, resolution);
+            if (res == null || !(MiniJson.At(gltf[res], "gltf") is Dictionary<string, object> m)) return null;
+            var plan = new List<PlannedFile> { Make(m, "model") };
+            var include = MiniJson.Dict(MiniJson.At(m, "include"));
+            if (include != null)
+                foreach (var kv in include)
+                    if (kv.Value is Dictionary<string, object> f && !kv.Key.Contains("..") && !Path.IsPathRooted(kv.Key) && !kv.Key.StartsWith("/") && !kv.Key.Contains("\\"))
+                        plan.Add(new PlannedFile { Url = MiniJson.Str(f, "url"), Md5 = MiniJson.Str(f, "md5"), Path = "model/" + kv.Key });
             return plan;
         }
 

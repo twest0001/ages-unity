@@ -322,7 +322,7 @@ namespace Ages.AssetFetch.EditorTools
             auto.RegisterValueChangedCallback(e => DownloadsWatcher.AutoImport = e.newValue);
             _grid.Add(auto);
             var ids = LicenceCatalog.Ids.ToList();
-            var lic = new DropdownField("Licence when unknown", ids, Mathf.Max(0, ids.IndexOf(DownloadsWatcher.DefaultLicence)))
+            var lic = new DropdownField("License when unknown", ids, Mathf.Max(0, ids.IndexOf(DownloadsWatcher.DefaultLicence)))
                 { tooltip = "Megascans exports get the Fab license. Anything else gets this license; Unknown makes the Credits window ask." };
             lic.RegisterValueChangedCallback(e => DownloadsWatcher.DefaultLicence = e.newValue);
             _grid.Add(lic);

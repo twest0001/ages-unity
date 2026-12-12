@@ -11,6 +11,6 @@ One window to find, download and automatically set up assets: Poly Haven and amb
 
 1. Open Window > AGES > Asset Fetch > Asset Browser and pick Poly Haven.
 2. Search, click an asset and press Download and set up. It lands in `Assets/AGES/Asset Library` as a prefab with real-world scale, a bottom pivot, URP Lit materials, LODs, colliders, a Rigidbody with a mass, a category tag and a licence record.
-3. Find it again under Project library, double-click to add it to the scene. Window > AGES > Credits > Licences shows the credits.
+3. Find it again under Project library, double-click to add it to the scene. Window > AGES > Credits > Licenses shows the credits.
 
 Documentation: `Documentation~/index.md`.

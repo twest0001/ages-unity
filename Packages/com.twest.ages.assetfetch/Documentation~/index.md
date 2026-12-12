@@ -21,7 +21,7 @@ Tokens are stored in this user's editor preferences on this PC. They are never w
 
 Press **Download and set up** (or Assets > AGES > Asset Fetch > Set Up Selected Folder for files you copied in yourself). Everything goes into `Assets/AGES/Asset Library/<Name>/`: `Source` (downloaded files), `Materials`, `Meshes`, `Generated` (packed maps) and the prefab.
 
-1. **Import**: FBX and OBJ import with their own materials, cameras and lights off. glTF and GLB need the glTFast package (Package Manager, `com.unity.cloud.gltfast`); without it the setup says so and leaves the files in place.
+1. **Import**: FBX and OBJ import with their own materials, cameras and lights off. glTF and GLB (what Sketchfab delivers) are read by Unity's glTFast package, which this package depends on, so they work out of the box. The imported glTF materials are rebuilt as URP Lit: the glTF metal-roughness map is repacked into the mask map, and double-sided and alpha-cutout settings are kept. glTF files are in meters by definition; if an author exported another unit, set a size override in Setup. Poly Haven models are fetched as FBX; the fetch option `PreferGltf` takes its glTF (with the .bin and textures) instead.
 2. **Real-world scale**: the size the source states, else a unit check that fixes models exported in cm, inches or mm, by comparing the size with what is plausible for the category. A size that stays implausible is left as it is and flagged.
 3. **Bottom pivot**: the prefab root sits at the centre of the bottom.
 4. **URP Lit materials** from the texture files, found by name (ambientCG, Poly Haven, Megascans and glTF naming). Roughness, metal and occlusion are packed into one mask map (R metal, G occlusion, A smoothness); DirectX normal maps are flipped to OpenGL; opacity maps become the colour map's alpha with alpha clip. **Two-sided** is set for foliage and fabric names and anything with an opacity map.
@@ -49,7 +49,7 @@ downloads CC0 assets from the real sources, sets them up and prints `AGES-PASS` 
 
 ## Limits
 
-* glTF import needs glTFast; that path (including converting glTFast materials to URP Lit) is not covered by this repository's tests.
+* glTF and GLB are covered by tests with a generated GLB, and a live run imported a Poly Haven glTF and the CC0 WaterBottle, BoomBox and Lantern GLB models from the Khronos glTF sample assets. The Khronos Lantern is authored in centimeters and so comes in large; use the size override for files like it.
 * LODs use vertex clustering: fine for distant levels, rough up close. Use virtual geometry or your own LODs for hero assets.
 * Mass is an estimate. Check anything that matters for gameplay.
 * The unit check cannot tell a 10 cm tool from a 10 m one; stated real sizes (Poly Haven, ambientCG models) are used whenever the source gives them.

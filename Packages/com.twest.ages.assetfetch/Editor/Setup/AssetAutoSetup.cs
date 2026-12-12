@@ -215,11 +215,15 @@ namespace Ages.AssetFetch.EditorTools
                 if (changed) importer.SaveAndReimport();
                 res.Notes.Add($"{Path.GetFileName(modelPath)}: imported without its own materials; cameras and lights off.");
             }
+            else if (modelPath.EndsWith(".glb", StringComparison.OrdinalIgnoreCase) || modelPath.EndsWith(".gltf", StringComparison.OrdinalIgnoreCase))
+                res.Notes.Add($"{Path.GetFileName(modelPath)}: glTF imported by glTFast; its materials are rebuilt as URP Lit.");
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             if (model == null)
             {
                 res.Error = Path.GetExtension(modelPath).Equals(".glb", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(modelPath).Equals(".gltf", StringComparison.OrdinalIgnoreCase)
-                    ? "Unity cannot read glTF files without the glTFast package. Install it (Package Manager > com.unity.cloud.gltfast), then run setup again."
+                    ? (Type.GetType("GLTFast.GltfImport, glTFast") != null
+                        ? "glTFast could not import " + modelPath + ". Select the file in the Project window to see its import report."
+                        : "Unity cannot read glTF files without the glTFast package. Install it (Package Manager > com.unity.cloud.gltfast), then run setup again.")
                     : "Unity could not import " + modelPath + ".";
                 return;
             }

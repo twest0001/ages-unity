@@ -123,8 +123,16 @@ namespace Ages.AssetFetch.EditorTools
                 mat.SetFloat("_Metallic", metallic);
                 mat.SetFloat("_Smoothness", smooth);
             }
-            if (src != null && src.IsKeywordEnabled("_ALPHATEST_ON")) Clip(mat);
-            if (twoSided) TwoSided(mat);
+            foreach (string ep in new[] { "emissiveFactor", "_EmissionColor" })
+                if (em != null && src.HasProperty(ep)) { var e = src.GetColor(ep); if (e.maxColorComponent > 0f) mat.SetColor("_EmissionColor", e); break; }
+            if (src != null && (src.IsKeywordEnabled("_ALPHATEST_ON") || (src.HasProperty("_AlphaClip") && src.GetFloat("_AlphaClip") > 0.5f)))
+            {
+                Clip(mat);
+                if (src.HasProperty("alphaCutoff") && src.GetFloat("alphaCutoff") > 0f) mat.SetFloat("_Cutoff", src.GetFloat("alphaCutoff"));
+                else if (src.HasProperty("_Cutoff")) mat.SetFloat("_Cutoff", src.GetFloat("_Cutoff"));
+            }
+            // glTF "doubleSided": glTFast records it as double-sided GI; Unity's own materials use _Cull 0.
+            if (twoSided || (src != null && (src.doubleSidedGI || (src.HasProperty("_Cull") && src.GetFloat("_Cull") == 0f)))) TwoSided(mat);
             return Save(mat, materialFolder);
         }
 

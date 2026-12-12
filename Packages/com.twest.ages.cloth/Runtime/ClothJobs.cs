@@ -99,10 +99,13 @@ namespace Ages.Cloth
     {
         [NativeDisableUnsafePtrRestriction] public AgesClothStepFrame* Frame;
         [NativeDisableParallelForRestriction] public NativeArray<int> Status;
+        /// <summary>The items to step, by index into the frame (sleeping cloths are left out).</summary>
+        [ReadOnly] public NativeArray<int> Run;
         [NativeSetThreadIndex] int _thread;
 
-        public void Execute(int i)
+        public void Execute(int k)
         {
+            int i = Run[k];
             ref var slot = ref ClothShared.Slot.Data;
             int r = slot.api.step_range(slot.ctx, Frame, (uint)i, (uint)i + 1, (uint)_thread);
             if (r < 0) Status[0] = r;
@@ -114,11 +117,13 @@ namespace Ages.Cloth
     {
         [NativeDisableUnsafePtrRestriction] public AgesClothDeformFrame* Frame;
         /// <summary>One result per item: a cloth that fails keeps its last shape alone.</summary>
-        [WriteOnly] public NativeArray<int> Status;
+        [NativeDisableParallelForRestriction] public NativeArray<int> Status;
+        [ReadOnly] public NativeArray<int> Run;
         [NativeSetThreadIndex] int _thread;
 
-        public void Execute(int i)
+        public void Execute(int k)
         {
+            int i = Run[k];
             ref var slot = ref ClothShared.Slot.Data;
             Status[i] = slot.api.deform_range(slot.ctx, Frame, (uint)i, (uint)i + 1, (uint)_thread);
         }

@@ -60,6 +60,8 @@ namespace Ages.AssetFetch.EditorTools
     {
         /// <summary>"1k", "2k", "4k", "8k": the nearest the source has is used.</summary>
         public string Resolution = "2k";
+        /// <summary>Take a source's glTF instead of its FBX where it offers both. glTF always wins when there is no FBX.</summary>
+        public bool PreferGltf;
     }
 
     public sealed class FetchResult

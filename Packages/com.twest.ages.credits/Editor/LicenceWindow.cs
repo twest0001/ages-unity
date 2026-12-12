@@ -12,14 +12,14 @@ using UnityEngine.UIElements;
 namespace Ages.Credits.EditorTools
 {
     /// <summary>
-    /// Window > AGES > Credits > Licences: every imported asset's licence record, the problems (credit needed,
+    /// Window > AGES > Credits > Licenses: every imported asset's licence record, the problems (credit needed,
     /// non-commercial, unknown), and the generated CREDITS file.
     /// </summary>
     [AgesCapture(1000, 640)]
     public sealed class LicenceWindow : AgesWindow
     {
         protected override string DocsUrl => "Packages/com.twest.ages.credits/Documentation~/index.md";
-        protected override string Title => "Licences";
+        protected override string Title => "Licenses";
 
         LicenceFile _file;
         List<LicenceRecord> _shown = new List<LicenceRecord>();
@@ -29,9 +29,9 @@ namespace Ages.Credits.EditorTools
         string _filter = "";
         string _selectedId;
 
-        [MenuItem("Window/AGES/Credits/Licences")]
-        [AgesTool("com.twest.ages.credits", "Licences", Description = "License record of every imported asset, license problems, and the CREDITS file.", Order = 0)]
-        public static void Open() => GetWindow<LicenceWindow>("Licences");
+        [MenuItem("Window/AGES/Credits/Licenses")]
+        [AgesTool("com.twest.ages.credits", "Licenses", Description = "License record of every imported asset, license problems, and the CREDITS file.", Order = 0)]
+        public static void Open() => GetWindow<LicenceWindow>("Licenses");
 
         protected override void BuildContent(VisualElement content)
         {
@@ -194,10 +194,10 @@ namespace Ages.Credits.EditorTools
             sec.Add(open);
             _detail.Add(sec);
 
-            var lic = new AgesSection("Licence", "Ages.Credits.Licence");
+            var lic = new AgesSection("License", "Ages.Credits.Licence");
             var ids = LicenceCatalog.Ids.ToList();
             if (!ids.Contains(r.licenceId)) ids.Add(r.licenceId);
-            var drop = new DropdownField("Licence", ids.Select(i => i + "  " + LicenceCatalog.Get(i).Name).ToList(), Mathf.Max(0, ids.IndexOf(r.licenceId)));
+            var drop = new DropdownField("License", ids.Select(i => i + "  " + LicenceCatalog.Get(i).Name).ToList(), Mathf.Max(0, ids.IndexOf(r.licenceId)));
             drop.RegisterValueChangedCallback(_ =>
             {
                 string newId = ids[drop.index];

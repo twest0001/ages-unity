@@ -299,13 +299,13 @@ namespace Ages.Cloth.EditorTools
                 if (!s_TwoSided.TryGetValue(m, out var copy) || !copy)
                 {
                     string folder = AgesPaths.ForObject(source, "Cloth");
-                    string existing = $"{folder}/{m.name} Two Sided.mat";
+                    string baseName = string.IsNullOrWhiteSpace(m.name) ? "Cloth Material" : m.name.Trim();
+                    string existing = $"{folder}/{baseName} Two Sided.mat";
                     copy = AssetDatabase.LoadAssetAtPath<Material>(existing);
                     if (!copy || copy.shader != m.shader)
                     {
-                        copy = new Material(m) { name = m.name + " Two Sided" };
-                        AgesPaths.Ensure(folder);
-                        AssetDatabase.CreateAsset(copy, AssetDatabase.GenerateUniqueAssetPath(existing));
+                        copy = new Material(m) { name = baseName + " Two Sided" };
+                        AssetDatabase.CreateAsset(copy, AgesPaths.Unique(folder, baseName + " Two Sided", "mat"));
                     }
                     copy.CopyPropertiesFromMaterial(m);
                     copy.SetFloat("_Cull", (float)CullMode.Off);

@@ -33,6 +33,34 @@ namespace Ages.Cloth
         /// <summary>Time of frames the cloth skipped (distance LOD), added to its next simulated step.</summary>
         public float SkippedTime;
 
+        // Sleep: a cloth at rest with unchanged inputs is not stepped until something disturbs it.
+        public bool Asleep;
+        public int CalmFrames, SleepHash;
+        public Vector3 SleepWind, LastWind;
+        /// <summary>Settings, shapes or commands changed this frame (set by Update, read by the scheduler).</summary>
+        public bool Disturbed;
+        /// <summary>This frame's step really simulated (not asleep, not skipped by a distance or visibility limit).</summary>
+        public bool Stepped;
+
+        /// <summary>A hash of the transforms the solver reads: the component, its bones and the shape carriers.</summary>
+        public int InputHash()
+        {
+            int h = HashTransform(17, Component);
+            for (int i = 0; i < Skeleton.Count; i++) h = HashTransform(h, Skeleton[i]);
+            return h;
+        }
+
+        static int HashTransform(int h, Transform t)
+        {
+            if (!t) return h * 31;
+            var m = t.localToWorldMatrix;
+            unchecked
+            {
+                for (int i = 0; i < 16; i++) h = h * 16777619 ^ BitConverter.SingleToInt32Bits(m[i]);
+            }
+            return h;
+        }
+
         readonly List<AgesClothShape> _shapes = new List<AgesClothShape>();
         ulong _assetId;
         int _boneCount; // asset bones
@@ -91,6 +119,7 @@ namespace Ages.Cloth
             Destroy();
             Cloth.Error = null;
             _reported = 0;
+            Asleep = false; CalmFrames = 0; Disturbed = false;
             _asset = Cloth.asset;
             _cooked = _asset ? _asset.Cooked : null;
             _structure = StructureSignature();
@@ -205,6 +234,7 @@ namespace Ages.Cloth
             if (config != _config)
             {
                 _config = config;
+                Disturbed = true;
                 var c = BuildConfig();
                 Report(system.Api.instance_set_config(system.Context, Handle, &c), "instance_set_config");
             }
@@ -213,6 +243,7 @@ namespace Ages.Cloth
             if (colliders != _colliders)
             {
                 _colliders = colliders;
+                Disturbed = true;
                 using (var pins = new ColliderBuffer(this))
                     Report(system.Api.instance_set_colliders(system.Context, Handle, pins.Pointer, (uint)pins.Count),
                         "instance_set_colliders");
@@ -236,6 +267,7 @@ namespace Ages.Cloth
                 Lod = lod;
                 commands[n++] = Command(AgesClothH.AGES_CLOTH_CMD_SET_LOD, (uint)lod);
             }
+            if (n > 0) Disturbed = true;
             return n;
         }
 

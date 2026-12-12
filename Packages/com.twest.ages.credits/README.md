@@ -9,7 +9,7 @@ A licence and credits tracker for the assets in a game. Every imported asset get
 
 ## Quick start
 
-1. Open Window > AGES > Credits > Licences. Assets set up with AGES Asset Fetch already have a record. For other assets, select them in the Project window and use Assets > AGES > Credits > Record Licence.
+1. Open Window > AGES > Credits > Licenses. Assets set up with AGES Asset Fetch already have a record. For other assets, select them in the Project window and use Assets > AGES > Credits > Record License.
 2. Set the licence on each record. Fix every red and yellow row in the issue list at the bottom of the window.
 3. Add GameObject > AGES > Credits > Credits Roll to a menu scene. It shows `credits-ingame.txt`, which is rewritten on every change.
 

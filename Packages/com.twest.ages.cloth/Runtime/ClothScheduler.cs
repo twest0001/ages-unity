@@ -41,7 +41,8 @@ namespace Ages.Cloth
         JobHandle _job;
 
         TransformAccessArray _transforms;
-        NativeArray<int> _componentOf, _componentIndex, _status, _deformStatus;
+        NativeArray<int> _componentOf, _componentIndex, _status, _deformStatus, _run;
+        int _runCount;
         NativeArray<int2> _bones;
         NativeArray<float4x4> _localToWorld, _worldToComponent;
         NativeArray<AgesTransform> _boneResults;
@@ -59,6 +60,12 @@ namespace Ages.Cloth
         public double TickMilliseconds { get; private set; }
         public double FinishMilliseconds { get; private set; }
         public int ClothCount => _active.Count;
+        /// <summary>Cloths that are at rest and not being simulated this frame.</summary>
+        public int SleepingCount { get; private set; }
+        /// <summary>Frames a cloth must be calm for before it sleeps.</summary>
+        public int sleepFrames = 60;
+        /// <summary>Largest bounds change in meters per frame that still counts as calm.</summary>
+        public float calmBounds = 0.0005f;
         public int VertexCount => _vertexTotal;
 
         public ClothScheduler()
@@ -134,11 +141,15 @@ namespace Ages.Cloth
                 ready.Complete();
                 _status[0] = Math.Min(0, system.Api.step(system.Context, step));
                 stepped = default;
+                _job = new ClothDeformJob { Frame = deform, Status = _deformStatus, Run = _run }.Schedule(_runCount, 1, stepped);
             }
+            else if (_runCount == 0)
+                _job = ready;
             else
-                stepped = new ClothStepJob { Frame = step, Status = _status }.Schedule(n, 1, ready);
-
-            _job = new ClothDeformJob { Frame = deform, Status = _deformStatus }.Schedule(n, 1, stepped);
+            {
+                stepped = new ClothStepJob { Frame = step, Status = _status, Run = _run }.Schedule(_runCount, 1, ready);
+                _job = new ClothDeformJob { Frame = deform, Status = _deformStatus, Run = _run }.Schedule(_runCount, 1, stepped);
+            }
             system.AddDependency(_job);
             _inFlight = true;
             JobHandle.ScheduleBatchedJobs();
@@ -159,6 +170,7 @@ namespace Ages.Cloth
             for (int i = 0; i < _active.Count; i++)
             {
                 var body = _active[i];
+                if (body.Asleep) continue; // not stepped, deformed or uploaded: its mesh is as it was left
                 var r = _results[i];
                 body.Report(r.result, "step");
                 body.Report(_deformStatus[i], "deform");
@@ -170,12 +182,29 @@ namespace Ages.Cloth
                     var bounds = new Bounds();
                     bounds.SetMinMax(new Vector3(r.bounds_min.x, r.bounds_min.y, r.bounds_min.z),
                         new Vector3(r.bounds_max.x, r.bounds_max.y, r.bounds_max.z));
+                    UpdateCalm(body, r.flags, bounds);
                     body.WorldBounds = bounds;
                     body.Render.Mesh.bounds = ToLocal(body.Component.worldToLocalMatrix, bounds);
                 }
                 if (_deformStatus[i] >= 0) body.Render.Upload(_vertices, body.VertexOffset);
             }
             FinishMilliseconds = Since(start);
+        }
+
+        // A cloth that stays within calmBounds for sleepFrames simulated frames, with nothing teleporting or resetting it, goes to sleep.
+        void UpdateCalm(ClothBody body, uint flags, Bounds bounds)
+        {
+            if (!body.Stepped) return;
+            const uint unsettled = AgesClothH.AGES_CLOTH_STATE_TELEPORTED | AgesClothH.AGES_CLOTH_STATE_RESET;
+            var previous = body.WorldBounds;
+            bool calm = (flags & unsettled) == 0
+                && (bounds.min - previous.min).sqrMagnitude < calmBounds * calmBounds
+                && (bounds.max - previous.max).sqrMagnitude < calmBounds * calmBounds;
+            body.CalmFrames = calm ? body.CalmFrames + 1 : 0;
+            if (!calm || body.CalmFrames < sleepFrames || !body.Cloth.allowSleep || schedule != ClothSchedule.Jobs) return;
+            body.Asleep = true;
+            body.SleepHash = body.InputHash();
+            body.SleepWind = body.LastWind;
         }
 
         static double Since(long start) => (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
@@ -249,6 +278,7 @@ namespace Ages.Cloth
             _worldTotal = worlds * (int)AgesClothH.AGES_CLOTH_MAX_WORLD_COLLIDERS;
             AgesCore.Reserve(ref _items, n);
             AgesCore.Reserve(ref _deformStatus, n);
+            AgesCore.Reserve(ref _run, n);
             AgesCore.Reserve(ref _results, n);
             AgesCore.Reserve(ref _deformItems, n);
             AgesCore.Reserve(ref _commands, n * ClothBody.MaxCommands);
@@ -281,12 +311,26 @@ namespace Ages.Cloth
             var physics = Physics.defaultPhysicsScene;
             bool lod = Application.isPlaying && GatherCameras();
             int frame = Time.frameCount;
+            _runCount = 0;
+            int sleeping = 0;
             for (int i = 0; i < _active.Count; i++)
             {
                 var body = _active[i];
                 var cloth = body.Cloth;
                 bool skip = false;
                 float dt = deltaTime;
+                var wind = AgesClothWind.Sample(body.WorldBounds.center, time);
+                body.LastWind = wind;
+                body.Stepped = false;
+                if (body.Asleep)
+                {
+                    bool disturbed = body.Disturbed || cloth.PendingStepFlags != 0 || !cloth.allowSleep || !cloth.simulate
+                        || (wind - body.SleepWind).sqrMagnitude > 1e-4f || body.InputHash() != body.SleepHash;
+                    if (!disturbed) { sleeping++; _results[i] = default; continue; }
+                    body.Asleep = false;
+                    body.CalmFrames = 0;
+                }
+                body.Disturbed = false;
                 if (lod && (cloth.halfRateDistance > 0 || cloth.stopDistance > 0))
                 {
                     float distance = NearestCamera(body.WorldBounds);
@@ -301,7 +345,7 @@ namespace Ages.Cloth
                     instance = body.Handle,
                     gravity = ClothCook.Vec(gravity),
                     dt = dt,
-                    wind_velocity = ClothCook.Vec(AgesClothWind.Sample(body.WorldBounds.center, time)),
+                    wind_velocity = ClothCook.Vec(wind),
                     flags = cloth.PendingStepFlags,
                     bone_offset = (uint)body.BoneOffset,
                     velocity_scale = cloth.velocityScale,
@@ -318,8 +362,10 @@ namespace Ages.Cloth
                     item.world_collider_count = (uint)_worldQuery.Gather(physics, query, cloth.worldCollision,
                         body.CharacterRoot, _world, offset);
                 }
+                body.Stepped = (item.flags & AgesClothH.AGES_CLOTH_STEP_NO_SIMULATE) == 0;
                 _items[i] = item;
                 _results[i] = default;
+                _run[_runCount++] = i;
                 _deformItems[i] = new AgesClothDeformItem
                 {
                     instance = body.Handle,
@@ -329,6 +375,7 @@ namespace Ages.Cloth
                     space = AgesClothH.AGES_CLOTH_SPACE_COMPONENT,
                 };
             }
+            SleepingCount = sleeping;
         }
 
         readonly List<Vector3> _cameraPositions = new List<Vector3>();
@@ -415,6 +462,7 @@ namespace Ages.Cloth
             Free(ref _componentIndex);
             Free(ref _status);
             Free(ref _deformStatus);
+            Free(ref _run);
             Free(ref _bones);
             Free(ref _localToWorld);
             Free(ref _worldToComponent);

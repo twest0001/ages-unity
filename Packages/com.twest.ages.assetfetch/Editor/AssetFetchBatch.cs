@@ -92,6 +92,32 @@ namespace Ages.AssetFetch.EditorTools
                     Check("polyhaven hdri " + hd.Items[0].Id, o.Ok, o.Message);
                 }
 
+                // 3b. glTF: a Poly Haven glTF, and CC0 GLB models from the Khronos glTF sample assets (the format Sketchfab delivers).
+                var gltfFetch = new FetchOptions { Resolution = "1k", PreferGltf = true };
+                var stool = ph.Search(new SearchQuery { Text = "wooden_stool_01", Kind = AssetKind.Model }, CancellationToken.None).GetAwaiter().GetResult().Items.FirstOrDefault(a => a.Id == "wooden_stool_01");
+                Check("polyhaven gltf search", stool != null);
+                if (stool != null)
+                {
+                    var o = AssetImportService.ImportBlocking(ph, stool, gltfFetch, opts);
+                    Check("polyhaven gltf import", o.Ok, o.Message);
+                    if (o.Ok) CheckGltfPrefab("polyhaven gltf", o, Check);
+                }
+                foreach (string model in new[] { "WaterBottle", "BoomBox", "Lantern" })
+                {
+                    var asset = new RemoteAsset
+                    {
+                        SourceId = "Khronos glTF Sample Assets", Id = model, Name = model, Kind = AssetKind.Model, Author = "Khronos Group and contributors",
+                        PageUrl = "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/" + model, LicenceId = LicenceCatalog.Cc0, LicenceLabel = "CC0-1.0",
+                    };
+                    string folder = AssetImportService.FolderFor(asset);
+                    string dest = Path.Combine(LicenceStore.ProjectRoot, folder, AssetAutoSetup.SourceDir, model + ".glb");
+                    Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                    AgesHttp.Current.Download($"https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/{model}/glTF-Binary/{model}.glb", dest, null, null, CancellationToken.None).GetAwaiter().GetResult();
+                    var o = AssetImportService.Finish(null, asset, folder, new FetchResult { Ok = true, Asset = asset }, opts);
+                    Check("glb import " + model, o.Ok, o.Message);
+                    if (o.Ok) { foreach (string n in o.Setup.Notes) Debug.Log("    " + n); CheckGltfPrefab("glb " + model, o, Check); }
+                }
+
                 // 4. Sketchfab: search works without an account; the download is skipped without a token.
                 var sf = AssetSources.Sketchfab;
                 var sfFound = sf.Search(new SearchQuery { Text = "crate", Kind = AssetKind.Model, PageSize = 3, LicenceFilter = "cc0" }, CancellationToken.None).GetAwaiter().GetResult();
@@ -119,6 +145,18 @@ namespace Ages.AssetFetch.EditorTools
                 Check("no exception", false, e.Message);
             }
             return ok;
+        }
+
+        static void CheckGltfPrefab(string label, ImportOutcome o, Action<string, bool, string> check)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(o.Setup.MainAssetPath);
+            var mat = prefab.GetComponentInChildren<Renderer>().sharedMaterial;
+            check(label + " URP Lit", mat != null && mat.shader.name == MaterialBuilder.LitShader, mat != null ? mat.shader.name : "no material");
+            check(label + " color map", mat != null && mat.GetTexture("_BaseMap") != null, "");
+            var b = BoundsOf(prefab);
+            check(label + " bottom pivot", Mathf.Abs(b.min.y) < 0.01f, "size " + b.size.ToString("F2"));
+            check(label + " collider and info", prefab.GetComponent<Collider>() != null && prefab.GetComponent<AgesAssetInfo>() != null, o.Setup.Collider);
+            check(label + " license record", o.Record != null && o.Record.licenceId == LicenceCatalog.Cc0, "");
         }
 
         static Bounds BoundsOf(GameObject prefab)
