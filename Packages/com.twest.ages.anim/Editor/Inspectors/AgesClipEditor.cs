@@ -91,7 +91,7 @@ namespace Ages.Anim.EditorTools
             var c = (AgesClip)asset;
             if (c.source == null) yield return AgesIssue.Error("Drop an AnimationClip into Animation Clip.", c).At("source");
             else if (c.source.legacy) yield return AgesIssue.Error("Legacy clips are not supported.", c.source).At("source");
-            if (c.skeleton == null) yield return AgesIssue.Error("Choose the Skeleton this clip plays on.", c).At("skeleton");
+            if (c.skeleton == null) yield return AgesIssue.Error("Choose the Skeleton this clip plays on.", c).WithAssignOrCreateAsset<AgesSkeleton>(c, "skeleton");
             if (c.source == null) yield break;
             for (int i = 0; i < c.windows.Count; i++)
             {
@@ -113,7 +113,7 @@ namespace Ages.Anim.EditorTools
                         });
                 }
                 if (w.kind == AgesWindowKind.Warp && string.IsNullOrEmpty(w.name))
-                    yield return AgesIssue.Error($"Warp window {i} needs a target name.", c);
+                    yield return AgesIssue.Error($"Warp window {i} needs a target name: type the name of the warp target in that window, or remove the window.", c);
             }
         }
     }

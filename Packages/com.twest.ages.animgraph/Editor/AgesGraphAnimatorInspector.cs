@@ -14,9 +14,9 @@ namespace Ages.AnimGraph.EditorTools
         {
             var a = (AgesGraphAnimator)target;
             if (a.graph == null)
-                yield return AgesIssue.Warning("Assign an animation graph; without one the component does nothing.", a).At("graph");
+                yield return AgesIssue.Warning("Assign an animation graph; without one the component does nothing.", a).WithAssignOrCreateAsset<AgesAnimGraph>(a, "graph");
             else if (a.graph.skeleton == null)
-                yield return AgesIssue.Error("The graph has no skeleton.", a.graph);
+                yield return AgesIssue.Error("The graph has no skeleton: open the graph and choose its Skeleton.", a.graph);
             if (a.manualUpdate)
                 yield return AgesIssue.Info("Manual update is on: call Evaluate each frame yourself.", a).At("manualUpdate");
         }

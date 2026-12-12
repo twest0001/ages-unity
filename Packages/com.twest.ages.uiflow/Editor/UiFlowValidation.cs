@@ -24,10 +24,10 @@ namespace Ages.UiFlow.EditorTools
                     });
                     continue;
                 }
-                if (!names.Add(a.name)) yield return AgesIssue.Error($"Action '{a.name}' is defined twice.", set);
+                if (!names.Add(a.name)) yield return AgesIssue.Error($"Action '{a.name}' is defined twice: rename or delete one of them.", set);
                 foreach (var type in new[] { UiInputType.KeyboardAndMouse, UiInputType.Gamepad })
                     if (!a.keys.Exists(k => k.inputType == type && !string.IsNullOrEmpty(k.key)))
-                        yield return AgesIssue.Warning($"Action '{a.name}' has no {type} key.", set);
+                        yield return AgesIssue.Warning($"Action '{a.name}' has no {type} key: add a key for {type} to the action.", set);
             }
         }
 
@@ -38,14 +38,14 @@ namespace Ages.UiFlow.EditorTools
                 {
                     if (string.IsNullOrEmpty(k.key) || k.inputType != UiInputType.Gamepad) continue;
                     if (!glyphs.glyphs.Exists(g => g.key == k.key && g.sprite != null))
-                        yield return AgesIssue.Warning($"No glyph for {k.key} ({a.name}).", glyphs);
+                        yield return AgesIssue.Warning($"No glyph for {k.key} ({a.name}): add a sprite for that key to the glyph set.", glyphs);
                 }
         }
 
         public static IEnumerable<AgesIssue> Check(UiScreenAsset screen)
         {
             if (screen.template == null)
-                yield return AgesIssue.Error($"{screen.name} has no UXML template.", screen);
+                yield return AgesIssue.Error($"{screen.name} has no UXML template: assign a UXML file to Template.", screen);
             else if (string.IsNullOrEmpty(screen.defaultFocus))
                 yield return AgesIssue.Info($"{screen.name} focuses its first focusable element.", screen);
         }

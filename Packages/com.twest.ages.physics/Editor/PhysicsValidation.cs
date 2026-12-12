@@ -51,7 +51,7 @@ namespace Ages.Physics.EditorTools
             switch (c)
             {
                 case AgesSphereCollider _ when uneven:
-                    yield return AgesIssue.Warning($"'{go.name}' is scaled unevenly: the sphere uses the largest axis.", c);
+                    yield return AgesIssue.Warning($"'{go.name}' is scaled unevenly: the sphere uses the largest axis. Scale it evenly to avoid surprises.", c);
                     break;
                 case AgesConvexCollider convex:
                     if (convex.mesh == null && convex.cooked == null)
@@ -97,7 +97,7 @@ namespace Ages.Physics.EditorTools
                         yield return issue;
                     }
                     if (dynamic)
-                        yield return AgesIssue.Error($"'{go.name}': terrain only works on static bodies.", c);
+                        yield return AgesIssue.Error($"'{go.name}': terrain only works on static bodies: set the body type to Static.", c);
                     break;
             }
 
@@ -134,9 +134,10 @@ namespace Ages.Physics.EditorTools
                 yield return AgesIssue.Warning($"'{go.name}' has no AGES collider: it collides with nothing.", b)
                     .WithFix("Add a box collider", () => Undo.AddComponent<AgesBoxCollider>(go));
             if (b.Type == AgesBodyType.Dynamic && shapes.Length > 0 && shapes.All(s => s.isTrigger))
-                yield return AgesIssue.Warning($"'{go.name}' only has triggers: it will fall through everything.", b);
+                yield return AgesIssue.Warning($"'{go.name}' only has triggers: it will fall through everything. Add a non-trigger collider, or make the body kinematic.", b);
             if (!b.autoMass && b.mass <= 0)
-                yield return AgesIssue.Error("Mass must be greater than zero.", b).At("mass");
+                yield return AgesIssue.Error("Mass must be greater than zero.", b).At("mass")
+                    .WithFix("Use automatic mass", () => AgesUndo.Modify(b, "Use automatic mass", () => b.autoMass = true));
         }
 
         static IEnumerable<AgesIssue> Joint(AgesJoint j)
@@ -150,16 +151,17 @@ namespace Ages.Physics.EditorTools
                 yield return AgesIssue.Error("A joint can't connect a body to itself.", j).At("connectedBody")
                     .WithFix("Connect to the world", () => Set(j, "connectedBody", (Object)null));
             if (body != null && body.Type == AgesBodyType.Static && (j.connectedBody == null || j.connectedBody.Type != AgesBodyType.Dynamic))
-                yield return AgesIssue.Warning("Neither side can move: the joint does nothing.", j);
+                yield return AgesIssue.Warning("Neither side can move: the joint does nothing. Connect it to a dynamic body, or make this body dynamic.", j);
             if (j.axis.sqrMagnitude < 1e-6f || Vector3.Cross(j.axis.normalized, j.secondaryAxis.normalized).sqrMagnitude < 1e-4f)
-                yield return AgesIssue.Error("Axis and secondary axis must be two different directions.", j).At("axis");
+                yield return AgesIssue.Error("Axis and secondary axis must be two different directions.", j).At("axis")
+                    .WithFix("Use X and Y", () => AgesUndo.Modify(j, "Set joint axes", () => { j.axis = Vector3.right; j.secondaryAxis = Vector3.up; }));
         }
 
         static IEnumerable<AgesIssue> World(AgesPhysicsWorld w)
         {
             var others = Object.FindObjectsByType<AgesPhysicsWorld>().Where(o => o != w && o.gameObject.scene == w.gameObject.scene).ToArray();
             if (others.Length > 0)
-                yield return AgesIssue.Error("This scene has more than one AGES Physics World; bodies join only one of them.", others[0]);
+                yield return AgesIssue.Error("This scene has more than one AGES Physics World; bodies join only one of them. Delete the extra worlds.", others[0]);
             if (w.substeps > 4)
                 yield return AgesIssue.Info($"{w.substeps} sub-steps cost about {w.substeps}× the time of one.", w);
         }
@@ -167,7 +169,7 @@ namespace Ages.Physics.EditorTools
         static IEnumerable<AgesIssue> Geometry(AgesGeometryAsset g)
         {
             bool source = g.kind == AgesGeometryKind.HeightField ? g.sourceTerrain != null : g.sourceMesh != null;
-            if (!source) yield return AgesIssue.Error("No source assigned.", g);
+            if (!source) yield return AgesIssue.Error("No source assigned: set the source mesh (or terrain for a height field).", g);
             else if (!string.IsNullOrEmpty(g.CookError)) yield return AgesIssue.Error("Last cook failed: " + g.CookError, g);
             else if (g.IsStale) yield return Stale(g);
         }
@@ -177,18 +179,18 @@ namespace Ages.Physics.EditorTools
             var names = new HashSet<string>();
             foreach (var p in s.presets)
             {
-                if (string.IsNullOrEmpty(p.name)) yield return AgesIssue.Error("A preset has no name.", s);
-                else if (!names.Add(p.name)) yield return AgesIssue.Error($"Two presets are named '{p.name}'.", s);
+                if (string.IsNullOrEmpty(p.name)) yield return AgesIssue.Error("A preset has no name: type one in each preset.", s);
+                else if (!names.Add(p.name)) yield return AgesIssue.Error($"Two presets are named '{p.name}': rename one of them.", s);
             }
             foreach (var name in new[] { AgesCollisionSettings.DefaultStatic, AgesCollisionSettings.DefaultDynamic })
                 if (!names.Contains(name))
-                    yield return AgesIssue.Warning($"No preset named '{name}': defaults fall back to block everything.", s);
+                    yield return AgesIssue.Warning($"No preset named '{name}': defaults fall back to block everything. Add a preset with that name, or pick another default.", s);
         }
 
         static IEnumerable<AgesIssue> Mirror(AgesPhysXMirror m)
         {
             if (m.layers.value == 0)
-                yield return AgesIssue.Warning("No layers selected: nothing is mirrored.", m).At("layers");
+                yield return AgesIssue.Warning("No layers selected: nothing is mirrored. Tick at least one layer.", m).At("layers");
         }
 
         static void Set(Object target, string property, Object value)

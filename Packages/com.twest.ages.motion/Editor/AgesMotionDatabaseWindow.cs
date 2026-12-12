@@ -41,13 +41,14 @@ namespace Ages.Motion.EditorTools
         {
             if (d.schema == null) yield return AgesIssue.Warning("Set Schema.", d).At("schema")
                 .WithFix("Create schema", () => AgesFixes.Assign(d, "schema", AgesFixes.CreateAsset<AgesMotionSchema>("Motion")));
-            if (d.entries.Count == 0) yield return AgesIssue.Warning("Add at least one clip.", d);
+            if (d.entries.Count == 0) yield return AgesIssue.Warning("Add at least one clip: press + in the Entries list.", d);
             for (int i = 0; i < d.entries.Count; i++)
             {
                 var clip = d.entries[i].clip;
-                if (clip == null) yield return AgesIssue.Warning($"Entry {i} has no clip.", d);
+                if (clip == null) yield return AgesIssue.Warning($"Entry {i} has no clip: assign one or remove the entry.", d)
+                    .WithFix("Remove entries without a clip", () => AgesUndo.Modify(d, "Remove empty entries", () => d.entries.RemoveAll(e => e.clip == null)));
                 else if (d.schema != null && clip.skeleton != d.schema.skeleton)
-                    yield return AgesIssue.Error($"{clip.name} is on another skeleton than the schema.", clip);
+                    yield return AgesIssue.Error($"{clip.name} is on another skeleton than the schema: use a clip made for the schema's skeleton, or remove the entry.", clip);
             }
         }
 

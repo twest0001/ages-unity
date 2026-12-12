@@ -22,13 +22,14 @@ namespace Ages.Vehicles.EditorTools
             }
             var model = VehicleModel.Of(vehicle);
             if (model.Wheels.Count == 0)
-                issues.Add(AgesIssue.Error("No wheels: add Vehicle Wheel components to child objects.", vehicle));
+                issues.Add(AgesIssue.Error("No wheels: add a Vehicle Wheel component to each wheel object under the vehicle.", vehicle));
             if (model.Wheels.Count > AgesVehicleH.AGES_VEHICLE_MAX_WHEELS)
-                issues.Add(AgesIssue.Error($"{model.Wheels.Count} wheels; the limit is {AgesVehicleH.AGES_VEHICLE_MAX_WHEELS}.", vehicle));
+                issues.Add(AgesIssue.Error($"{model.Wheels.Count} wheels; the limit is {AgesVehicleH.AGES_VEHICLE_MAX_WHEELS}: remove the extra Vehicle Wheel components.", vehicle));
             foreach (var w in model.Wheels)
                 if (w.Setup == null)
-                    issues.Add(AgesIssue.Error($"Wheel {w.Component.name} has no Wheel Setup.", w.Component));
-            if (model.Mass <= 0) issues.Add(AgesIssue.Error("The Rigidbody mass must be above zero.", vehicle));
+                    issues.Add(AgesIssue.Error($"Wheel {w.Component.name} has no Wheel Setup.", w.Component)
+                        .WithFix("Create wheel setup", () => AgesFixes.Assign(w.Component, "setup", AgesFixes.CreateAsset<WheelSetupAsset>("Vehicles"))));
+            if (model.Mass <= 0) issues.Add(AgesIssue.Error("The Rigidbody mass must be above zero: set Mass on the Rigidbody.", vehicle));
 
             var engine = vehicle.setup.engine;
             bool driven = model.Wheels.Any(w => w.Driven);
@@ -37,7 +38,7 @@ namespace Ages.Vehicles.EditorTools
                 issues.Add(AgesIssue.Warning("Driven wheels but no engine torque curve: the vehicle will not move under throttle.", vehicle.setup)
                     .WithFix("Add engine", () => AddEngine(vehicle.setup)));
             if (!driven && model.Wheels.Count > 0 && engine != null)
-                issues.Add(AgesIssue.Warning("The differential drives no wheel: check the drive type, axles and Engine flags.", vehicle.setup));
+                issues.Add(AgesIssue.Warning("The differential drives no wheel: check the drive type, axles and Engine flags in the vehicle setup.", vehicle.setup));
             if (!driven && engine == null && !hasThrust && model.Wheels.Count > 0)
                 issues.Add(AgesIssue.Info("No engine and no thruster: this vehicle only rolls.", vehicle.setup));
 
@@ -57,7 +58,7 @@ namespace Ages.Vehicles.EditorTools
                         .WithFix($"Spring to {wanted:F0} N/m", () => AgesUndo.Modify(setup, "Stiffen Spring", () => { setup.springRate = Mathf.Ceil(wanted / 100) * 100; setup.NotifyEdited(); })));
                 }
                 if (w.SprungMass < 0)
-                    issues.Add(AgesIssue.Warning($"{w.Component.name} would need a negative load: the center of mass is outside the wheels.", vehicle));
+                    issues.Add(AgesIssue.Warning($"{w.Component.name} would need a negative load: the center of mass is outside the wheels. Move the center of mass between the wheels.", vehicle));
             }
             foreach (var w in model.Wheels.Where(w => w.Setup != null).Select(w => w.Setup).Distinct())
                 issues.AddRange(WheelSetup(w));
@@ -95,18 +96,22 @@ namespace Ages.Vehicles.EditorTools
                     && o.Setup == w.Setup);
                 if (!mirrored)
                     issues.Add(AgesIssue.Warning($"Asymmetric axle: {w.Component.name} has no mirrored wheel with the same setup, " +
-                                                 "so the vehicle will pull to one side.", w.Component));
+                                                 "so the vehicle will pull to one side. Add the mirrored wheel or give both wheels the same setup.", w.Component));
             }
         }
 
         public static IEnumerable<AgesIssue> WheelSetup(WheelSetupAsset w)
         {
-            if (w.radius <= 0) yield return AgesIssue.Error($"{w.name}: radius must be above zero.", w);
-            if (w.springRate <= 0) yield return AgesIssue.Error($"{w.name}: spring rate must be above zero.", w);
-            if (w.mass <= 0) yield return AgesIssue.Error($"{w.name}: mass must be above zero.", w);
+            if (w.radius <= 0) yield return AgesIssue.Error($"{w.name}: radius must be above zero.", w)
+                .WithFix("Set 0.32 m", () => AgesUndo.Modify(w, "Set wheel radius", () => w.radius = 0.32f));
+            if (w.springRate <= 0) yield return AgesIssue.Error($"{w.name}: spring rate must be above zero.", w)
+                .WithFix("Set 25000 N/m", () => AgesUndo.Modify(w, "Set spring rate", () => w.springRate = 25000f));
+            if (w.mass <= 0) yield return AgesIssue.Error($"{w.name}: mass must be above zero.", w)
+                .WithFix("Set 20 kg", () => AgesUndo.Modify(w, "Set wheel mass", () => w.mass = 20f));
             if (w.maxDrop > w.radius && w.radius > 0)
                 yield return AgesIssue.Warning($"{w.name}: the suspension drops {w.maxDrop * 100:F0} cm, more than the " +
-                                               $"{w.radius * 100:F0} cm wheel radius. Are the units meters?", w);
+                                               $"{w.radius * 100:F0} cm wheel radius. Are the units meters?", w)
+                    .WithFix("Limit the drop to the radius", () => AgesUndo.Modify(w, "Limit suspension drop", () => w.maxDrop = w.radius));
         }
 
         public static IEnumerable<AgesIssue> Engine(EngineSetupAsset e)
@@ -114,17 +119,18 @@ namespace Ages.Vehicles.EditorTools
             if (e.torqueCurve == null || e.torqueCurve.length == 0)
                 yield return AgesIssue.Warning($"{e.name}: no torque curve, so there is no engine.", e)
                     .WithFix("Default curve", () => AgesUndo.Modify(e, "Add Torque Curve", () => { e.torqueCurve = EngineSetupAsset.DefaultTorqueCurve(); e.NotifyEdited(); }));
-            if (e.maxRpm <= e.idleRpm) yield return AgesIssue.Error($"{e.name}: max RPM must be above idle RPM.", e);
+            if (e.maxRpm <= e.idleRpm) yield return AgesIssue.Error($"{e.name}: max RPM must be above idle RPM.", e)
+                .WithFix("Set max RPM to idle + 3000", () => AgesUndo.Modify(e, "Set max RPM", () => { e.maxRpm = e.idleRpm + 3000f; e.NotifyEdited(); }));
         }
 
         public static IEnumerable<AgesIssue> Transmission(TransmissionSetupAsset t, EngineSetupAsset engine = null)
         {
             if (t.forwardRatios == null || t.forwardRatios.Length == 0)
-                yield return AgesIssue.Error($"{t.name}: at least one forward gear is needed.", t);
+                yield return AgesIssue.Error($"{t.name}: at least one forward gear is needed: add a ratio to Forward Ratios.", t);
             else if (t.forwardRatios.Any(r => r <= 0) || (t.reverseRatios != null && t.reverseRatios.Any(r => r <= 0)))
-                yield return AgesIssue.Error($"{t.name}: gear ratios must be positive (reverse included).", t);
+                yield return AgesIssue.Error($"{t.name}: gear ratios must be positive (reverse included): correct the Forward and Reverse Ratios.", t);
             if (t.type == TransmissionType.Automatic && t.changeUpRpm <= t.changeDownRpm)
-                yield return AgesIssue.Error($"{t.name}: shift-up RPM must be above shift-down RPM.", t);
+                yield return AgesIssue.Error($"{t.name}: shift-up RPM must be above shift-down RPM: raise Change Up Rpm or lower Change Down Rpm.", t);
             if (engine != null && t.type == TransmissionType.Automatic && t.changeUpRpm >= engine.maxRpm)
                 yield return AgesIssue.Warning($"{t.name}: shifts up at {t.changeUpRpm:F0} rpm, which the engine cannot reach (limit {engine.maxRpm:F0} rpm).", t)
                     .WithFix("Shift below limit", () => AgesUndo.Modify(t, "Fix Shift Point", () => { t.changeUpRpm = engine.maxRpm * 0.9f; t.NotifyEdited(); }));

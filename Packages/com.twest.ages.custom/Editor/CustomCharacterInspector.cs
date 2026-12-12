@@ -124,8 +124,8 @@ namespace Ages.Custom.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var c = (CustomCharacter)target;
-            if (c.Model == null) yield return AgesIssue.Error("No character model is assigned.", c);
-            else if (!c.Model.IsCooked) yield return AgesIssue.Error($"{c.Model.name} did not compile; reimport its graph.", c.Model);
+            if (c.Model == null) yield return AgesIssue.Error("No character model is assigned: assign a Character Model asset, or cook a character description to make one.", c);
+            else if (!c.Model.IsCooked) yield return AgesIssue.Error($"{c.Model.name} did not compile: reimport its graph and check the Console for errors.", c.Model);
         }
     }
 }

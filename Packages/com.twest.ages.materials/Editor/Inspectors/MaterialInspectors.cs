@@ -37,7 +37,7 @@ namespace Ages.Materials.Editor
         {
             var blend = (AgesMaterialBlend)target;
             if ((blend.source == MaskSource.Texture || blend.source == MaskSource.Height) && blend.texture == null)
-                yield return AgesIssue.Error("This mask needs a texture.", target);
+                yield return AgesIssue.Error("This mask needs a texture: assign one to Texture, or choose another mask source.", target);
         }
     }
 
@@ -59,9 +59,10 @@ namespace Ages.Materials.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var material = (AgesLayeredMaterial)target;
-            if (material.entries.Count == 0) yield return AgesIssue.Error("Add a base layer.", target);
+            if (material.entries.Count == 0) yield return AgesIssue.Error("Add a base layer: press + in the Entries list.", target);
             if (material.entries.Count > AgesMaterialsH.AGES_MAT_MAX_ENTRIES)
-                yield return AgesIssue.Error($"Only the first {AgesMaterialsH.AGES_MAT_MAX_ENTRIES} entries are used.", target);
+                yield return AgesIssue.Error($"Only the first {AgesMaterialsH.AGES_MAT_MAX_ENTRIES} entries are used.", target)
+                    .WithFix($"Keep the first {AgesMaterialsH.AGES_MAT_MAX_ENTRIES}", () => AgesUndo.Modify(target, "Trim entries", () => material.entries.RemoveRange((int)AgesMaterialsH.AGES_MAT_MAX_ENTRIES, material.entries.Count - (int)AgesMaterialsH.AGES_MAT_MAX_ENTRIES)));
             if (_error != null) yield return AgesIssue.Error(_error, target);
         }
     }

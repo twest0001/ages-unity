@@ -52,7 +52,7 @@ namespace Ages.Motion.EditorTools
             var schema = (AgesMotionSchema)asset;
             if (schema.skeleton == null)
             {
-                yield return AgesIssue.Warning("Set Skeleton.", schema);
+                yield return AgesIssue.Warning("Set Skeleton: choose the skeleton the motion data is for.", schema).WithAssignOrCreateAsset<AgesSkeleton>(schema, "skeleton");
                 yield break;
             }
             if (schema.channels.Count == 0)
@@ -60,7 +60,7 @@ namespace Ages.Motion.EditorTools
             var named = schema.channels.SelectMany(c => c.bones.Select(b => b.bone).Append(c.bone).Append(c.originBone));
             foreach (string bone in named.Where(b => !string.IsNullOrEmpty(b)).Distinct())
                 if (schema.skeleton.FindBone(bone) < 0)
-                    yield return AgesIssue.Error($"{schema.skeleton.name} has no bone '{bone}'.", schema);
+                    yield return AgesIssue.Error($"{schema.skeleton.name} has no bone '{bone}': correct the bone name in the schema, or choose the right skeleton.", schema);
         }
     }
 

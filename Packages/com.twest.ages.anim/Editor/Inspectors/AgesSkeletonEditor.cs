@@ -63,7 +63,7 @@ namespace Ages.Anim.EditorTools
             if (s.source == null)
                 yield return AgesIssue.Error("Drop a model prefab or hierarchy root into Model.", s).At("source");
             if (s.avatar != null && !s.avatar.isValid)
-                yield return AgesIssue.Error("The avatar is not valid; fix it on the model's Rig tab.", s.avatar).At("avatar");
+                yield return AgesIssue.Error("The avatar is not valid: select the model asset, open its Rig tab and fix the avatar there.", s.avatar).At("avatar");
         }
 
         public override bool HasPreviewGUI() => targets.Length == 1 && ((AgesSkeleton)target).BoneCount > 0;

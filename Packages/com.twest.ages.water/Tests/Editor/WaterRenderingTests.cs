@@ -96,6 +96,89 @@ namespace Ages.Water.Tests
         }
 
         [Test]
+        public void EachBodyPacksItsOwnLookAndOverridesApplyOnTopOfTheProfile()
+        {
+            var lake = ScriptableObject.CreateInstance<AgesWaterMaterialProfile>();
+            var river = ScriptableObject.CreateInstance<AgesWaterMaterialProfile>();
+            try
+            {
+                river.scattering = new Color(0.2f, 0.4f, 0.1f);
+                river.roughness = 0.5f;
+                var looks = new Vector4[2 * AgesWaterLook.Stride];
+                AgesWaterLook.Pack(lake, AgesWaterLookOverrides.None, looks, 0);
+                AgesWaterLook.Pack(river, AgesWaterLookOverrides.None, looks, 1);
+                Assert.AreNotEqual(looks[0], looks[AgesWaterLook.Stride], "different profiles give different looks");
+                Assert.AreEqual(lake.roughness, looks[4].x, 1e-6f);
+                Assert.AreEqual(0.5f, looks[AgesWaterLook.Stride + 4].x, 1e-6f);
+
+                var o = AgesWaterLookOverrides.None;
+                o.overrideRoughness = true; o.roughness = 0.9f;
+                o.overrideClarity = true; o.murkiness = 2f;
+                o.overrideReflections = true; o.screenSpaceReflections = false;
+                o.overrideCaustics = true; o.causticStrength = 0f;
+                AgesWaterLook.Pack(lake, o, looks, 0);
+                Assert.AreEqual(0.9f, looks[4].x, 1e-6f);
+                Assert.AreEqual(lake.scattering.linear.b * 2f, looks[0].z, 1e-5f, "murkiness scales scattering");
+                Assert.AreEqual(lake.absorption.linear.r * 2f, looks[1].x, 1e-5f, "and absorption");
+                Assert.AreEqual(0f, looks[6].z, "reflections off");
+                Assert.AreEqual(0f, looks[5].z, "caustics overridden to zero");
+
+                // A body from before overrides existed (all zero) takes the profile unchanged.
+                AgesWaterLook.Pack(lake, default, looks, 0);
+                Assert.AreEqual(lake.roughness, looks[4].x, 1e-6f);
+                Assert.AreEqual(lake.scattering.linear.b, looks[0].z, 1e-6f);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(lake);
+                UnityEngine.Object.DestroyImmediate(river);
+            }
+        }
+
+        [Test]
+        public void ABodyUsesItsOwnProfileElseTheSurfacesElseTheDefaults()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var surface = new GameObject("Surface").AddComponent<AgesWaterSurface>();
+            var own = ScriptableObject.CreateInstance<AgesWaterMaterialProfile>();
+            var shared = ScriptableObject.CreateInstance<AgesWaterMaterialProfile>();
+            try
+            {
+                var lake = new GameObject("Lake").AddComponent<AgesLake>();
+                Assert.AreSame(AgesWaterMaterialProfile.Default, surface.ProfileOf(lake));
+                surface.profile = shared;
+                Assert.AreSame(shared, surface.ProfileOf(lake));
+                lake.materialProfile = own;
+                Assert.AreSame(own, surface.ProfileOf(lake));
+                Assert.AreSame(shared, surface.ProfileOf(null));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(own);
+                UnityEngine.Object.DestroyImmediate(shared);
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
+        }
+
+        [Test]
+        public void RiverAndCausticAndReflectionDefaultsAreOn()
+        {
+            var p = ScriptableObject.CreateInstance<AgesWaterMaterialProfile>();
+            try
+            {
+                Assert.IsTrue(p.caustics);
+                Assert.IsTrue(p.screenSpaceReflections);
+                Assert.Greater(p.flowStretch, 1f, "ripples stretch along a current");
+                var looks = new Vector4[AgesWaterLook.Stride];
+                AgesWaterLook.Pack(p, AgesWaterLookOverrides.None, looks, 0);
+                Assert.Greater(looks[5].z, 0f);
+                Assert.Greater(looks[6].z, 0f);
+                Assert.GreaterOrEqual(looks[7].x, 4f);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(p); }
+        }
+
+        [Test]
         public void TheValidatorAsksForASurfaceAndTheFixAddsIt()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

@@ -55,10 +55,22 @@ bool active_at(const Linked& l, const FlatSection& f, double time, Active* out)
     return true;
 }
 
-bool is_discrete(int32_t type)
+// How a stepped track combines overlapping sections (UE MovieScene blender rules):
+// bool, visibility and activation OR; integers blend by weight, truncated;
+// byte, enum and name steps to the highest order.
+enum class Discrete { None, Bool, Integer, Step };
+
+Discrete discrete_kind(int32_t type)
 {
-    return type == AGES_CINE_TRACK_BOOL || type == AGES_CINE_TRACK_INTEGER || type == AGES_CINE_TRACK_BYTE ||
-           type == AGES_CINE_TRACK_NAME || type == AGES_CINE_TRACK_VISIBILITY || type == AGES_CINE_TRACK_ACTIVATION;
+    switch (type) {
+    case AGES_CINE_TRACK_BOOL:
+    case AGES_CINE_TRACK_VISIBILITY:
+    case AGES_CINE_TRACK_ACTIVATION: return Discrete::Bool;
+    case AGES_CINE_TRACK_INTEGER: return Discrete::Integer;
+    case AGES_CINE_TRACK_BYTE:
+    case AGES_CINE_TRACK_NAME: return Discrete::Step;
+    default: return Discrete::None;
+    }
 }
 
 // The highest bias among the sections of `slot` that cover `time` (rule 4).
@@ -200,7 +212,7 @@ bool evaluate_value_slot(const Linked& l, const Player& p, uint32_t slot, double
     double picked[AGES_CINE_MAX_COMPONENTS] = {};
     int32_t picked_order[AGES_CINE_MAX_COMPONENTS] = {};
     bool has_picked[AGES_CINE_MAX_COMPONENTS] = {};
-    const bool discrete = is_discrete(desc.track_type);
+    const Discrete kind = discrete_kind(desc.track_type);
 
     int32_t bias = 0;
     const bool any = top_bias(l, slot, time, &bias);
@@ -220,8 +232,13 @@ bool evaluate_value_slot(const Linked& l, const Player& p, uint32_t slot, double
                 }
                 if (!channel_value(*f.asset, s.first_channel + c, a.local, &value)) continue;
             }
-            if (discrete) {
-                if (!has_picked[c] || s.order >= picked_order[c]) {
+            if (kind == Discrete::Bool) {
+                picked[c] = ages_cine_epic_bool_or(has_picked[c] ? picked[c] : 0.0, value);
+                has_picked[c] = true;
+                continue;
+            }
+            if (kind == Discrete::Step) {
+                if (ages_cine_epic_step_pick(has_picked[c], picked_order[c], s.order, a.weight)) {
                     picked[c] = value;
                     picked_order[c] = s.order;
                     has_picked[c] = true;
@@ -242,7 +259,8 @@ bool evaluate_value_slot(const Linked& l, const Player& p, uint32_t slot, double
                 if (s.channel_count && channel_value(*f.asset, s.first_channel + c, at, &base)) value -= base;
                 blend = AGES_CINE_BLEND_ADDITIVE;
             }
-            ages_cine_epic_accum_add(&accum[c], blend, value, a.weight);
+            if (kind == Discrete::Integer) ages_cine_epic_int_accum_add(&accum[c], blend, value, a.weight);
+            else ages_cine_epic_accum_add(&accum[c], blend, value, a.weight);
             ++n_accum[c];
         }
     }
@@ -251,14 +269,17 @@ bool evaluate_value_slot(const Linked& l, const Player& p, uint32_t slot, double
     for (uint32_t c = 0; c < count; ++c) {
         const uint32_t at = desc.value_offset + c;
         const double initial = captured && at < p.initial.size() ? p.initial[at] : has_fallback[c] ? fallback[c] : 0.0;
-        if (discrete) {
+        if (kind == Discrete::Bool || kind == Discrete::Step) {
             out_values[c] = has_picked[c] ? picked[c] : initial;
         } else if (!n_accum[c] && !n_over[c]) {
             out_values[c] = initial;
         } else {
             accum[c].override_count = n_over[c];
-            out_values[c] = ages_cine_epic_accum_resolve(&accum[c], overrides[c], n_over[c],
-                                                         captured || has_fallback[c], initial);
+            out_values[c] = kind == Discrete::Integer
+                                ? ages_cine_epic_int_accum_resolve(&accum[c], overrides[c], n_over[c],
+                                                                   captured || has_fallback[c], initial)
+                                : ages_cine_epic_accum_resolve(&accum[c], overrides[c], n_over[c],
+                                                               captured || has_fallback[c], initial);
         }
     }
     return any;

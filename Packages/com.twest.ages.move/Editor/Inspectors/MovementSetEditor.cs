@@ -118,8 +118,8 @@ namespace Ages.Move.EditorTools
             if (modes.Count > AgesMoveH.AGES_MOVE_MAX_MODES) yield return AgesIssue.Error($"At most {AgesMoveH.AGES_MOVE_MAX_MODES} modes per set.", set);
             foreach (var group in modes.GroupBy(m => m.name ?? ""))
             {
-                if (group.Key.Length == 0) yield return AgesIssue.Error("Every mode needs a name.", set).At("modes");
-                else if (group.Count() > 1) yield return AgesIssue.Error($"Two modes are named \"{group.Key}\". Names must be unique.", set).At("modes");
+                if (group.Key.Length == 0) yield return AgesIssue.Error("Every mode needs a name: type one in each mode of the Modes list.", set).At("modes");
+                else if (group.Count() > 1) yield return AgesIssue.Error($"Two modes are named \"{group.Key}\". Names must be unique: rename one of them.", set).At("modes");
             }
             foreach (var (name, field) in new[] { (set.defaultMode, "default mode"), (set.common.groundMode, "ground mode"), (set.common.airMode, "air mode") })
             {
@@ -135,9 +135,9 @@ namespace Ages.Move.EditorTools
                 yield return issue;
             }
             if (set.common.maxStepHeight > set.stance.crouchHalfHeight * 2f)
-                yield return AgesIssue.Warning("Max step height is taller than the crouched capsule.", set);
+                yield return AgesIssue.Warning("Max step height is taller than the crouched capsule: lower Max Step Height or raise the crouch half height.", set);
             foreach (var group in set.curves.GroupBy(c => c.name ?? "").Where(g => g.Count() > 1 || g.Key.Length == 0))
-                yield return AgesIssue.Error(group.Key.Length == 0 ? "Every curve needs a name." : $"Two curves are named \"{group.Key}\".", set);
+                yield return AgesIssue.Error(group.Key.Length == 0 ? "Every curve needs a name: type one in each curve of the Curves list." : $"Two curves are named \"{group.Key}\": rename one of them.", set);
         }
     }
 }

@@ -55,7 +55,7 @@ namespace Ages.Move.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var m = (AgesLayeredMoveAsset)target;
-            if (m.duration == 0) yield return AgesIssue.Warning("A duration of 0 ends the move after one tick.", m);
+            if (m.duration == 0) yield return AgesIssue.Warning("A duration of 0 ends the move after one tick: set Duration above zero.", m);
             bool needsEnd = m.kind != AgesLayeredMoveKind.MultiJump && m.kind != AgesLayeredMoveKind.RootMotion;
             if (needsEnd && m.duration < 0) yield return AgesIssue.Warning("Without a time limit this move runs until you cancel it by tag.", m);
         }

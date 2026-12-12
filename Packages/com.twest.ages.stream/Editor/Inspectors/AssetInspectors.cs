@@ -243,7 +243,7 @@ namespace Ages.Stream.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var layout = (StreamingLayout)target;
-            if (!layout.IsCooked) yield return AgesIssue.Error("The layout has no cooked data: split the scene again.", layout);
+            if (!layout.IsCooked) yield return AgesIssue.Error("The layout has no cooked data: open Window > AGES > Streaming > Scene Splitter and split the scene again.", layout);
             string manifestPath = SplitManifest.PathFor(layout);
             if (!File.Exists(manifestPath)) yield break;
             var manifest = SplitManifest.Load(manifestPath);

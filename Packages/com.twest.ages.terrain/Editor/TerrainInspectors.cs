@@ -44,7 +44,7 @@ namespace Ages.Terrain.Editor
                                              "spacing and height step positive, and the atlas and layer counts within the limits.", a);
             if (a.layers != null)
                 for (int i = 0; i < a.layers.Length; i++)
-                    if (!a.layers[i]) yield return AgesIssue.Warning($"Layer {i} is empty.", a).At("layers");
+                    if (!a.layers[i]) yield return AgesIssue.Warning($"Layer {i} is empty: assign a Terrain Layer, or the paint index shows nothing.", a).At("layers");
         }
     }
 
@@ -60,7 +60,7 @@ namespace Ages.Terrain.Editor
                 yield return AgesIssue.Error("Tiling must be above zero.", l).At("tiling")
                     .WithFix("Set 4 m", () => AgesUndo.Modify(l, "Set tiling", () => l.tiling = 4f));
             if (l.blend == AgesTerrainBlend.Height && !l.mask)
-                yield return AgesIssue.Warning("Height blending reads the mask texture's blue channel, and there is none.", l).At("mask");
+                yield return AgesIssue.Warning("Height blending reads the mask texture's blue channel, and there is none: assign a mask texture, or choose another blend mode.", l).At("mask");
         }
     }
 }

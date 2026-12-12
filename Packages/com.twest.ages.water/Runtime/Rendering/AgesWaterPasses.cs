@@ -19,24 +19,9 @@ namespace Ages.Water
         public static readonly int Time = Shader.PropertyToID("_AgesWaterTime");
         public static readonly int Scattering = Shader.PropertyToID("_AgesWaterScattering");
         public static readonly int Absorption = Shader.PropertyToID("_AgesWaterAbsorption");
-        public static readonly int BehindScale = Shader.PropertyToID("_AgesWaterBehindScale");
-        public static readonly int FoamColor = Shader.PropertyToID("_AgesWaterFoamColor");
-        public static readonly int Params0 = Shader.PropertyToID("_AgesWaterParams0");
-        public static readonly int Params1 = Shader.PropertyToID("_AgesWaterParams1");
-        public static readonly int Params2 = Shader.PropertyToID("_AgesWaterParams2");
         public static readonly int Source = Shader.PropertyToID("_AgesWaterSource");
         public static readonly int UnderwaterParams = Shader.PropertyToID("_AgesWaterUnderwaterParams");
-
-        public static void SetLook(MaterialPropertyBlock block, AgesWaterMaterialProfile p)
-        {
-            block.SetVector(Scattering, p.scattering.linear);
-            block.SetVector(Absorption, p.absorption.linear);
-            block.SetVector(BehindScale, p.colorScaleBehind.linear);
-            block.SetVector(FoamColor, p.foamColor.linear);
-            block.SetVector(Params0, new Vector4(p.phase, p.refraction, p.roughness, p.rippleStrength));
-            block.SetVector(Params1, new Vector4(p.foamDepth, p.foamWaveHeight, p.rippleScale, p.rippleSpeed));
-            block.SetVector(Params2, new Vector4(p.indexOfRefraction, 0, 0, 0));
-        }
+        public static readonly int Looks = Shader.PropertyToID("_AgesWaterLooks");
     }
 
     /// <summary>Draws the water tiles after the opaque objects and the camera copies.</summary>
@@ -103,7 +88,7 @@ namespace Ages.Water
             block.SetTexture(WaterIds.Info, surface.Info);
             block.SetVector(WaterIds.InfoRect, surface.InfoRect);
             block.SetFloat(WaterIds.Time, d.time);
-            WaterIds.SetLook(block, surface.EffectiveProfile);
+            block.SetBuffer(WaterIds.Looks, surface.LookBuffer);
             for (int density = 0; density < frame.densityCount.Length; ++density)
             {
                 int count = frame.densityCount[density];
@@ -121,6 +106,7 @@ namespace Ages.Water
         readonly Material m_Material;
         readonly MaterialPropertyBlock m_Block = new MaterialPropertyBlock();
         AgesWaterMaterialProfile m_Profile;
+        readonly Vector4[] m_Look = new Vector4[AgesWaterLook.Stride];
         float m_SurfaceHeight;
 
         class PassData
@@ -129,6 +115,7 @@ namespace Ages.Water
             public MaterialPropertyBlock block;
             public TextureHandle source;
             public AgesWaterMaterialProfile profile;
+            public Vector4 scattering, absorption;
             public float surfaceHeight;
         }
 
@@ -147,7 +134,11 @@ namespace Ages.Water
             if (manager == null || !manager.TrySample(camera.transform.position, true, out var sample)) return false;
             if (sample.immersion <= 0f) return false;
             m_SurfaceHeight = camera.transform.position.y + sample.immersion;
-            m_Profile = surface.EffectiveProfile;
+            AgesWaterVolume volume = null;
+            foreach (var v in AgesWaterVolume.Active)
+                if (v != null && v.Body.id == sample.body.id) { volume = v; break; }
+            m_Profile = surface.ProfileOf(volume);
+            AgesWaterLook.Pack(m_Profile, volume != null ? volume.lookOverrides : AgesWaterLookOverrides.None, m_Look, 0);
             return true;
         }
 
@@ -168,6 +159,8 @@ namespace Ages.Water
             data.block = m_Block;
             data.source = copy;
             data.profile = m_Profile;
+            data.scattering = m_Look[0];
+            data.absorption = m_Look[1];
             data.surfaceHeight = m_SurfaceHeight;
             builder.SetRenderAttachment(resources.activeColorTexture, 0);
             builder.UseTexture(copy);
@@ -178,8 +171,8 @@ namespace Ages.Water
             {
                 d.block.Clear();
                 d.block.SetTexture(WaterIds.Source, d.source);
-                d.block.SetVector(WaterIds.Scattering, d.profile.scattering.linear);
-                d.block.SetVector(WaterIds.Absorption, d.profile.absorption.linear);
+                d.block.SetVector(WaterIds.Scattering, d.scattering);
+                d.block.SetVector(WaterIds.Absorption, d.absorption);
                 d.block.SetVector(WaterIds.UnderwaterParams, new Vector4(d.surfaceHeight, d.profile.underwaterVisibility, 0, 0));
                 context.cmd.DrawProcedural(Matrix4x4.identity, d.material, 0, MeshTopology.Triangles, 3, 1, d.block);
             });

@@ -1,6 +1,7 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
 // Animation and audio samples. Clips on one slot are mixed in a manually
 // evaluated PlayableGraph; layer masks and additive layers are not applied yet.
+using System;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -103,6 +104,20 @@ namespace Ages.Cine
             source.playOnAwake = false;
             source.spatialBlend = at ? 1f : 0f;
             return source;
+        }
+
+        /// <summary>Playhead in seconds and whether the player is playing or paused, from the library.</summary>
+        internal bool TryInfo(Instance inst, out double seconds, out bool playing, out bool paused)
+        {
+            seconds = 0; playing = paused = false;
+            var handle = CineSystem.Handle;
+            if (inst == null || !handle.IsAttached) return false;
+            var info = new AgesCinePlayerInfo { size = (uint)sizeof(AgesCinePlayerInfo), version = 1 };
+            if (handle.Api.player_info(handle.Context, inst.Id, &info) != 0) return false;
+            seconds = (info.time.tick + (double)info.time.subframe) / Math.Max(1e-9, inst.TicksPerSecond);
+            playing = info.status == AgesCineH.AGES_CINE_STATUS_PLAYING;
+            paused = info.status == AgesCineH.AGES_CINE_STATUS_PAUSED;
+            return true;
         }
 
         void ApplyAudio(Instance inst, int index, int s, int count)

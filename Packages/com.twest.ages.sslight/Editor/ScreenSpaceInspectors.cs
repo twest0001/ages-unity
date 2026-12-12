@@ -19,7 +19,7 @@ namespace Ages.ScreenSpace.Editor
             var light = c.GetComponent<Light>();
             if (!light) yield break;
             if (light.type == LightType.Rectangle || light.type == LightType.Disc)
-                yield return AgesIssue.Warning("Area lights do not cast realtime shadows, so contact shadows have nothing to add.", c);
+                yield return AgesIssue.Warning("Area lights do not cast realtime shadows, so contact shadows have nothing to add: use a spot, point or directional light for contact shadows.", c);
             if (light.shadows == LightShadows.None)
                 yield return AgesIssue.Info("The light has shadows off. Contact shadows still apply, but shadow-map shadows do not.", c)
                     .WithFix("Soft shadows", () => AgesUndo.Modify(light, "Enable soft shadows", () => light.shadows = LightShadows.Soft));
@@ -75,8 +75,10 @@ namespace Ages.ScreenSpace.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var f = (AgesScreenSpaceRendererFeature)target;
-            if (!f.hzb || !f.ao || !f.shadows) yield return AgesIssue.Error("A compute shader is not assigned (hzb, ao or shadows).", f);
-            if (!f.surface) yield return AgesIssue.Warning("No surface shader assigned.", f).At("surface");
+            if (!f.hzb || !f.ao || !f.shadows) yield return AgesIssue.Error("A compute shader is not assigned (hzb, ao or shadows).", f)
+                .WithFix("Assign from package", () => AgesUndo.Modify(f, "Assign shaders", f.AssignShaders));
+            if (!f.surface) yield return AgesIssue.Warning("No surface shader assigned.", f).At("surface")
+                .WithFix("Assign from package", () => AgesUndo.Modify(f, "Assign shaders", f.AssignShaders));
         }
     }
 }

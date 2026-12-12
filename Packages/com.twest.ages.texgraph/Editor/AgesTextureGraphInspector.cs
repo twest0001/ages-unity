@@ -32,12 +32,13 @@ namespace Ages.Texgraph.Editor
             var component = (AgesTextureGraph)item;
             if (component.graph == null)
             {
-                yield return AgesIssue.Warning("No texture graph is assigned.", item);
+                yield return AgesIssue.Warning("No texture graph is assigned: assign a Texture Graph asset.", item).WithAssignOrCreateAsset<TextureGraphAsset>(item, "graph");
                 yield break;
             }
             foreach (var o in component.overrides)
                 if (component.graph.parameters.Find(p => p.name == o.parameter) == null)
-                    yield return AgesIssue.Warning($"The graph has no parameter '{o.parameter}'.", item);
+                    yield return AgesIssue.Warning($"The graph has no parameter '{o.parameter}': remove the override, or add that parameter to the graph.", item)
+                        .WithFix("Remove overrides of missing parameters", () => AgesUndo.Modify(item, "Remove stale overrides", () => component.overrides.RemoveAll(x => component.graph.parameters.Find(p => p.name == x.parameter) == null)));
         }
 
         void ShowParameters()

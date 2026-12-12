@@ -356,7 +356,7 @@ namespace Ages.Replay.Editor
                     yield return AgesIssue.Error($"{e.className}: no proxy prefab.", catalog)
                         .WithFix("Regenerate this proxy", () => ReplayProxyGenerator.Generate(catalog, e.classKey));
             foreach (var group in catalog.entries.GroupBy(e => e.classKey).Where(g => g.Count() > 1))
-                yield return AgesIssue.Error($"{group.Count()} entries share class key {group.Key:x16}; only the first is used.", catalog);
+                yield return AgesIssue.Error($"{group.Count()} entries share class key {group.Key:x16}; only the first is used. Delete the extra entries or press Generate proxies again.", catalog);
         }
     }
 }

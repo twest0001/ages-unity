@@ -30,12 +30,12 @@ namespace Ages.Crowd.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var shape = (LaneShape)target;
-            if (shape.profile == null) yield return AgesIssue.Error("No lane profile.", shape);
+            if (shape.profile == null) yield return AgesIssue.Error("No lane profile: choose a Lane Profile, so the shape knows its lanes.", shape).WithAssignOrCreateAsset<LaneProfile>(shape, "profile");
             else if (shape.profile.lanes.Count == 0 || shape.profile.lanes.Count > AgesCrowdH.AGES_CROWD_MAX_LANES_PER_PROFILE)
-                yield return AgesIssue.Error("The lane profile needs 1 to 16 lanes.", shape.profile);
-            if (shape.points.Count < 2) yield return AgesIssue.Error("A shape needs at least two points.", shape);
+                yield return AgesIssue.Error("The lane profile needs 1 to 16 lanes: add or remove lanes in the profile.", shape.profile);
+            if (shape.points.Count < 2) yield return AgesIssue.Error("A shape needs at least two points: add points with the Scene view handles or the Points list.", shape);
             if (shape.GetComponentInParent<LaneGraphBuilder>() == null)
-                yield return AgesIssue.Warning("Not under a Lane Graph Builder, so it is never cooked.", shape);
+                yield return AgesIssue.Warning("Not under a Lane Graph Builder, so it is never cooked: move this object under a Lane Graph Builder in the Hierarchy.", shape);
         }
     }
 }

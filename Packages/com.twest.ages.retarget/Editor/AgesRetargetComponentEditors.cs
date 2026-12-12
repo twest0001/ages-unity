@@ -16,7 +16,7 @@ namespace Ages.Retarget.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var c = (AgesRetargetRuntime)target;
-            if (c.retargeter == null) yield return AgesIssue.Error("Assign a retargeter.", c);
+            if (c.retargeter == null) yield return AgesIssue.Error("Assign a retargeter.", c).WithAssignOrCreateAsset<AgesRetargeter>(c, "retargeter");
             else if (!c.retargeter.IsCooked)
                 yield return AgesIssue.Error($"{c.retargeter.name} is not cooked.", c.retargeter)
                     .WithFix("Cook", () => { AgesUndo.Record(c.retargeter, "Cook Retargeter"); AgesCooker.Cook(c.retargeter); Revalidate(); });
@@ -24,9 +24,9 @@ namespace Ages.Retarget.EditorTools
                 foreach (var issue in SkeletonIssues(c, c.skeleton != null ? c.skeleton : c.retargeter.targetRig.skeleton))
                     yield return issue;
 
-            if (c.source == null) yield return AgesIssue.Warning("Assign the character to copy the pose from.", c);
+            if (c.source == null) yield return AgesIssue.Warning("Assign the character to copy the pose from.", c).WithAssignOrCreateInScene<AgesCharacter>(c, "source");
             else if (c.retargeter != null && c.retargeter.sourceRig != null && c.source.skeleton != c.retargeter.sourceRig.skeleton)
-                yield return AgesIssue.Error($"{c.source.name} does not use the source rig's skeleton.", c.source);
+                yield return AgesIssue.Error($"{c.source.name} does not use the source rig's skeleton: pick a character that uses the same skeleton, or change the source rig.", c.source);
         }
     }
 
@@ -57,16 +57,16 @@ namespace Ages.Retarget.EditorTools
             var ik = (AgesIK)target;
             if (ik.rig == null)
             {
-                yield return AgesIssue.Error("Assign a rig.", ik);
+                yield return AgesIssue.Error("Assign a rig.", ik).WithAssignOrCreateAsset<AgesRig>(ik, "rig");
                 yield break;
             }
             if (!ik.rig.IsCooked)
                 yield return AgesIssue.Error($"{ik.rig.name} is not cooked.", ik.rig)
                     .WithFix("Cook", () => { AgesUndo.Record(ik.rig, "Cook Rig"); AgesCooker.Cook(ik.rig); Revalidate(); });
-            if (ik.rig.solvers.Count == 0) yield return AgesIssue.Warning($"{ik.rig.name} has no solvers, so goals do nothing.", ik.rig);
+            if (ik.rig.solvers.Count == 0) yield return AgesIssue.Warning($"{ik.rig.name} has no solvers, so goals do nothing: open the rig and add a solver.", ik.rig);
             foreach (var binding in ik.goals)
                 if (ik.rig.FindGoal(binding.goal) < 0)
-                    yield return AgesIssue.Error($"{ik.rig.name} has no goal '{binding.goal}'.", ik);
+                    yield return AgesIssue.Error($"{ik.rig.name} has no goal '{binding.goal}': correct the goal name in Goals, or add that goal to the rig.", ik);
         }
     }
 }

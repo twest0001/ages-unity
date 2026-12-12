@@ -65,7 +65,7 @@ namespace Ages.Audiograph.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             if (((AgesAudioGraph)target).Blob.Length == 0)
-                yield return AgesIssue.Error("The graph did not compile. The Console lists what is wrong.", target);
+                yield return AgesIssue.Error("The graph did not compile: open the Console for the node errors, fix them, then re-import the asset (right-click, Reimport).", target);
         }
     }
 

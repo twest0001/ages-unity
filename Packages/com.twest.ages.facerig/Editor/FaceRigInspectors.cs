@@ -69,12 +69,12 @@ namespace Ages.Facerig.EditorTools
             var face = (AgesFaceRig)target;
             if (face.rig == null)
             {
-                yield return AgesIssue.Error("No rig asset. Assign one.", face).At("rig");
+                yield return AgesIssue.Error("No rig asset: assign a Face Rig asset, or create one from the face model.", face).WithAssignOrCreateAsset<FaceRigAsset>(face, "rig");
                 yield break;
             }
             if (!face.rig.IsCooked)
             {
-                yield return AgesIssue.Error("The rig asset is not cooked.", face.rig).At("rig");
+                yield return AgesIssue.Error("The rig asset is not cooked: reimport the face model it was made from, then check the Console for errors.", face.rig).At("rig");
                 yield break;
             }
             var missing = face.rig.jointNames.Where((n, i) => i >= face.joints.Length || face.joints[i].target == null).ToList();

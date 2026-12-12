@@ -57,7 +57,7 @@ namespace Ages.Destruct.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var asset = (DestructCollectionAsset)target;
-            if (!asset.sourceMesh) yield return AgesIssue.Error("Assign a source mesh to fracture.", asset).At("sourceMesh");
+            if (!asset.sourceMesh) yield return AgesIssue.Error("Assign a source mesh to fracture: drag a mesh into Source Mesh.", asset).At("sourceMesh");
             else if (!asset.IsBuilt) yield return AgesIssue.Warning("Not built: press Fracture.", asset)
                 .WithFix("Fracture", () => CollectionBuilder.Build(asset));
             if (!string.IsNullOrEmpty(_error)) yield return AgesIssue.Error(_error, asset);
@@ -90,8 +90,9 @@ namespace Ages.Destruct.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var f = (AgesDestructionField)target;
-            if (f.radius <= 0f) yield return AgesIssue.Error("Radius is zero: the blast reaches nothing.", f).At("radius");
-            if (f.strain <= 0f && f.impulse <= 0f) yield return AgesIssue.Warning("No strain and no impulse: the blast does nothing.", f).At("strain");
+            if (f.radius <= 0f) yield return AgesIssue.Error("Radius is zero: the blast reaches nothing.", f).At("radius")
+                .WithFix("Set radius to 1 m", () => AgesUndo.Modify(f, "Set blast radius", () => f.radius = 1f));
+            if (f.strain <= 0f && f.impulse <= 0f) yield return AgesIssue.Warning("No strain and no impulse: the blast does nothing. Raise Strain or Impulse above zero.", f).At("strain");
         }
 
         void OnSceneGUI()

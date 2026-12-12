@@ -21,8 +21,15 @@ namespace Ages.Ability.EditorTools
             for (int i = 0; i < library.handlers.Count; i++)
             {
                 var entry = library.handlers[i];
-                if (string.IsNullOrEmpty(entry.tag)) yield return AgesIssue.Error($"Entry {i} has no tag", library);
-                else if (!seen.Add(entry.tag)) yield return AgesIssue.Error($"'{entry.tag}' is listed twice", library);
+                if (string.IsNullOrEmpty(entry.tag)) yield return AgesIssue.Error($"Entry {i} has no tag: type a Cue tag in it or remove the entry", library)
+                    .WithFix("Remove entries without a tag", () => AgesUndo.Modify(library, "Remove entries without a tag",
+                        () => library.handlers.RemoveAll(h => string.IsNullOrEmpty(h.tag))));
+                else if (!seen.Add(entry.tag)) yield return AgesIssue.Error($"'{entry.tag}' is listed twice: only the first entry is used", library)
+                    .WithFix("Remove duplicate entries", () => AgesUndo.Modify(library, "Remove duplicate entries", () =>
+                    {
+                        var once = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        library.handlers.RemoveAll(h => !string.IsNullOrEmpty(h.tag) && !once.Add(h.tag));
+                    }));
                 else if (entry.tag != "Cue" && !entry.tag.StartsWith("Cue.", StringComparison.Ordinal))
                 {
                     int at = i;
@@ -34,7 +41,7 @@ namespace Ages.Ability.EditorTools
                             library.handlers[at] = moved;
                         }));
                 }
-                if (entry.handler == null) yield return AgesIssue.Warning($"'{entry.tag}' has no handler prefab", library);
+                if (entry.handler == null) yield return AgesIssue.Warning($"'{entry.tag}' has no handler prefab: assign one in that entry or remove the entry", library);
             }
         }
     }
@@ -62,7 +69,8 @@ namespace Ages.Ability.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var database = (AbilityDatabase)target;
-            if (database.assets.Any(a => a == null)) yield return AgesIssue.Error("The list has an empty entry", database);
+            if (database.assets.Any(a => a == null)) yield return AgesIssue.Error("The list has an empty entry: assign an asset in it or remove it", database)
+                .WithFix("Remove empty entries", () => AgesUndo.Modify(database, "Remove empty entries", () => database.assets.RemoveAll(a => a == null)));
             if (database.tags == null) yield return AgesIssue.Warning("No tag registry: tags have no names and parents are unchecked", database)
                 .WithFix("Create tag registry", () => AgesFixes.Assign(database, "tags", AgesFixes.CreateAsset<TagRegistry>("Ability")));
             foreach (var p in AbilityProject.Link(AssetStore.Closure(database.assets), database.tags, database.cues))
@@ -123,13 +131,14 @@ namespace Ages.Ability.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var actor = (AbilityActor)target;
-            if (actor.schema == null) yield return AgesIssue.Error("No attribute schema", actor).At("schema");
+            if (actor.schema == null) yield return AgesIssue.Error("No attribute schema: assign one, so the actor knows its attributes", actor)
+                    .At("schema").WithFix("Create attribute schema", () => AgesFixes.Assign(actor, "schema", AgesFixes.CreateAsset<AttributeSchema>("Ability")));
             if (actor.host == null && Object.FindAnyObjectByType<AbilityWorldHost>() == null && actor.gameObject.scene.IsValid())
                 yield return AgesIssue.Error("The scene has no Ability World", actor)
                     .WithFix("Create one", () => SceneMenus.CreateWorld(null));
             var ids = actor.abilities.Where(a => a.inputId >= 0).GroupBy(a => a.inputId).Where(g => g.Count() > 1);
             foreach (var g in ids)
-                yield return AgesIssue.Warning($"{g.Count()} abilities share input id {g.Key}; one press activates all", actor);
+                yield return AgesIssue.Warning($"{g.Count()} abilities share input id {g.Key}; one press activates all. Give each ability its own Input Id", actor).At("abilities");
         }
     }
 

@@ -46,12 +46,12 @@ namespace Ages.Flesh.Editor
             if (a.TetCount == 0)
                 yield return AgesIssue.Error("No tet mesh. Build one with Window > AGES > Flesh > Flesh Builder.", a);
             else if (!a.IsCooked)
-                yield return AgesIssue.Error(string.IsNullOrEmpty(a.CookError) ? "Not cooked." : a.CookError, a)
+                yield return AgesIssue.Error(string.IsNullOrEmpty(a.CookError) ? "Not cooked: press Cook on the flesh asset." : a.CookError, a)
                     .WithFix("Cook", () => Cook(a));
             bool driven = false;
             foreach (float k in a.kinematic) driven |= k >= 1;
             if (a.TetCount > 0 && !driven && a.attachments.Count == 0)
-                yield return AgesIssue.Warning("Nothing ties the body to the bones: no kinematic vertex and no attachment.", a);
+                yield return AgesIssue.Warning("Nothing ties the body to the bones: no kinematic vertex and no attachment. Add an attachment, or mark vertices as kinematic in the Flesh Builder.", a);
         }
     }
 
@@ -62,7 +62,7 @@ namespace Ages.Flesh.Editor
         protected override IEnumerable<AgesIssue> Validate(Object o)
         {
             var body = (FleshBody)o;
-            if (!body.asset) yield return AgesIssue.Error("Assign a flesh asset.", body).At("asset");
+            if (!body.asset) yield return AgesIssue.Error("Assign a flesh asset: build one with Window > AGES > Flesh > Flesh Builder.", body).WithAssignOrCreateAsset<FleshAsset>(body, "asset");
             else
                 foreach (var issue in FleshAssetEditing.Issues(body.asset))
                     yield return issue;

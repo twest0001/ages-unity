@@ -40,7 +40,7 @@ namespace Ages.Sdf.Editor
         {
             var asset = (SdfMeshAsset)target;
             if (asset.SourceMesh == null)
-                yield return AgesIssue.Error("No source mesh.", asset).At("sourceMesh");
+                yield return AgesIssue.Error("No source mesh: drag the mesh to bake into Source Mesh.", asset).At("sourceMesh");
             else if (SdfBaker.IsStale(asset))
                 yield return AgesIssue.Warning(asset.HasData ? "The bake is out of date." : "Not baked.", asset)
                     .WithFix("Bake", () => SdfBaker.Enqueue(asset));
@@ -65,7 +65,8 @@ namespace Ages.Sdf.Editor
                 yield return AgesIssue.Error("The asset is not baked.", o).WithFix("Bake", () => SdfBaker.Enqueue(o.Asset));
             var s = o.transform.lossyScale;
             if (Mathf.Abs(s.x * s.y * s.z) < 1e-12f)
-                yield return AgesIssue.Warning("Zero scale: this occluder is ignored.", o);
+                yield return AgesIssue.Warning("Zero scale: this occluder is ignored.", o)
+                .WithFix("Reset the scale to 1", () => { Undo.RecordObject(o.transform, "Reset scale"); o.transform.localScale = Vector3.one; });
             if (Object.FindAnyObjectByType<SdfWorld>() == null)
                 yield return AgesIssue.Warning("No Distance Field World in the scene.", o)
                     .WithFix("Create", () => EditorApplication.ExecuteMenuItem(SdfMenus.WorldMenu));

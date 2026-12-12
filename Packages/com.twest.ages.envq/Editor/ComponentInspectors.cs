@@ -16,7 +16,7 @@ namespace Ages.Envq.EditorTools
             int worlds = 0;
             foreach (var w in Object.FindObjectsByType<AgesQueryWorld>())
                 if (w.gameObject.scene == world.gameObject.scene) worlds++;
-            if (worlds > 1) yield return AgesIssue.Warning("Use one query world per scene.", world);
+            if (worlds > 1) yield return AgesIssue.Warning("Use one query world per scene: delete the extra Query World objects.", world);
             if (world.maxRounds < 2)
                 yield return AgesIssue.Info("With one round a query that traces after projecting takes several frames.", world);
         }
@@ -30,7 +30,8 @@ namespace Ages.Envq.EditorTools
             var entity = (AgesQueryEntity)target;
             if (entity.GetComponentInChildren<Collider>() == null)
                 yield return AgesIssue.Info("No collider: traces pass through it, and overlap tests do not find it.", entity);
-            if (entity.tags.Count > 7) yield return AgesIssue.Error("At most 7 tags.", entity);
+            if (entity.tags.Count > 7) yield return AgesIssue.Error("At most 7 tags.", entity)
+                .WithFix("Keep the first 7", () => AgesUndo.Modify(entity, "Trim tags", () => entity.tags.RemoveRange(7, entity.tags.Count - 7)));
         }
     }
 
@@ -66,7 +67,7 @@ namespace Ages.Envq.EditorTools
         {
             var set = (AgesQueryVolumeSet)target;
             if (set.GetComponentInChildren<Collider>() == null)
-                yield return AgesIssue.Warning("No collider here or in the children: the set is empty.", set);
+                yield return AgesIssue.Warning("No collider here or in the children: the set is empty. Add a Collider to this object or a child.", set);
         }
     }
 
@@ -93,7 +94,7 @@ namespace Ages.Envq.EditorTools
             var seen = new HashSet<(int, int)>();
             foreach (var o in table.overrides)
                 if (!seen.Add((o.team, o.regards)))
-                    yield return AgesIssue.Warning($"{table.NameOf(o.team)} regards {table.NameOf(o.regards)} twice.", table);
+                    yield return AgesIssue.Warning($"{table.NameOf(o.team)} regards {table.NameOf(o.regards)} twice: delete one of the two rows.", table);
         }
     }
 
@@ -104,10 +105,11 @@ namespace Ages.Envq.EditorTools
         {
             var s = (AgesSenseSettings)target;
             if (s.sight.enabled && s.loseSightRadius < s.sightRadius)
-                yield return AgesIssue.Warning("Lose sight radius is below the sight radius; the sight radius is used.", s);
+                yield return AgesIssue.Warning("Lose sight radius is below the sight radius; the sight radius is used.", s)
+                    .WithFix("Set lose sight radius to the sight radius", () => AgesUndo.Modify(s, "Set lose sight radius", () => s.loseSightRadius = s.sightRadius));
             foreach (var (name, o) in new[] { ("Sight", s.sight), ("Hearing", s.hearing) })
                 if (o.enabled && o.affiliation == AgesAffiliation.None)
-                    yield return AgesIssue.Warning($"{name} detects no affiliation: it senses nothing.", s);
+                    yield return AgesIssue.Warning($"{name} detects no affiliation: it senses nothing. Tick at least one affiliation, or turn {name} off.", s);
         }
     }
 }

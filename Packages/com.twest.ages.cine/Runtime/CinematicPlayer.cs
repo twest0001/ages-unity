@@ -94,6 +94,16 @@ namespace Ages.Cine
             if (Instance != null) CinematicWorld.Current.SetTime(Instance, seconds, scrub);
         }
 
+        /// <summary>The playhead in seconds, or 0 when the player is not running.</summary>
+        public double TimeSeconds
+            => Instance != null && CinematicWorld.Existing && CinematicWorld.Existing.TryInfo(Instance, out var t, out _, out _) ? t : 0;
+
+        public bool IsPlaying
+            => Instance != null && CinematicWorld.Existing && CinematicWorld.Existing.TryInfo(Instance, out _, out var p, out _) && p;
+
+        public bool IsPaused
+            => Instance != null && CinematicWorld.Existing && CinematicWorld.Existing.TryInfo(Instance, out _, out _, out var p) && p;
+
         /// <summary>How far a fade track covers the screen right now, 0 (clear) to 1 (covered).</summary>
         public float CurrentFade => Instance != null ? Instance.Fade : 0f;
 

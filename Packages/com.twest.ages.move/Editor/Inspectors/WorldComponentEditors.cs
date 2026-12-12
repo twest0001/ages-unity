@@ -37,8 +37,10 @@ namespace Ages.Move.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var w = (AgesMotionWorld)target;
-            if (w.queryLayers.value == 0) yield return AgesIssue.Error("No query layers: characters fall through everything.", w);
-            if (w.maxQueryRounds < 8) yield return AgesIssue.Warning("Stairs often need more than a few rounds; 16 is the default.", w);
+            if (w.queryLayers.value == 0) yield return AgesIssue.Error("No query layers: characters fall through everything.", w)
+                .WithFix("Use the default physics layers", () => AgesUndo.Modify(w, "Set query layers", () => w.queryLayers = Physics.DefaultRaycastLayers));
+            if (w.maxQueryRounds < 8) yield return AgesIssue.Warning("Stairs often need more than a few rounds; 16 is the default.", w)
+                .WithFix("Set to 16", () => AgesUndo.Modify(w, "Set query rounds", () => w.maxQueryRounds = 16));
         }
     }
 
@@ -79,7 +81,7 @@ namespace Ages.Move.EditorTools
         {
             var s = (AgesMotionSurface)target;
             if (s.GetComponentInChildren<Collider>() == null)
-                yield return AgesIssue.Warning("No collider here or below: the overrides apply to nothing.", s);
+                yield return AgesIssue.Warning("No collider here or below: the overrides apply to nothing. Add a Collider to this object or a child.", s);
         }
     }
 
@@ -90,7 +92,8 @@ namespace Ages.Move.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var r = (AgesRootMotionRelay)target;
-            if (r.motor == null) yield return AgesIssue.Error("No motor to give the root motion to.", r).At("motor");
+            if (r.motor == null) yield return AgesIssue.Error("No motor to give the root motion to: assign the Character Motor.", r).At("motor")
+                    .WithFix("Use the motor above", () => AgesUndo.Modify(r, "Assign motor", () => r.motor = r.GetComponentInParent<AgesCharacterMotor>()));
         }
     }
 }

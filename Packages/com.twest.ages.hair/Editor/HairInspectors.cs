@@ -59,7 +59,7 @@ namespace Ages.Hair.Editor
             for (int i = 0; i < groom.CurveCount; i++)
                 if (groom.curveOffsets[i + 1] - groom.curveOffsets[i] < 2)
                 {
-                    yield return AgesIssue.Error($"Strand {i} has fewer than 2 points.", groom);
+                    yield return AgesIssue.Error($"Strand {i} has fewer than 2 points: re-import the groom, or delete that strand in the source file.", groom);
                     break;
                 }
             if (groom.CurveCount == 0)
@@ -84,9 +84,9 @@ namespace Ages.Hair.Editor
             var binding = (AgesHairBinding)target;
             foreach (var issue in HairEditing.Library(binding)) yield return issue;
             if (binding.groom == null || binding.mesh == null)
-                yield return AgesIssue.Error("Assign a groom and a mesh.", binding);
+                yield return AgesIssue.Error("Assign a groom and a mesh: fill both Groom and Mesh on the binding.", binding);
             else if (binding.Cooked == null || binding.Cooked.Length == 0)
-                yield return AgesIssue.Warning("Not cooked.", binding)
+                yield return AgesIssue.Warning("Not cooked: press Cook on the binding.", binding)
                     .WithFix("Cook", () => HairEditing.Cook(binding, binding.Cook));
         }
     }
@@ -102,14 +102,21 @@ namespace Ages.Hair.Editor
             var hair = (AgesHair)target;
             foreach (var issue in HairEditing.Library(hair)) yield return issue;
             if (hair.groom == null)
-                yield return AgesIssue.Error("No groom.", hair);
+                yield return AgesIssue.Error("No groom: assign a groom asset to Groom.", hair).At("groom");
             if (hair.binding != null && hair.GetComponent<Renderer>() == null)
-                yield return AgesIssue.Error("A bound groom needs the mesh renderer on the same GameObject.", hair);
+                yield return AgesIssue.Error("A bound groom needs the skinned mesh renderer on the same GameObject: move this component onto the mesh object.", hair);
             if (hair.binding != null && hair.binding.groom != hair.groom)
-                yield return AgesIssue.Error("The binding was made for another groom.", hair);
+                yield return AgesIssue.Error("The binding was made for another groom.", hair)
+                    .WithFix("Clear the binding", () => AgesUndo.Modify(hair, "Clear hair binding", () => hair.binding = null));
             var s = hair.transform.lossyScale;
             if (Mathf.Abs(s.x - s.y) > 1e-4f || Mathf.Abs(s.x - s.z) > 1e-4f || s.x <= 0f)
-                yield return AgesIssue.Error("The scale must be uniform and positive.", hair);
+                yield return AgesIssue.Error("The scale must be uniform and positive.", hair)
+                .WithFix("Make the scale uniform", () =>
+                {
+                    Undo.RecordObject(hair.transform, "Make scale uniform");
+                    float u = Mathf.Abs(hair.transform.localScale.x) > 1e-4f ? Mathf.Abs(hair.transform.localScale.x) : 1f;
+                    hair.transform.localScale = new Vector3(u, u, u);
+                });
             if (hair.physics == null)
                 yield return AgesIssue.Info("No physics profile: the library defaults are used.", hair).WithCreateDefault(hair, "physics", "Create physics profile");
         }

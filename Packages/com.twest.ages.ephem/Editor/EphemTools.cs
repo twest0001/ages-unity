@@ -130,7 +130,7 @@ namespace Ages.Ephem.Editor
                 yield return AgesIssue.Info("No moon light assigned.", w)
                     .WithFix("Create moon", () => EphemMenus.AssignNewLight(w, false));
             if (AgesEphemWorld.All.Count > 1)
-                yield return AgesIssue.Warning("More than one day cycle world is active; unassigned bindings use the first.", w);
+                yield return AgesIssue.Warning("More than one day cycle world is active; unassigned bindings use the first. Delete or disable the extra Day Cycle World objects.", w);
             foreach (var m in AgesDayModifier.All)
                 foreach (var issue in Modifier(m))
                     yield return issue;

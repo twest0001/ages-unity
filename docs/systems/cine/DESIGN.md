@@ -74,7 +74,9 @@ Paths are under `Engine/Source/Runtime/` unless they start with `Plugins/`. "Por
 | `cine_events.cpp` | `MovieSceneTracks/Private/Evaluation/MovieSceneEventTemplate.cpp`, `Private/Systems/MovieSceneEventSystems.cpp` | swept keys in play order |
 | `cine_anim.cpp` | `MovieSceneTracks/Private/Sections/MovieSceneSkeletalAnimationSection.cpp`, `MovieScene/Private/Sections/MovieSceneSectionTimingParameters.cpp` | clip time: offsets, rate, loop, reverse |
 
-Not ported yet: the bool, integer, byte and enum blenders (those slots use the highest-order active section), and the anim mixer's layer weighting (`Plugins/Experimental/MovieSceneAnimMixer`).
+Stepped channels follow the MovieScene blender rules in `cine_blend.cpp` (`MovieScenePiecewise{Bool,Integer,Byte,Enum}BlenderSystem.cpp`): bool, visibility and activation OR their contributors and ignore weight; integer blends like a float (absolute average, relative from the initial value, additive, additive from base) with each weighted contribution and the result truncated to an integer; byte, enum and name step to the highest-order section, and a section still at zero weight (easing in) does not count yet. Override sections on an integer channel replace or lerp, truncated.
+
+Not ported yet: the anim mixer's layer weighting (`Plugins/Experimental/MovieSceneAnimMixer`).
 
 Deliberate differences from UE:
 

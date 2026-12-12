@@ -28,7 +28,8 @@ namespace Ages.Volumetrics.EditorTools
         {
             var f = (AgesVolumetricsFeature)target;
             if (f.streamingBudgetScale <= 0f)
-                yield return AgesIssue.Warning("A streaming budget scale of zero stops volume streaming.", f).At("streamingBudgetScale");
+                yield return AgesIssue.Warning("A streaming budget scale of zero stops volume streaming.", f).At("streamingBudgetScale")
+                    .WithFix("Set it to 1", () => AgesUndo.Modify(f, "Set streaming budget scale", () => f.streamingBudgetScale = 1f));
         }
     }
 }

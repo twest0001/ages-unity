@@ -41,7 +41,8 @@ namespace Ages.Flesh.Editor
                 yield return AgesIssue.Error("Radius must be above zero.", c).At("radius")
                     .WithFix("Set 0.1 m", () => AgesUndo.Modify(c, "Set collider radius", () => c.radius = 0.1f));
             if (c.type == FleshColliderType.Box && (c.size.x <= 0f || c.size.y <= 0f || c.size.z <= 0f))
-                yield return AgesIssue.Error("Every box size component must be above zero.", c).At("size");
+                yield return AgesIssue.Error("Every box size component must be above zero.", c).At("size")
+                    .WithFix("Set the box to 0.2 m", () => AgesUndo.Modify(c, "Set box size", () => c.size = new Vector3(0.2f, 0.2f, 0.2f)));
         }
 
         void OnSceneGUI()

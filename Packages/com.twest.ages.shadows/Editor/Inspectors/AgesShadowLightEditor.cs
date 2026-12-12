@@ -93,7 +93,7 @@ namespace Ages.Shadows.Editor
         {
             var c = (AgesShadowCaster)target;
             if (c.GetComponent<Renderer>() == null)
-                yield return AgesIssue.Warning("Shadow Caster overrides need a renderer on the same object.", c);
+                yield return AgesIssue.Warning("Shadow Caster overrides need a renderer on the same object: add a Mesh Renderer, or move this component onto the mesh object.", c);
         }
     }
 

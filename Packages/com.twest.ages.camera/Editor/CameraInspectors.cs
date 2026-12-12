@@ -72,7 +72,8 @@ namespace Ages.Cameras.Editor
             if (s.targets != null)
                 for (int i = 0; i < s.targets.Count; i++)
                     if (!s.targets[i].transform)
-                        yield return AgesIssue.Warning($"Framing target {i} has no transform.", s).At("targets");
+                        yield return AgesIssue.Warning($"Framing target {i} has no transform: assign one or remove the target.", s).At("targets")
+                            .WithFix("Remove targets without a transform", () => AgesUndo.Modify(s, "Remove empty targets", () => s.targets.RemoveAll(t => !t.transform)));
         }
 
         void OnSceneGUI()
@@ -151,7 +152,7 @@ namespace Ages.Cameras.Editor
             var e = (AgesCameraShakeEmitter)target;
             if (!e.set) yield return AgesIssue.Warning("No camera set assigned: the shake is looked up by name in a set.", e).At("set")
                 .WithFix("Create camera set", () => AgesFixes.Assign(e, "set", AgesCameraEditorDefaults.NewCameraSet()));
-            if (string.IsNullOrEmpty(e.shake)) yield return AgesIssue.Warning("Shake name is empty.", e).At("shake");
+            if (string.IsNullOrEmpty(e.shake)) yield return AgesIssue.Warning("Shake name is empty: type the name of the shake to play when the camera set is triggered.", e).At("shake");
             if (e.innerRadius > e.outerRadius)
                 yield return AgesIssue.Error("Inner radius is larger than outer radius.", e).At("innerRadius")
                     .WithFix("Set inner to outer", () => AgesUndo.Modify(e, "Fix shake radii", () => e.innerRadius = e.outerRadius));

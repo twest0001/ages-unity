@@ -29,7 +29,9 @@ namespace Ages.Cine.Editor
         SerializedObject _so;
         ObjectField _sequenceField;
         TimelineStrip _ruler;
-        VisualElement _names, _lanes, _props;
+        VisualElement _names, _lanes, _props, _split, _dropHint;
+        CineCurveView _curves;
+        Toggle _curvesToggle;
         string _filter = "";
         int _selTrack = -1, _selSection = -1;
         double _playhead;
@@ -55,12 +57,24 @@ namespace Ages.Cine.Editor
         {
             Selection.selectionChanged += OnSelection;
             Undo.undoRedoPerformed += OnUndo;
+            CineEditorContext.Changed += OnContext;
         }
 
         void OnDisable()
         {
             Selection.selectionChanged -= OnSelection;
             Undo.undoRedoPerformed -= OnUndo;
+            CineEditorContext.Changed -= OnContext;
+        }
+
+        // The Scene view overlay moves the same playhead.
+        void OnContext(object source)
+        {
+            if (source == this || _ruler == null) return;
+            _playhead = CineEditorContext.Playhead;
+            _ruler.Time = _playhead;
+            _curves?.SetPlayhead(_playhead * TicksPerSecond);
+            RepaintLanes();
         }
 
         void OnUndo() { if (_names != null) Rebuild(); }
@@ -83,6 +97,9 @@ namespace Ages.Cine.Editor
         {
             Toolbar.Add(new Button(AddTrackMenu) { text = "Add Track", tooltip = "Add a track to the sequence" });
             Toolbar.Add(new Button(AddBinding) { text = "Add Binding", tooltip = "Add a named object slot that tracks can animate" });
+            _curvesToggle = new Toggle("Curves") { value = true, tooltip = "Show the curves of the selected section, with tangent handles for keys" };
+            _curvesToggle.RegisterValueChangedCallback(e => { if (_curves != null) _curves.style.display = e.newValue ? DisplayStyle.Flex : DisplayStyle.None; });
+            Toolbar.Add(_curvesToggle);
             AddSearch(Toolbar, text => { _filter = text ?? ""; Rebuild(); });
 
             _sequenceField = new ObjectField("Sequence") { objectType = typeof(CinematicSequence), allowSceneObjects = false };
@@ -91,7 +108,12 @@ namespace Ages.Cine.Editor
             content.Add(_sequenceField);
 
             var split = new VisualElement { style = { flexDirection = FlexDirection.Row, flexGrow = 1, minHeight = 120 } };
+            _split = split;
             content.Add(split);
+            // Drop animation clips, audio clips and sequences from the Project window: on a lane they
+            // become sections, anywhere else they become new tracks.
+            split.RegisterCallback<DragUpdatedEvent>(e => OnDragOver(e, -1));
+            split.RegisterCallback<DragPerformEvent>(e => OnDropped(e, -1));
 
             var left = new VisualElement { style = { width = NameWidth, flexShrink = 0 } };
             left.Add(new Label("Tracks") { style = { height = 28, unityTextAlign = TextAnchor.MiddleLeft } });
@@ -102,11 +124,25 @@ namespace Ages.Cine.Editor
             var right = new VisualElement { style = { flexGrow = 1 } };
             _ruler = new TimelineStrip { Unit = "s", tooltip = "Drag to move the playhead. In Play mode this scrubs the player." };
             _ruler.style.height = 28;
-            _ruler.TimeChanged += t => { _playhead = t; Scrub(t); RepaintLanes(); };
+            _ruler.TimeChanged += t =>
+            {
+                _playhead = t;
+                CineEditorContext.SetPlayhead(t, this, scrubPlayer: false);
+                Scrub(t);
+                _curves?.SetPlayhead(t * TicksPerSecond);
+                RepaintLanes();
+            };
             right.Add(_ruler);
             _lanes = new VisualElement();
             right.Add(_lanes);
             split.Add(right);
+
+            _dropHint = new Label("Drop animation clips, audio clips or cinematic sequences here to add them.")
+            { style = { opacity = 0.6f, unityTextAlign = TextAnchor.MiddleCenter, height = 20 } };
+            content.Add(_dropHint);
+
+            _curves = new CineCurveView(() => { Touch(); }) { style = { minHeight = 190 } };
+            content.Add(_curves);
 
             _props = new ScrollView { style = { maxHeight = 220 } };
             content.Add(_props);
@@ -137,6 +173,7 @@ namespace Ages.Cine.Editor
             _so = sequence ? new SerializedObject(sequence) : null;
             _selTrack = _selSection = -1;
             _sequenceField?.SetValueWithoutNotify(sequence);
+            CineEditorContext.SetSequence(sequence, this);
             Rebuild();
             Refresh();
         }
@@ -362,6 +399,7 @@ namespace Ages.Cine.Editor
         void BuildProps()
         {
             _props.Clear();
+            ShowCurves();
             if (!_sequence || _selTrack < 0 || _selTrack >= _sequence.tracks.Count) return;
             _so.Update();
             var track = _so.FindProperty("tracks").GetArrayElementAtIndex(_selTrack);
@@ -380,6 +418,86 @@ namespace Ages.Cine.Editor
             field.Bind(_so);
             field.RegisterCallback<SerializedPropertyChangeEvent>(_ => { _sequence.MarkEdited(); _rebuiltRevision = _sequence.Revision; RepaintLanes(); });
             _props.Add(field);
+        }
+
+        void ShowCurves()
+        {
+            if (_curves == null) return;
+            CineSection section = null;
+            CineTrackType type = CineTrackType.Float;
+            if (_sequence && _selTrack >= 0 && _selTrack < _sequence.tracks.Count)
+            {
+                var track = _sequence.tracks[_selTrack];
+                type = track.type;
+                if (_selSection >= 0 && _selSection < track.sections.Count) section = track.sections[_selSection];
+            }
+            _curves.Show(_sequence, section, CineCurveView.ChannelNames(type), keepView: true);
+            _curves.SetPlayhead(_playhead * TicksPerSecond);
+        }
+
+        // ---- drag and drop --------------------------------------------------
+
+        double TickAtWorld(Vector2 world)
+        {
+            float x = _ruler.WorldToLocal(world).x;
+            double width = Math.Max(1f, _ruler.contentRect.width);
+            return (_ruler.Start + x / width * (_ruler.End - _ruler.Start)) * TicksPerSecond;
+        }
+
+        static UnityEngine.Object[] Dragged() => DragAndDrop.objectReferences ?? Array.Empty<UnityEngine.Object>();
+
+        bool AnyUsable(UnityEngine.Object[] objects) => objects.Any(o => o && CineDrop.TrackFor(o, out _));
+
+        void OnDragOver(DragUpdatedEvent e, int track)
+        {
+            if (!_sequence) return;
+            var objects = Dragged();
+            bool ok = track >= 0
+                ? objects.Any(o => o && CineDrop.Accepts(_sequence.tracks[track].type, o))
+                : AnyUsable(objects);
+            if (!ok) return;
+            DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
+            e.StopPropagation();
+        }
+
+        void OnDropped(DragPerformEvent e, int track)
+        {
+            if (!_sequence) return;
+            var objects = Dragged();
+            int tick = (int)Math.Round(TickAtWorld(e.mousePosition));
+            tick = Math.Max(_sequence.startTick, tick);
+            if (track >= 0 && !objects.Any(o => o && CineDrop.Accepts(_sequence.tracks[track].type, o))) track = -1;
+            if (track < 0 && !AnyUsable(objects)) return;
+            DragAndDrop.AcceptDrag();
+            DropAssets(track, objects, tick);
+            e.StopPropagation();
+        }
+
+        /// <summary>Add dropped assets: as sections of `track`, or on new tracks when `track` is -1.</summary>
+        internal int DropAssets(int track, UnityEngine.Object[] objects, int tick)
+        {
+            if (!_sequence) return 0;
+            Undo.RecordObject(_sequence, "Add cinematic clips");
+            int added;
+            if (track >= 0)
+            {
+                added = CineDrop.DropOnTrack(_sequence, track, objects, tick);
+                _selTrack = track;
+                _selSection = _sequence.tracks[track].sections.Count - 1;
+            }
+            else
+            {
+                int before = _sequence.tracks.Count;
+                added = CineDrop.DropOnEmpty(_sequence, objects, tick);
+                if (_sequence.tracks.Count > before)
+                {
+                    _selTrack = _sequence.tracks.Count - 1;
+                    _selSection = _sequence.tracks[_selTrack].sections.Count - 1;
+                }
+            }
+            Touch();
+            Rebuild();
+            return added;
         }
 
         // ---- lane -----------------------------------------------------------
@@ -434,7 +552,7 @@ namespace Ages.Cine.Editor
                 _w = window;
                 _track = track;
                 style.height = LaneHeight;
-                tooltip = "Drag a section to move it, drag its ends to resize it, double-click empty space to add a section.";
+                tooltip = "Drag a section to move it, drag its ends to resize it, double-click empty space to add a section. Drop a clip or sequence from the Project window to add it.";
                 generateVisualContent += Draw;
                 RegisterCallback<CustomStyleResolvedEvent>(e =>
                 {
@@ -446,6 +564,8 @@ namespace Ages.Cine.Editor
                     e.customStyle.TryGetValue(s_Playhead, out _head);
                     MarkDirtyRepaint();
                 });
+                RegisterCallback<DragUpdatedEvent>(e => _w.OnDragOver(e, _track));
+                RegisterCallback<DragPerformEvent>(e => _w.OnDropped(e, _track));
                 RegisterCallback<PointerDownEvent>(OnDown);
                 RegisterCallback<PointerMoveEvent>(OnMove);
                 RegisterCallback<PointerUpEvent>(OnUp);
@@ -590,5 +710,7 @@ namespace Ages.Cine.Editor
         }
 
         internal void BuildPropsPublic() => BuildProps();
+        internal CineCurveView Curves => _curves;
+        internal void SelectForTest(int track, int section) => SelectSection(track, section);
     }
 }

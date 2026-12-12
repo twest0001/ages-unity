@@ -66,7 +66,7 @@ namespace Ages.Geometry.EditorTools
             if (mesh == null && source.TryGetComponent<MeshFilter>(out var filter)) mesh = filter.sharedMesh;
             if (mesh == null)
             {
-                yield return AgesIssue.Error("There is no mesh: set Source or the MeshFilter's mesh.", source);
+                yield return AgesIssue.Error("There is no mesh: set Source, or assign a mesh to the MeshFilter on this object.", source);
                 yield break;
             }
             var readable = InspectorUi.ReadableIssue(mesh);
@@ -170,7 +170,8 @@ namespace Ages.Geometry.EditorTools
                 yield return issue;
             }
             if (brush.size.x <= 0 || (brush.shape == BrushShape.Box && (brush.size.y <= 0 || brush.size.z <= 0)))
-                yield return AgesIssue.Error("Size must be above zero.", brush).At("size");
+                yield return AgesIssue.Error("Size must be above zero.", brush).At("size")
+                .WithFix("Set the size to 1 m", () => AgesUndo.Modify(brush, "Set brush size", () => brush.size = Vector3.one));
             if (brush.applyOnTrigger && !(brush.TryGetComponent<Collider>(out var collider) && collider.isTrigger))
                 yield return AgesIssue.Warning("Apply On Trigger needs a trigger Collider on this object.", brush)
                     .WithFix("Add trigger", () =>
@@ -244,7 +245,7 @@ namespace Ages.Geometry.EditorTools
             var rules = (GeometryImportRules)target;
             var used = GeometryPostprocessor.FindRules(out string path);
             if (used != null && used != rules)
-                yield return AgesIssue.Warning($"The importer uses {path}, not this asset.", used);
+                yield return AgesIssue.Warning($"The importer uses {path}, not this asset: delete or merge this asset, or point the importer at it.", used);
             if (rules.rules.Count == 0) yield return AgesIssue.Info("Add a rule: a folder or label, then a recipe or LODs.", rules);
             foreach (var rule in rules.rules)
             {

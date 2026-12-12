@@ -24,7 +24,7 @@ namespace Ages.Sky.Editor
             if (!SkySystem.TryGetBackend(out _))
                 yield return AgesIssue.Error("The ages_sky library is not usable: " + SkySystem.Error, context);
             if (SkySetup.ActiveUrp == null)
-                yield return AgesIssue.Error("The sky needs the Universal Render Pipeline (Project Settings > Graphics).", context);
+                yield return AgesIssue.Error("The sky needs the Universal Render Pipeline: assign a URP asset in Project Settings > Graphics.", context);
             else if (!SkySetup.FeatureInstalled)
                 yield return AgesIssue.Error("The active URP renderer has no AGES Sky feature: nothing is drawn.", context)
                     .WithFix("Add feature", SkySetup.InstallFeature);
@@ -305,7 +305,8 @@ namespace Ages.Sky.Editor
                         c.Light.type = LightType.Directional;
                     });
             if (SkyRegistry<AgesSkyLight>.All.Any(o => o != c && o != null && o.index == c.index))
-                yield return AgesIssue.Warning($"Another light also has index {c.index}; the first one enabled is used.", c).At("index");
+                yield return AgesIssue.Warning($"Another light also has index {c.index}; the first one enabled is used.", c).At("index")
+                    .WithFix($"Use index {1 - c.index}", () => AgesUndo.Modify(c, "Set light index", () => c.index = 1 - c.index));
         }
     }
 
@@ -362,7 +363,7 @@ namespace Ages.Sky.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             if (!((Ages.Sky.Rendering.AgesSkyRendererFeature)target).shaders.IsComplete)
-                yield return AgesIssue.Error("A shader reference is missing.", target);
+                yield return AgesIssue.Error("A shader reference is missing: reimport the AGES Sky package, or assign the shaders on the feature.", target);
         }
     }
 
@@ -395,7 +396,7 @@ namespace Ages.Sky.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             if (!((AgesSkyPreset)target).EnsureFilled())
-                yield return AgesIssue.Error("The preset has no values: the ages_sky library did not load.", target);
+                yield return AgesIssue.Error("The preset has no values because the sky library did not load: restart Unity, and see the Sky Debugger for the load error.", target);
         }
     }
 }

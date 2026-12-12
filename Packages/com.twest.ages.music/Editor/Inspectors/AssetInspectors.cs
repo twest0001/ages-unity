@@ -354,7 +354,7 @@ namespace Ages.Music.EditorTools
                     });
             int perPage = p.pages > 0 ? p.rows.Length / p.pages : p.rows.Length;
             if (perPage > 64)
-                yield return AgesIssue.Error($"{perPage} rows a page; the library takes at most 64.", p);
+                yield return AgesIssue.Error($"{perPage} rows a page; the library takes at most 64. Lower the rows per page in the pattern editor.", p);
             if (p.rows.Length == 0)
                 yield return AgesIssue.Warning("The pattern has no rows. Open the pattern editor and add one.", p);
             if (p.stepsPerPage < 64)

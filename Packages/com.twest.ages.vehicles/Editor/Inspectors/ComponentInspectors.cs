@@ -51,12 +51,12 @@ namespace Ages.Vehicles.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var wheel = (AgesVehicleWheel)target;
-            if (wheel.setup == null) yield return AgesIssue.Error($"{wheel.name} has no Wheel Setup.", wheel);
+            if (wheel.setup == null) yield return AgesIssue.Error($"{wheel.name} has no Wheel Setup.", wheel).WithFix("Create wheel setup", () => AgesFixes.Assign(wheel, "setup", AgesFixes.CreateAsset<WheelSetupAsset>("Vehicles")));
             else foreach (var i in VehicleValidation.WheelSetup(wheel.setup)) yield return i;
             if (wheel.GetComponentInParent<AgesWheeledVehicle>() == null)
-                yield return AgesIssue.Warning($"{wheel.name} has no Wheeled Vehicle in its parents.", wheel);
+                yield return AgesIssue.Warning($"{wheel.name} has no Wheeled Vehicle in its parents: move it under the vehicle object.", wheel);
             if (wheel.visual != null && wheel.visual != wheel.transform && wheel.transform.IsChildOf(wheel.visual))
-                yield return AgesIssue.Error($"{wheel.name}: the visual must not be a parent of the wheel.", wheel);
+                yield return AgesIssue.Error($"{wheel.name}: the visual must not be a parent of the wheel: pick a child mesh as the Visual.", wheel);
         }
 
         // Radius handle at the wheel; edits the shared Wheel Setup with Undo.
@@ -89,7 +89,7 @@ namespace Ages.Vehicles.EditorTools
         {
             var surface = (AgesVehicleSurface)target;
             if (surface.GetComponentInChildren<Collider>() == null)
-                yield return AgesIssue.Warning($"{surface.name} has no collider here or below, so no wheel reads this surface.", surface);
+                yield return AgesIssue.Warning($"{surface.name} has no collider here or below, so no wheel reads this surface. Add a Collider.", surface);
         }
     }
 

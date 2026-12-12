@@ -73,13 +73,21 @@ namespace Ages.Move.EditorTools
                         AgesUndo.Changed(capsule);
                     });
                 if (capsule.height < capsule.radius * 2f)
-                    yield return AgesIssue.Error("Capsule height is smaller than twice its radius.", capsule);
+                    yield return AgesIssue.Error("Capsule height is smaller than twice its radius.", capsule)
+                        .WithFix("Set height to twice the radius", () => AgesUndo.Modify(capsule, "Set capsule height", () => capsule.height = capsule.radius * 2f));
                 if (capsule.isTrigger)
-                    yield return AgesIssue.Warning("A trigger capsule is invisible to other physics objects.", capsule);
+                    yield return AgesIssue.Warning("A trigger capsule is invisible to other physics objects.", capsule)
+                        .WithFix("Turn off Is Trigger", () => AgesUndo.Modify(capsule, "Turn off trigger", () => capsule.isTrigger = false));
             }
             var s = motor.transform.lossyScale;
             if (!Mathf.Approximately(s.x, s.y) || !Mathf.Approximately(s.y, s.z))
-                yield return AgesIssue.Warning("Non-uniform scale: the simulation capsule may not match the collider.", motor);
+                yield return AgesIssue.Warning("Non-uniform scale: the simulation capsule may not match the collider.", motor)
+                .WithFix("Make the scale uniform", () =>
+                {
+                    Undo.RecordObject(motor.transform, "Make scale uniform");
+                    float u = Mathf.Abs(motor.transform.localScale.y) > 1e-4f ? Mathf.Abs(motor.transform.localScale.y) : 1f;
+                    motor.transform.localScale = new Vector3(u, u, u);
+                });
             var body = motor.GetComponent<Rigidbody>();
             if (body != null && !body.isKinematic)
                 yield return AgesIssue.Error("A non-kinematic Rigidbody fights the simulation.", body).WithFix("Make kinematic", () =>
@@ -97,9 +105,14 @@ namespace Ages.Move.EditorTools
                     AgesUndo.Changed(controller);
                 });
             if (motor.visual != null && !motor.visual.IsChildOf(motor.transform))
-                yield return AgesIssue.Warning("The visual should be a child of this object.", motor).At("visual");
+                yield return AgesIssue.Warning("The visual should be a child of this object: drag it under this object in the Hierarchy.", motor).At("visual");
             if (motor.useRootMotion && motor.rootMotionAnimator == null)
-                yield return AgesIssue.Error("Root motion needs an Animator.", motor).At("rootMotionAnimator");
+                yield return AgesIssue.Error("Root motion needs an Animator: assign one, or turn Use Root Motion off.", motor).At("rootMotionAnimator")
+                    .WithFix(motor.GetComponentInChildren<Animator>() != null ? "Use the Animator below" : "Turn off root motion", () => AgesUndo.Modify(motor, "Fix root motion", () =>
+                    {
+                        var found = motor.GetComponentInChildren<Animator>();
+                        if (found != null) motor.rootMotionAnimator = found; else motor.useRootMotion = false;
+                    }));
         }
     }
 }

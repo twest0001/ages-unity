@@ -83,7 +83,7 @@ namespace Ages.Pcg.Editor
                         yield return AgesIssue.Error("There is no spline with this index.", s)
                             .WithFix("Use the first", () => AgesUndo.Modify(s, "Set spline", () => s.splineIndex = 0));
                     else if (splines.Splines[s.splineIndex].Count < 2)
-                        yield return AgesIssue.Warning("The spline needs at least two knots.", s);
+                        yield return AgesIssue.Warning("The spline needs at least two knots: add knots in the Spline component.", s);
                     break;
                 case TerrainSource t:
                     var terrain = t.terrain != null ? t.terrain : t.GetComponent<Terrain>();
@@ -99,7 +99,7 @@ namespace Ages.Pcg.Editor
                     var filter = m.meshFilter != null ? m.meshFilter : m.GetComponent<MeshFilter>();
                     var mesh = filter != null ? filter.sharedMesh : null;
                     if (mesh == null)
-                        yield return AgesIssue.Error("No mesh: assign a Mesh Filter that has one.", m);
+                        yield return AgesIssue.Error("No mesh: add a Mesh Filter with a mesh to this object, or assign a mesh to the one it has.", m);
                     else if (!mesh.isReadable && AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(mesh)) is ModelImporter importer)
                         yield return AgesIssue.Warning("Players cannot read this mesh; turn on Read/Write.", mesh)
                             .WithFix("Enable Read/Write", () =>
@@ -117,7 +117,8 @@ namespace Ages.Pcg.Editor
                     if (twice.Count > 0)
                         yield return AgesIssue.Warning($"Names used twice: {string.Join(", ", twice)}.", set);
                     if (set.entries.Any(e => string.IsNullOrEmpty(e.name)))
-                        yield return AgesIssue.Error("Every entry needs a name.", set);
+                        yield return AgesIssue.Error("Every entry needs a name: type one in each entry, or remove the empty ones.", set)
+                            .WithFix("Remove unnamed entries", () => AgesUndo.Modify(set, "Remove unnamed entries", () => set.entries = set.entries.Where(e => !string.IsNullOrEmpty(e.name)).ToArray()));
                     break;
             }
         }
@@ -161,7 +162,7 @@ namespace Ages.Pcg.Editor
         {
             var tags = (ProceduralSourceTags)target;
             if (tags.GetComponent<ProceduralSource>() == null)
-                yield return AgesIssue.Warning("There is no source component on this object, so the tags are not used.", tags);
+                yield return AgesIssue.Warning("There is no source component on this object, so the tags are not used: add a source (for example Mesh Source) to this object.", tags);
         }
     }
 

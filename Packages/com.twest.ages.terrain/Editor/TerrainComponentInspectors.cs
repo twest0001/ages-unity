@@ -34,7 +34,7 @@ namespace Ages.Terrain.Editor
         {
             var f = (AgesTerrainFoliage)target;
             for (int i = 0; i < f.types.Count; i++)
-                if (!f.types[i].mesh) yield return AgesIssue.Warning($"Plant type {i} has no mesh.", f).At("types");
+                if (!f.types[i].mesh) yield return AgesIssue.Warning($"Plant type {i} has no mesh: assign a mesh, or remove the type.", f).At("types");
         }
     }
 
@@ -46,7 +46,7 @@ namespace Ages.Terrain.Editor
         {
             var g = (AgesTerrainGrass)target;
             for (int i = 0; i < g.varieties.Count; i++)
-                if (!g.varieties[i].mesh) yield return AgesIssue.Warning($"Grass variety {i} has no mesh.", g).At("varieties");
+                if (!g.varieties[i].mesh) yield return AgesIssue.Warning($"Grass variety {i} has no mesh: assign a mesh, or remove the variety.", g).At("varieties");
         }
     }
 }

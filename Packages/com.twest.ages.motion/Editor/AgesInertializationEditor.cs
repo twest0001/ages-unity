@@ -43,14 +43,18 @@ namespace Ages.Motion.EditorTools
             bool character = c.TryGetComponent(out AgesCharacter existing);
             var skeleton = character ? existing.skeleton : c.skeleton;
             if (skeleton == null)
-                yield return AgesIssue.Error(character ? "The character on this object has no skeleton." : "Assign a skeleton.", c);
+            {
+                var issue = AgesIssue.Error(character ? "The character on this object has no skeleton: assign one on the AGES Character." : "Assign a skeleton.", c);
+                if (!character) issue.WithAssignOrCreateAsset<AgesSkeleton>(c, "skeleton");
+                yield return issue;
+            }
             else if (!skeleton.IsCooked)
                 yield return AgesIssue.Error($"{skeleton.name} is not cooked.", skeleton)
                     .WithFix("Cook", () => { AgesUndo.Record(skeleton, "Cook Skeleton"); AgesCooker.Cook(skeleton); Revalidate(); });
             else
                 foreach (string bone in c.excludedBones)
                     if (skeleton.FindBone(bone) < 0)
-                        yield return AgesIssue.Warning($"Excluded bone '{bone}' is not in {skeleton.name}.", c);
+                        yield return AgesIssue.Warning($"Excluded bone '{bone}' is not in {skeleton.name}: correct the bone name or remove it from the excluded list.", c);
         }
     }
 

@@ -337,7 +337,7 @@ namespace Ages.Replay.Editor
                         .WithFix("Keep more", () => AgesUndo.Modify(s, "Raise ring seconds",
                             () => s.ringSeconds = Mathf.Ceil((kill.seconds + kill.tail) * 1.5f)));
             }
-            if (kill.killCamera == null) yield return AgesIssue.Error("No kill camera assigned.", kill);
+            if (kill.killCamera == null) yield return AgesIssue.Error("No kill camera assigned: assign the replay camera that shows the kill.", kill).WithAssignOrCreateInScene<Camera>(kill, "killCamera");
             if (kill.catalog == null) yield return AgesIssue.Warning("No proxy catalog: objects show as capsules.", kill).WithAssignOrCreateAsset<ReplayProxyCatalog>(kill, "catalog", null);
         }
     }

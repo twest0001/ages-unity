@@ -74,7 +74,7 @@ namespace Ages.Anim.EditorTools
         protected override IEnumerable<AgesIssue> Problems(AgesCookedAsset asset)
         {
             var m = (AgesBoneMask)asset;
-            if (m.skeleton == null) yield return AgesIssue.Error("Choose the Skeleton the mask is for.", m).At("skeleton");
+            if (m.skeleton == null) yield return AgesIssue.Error("Choose the Skeleton the mask is for.", m).WithAssignOrCreateAsset<AgesSkeleton>(m, "skeleton");
         }
     }
 }

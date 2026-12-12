@@ -105,7 +105,7 @@ namespace Ages.Shadows.Editor
             var data = ActiveRenderer();
             if (asset == null || data == null)
             {
-                issues.Add(AgesIssue.Error("Virtual shadow maps need the Universal Render Pipeline as the active pipeline."));
+                issues.Add(AgesIssue.Error("Virtual shadow maps need the Universal Render Pipeline as the active pipeline: assign a URP asset in Project Settings > Graphics."));
                 return issues;
             }
             var feature = FindFeature(data);
@@ -120,7 +120,7 @@ namespace Ages.Shadows.Editor
                 issues.Add(AgesIssue.Warning("Virtual geometry still draws into URP's shadow map, which virtual shadow maps replace (its clusters cast through the cluster caster backend).", vg)
                     .WithFix("Turn off VG Cast Shadows", () => TurnOffVirtualGeometryShadows(vg)));
             if (!SystemInfo.supportsComputeShaders)
-                issues.Add(AgesIssue.Error($"{SystemInfo.graphicsDeviceType} has no compute shaders; URP shadows stay."));
+                issues.Add(AgesIssue.Error($"{SystemInfo.graphicsDeviceType} has no compute shaders, so normal URP shadows are used. Choose Vulkan, Direct3D 12 or Metal in Player Settings."));
             else if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D11)
                 issues.Add(AgesIssue.Warning("Direct3D 11 has no wave operations; use Direct3D 12 or Vulkan."));
             if (settings != null && SystemInfo.graphicsMemorySize > 0 && settings.PoolBytes / (1024 * 1024) > SystemInfo.graphicsMemorySize / 2)

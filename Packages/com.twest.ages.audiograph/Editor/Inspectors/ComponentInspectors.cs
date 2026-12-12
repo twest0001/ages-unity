@@ -197,9 +197,9 @@ namespace Ages.Audiograph.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var source = (AgesAudioGraphSource)target;
-            if (source.graph == null) yield return AgesIssue.Warning("No graph assigned.", source);
+            if (source.graph == null) yield return AgesIssue.Warning("No graph assigned: the source plays nothing.", source).WithAssignOrCreateAsset<AgesAudioGraph>(source, "graph");
             else if (source.graph.Blob.Length == 0)
-                yield return AgesIssue.Error($"{source.graph.name} did not compile.", source.graph);
+                yield return AgesIssue.Error($"{source.graph.name} did not compile: open the Console for the node errors, fix them and re-import the graph.", source.graph);
             else if (source.graph.Channels == 0)
                 yield return AgesIssue.Info("This graph makes no sound; it only reports values and triggers.", source);
             if (source.bus != null && source.GetComponent<AudioSource>().spatialBlend > 0f)
@@ -226,7 +226,7 @@ namespace Ages.Audiograph.EditorTools
         {
             var bus = (AgesAudioGraphBus)target;
             if (bus.group == null)
-                yield return AgesIssue.Error("Assign the mixer group that carries the AGES Graph Bus effect.", bus);
+                yield return AgesIssue.Error("Assign the mixer group that carries the AGES Graph Bus effect: pick one in Group, or add the effect to a group in the Audio Mixer.", bus).At("group");
             else
                 yield return AgesIssue.Info(
                     $"The group '{bus.group.name}' needs the 'AGES Graph Bus' effect with Bus = {bus.bus}.", bus.group);

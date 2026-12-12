@@ -149,7 +149,7 @@ namespace Ages.Music.EditorTools
             var p = (AgesMusicPlayer)target;
             if (p.Song == null)
             {
-                yield return AgesIssue.Warning("No song. The player makes no music until one is set.", p).At("song");
+                yield return AgesIssue.Warning("No song. The player makes no music until one is set: assign a Song.", p).At("song");
                 yield break;
             }
             var report = MusicInfo.Read(p.Song);

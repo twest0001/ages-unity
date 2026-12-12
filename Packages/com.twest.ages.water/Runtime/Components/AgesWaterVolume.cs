@@ -43,7 +43,10 @@ namespace Ages.Water
         [Min(0.01f)] public float waveFadeDepth = 20.48f;
         [Tooltip("Depth in meters used where no depth data exists, as for an ocean.")]
         public float oceanFallbackDepth = 30f;
-        [Tooltip("Shading, read by the surface renderer.")] public ScriptableObject materialProfile;
+        [Tooltip("How this body looks: a Water Material Profile. Empty uses the Water Surface's profile, or the defaults. Each body can have its own.")]
+        public ScriptableObject materialProfile;
+        [Tooltip("Changes to the profile for this body only.")]
+        public AgesWaterLookOverrides lookOverrides = AgesWaterLookOverrides.None;
 
         internal static readonly List<AgesWaterVolume> Active = new List<AgesWaterVolume>();
         internal bool Dirty = true;

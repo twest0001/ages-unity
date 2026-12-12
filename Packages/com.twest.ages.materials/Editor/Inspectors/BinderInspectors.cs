@@ -16,7 +16,8 @@ namespace Ages.Materials.Editor
             if (b.material == null && b.instanceAsset == null)
                 yield return AgesIssue.Warning("Assign a layered material or an instance asset.", b).At("material");
             else if (b.material != null && b.instanceAsset != null && b.instanceAsset.material != b.material)
-                yield return AgesIssue.Warning("The instance asset belongs to a different layered material.", b).At("instanceAsset");
+                yield return AgesIssue.Warning("The instance asset belongs to a different layered material.", b).At("instanceAsset")
+                    .WithFix("Use the instance asset's material", () => AgesUndo.Modify(b, "Use instance material", () => b.material = b.instanceAsset.material));
         }
     }
 
@@ -28,7 +29,7 @@ namespace Ages.Materials.Editor
         {
             var a = (AgesMaterialInstanceAsset)target;
             if (a.material == null)
-                yield return AgesIssue.Error("Assign the layered material this instance overrides.", a).At("material");
+                yield return AgesIssue.Error("Assign the layered material this instance overrides.", a).WithAssignOrCreateAsset<AgesLayeredMaterial>(a, "material");
         }
     }
 }

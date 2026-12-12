@@ -84,9 +84,9 @@ namespace Ages.Retarget.EditorTools
             if (rig.chains.Count == 0 && rig.goals.Count == 0)
                 yield return AgesIssue.Warning("No chains or goals yet. Create them from a Humanoid avatar or add them by hand.", rig);
             foreach (var duplicate in rig.chains.GroupBy(c => c.name).Where(g => g.Count() > 1))
-                yield return AgesIssue.Error($"Two chains are called '{duplicate.Key}'.", rig);
+                yield return AgesIssue.Error($"Two chains are called '{duplicate.Key}': rename one of them.", rig);
             foreach (var duplicate in rig.goals.GroupBy(g => g.name).Where(g => g.Count() > 1))
-                yield return AgesIssue.Error($"Two goals are called '{duplicate.Key}'.", rig);
+                yield return AgesIssue.Error($"Two goals are called '{duplicate.Key}': rename one of them.", rig);
             if (string.IsNullOrEmpty(rig.retargetRoot))
                 yield return AgesIssue.Info("No Retarget Root: set the pelvis before using this rig in a retargeter.", rig);
         }

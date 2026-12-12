@@ -122,7 +122,7 @@ namespace Ages.Stream.Editor
                 yield return AgesIssue.Warning("Pick the layout that the Scene Splitter wrote.", world).At("layout")
                     .WithFix("Open Scene Splitter", () => SceneSplitterWindow.Open());
             else if (!world.layout.IsCooked)
-                yield return AgesIssue.Error("The layout has no cooked data: split the scene again.", world).At("layout");
+                yield return AgesIssue.Error("The layout has no cooked data: open Window > AGES > Streaming > Scene Splitter and split the scene again.", world).At("layout");
         }
     }
 

@@ -27,11 +27,21 @@ namespace Ages.Rigvm.EditorTools
             for (int i = 0; i < asset.elements.Count; i++)
             {
                 var e = asset.elements[i];
-                if (string.IsNullOrEmpty(e.name)) yield return AgesIssue.Error($"Element {i} has no name.", asset);
-                else if (!seen.Add((e.kind, e.name))) yield return AgesIssue.Error($"Two {e.kind} elements are named {e.name}.", asset);
-                if (e.parent < -1 || e.parent >= i) yield return AgesIssue.Error($"{e.name}: the parent must be an earlier element.", asset);
+                if (string.IsNullOrEmpty(e.name)) yield return AgesIssue.Error($"Element {i} has no name: type a name for it in the hierarchy.", asset);
+                else if (!seen.Add((e.kind, e.name))) yield return AgesIssue.Error($"Two {e.kind} elements are named {e.name}: rename one of them.", asset);
+                if (e.parent < -1 || e.parent >= i)
+                {
+                    int at = i;
+                    yield return AgesIssue.Error($"{e.name}: the parent must be an earlier element.", asset)
+                        .WithFix("Make it a root element", () => AgesUndo.Modify(asset, "Fix element parent", () =>
+                        {
+                            var fixedElement = asset.elements[at];
+                            fixedElement.parent = -1;
+                            asset.elements[at] = fixedElement;
+                        }));
+                }
                 else if (e.kind == RigElementKind.Bone && e.parent >= 0 && asset.elements[e.parent].kind != RigElementKind.Bone)
-                    yield return AgesIssue.Error($"{e.name}: a bone's parent must be a bone.", asset);
+                    yield return AgesIssue.Error($"{e.name}: a bone's parent must be a bone: choose a bone as its parent.", asset);
             }
             if (asset.elements.Count == 0)
                 yield return AgesIssue.Info("The hierarchy is empty. Add a root bone, or import one from a skeleton.", asset);
@@ -46,9 +56,9 @@ namespace Ages.Rigvm.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var asset = (RigGraphAsset)target;
-            if (asset.hierarchy == null) yield return AgesIssue.Error("Assign a rig hierarchy.", asset);
+            if (asset.hierarchy == null) yield return AgesIssue.Error("Assign a rig hierarchy.", asset).WithAssignOrCreateAsset<RigHierarchyAsset>(asset, "hierarchy");
             if (asset.Program == null || asset.Program.Length == 0)
-                yield return AgesIssue.Warning("No compiled program (see RigGraphBuilder).", asset);
+                yield return AgesIssue.Warning("No compiled program: build the graph with the Rig Graph Builder, then reimport this asset.", asset);
         }
     }
 
@@ -58,12 +68,12 @@ namespace Ages.Rigvm.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var rig = (RigGraph)target;
-            if (rig.graph == null) { yield return AgesIssue.Error("Assign a rig program.", rig); yield break; }
+            if (rig.graph == null) { yield return AgesIssue.Error("Assign a rig program.", rig).WithAssignOrCreateAsset<RigGraphAsset>(rig, "graph"); yield break; }
             if (rig.graph.hierarchy == null) yield break;
             var names = new HashSet<string>(rig.GetComponentsInChildren<Transform>(true).Select(t => t.name));
             foreach (var e in rig.graph.hierarchy.elements)
                 if (e.kind == RigElementKind.Bone && !names.Contains(e.name))
-                    yield return AgesIssue.Error($"No child transform named {e.name}.", rig);
+                    yield return AgesIssue.Error($"No child transform named {e.name}: rename a child of this object to match, or remove the bone from the hierarchy.", rig);
         }
     }
 

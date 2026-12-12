@@ -46,7 +46,7 @@ namespace Ages.ManyLight.Editor
                 issues.Add(AgesIssue.Warning("No active AGES Many Lights feature on the URP renderers. Add it with Add Renderer Feature.", urp)
                     .WithFix("Add to default renderer", () => AgesFixes.AddRendererFeature(AgesFixes.DefaultRendererData(), typeof(AgesManyLightRendererFeature))));
             if (!SystemInfo.supportsComputeShaders)
-                issues.Add(AgesIssue.Error("This device has no compute shader support."));
+                issues.Add(AgesIssue.Error("This device has no compute shader support: use a graphics API with compute shaders (Vulkan, Direct3D 12 or Metal) in Player Settings."));
             if (!SystemInfo.supportsInlineRayTracing)
                 issues.Add(AgesIssue.Info("No inline ray tracing here: shadows come from screen traces only, so occluders outside the screen do not shadow."));
             return issues;

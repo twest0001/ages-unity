@@ -35,7 +35,7 @@ namespace Ages.Anim.EditorTools
         {
             if (skeleton == null)
             {
-                yield return AgesIssue.Error("Assign a skeleton.", character);
+                yield return AgesIssue.Error("Assign a skeleton.", character).WithAssignOrCreateAsset<AgesSkeleton>(character, "skeleton");
                 yield break;
             }
             if (!skeleton.IsCooked)

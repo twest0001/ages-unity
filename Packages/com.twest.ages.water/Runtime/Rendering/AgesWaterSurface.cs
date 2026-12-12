@@ -63,7 +63,9 @@ namespace Ages.Water
         AgesWaterGpuBody[] m_Bodies = new AgesWaterGpuBody[1];
         AgesWaterGpuWave[] m_Waves = new AgesWaterGpuWave[1];
         double[] m_Omega = new double[1];
-        GraphicsBuffer m_BodyBuffer, m_WaveBuffer;
+        GraphicsBuffer m_BodyBuffer, m_WaveBuffer, m_LookBuffer;
+        Vector4[] m_Looks = new Vector4[AgesWaterLook.Stride];
+        readonly List<AgesWaterVolume> m_LookVolumes = new List<AgesWaterVolume>();
         Texture2D m_Info;
         Vector4 m_InfoRect;
         Vector3 m_ZoneCenter;
@@ -82,6 +84,8 @@ namespace Ages.Water
 
         internal GraphicsBuffer WaveBuffer => m_WaveBuffer;
         internal GraphicsBuffer BodyBuffer => m_BodyBuffer;
+        /// <summary>One look per body (<see cref="AgesWaterLook.Stride"/> float4 each), by native body index.</summary>
+        internal GraphicsBuffer LookBuffer => m_LookBuffer;
         internal Texture2D Info => m_Info;
         internal Vector4 InfoRect => m_InfoRect;
         internal int DensityCount => Mathf.Clamp(lodCount, 1, 12);
@@ -98,6 +102,8 @@ namespace Ages.Water
         {
             m_BodyBuffer?.Release(); m_BodyBuffer = null;
             m_WaveBuffer?.Release(); m_WaveBuffer = null;
+            m_LookBuffer?.Release(); m_LookBuffer = null;
+            m_LookVolumes.Clear();
             foreach (var frame in m_Cameras.Values)
             {
                 frame.tiles?.Release();
@@ -110,15 +116,37 @@ namespace Ages.Water
             m_HasSurface = false;
         }
 
-        /// <summary>The look used this frame.</summary>
-        public AgesWaterMaterialProfile EffectiveProfile
+        /// <summary>The profile used by bodies that have none of their own: the surface's, else the defaults.</summary>
+        public AgesWaterMaterialProfile EffectiveProfile => profile != null ? profile : AgesWaterMaterialProfile.Default;
+
+        /// <summary>The profile of one body: its own, else <see cref="EffectiveProfile"/>.</summary>
+        public AgesWaterMaterialProfile ProfileOf(AgesWaterVolume volume) =>
+            volume != null && volume.materialProfile is AgesWaterMaterialProfile p && p != null ? p : EffectiveProfile;
+
+        /// <summary>Packs the look of every body into the buffer the shader reads (body index order).</summary>
+        void UpdateLooks()
         {
-            get
+            int count = Mathf.Max(m_BodyCount, 1);
+            if (m_Looks.Length < count * AgesWaterLook.Stride) m_Looks = new Vector4[count * AgesWaterLook.Stride];
+            for (int i = 0; i < count; ++i)
             {
-                if (profile != null) return profile;
-                foreach (var volume in AgesWaterVolume.Active)
-                    if (volume != null && volume.materialProfile is AgesWaterMaterialProfile p) return p;
-                return AgesWaterMaterialProfile.Default;
+                var volume = i < m_LookVolumes.Count ? m_LookVolumes[i] : null;
+                AgesWaterLook.Pack(ProfileOf(volume), volume != null ? volume.lookOverrides : AgesWaterLookOverrides.None, m_Looks, i);
+            }
+            Ensure(ref m_LookBuffer, m_Looks.Length, sizeof(Vector4));
+            m_LookBuffer.SetData(m_Looks, 0, 0, count * AgesWaterLook.Stride);
+        }
+
+        void MapLookVolumes(ref AgesWaterApi api, void* ctx, AgesWaterWorld world)
+        {
+            m_LookVolumes.Clear();
+            foreach (var volume in AgesWaterVolume.Active)
+            {
+                if (volume == null || volume.Body.id == 0) continue;
+                var info = new AgesWaterBodyInfo { size = (uint)sizeof(AgesWaterBodyInfo), version = AgesWaterH.AGES_WATER_BODY_INFO_VERSION };
+                if (api.body_info(ctx, world, volume.Body, &info) != AgesAbiH.AGES_OK) continue;
+                while (m_LookVolumes.Count <= info.body_index) m_LookVolumes.Add(null);
+                m_LookVolumes[(int)info.body_index] = volume;
             }
         }
 
@@ -141,6 +169,7 @@ namespace Ages.Water
             }
             if (!m_HasSurface || m_BodyCount == 0) return false;
             UpdateWaves();
+            UpdateLooks();
             return Select(camera, out frame);
         }
 
@@ -166,6 +195,7 @@ namespace Ages.Water
             };
             m_HasSurface = api.surface_build(ctx, world, &desc) == AgesAbiH.AGES_OK;
             ReadGpuData(ref api, ctx, world);
+            MapLookVolumes(ref api, ctx, world);
             BakeInfo(ref api, ctx, world);
         }
 

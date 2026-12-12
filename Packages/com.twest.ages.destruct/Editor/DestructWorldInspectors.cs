@@ -16,8 +16,9 @@ namespace Ages.Destruct.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var d = (AgesDestructible)target;
-            if (!d.collection) yield return AgesIssue.Error("No collection assigned.", d).At("collection");
-            else if (!d.collection.IsBuilt) yield return AgesIssue.Error("The collection is not built: select it and press Fracture.", d).At("collection");
+            if (!d.collection) yield return AgesIssue.Error("No collection assigned: choose a Destruct Collection asset.", d).WithAssignOrCreateAsset<DestructCollectionAsset>(d, "collection");
+            else if (!d.collection.IsBuilt) yield return AgesIssue.Error("The collection is not built: press Fracture on the collection.", d).At("collection")
+                .WithFix("Fracture the collection", () => CollectionBuilder.Build(d.collection));
         }
     }
 

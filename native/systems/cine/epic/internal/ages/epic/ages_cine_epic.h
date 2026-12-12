@@ -61,6 +61,17 @@ void ages_cine_epic_accum_add(ages_cine_epic_accum* accum, int32_t blend, double
 double ages_cine_epic_accum_resolve(const ages_cine_epic_accum* accum, const ages_cine_epic_override* overrides,
                                     uint32_t override_count, int32_t has_initial, double initial);
 
+/* Integer channels (MovieScenePiecewiseIntegerBlenderSystem): the same combine with every
+ * weighted contribution truncated to an integer, and the result truncated again. */
+void ages_cine_epic_int_accum_add(ages_cine_epic_accum* accum, int32_t blend, double value, float weight);
+double ages_cine_epic_int_accum_resolve(const ages_cine_epic_accum* accum, const ages_cine_epic_override* overrides,
+                                        uint32_t override_count, int32_t has_initial, double initial);
+/* Bool channels (MovieScenePiecewiseBoolBlenderSystem): contributors are ORed, weight is ignored. */
+double ages_cine_epic_bool_or(double accumulated, double contributor);
+/* Byte, enum and name channels step: the contributor with the highest order wins, and one that
+ * is easing in at zero weight does not count yet. Returns 1 when `candidate` replaces the pick. */
+int32_t ages_cine_epic_step_pick(int32_t has_pick, int32_t pick_order, int32_t order, float weight);
+
 /* ---- nested time (cine_time.cpp) ----------------------------------------- */
 typedef struct ages_cine_epic_transform {
     double  outer_start;  /* section start, outer ticks */

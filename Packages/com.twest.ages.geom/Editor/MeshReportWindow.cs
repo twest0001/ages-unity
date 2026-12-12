@@ -187,7 +187,7 @@ namespace Ages.Geometry.EditorTools
                                         bool selfIntersections)
         {
             if ((import.Warnings & GeometryWarnings.NonManifoldSplit) != 0)
-                yield return AgesIssue.Warning("Some edges are shared by more than two triangles (non-manifold).", target.Mesh);
+                yield return AgesIssue.Warning("Some edges are shared by more than two triangles (non-manifold): edit the mesh so each edge joins two triangles, or avoid boolean and volume operations on it.", target.Mesh);
             if (info.boundary_edge_count > 0)
                 yield return AgesIssue.Warning($"{check.boundary_loops} open boundary loop(s): booleans and volumes need a closed mesh.",
                                                target.Mesh).WithFix("Fill holes", () => Fix(new FillHolesStep()));
@@ -203,7 +203,7 @@ namespace Ages.Geometry.EditorTools
                 yield return AgesIssue.Warning("Triangles pass through each other.", target.Mesh)
                     .WithFix("Self union", () => Fix(new SelfUnionStep()));
             if ((check.problems & AgesGeomH.AGES_GEOM_PROBLEM_INVALID) != 0)
-                yield return AgesIssue.Error("The mesh failed an internal consistency check (see the Console).", target.Mesh);
+                yield return AgesIssue.Error("The mesh failed an internal consistency check: read the Console message, then re-export the mesh from its source application.", target.Mesh);
         }
 
         /// <summary>Runs one step (or just the import's cleanup) and puts the result back, with Undo.</summary>

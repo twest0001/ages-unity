@@ -43,7 +43,7 @@ namespace Ages.InputMapping.EditorTools
                 }
                 uint id = InputKeys.Id(m.key);
                 if (id != 0 && id != InputKeys.AnyId && !InputKeys.TryGet(id, out _))
-                    yield return AgesIssue.Error($"'{m.key}' is not a known key. Pick one from the list.", c);
+                    yield return AgesIssue.Error($"'{m.key}' is not a known key. Pick one from the list in that mapping.", c);
                 if (n < c.mappings.Count && !string.IsNullOrEmpty(m.key) && !seen.Add((m.action, m.key)))
                     yield return AgesIssue.Warning($"{m.action.name} is mapped to {m.key} twice.", c);
                 foreach (var i in Chain(c, m.modifiers?.Cast<object>(), m.triggers, m.action.valueType)) yield return i;
@@ -62,10 +62,11 @@ namespace Ages.InputMapping.EditorTools
                 yield return AgesIssue.Warning("Dead zone and scalar do nothing to a Bool value.", owner);
             foreach (var m in list.OfType<DeadZoneModifier>())
                 if (m.upperThreshold <= m.lowerThreshold)
-                    yield return AgesIssue.Error("A dead zone's upper threshold must be above its lower one.", owner);
+                    yield return AgesIssue.Error("A dead zone's upper threshold must be above its lower one.", owner)
+                    .WithFix("Set upper threshold to 1", () => AgesUndo.Modify(owner, "Fix dead zone", () => { m.lowerThreshold = Mathf.Clamp(m.lowerThreshold, 0f, 0.9f); m.upperThreshold = 1f; }));
             foreach (var t in triggers?.OfType<ChordTrigger>() ?? Enumerable.Empty<ChordTrigger>())
                 if (t.chordAction == null)
-                    yield return AgesIssue.Error("A chord trigger needs its chord action.", owner);
+                    yield return AgesIssue.Error("A chord trigger needs its chord action: assign the action that must be held, or remove the trigger.", owner);
         }
 
         [MenuItem("Tools/AGES/Input Mapping/Validate All")]

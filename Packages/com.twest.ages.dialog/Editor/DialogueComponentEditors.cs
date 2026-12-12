@@ -31,7 +31,7 @@ namespace Ages.Dialog.EditorTools
         {
             var runner = (DialogueRunner)target;
             if (runner.asset == null)
-                yield return AgesIssue.Warning("Assign a dialogue (Create > AGES > Dialogue > Dialogue).", runner).At("asset");
+                yield return AgesIssue.Warning("Assign a dialogue (Create > AGES > Dialogue > Dialogue).", runner).WithAssignOrCreateAsset<DialogueAsset>(runner, "asset");
             else if (!runner.asset.HasEntry(runner.entry))
             {
                 var issue = AgesIssue.Error($"'{runner.asset.name}' has no entry point '{runner.entry}'.", runner).At("entry");

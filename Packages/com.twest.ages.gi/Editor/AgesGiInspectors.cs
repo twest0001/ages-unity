@@ -42,7 +42,7 @@ namespace Ages.Gi.Editor
             var set = (AgesGICardSet)target;
             if (_count != null) _count.text = $"{set.CardCount} cards";
             if (set.mesh == null)
-                yield return AgesIssue.Error("No mesh assigned.", set).At("mesh");
+                yield return AgesIssue.Error("No mesh assigned: drag the mesh these cards are for into Mesh.", set).At("mesh");
             else if (set.IsStale)
                 yield return AgesIssue.Warning(set.CardCount == 0 ? "Not baked yet." : "The mesh changed since the cards were baked.", set)
                     .WithFix("Bake", () => Bake(set));
@@ -56,9 +56,9 @@ namespace Ages.Gi.Editor
         {
             var obj = (AgesGIObject)target;
             if (obj.Mesh == null)
-                yield return AgesIssue.Error("The MeshFilter has no mesh.", obj);
+                yield return AgesIssue.Error("The MeshFilter has no mesh: assign one, or remove this component.", obj);
             else if (obj.cardSet != null && obj.cardSet.mesh != obj.Mesh)
-                yield return AgesIssue.Warning("The card set was baked from a different mesh.", obj).At("cardSet");
+                yield return AgesIssue.Warning("The card set was baked from a different mesh: bake it again for this mesh, or assign the matching card set.", obj).At("cardSet");
             else if (obj.cardSet == null && !obj.Mesh.isReadable)
                 yield return AgesIssue.Warning("The mesh is not readable: players cannot build its cards. Create a card set.", obj)
                     .WithFix("Create Card Set", () => AgesGiMenus.CreateCardSet(obj));

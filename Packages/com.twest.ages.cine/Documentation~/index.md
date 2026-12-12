@@ -45,4 +45,4 @@ Package tests run from the Test Runner (**Window > General > Test Runner**) once
 
 ## Not yet
 
-A curve view with tangent handles, drag-and-drop of clips onto lanes, a Scene view overlay, animation layer masks and additive layers, light and material properties.
+Scrub preview outside Play mode, animation layer masks and additive layers, light and material properties.

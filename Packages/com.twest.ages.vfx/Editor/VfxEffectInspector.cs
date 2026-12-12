@@ -38,15 +38,16 @@ namespace Ages.Vfx.Editor
             {
                 if (e == null || !e.enabled) continue;
                 if (e.rateMax <= 0f && e.bursts.Count == 0)
-                    yield return AgesIssue.Warning($"{e.name}: no spawn rate and no bursts, so it emits nothing.", effect);
+                    yield return AgesIssue.Warning($"{e.name}: no spawn rate and no bursts, so it emits nothing: raise Rate, or add a burst.", effect);
                 if (e.renderer == VfxRenderer.Mesh && e.mesh == null)
-                    yield return AgesIssue.Error($"{e.name}: mesh renderer without a mesh.", effect);
+                    yield return AgesIssue.Error($"{e.name}: mesh renderer without a mesh: assign a Mesh, or choose another renderer type.", effect);
                 if (e.rateMax * e.lifetimeMax > e.maxParticles)
                     yield return AgesIssue.Warning(
                         $"{e.name}: about {Mathf.CeilToInt(e.rateMax * e.lifetimeMax)} live particles at full rate, " +
-                        $"above Max Particles ({e.maxParticles}).", effect);
+                        $"above Max Particles ({e.maxParticles}).", effect)
+                        .WithFix("Raise Max Particles to fit", () => AgesUndo.Modify(effect, "Raise max particles", () => e.maxParticles = Mathf.Min(1048576, Mathf.CeilToInt(e.rateMax * e.lifetimeMax))));
                 if (e.simulation == VfxSimTarget.Gpu && !SystemInfo.supportsComputeShaders)
-                    yield return AgesIssue.Warning($"{e.name}: this device has no compute shaders.", effect);
+                    yield return AgesIssue.Warning($"{e.name}: this device has no compute shaders: set Simulation to CPU, or use a graphics API with compute shaders.", effect);
             }
         }
     }

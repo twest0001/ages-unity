@@ -22,7 +22,8 @@ namespace Ages.Nav.Editor
                 yield return issue;
             }
             if (w.data != null && w.data.agentType != null && w.data.agentType != w.agentType)
-                yield return AgesIssue.Warning("The NavData was baked for another agent type.", w).At("data");
+                yield return AgesIssue.Warning("The NavData was baked for another agent type: bake it again for this one, or use the data's agent type.", w).At("data")
+                    .WithFix("Use the data's agent type", () => AgesUndo.Modify(w, "Set agent type", () => w.agentType = w.data.agentType));
         }
 
         public static IEnumerable<AgesIssue> Surface(NavSurface s)
@@ -32,7 +33,7 @@ namespace Ages.Nav.Editor
                     .WithFix("Add one here", () => Undo.AddComponent<NavWorld>(s.gameObject));
             if (s.collectFrom == NavCollectFrom.Children && s.source == NavGeometrySource.RenderMeshes &&
                 s.GetComponentInChildren<MeshFilter>() == null)
-                yield return AgesIssue.Warning("No meshes under this surface.", s).At("collectFrom");
+                yield return AgesIssue.Warning("No meshes under this surface: add mesh objects below it, or change Collect From.", s).At("collectFrom");
         }
 
         public static IEnumerable<AgesIssue> Agent(NavAgent a)

@@ -18,7 +18,7 @@ namespace Ages.Crowd.EditorTools
             var w = (CrowdWorld)target;
             if (!w.graph) yield return AgesIssue.Error("No lane graph assigned: agents have nowhere to walk.", w).At("graph")
                 .WithFix("Create lane graph", () => AgesFixes.Assign(w, "graph", AgesFixes.CreateAsset<LaneGraphAsset>("Crowd")));
-            else if (!w.graph.IsCooked) yield return AgesIssue.Warning("The lane graph is empty: bake a Lane Graph Builder into it.", w).At("graph");
+            else if (!w.graph.IsCooked) yield return AgesIssue.Warning("The lane graph is empty: select a Lane Graph Builder in the scene and press Bake to fill it.", w).At("graph");
         }
     }
 
@@ -68,7 +68,7 @@ namespace Ages.Crowd.EditorTools
         {
             var g = (LaneGate)target;
             if (!g.world) yield return AgesIssue.Error("No crowd world assigned.", g).WithAssignOrCreateInScene<CrowdWorld>(g, "world");
-            if (!g.builder && !g.shape) yield return AgesIssue.Warning("Neither a lane graph builder nor a lane shape is assigned: the gate has no lane.", g).At("shape");
+            if (!g.builder && !g.shape) yield return AgesIssue.Warning("Neither a lane graph builder nor a lane shape is assigned: the gate has no lane. Assign one of them in the Builder or Shape field.", g).At("shape");
         }
     }
 }

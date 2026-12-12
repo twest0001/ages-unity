@@ -33,7 +33,8 @@ namespace Ages.Wind.Editor
             if (s.maxGust < s.minGust)
                 yield return AgesIssue.Error("Maximum gust is below minimum gust.", s).At("maxGust")
                     .WithFix("Set max to min", () => AgesUndo.Modify(s, "Fix gust range", () => s.maxGust = s.minGust));
-            if (s.type == WindSource.SourceType.Point && s.radius <= 0f) yield return AgesIssue.Warning("A point source with radius zero affects nothing.", s).At("radius");
+            if (s.type == WindSource.SourceType.Point && s.radius <= 0f) yield return AgesIssue.Warning("A point source with radius zero affects nothing.", s).At("radius")
+                    .WithFix("Set radius to 8 m", () => AgesUndo.Modify(s, "Set source radius", () => s.radius = 8f));
         }
 
         void OnSceneGUI()
@@ -143,7 +144,7 @@ namespace Ages.Wind.Editor
             if (e.types == null) yield break;
             for (int i = 0; i < e.types.Length; i++)
                 if (e.types[i] != null && !e.types[i].species)
-                    yield return AgesIssue.Error($"Foliage type {i} has no wind species.", e).At("types");
+                    yield return AgesIssue.Error($"Foliage type {i} has no wind species: assign a Wind Species to that type.", e).At("types");
         }
     }
 
@@ -197,7 +198,8 @@ namespace Ages.Wind.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var f = (WindForce)target;
-            if (f.radius <= 0f) yield return AgesIssue.Warning("Radius is zero: the force reaches nothing.", f).At("radius");
+            if (f.radius <= 0f) yield return AgesIssue.Warning("Radius is zero: the force reaches nothing.", f).At("radius")
+                .WithFix("Set radius to 8 m", () => AgesUndo.Modify(f, "Set force radius", () => f.radius = 8f));
         }
     }
 }

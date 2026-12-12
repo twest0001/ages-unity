@@ -62,7 +62,7 @@ namespace Ages.Replay.Editor.Ngo
         {
             var source = (NgoReplaySource)target;
             if (source.networkManager == null && Object.FindAnyObjectByType<NetworkManager>() == null)
-                yield return AgesIssue.Warning("No NetworkManager in the open scenes; the source records nothing without one.", source);
+                yield return AgesIssue.Warning("No NetworkManager in the open scenes; the source records nothing without one. Add a Network Manager object.", source);
         }
     }
 
@@ -91,7 +91,7 @@ namespace Ages.Replay.Editor.Ngo
             var mirror = (NgoNetworkVariableMirror)target;
             foreach (var name in mirror.behaviourTypes)
                 if (Type.GetType(name) == null)
-                    yield return AgesIssue.Error($"{name} no longer exists. Regenerate this proxy from the catalog.", mirror);
+                    yield return AgesIssue.Error($"{name} no longer exists: regenerate this proxy from the catalog (Generate proxies on the catalog).", mirror);
         }
     }
 }

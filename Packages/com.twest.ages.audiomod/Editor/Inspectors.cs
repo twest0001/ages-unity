@@ -25,7 +25,7 @@ namespace Ages.AudioMod.EditorTools
     {
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
-            if (((ControlBus)target).parameter == null) yield return AgesIssue.Error("The bus has no parameter.", target);
+            if (((ControlBus)target).parameter == null) yield return AgesIssue.Error("The bus has no parameter: choose the Parameter this bus controls.", target).At("parameter");
         }
     }
 
@@ -35,13 +35,16 @@ namespace Ages.AudioMod.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var patch = (ModulationPatch)target;
-            if (patch.parameter == null) yield return AgesIssue.Error("The patch has no parameter.", target);
+            if (patch.parameter == null) yield return AgesIssue.Error("The patch has no parameter: choose the Parameter this patch drives.", target).At("parameter");
             if (patch.inputs.Count > AgesAudiomodH.AGES_AM_MAX_PATCH_INPUTS)
-                yield return AgesIssue.Error($"At most {AgesAudiomodH.AGES_AM_MAX_PATCH_INPUTS} inputs.", target);
+                yield return AgesIssue.Error($"At most {AgesAudiomodH.AGES_AM_MAX_PATCH_INPUTS} inputs.", target)
+                    .WithFix($"Keep the first {AgesAudiomodH.AGES_AM_MAX_PATCH_INPUTS}", () => AgesUndo.Modify(target, "Trim patch inputs",
+                        () => patch.inputs.RemoveRange((int)AgesAudiomodH.AGES_AM_MAX_PATCH_INPUTS, patch.inputs.Count - (int)AgesAudiomodH.AGES_AM_MAX_PATCH_INPUTS)));
             foreach (var input in patch.inputs)
-                if (input.bus == null) yield return AgesIssue.Error("An input has no bus.", target);
+                if (input.bus == null) yield return AgesIssue.Error("An input has no bus: choose a Control Bus in it or remove the input.", target)
+                    .WithFix("Remove inputs without a bus", () => AgesUndo.Modify(target, "Remove empty inputs", () => patch.inputs.RemoveAll(i => i.bus == null)));
                 else if (patch.parameter != null && input.bus.parameter != null && input.bus.parameter.kind != patch.parameter.kind)
-                    yield return AgesIssue.Warning($"Bus '{input.bus.name}' is a different kind of parameter.", input.bus);
+                    yield return AgesIssue.Warning($"Bus '{input.bus.name}' is a different kind of parameter than the patch: use a bus of the same kind or change the patch parameter.", input.bus);
         }
     }
 
@@ -51,9 +54,10 @@ namespace Ages.AudioMod.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var mix = (BusMix)target;
-            if (mix.stages.Count == 0) yield return AgesIssue.Warning("A mix without stages does nothing.", target);
+            if (mix.stages.Count == 0) yield return AgesIssue.Warning("A mix without stages does nothing: add a stage with a Control Bus.", target);
             foreach (var stage in mix.stages)
-                if (stage.bus == null) yield return AgesIssue.Error("A stage has no bus.", target);
+                if (stage.bus == null) yield return AgesIssue.Error("A stage has no bus: choose a Control Bus in it or remove the stage.", target)
+                    .WithFix("Remove stages without a bus", () => AgesUndo.Modify(target, "Remove empty stages", () => mix.stages.RemoveAll(s => s.bus == null)));
                 else if (stage.attackTime <= 0f) yield return AgesIssue.Info($"'{stage.bus.name}' jumps (zero attack).", target);
         }
     }
@@ -64,10 +68,11 @@ namespace Ages.AudioMod.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var palette = (AmbiencePalette)target;
-            if (palette.entries.Count == 0) yield return AgesIssue.Warning("The palette is empty.", target);
+            if (palette.entries.Count == 0) yield return AgesIssue.Warning("The palette is empty: add an entry with an ambience layer.", target);
             foreach (var entry in palette.entries)
-                if (entry.layer == null) yield return AgesIssue.Error("An entry has no layer.", target);
-                else if (entry.layer.clip == null) yield return AgesIssue.Error($"Layer '{entry.layer.name}' has no clip.", entry.layer);
+                if (entry.layer == null) yield return AgesIssue.Error("An entry has no layer: choose a layer in it or remove the entry.", target)
+                    .WithFix("Remove entries without a layer", () => AgesUndo.Modify(target, "Remove empty entries", () => palette.entries.RemoveAll(e => e.layer == null)));
+                else if (entry.layer.clip == null) yield return AgesIssue.Error($"Layer '{entry.layer.name}' has no clip: open the layer and assign an Audio Clip.", entry.layer);
         }
     }
 

@@ -39,6 +39,31 @@ namespace Ages.Water
         [Min(0.01f), Tooltip("Foam appears where the water is shallower than this, m.")] public float foamDepth = 0.35f;
         [Tooltip("Foam appears on wave crests higher than this above the water level, m.")] public float foamWaveHeight = 0.8f;
 
+        [Header("Rivers")]
+        [Range(0f, 4f), Tooltip("How fast ripples travel with the current compared with the flow speed. 1 moves them with the water.")]
+        public float flowRippleSpeed = 1f;
+        [Range(1f, 6f), Tooltip("How much ripples stretch along the current in fast water. 1 leaves them round.")]
+        public float flowStretch = 2.5f;
+
+        [Header("Caustics")]
+        [Tooltip("Moving bright patterns of focused light on whatever lies under shallow water.")]
+        public bool caustics = true;
+        [Range(0f, 8f), Tooltip("Brightness of the caustics.")] public float causticStrength = 2.5f;
+        [Min(0.05f), Tooltip("Caustic patterns per meter.")] public float causticScale = 0.5f;
+        [Min(0f), Tooltip("How fast the caustics move.")] public float causticSpeed = 0.6f;
+        [Min(0.1f), Tooltip("Depth in meters under the surface where the caustics have faded to about a third.")]
+        public float causticDepth = 6f;
+
+        [Header("Screen-space reflections")]
+        [Tooltip("Reflect what is on screen (boats, shores, buildings). Anything off screen falls back to the environment probe.")]
+        public bool screenSpaceReflections = true;
+        [Range(0f, 1f), Tooltip("How much of the screen reflection replaces the probe reflection where it hits.")]
+        public float reflectionStrength = 1f;
+        [Min(1f), Tooltip("Farthest a reflection ray travels, m.")] public float reflectionDistance = 60f;
+        [Range(4, 48), Tooltip("Steps along the ray. More is accurate but costs more.")] public int reflectionSteps = 24;
+        [Min(0.01f), Tooltip("How much deeper than the visible surface a ray may be and still count as a hit, m.")]
+        public float reflectionThickness = 1.2f;
+
         [Header("Underwater")]
         [Min(1f), Tooltip("Farthest distance seen underwater, m.")] public float underwaterVisibility = 120f;
 

@@ -16,7 +16,7 @@ namespace Ages.Cloth.EditorTools
             var issues = new List<AgesIssue>();
             if (!asset)
             {
-                issues.Add(AgesIssue.Error("There is no cloth asset."));
+                issues.Add(AgesIssue.Error("There is no cloth asset: select one in the Project window."));
                 return issues;
             }
             void Error(string m) => issues.Add(AgesIssue.Error($"{asset.name}: {m}", asset));
@@ -193,10 +193,10 @@ namespace Ages.Cloth.EditorTools
                 issues.AddRange(Check(cloth.asset));
                 var smr = cloth.Renderer;
                 if (smr.sharedMesh && cloth.asset.sourceMesh && smr.sharedMesh != cloth.asset.sourceMesh)
-                    issues.Add(AgesIssue.Warning("The renderer's mesh is not the one this asset was made from.", cloth));
+                    issues.Add(AgesIssue.Warning("The renderer's mesh is not the one this asset was made from: assign the matching mesh to the renderer, or build the cloth asset again from this renderer.", cloth));
                 var names = new HashSet<string>(smr.bones.Where(b => b).Select(b => b.name));
                 var missing = smr.bones.Length == 0 ? null : cloth.asset.boneNames.FirstOrDefault(n => !names.Contains(n));
-                if (missing != null) issues.Add(AgesIssue.Error($"The skeleton has no bone named '{missing}'.", cloth));
+                if (missing != null) issues.Add(AgesIssue.Error($"The skeleton has no bone named '{missing}': use the skeleton the cloth asset was built for, or build the asset again.", cloth));
             }
             if (cloth.settings) issues.AddRange(Check(cloth.settings));
             foreach (var s in cloth.shapes)

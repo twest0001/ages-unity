@@ -45,7 +45,7 @@ namespace Ages.Deform.Editor
             foreach (var g in asset.graphs)
             {
                 var names = new HashSet<string>(g.nodes.Select(n => n.name));
-                if (g.nodes.Count == 0) yield return AgesIssue.Warning($"Graph '{g.name}' has no nodes.", asset);
+                if (g.nodes.Count == 0) yield return AgesIssue.Warning($"Graph '{g.name}' has no nodes: open the graph and add nodes.", asset);
                 foreach (var l in g.links)
                 {
                     if (!names.Contains(l.fromNode) || !names.Contains(l.toNode))
@@ -75,9 +75,9 @@ namespace Ages.Deform.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var p = (DeformerProgramAsset)target;
-            if (p.blob == null || p.blob.Length == 0) yield return AgesIssue.Error("No program blob: cook the deformer graph that produces this asset.", p);
+            if (p.blob == null || p.blob.Length == 0) yield return AgesIssue.Error("No program blob: reimport the deformer graph that produces this asset, then check the Console for errors.", p);
             if (p.kernels == null || p.kernels.Length == 0 || p.kernels.Any(k => !k))
-                yield return AgesIssue.Error("A kernel compute shader is missing: cook the graph again.", p).At("kernels");
+                yield return AgesIssue.Error("A kernel compute shader is missing: reimport the deformer graph so its kernels are made again.", p).At("kernels");
         }
     }
 }

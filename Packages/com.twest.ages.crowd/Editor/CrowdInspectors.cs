@@ -38,7 +38,7 @@ namespace Ages.Crowd.EditorTools
                 yield return AgesIssue.Info("Walk speed is zero: the library default speed is used.", t).At("walkSpeed")
                     .WithFix("Set 1.4 m/s", () => AgesUndo.Modify(t, "Set walk speed", () => t.walkSpeed = 1.4f));
             if (t.representation == null || t.representation.Length == 0)
-                yield return AgesIssue.Warning("No representation list: agents are never shown.", t).At("representation");
+                yield return AgesIssue.Warning("No representation list: agents are never shown. Add at least one entry to the Representation list.", t).At("representation");
         }
     }
 
@@ -66,11 +66,11 @@ namespace Ages.Crowd.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var p = (LaneProfile)target;
-            if (p.lanes == null || p.lanes.Count == 0) yield return AgesIssue.Error("A profile needs at least one lane.", p).At("lanes");
+            if (p.lanes == null || p.lanes.Count == 0) yield return AgesIssue.Error("A profile needs at least one lane: add a lane to the Lanes list.", p).At("lanes");
             else
                 for (int i = 0; i < p.lanes.Count; i++)
                 {
-                    if (p.lanes[i].width < 0.01f) yield return AgesIssue.Error($"Lane {i} is narrower than 1 cm.", p).At("lanes");
+                    if (p.lanes[i].width < 0.01f) yield return AgesIssue.Error($"Lane {i} is narrower than 1 cm: set its width to at least 0.01 m.", p).At("lanes");
                     if (p.lanes[i].direction == LaneDirection.None) yield return AgesIssue.Info($"Lane {i} has no direction: it is closed to walkers.", p).At("lanes");
                 }
         }
@@ -95,7 +95,7 @@ namespace Ages.Crowd.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var a = (LaneGraphAsset)target;
-            if (!a.IsCooked) yield return AgesIssue.Warning("No data: bake a Lane Graph Builder into this asset.", a);
+            if (!a.IsCooked) yield return AgesIssue.Warning("No data: select a Lane Graph Builder in the scene and press Bake to fill this asset.", a);
         }
     }
 
@@ -128,9 +128,9 @@ namespace Ages.Crowd.EditorTools
                 yield return issue;
             }
             if ((p.instanceMesh != null) != (p.instanceMaterial != null))
-                yield return AgesIssue.Warning("Instancing needs both a mesh and a material.", p).At("instanceMesh");
+                yield return AgesIssue.Warning("Instancing needs both a mesh and a material: assign the missing one, or clear the other.", p).At("instanceMesh");
             if (!p.highPrefab && !p.lowPrefab && !p.instanceMesh)
-                yield return AgesIssue.Warning("No prefab and no instance mesh: agents have nothing to show.", p);
+                yield return AgesIssue.Warning("No prefab and no instance mesh: agents have nothing to show. Assign a High Prefab, a Low Prefab, or an Instance Mesh with a material.", p);
         }
     }
 }

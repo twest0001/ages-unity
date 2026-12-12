@@ -39,11 +39,23 @@ namespace Ages.Water.Editor
                             }
                             v.MarkDirty();
                         }));
+                else if (v.points.All(p => Mathf.Abs(p.velocity) < 1e-3f))
+                    yield return AgesIssue.Warning($"'{v.name}' has no flow: its ripples and foam do not move along the river.", v).WithFix("Set flow to 2 m/s", () =>
+                        AgesUndo.Modify(v, "Set river flow", () =>
+                        {
+                            for (int i = 0; i < v.points.Count; ++i)
+                            {
+                                var p = v.points[i];
+                                p.velocity = 2f;
+                                v.points[i] = p;
+                            }
+                            v.MarkDirty();
+                        }));
             }
             else
             {
                 if (SelfIntersects(v.points))
-                    yield return AgesIssue.Error($"The outline of '{v.name}' crosses itself. Move its points.", v);
+                    yield return AgesIssue.Error($"The outline of '{v.name}' crosses itself: drag its points in the Scene view until the lines no longer cross.", v);
                 if (v.heightmap == null)
                 {
                     var terrain = TerrainUnder(v);

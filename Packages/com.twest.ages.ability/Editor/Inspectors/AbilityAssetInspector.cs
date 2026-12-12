@@ -148,7 +148,7 @@ namespace Ages.Ability.EditorTools
             var names = new HashSet<string>(schemas.SelectMany(s => s.attributes).Select(a => a.name), StringComparer.Ordinal);
             foreach (var m in effect.modifiers.Select(m => m.attribute).Distinct())
             {
-                if (string.IsNullOrEmpty(m)) yield return AgesIssue.Error("A modifier names no attribute", effect).At("modifiers");
+                if (string.IsNullOrEmpty(m)) yield return AgesIssue.Error("A modifier names no attribute: pick one in Modifiers or remove the modifier", effect).At("modifiers");
                 else if (!names.Contains(m))
                 {
                     var issue = AgesIssue.Warning($"No attribute schema has '{m}'", effect).At("modifiers");

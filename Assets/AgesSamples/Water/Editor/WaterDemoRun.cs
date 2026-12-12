@@ -356,6 +356,14 @@ namespace Ages.Samples.Water.EditorTools
             river.points.Clear();
             foreach (var p in RiverPath) river.points.Add(new WaterPoint { position = p, width = 9f, depth = 2.5f, velocity = 3f });
             river.heightmap = map;
+            // The river has its own look: greener and murkier than the lake, with streaming ripples.
+            var riverLook = ScriptableObject.CreateInstance<AgesWaterMaterialProfile>();
+            riverLook.scattering = new Color(0.03f, 0.075f, 0.04f);
+            riverLook.absorption = new Color(0.3f, 0.12f, 0.2f);
+            riverLook.rippleStrength = 0.12f;
+            riverLook.flowStretch = 3f;
+            AssetDatabase.CreateAsset(riverLook, Folder + "/WaterDemoRiverLook.asset");
+            river.materialProfile = riverLook;
         }
 
         static void Light(AgesBuoyancy b, float damping, float damping2)

@@ -82,3 +82,55 @@ extern "C" double ages_cine_epic_accum_resolve(const ages_cine_epic_accum* accum
     }
     return apply_overrides(result, overrides, override_count);
 }
+
+// Integer channels. Each weighted contribution is truncated to an integer as in
+// FIntegerAccumulationTask, and the combined value is truncated again.
+extern "C" void ages_cine_epic_int_accum_add(ages_cine_epic_accum* accum, int32_t blend, double value, float weight)
+{
+    const double part = double(int64_t(value * weight));
+    switch (blend) {
+    case AGES_CINE_BLEND_RELATIVE:
+        accum->relative_total += part;
+        accum->relative_weight += weight;
+        break;
+    case AGES_CINE_BLEND_ADDITIVE:
+    case AGES_CINE_BLEND_ADDITIVE_FROM_BASE:
+        accum->additive_total += part;
+        accum->additive_weight += weight;
+        break;
+    default:
+        accum->absolute_total += part;
+        accum->absolute_weight += weight;
+        break;
+    }
+}
+
+extern "C" double ages_cine_epic_int_accum_resolve(const ages_cine_epic_accum* accum,
+                                                   const ages_cine_epic_override* overrides, uint32_t override_count,
+                                                   int32_t has_initial, double initial)
+{
+    ages_cine_epic_accum a = *accum;
+    a.absolute_total = double(int64_t(a.absolute_total));
+    a.relative_total = double(int64_t(a.relative_total));
+    a.additive_total = double(int64_t(a.additive_total));
+    double r = ages_cine_epic_accum_resolve(&a, nullptr, 0, has_initial, initial);
+    r = double(int64_t(r));
+    for (uint32_t i = 0; i < override_count; ++i) {
+        const ages_cine_epic_override& o = overrides[i];
+        if (o.additive) r += double(int64_t(o.value * o.weight));
+        else if (o.weight >= 1.0) r = o.value;
+        else r = double(int64_t(r * (1.0 - o.weight) + o.value * o.weight));
+    }
+    return r;
+}
+
+extern "C" double ages_cine_epic_bool_or(double accumulated, double contributor)
+{
+    return (accumulated != 0.0 || contributor != 0.0) ? 1.0 : 0.0;
+}
+
+extern "C" int32_t ages_cine_epic_step_pick(int32_t has_pick, int32_t pick_order, int32_t order, float weight)
+{
+    if (weight <= 0.f) return 0;
+    return !has_pick || order >= pick_order;
+}

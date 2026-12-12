@@ -122,32 +122,33 @@ namespace Ages.Envq.EditorTools
         public static List<AgesIssue> Problems(AgesEnvQuery query)
         {
             var issues = new List<AgesIssue>();
-            if (query.options.Count == 0) issues.Add(AgesIssue.Warning("Add at least one option.", query));
+            if (query.options.Count == 0) issues.Add(AgesIssue.Warning("Add at least one option: press + in the Options list and choose a generator.", query));
             if (query.options.Count > AgesEnvqDefsH.AGES_ENVQ_MAX_OPTIONS)
-                issues.Add(AgesIssue.Error($"At most {AgesEnvqDefsH.AGES_ENVQ_MAX_OPTIONS} options.", query));
+                issues.Add(AgesIssue.Error($"At most {AgesEnvqDefsH.AGES_ENVQ_MAX_OPTIONS} options.", query)
+                    .WithFix($"Keep the first {AgesEnvqDefsH.AGES_ENVQ_MAX_OPTIONS}", () => AgesUndo.Modify(query, "Trim query options", () => query.options.RemoveRange((int)AgesEnvqDefsH.AGES_ENVQ_MAX_OPTIONS, query.options.Count - (int)AgesEnvqDefsH.AGES_ENVQ_MAX_OPTIONS))));
             int tests = 0;
             foreach (var option in query.options)
             {
                 if (option.generator == null)
                 {
-                    issues.Add(AgesIssue.Warning($"{option.name}: pick a generator.", query));
+                    issues.Add(AgesIssue.Warning($"{option.name}: pick a generator in the option.", query));
                     continue;
                 }
                 foreach (var p in option.generator.Problems())
                     issues.Add(AgesIssue.Warning($"{option.name}: {p}", query));
                 foreach (var test in option.tests)
                 {
-                    if (test == null) { issues.Add(AgesIssue.Error($"{option.name}: a test has no type.", query)); continue; }
+                    if (test == null) { issues.Add(AgesIssue.Error($"{option.name}: a test has no type: choose a test type or remove the test.", query)); continue; }
                     if (!test.enabled) continue;
                     tests++;
                     string label = $"{option.name}, {ObjectNames.NicifyVariableName(test.GetType().Name)}";
                     if (test.ItemTypes != null && Array.IndexOf(test.ItemTypes, option.generator.ItemType) < 0)
-                        issues.Add(AgesIssue.Error($"{label}: does not accept {option.generator.ItemType} items.", query));
+                        issues.Add(AgesIssue.Error($"{label}: does not accept {option.generator.ItemType} items: remove the test or change the option's generator.", query));
                     foreach (var p in test.Problems()) issues.Add(AgesIssue.Warning($"{label}: {p}", query));
                 }
             }
             if (tests > AgesEnvqDefsH.AGES_ENVQ_MAX_TESTS)
-                issues.Add(AgesIssue.Error($"At most {AgesEnvqDefsH.AGES_ENVQ_MAX_TESTS} tests in one query.", query));
+                issues.Add(AgesIssue.Error($"At most {AgesEnvqDefsH.AGES_ENVQ_MAX_TESTS} tests in one query: remove or disable some tests.", query));
             return issues;
         }
 

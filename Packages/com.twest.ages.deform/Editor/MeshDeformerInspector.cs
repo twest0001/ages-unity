@@ -18,7 +18,7 @@ namespace Ages.Deform.Editor
             var d = (MeshDeformer)target;
             var so = new SerializedObject(d);
             if (!so.FindProperty("deformer").objectReferenceValue)
-                yield return AgesIssue.Error("No deformer program assigned: cook a deformer graph and assign the result.", d).At("deformer");
+                yield return AgesIssue.Error("No deformer program assigned: create a deformer graph, then assign the program it makes to Deformer.", d).At("deformer");
         }
     }
 }
