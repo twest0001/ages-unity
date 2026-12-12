@@ -72,6 +72,9 @@ CATEGORY = {
     "com.twest.ages.move.netcode": "Netcode",
     "com.twest.ages.replay": "Netcode",
     "com.twest.ages.geom": "Tools",
+    "com.twest.ages.sockets": "Tools",
+    "com.twest.ages.props": "Tools",
+    "com.twest.ages.neighborhood": "Tools",
 }
 
 # Sentences that are legal boilerplate, not a description.

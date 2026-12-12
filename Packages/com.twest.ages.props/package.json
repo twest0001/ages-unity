@@ -1,0 +1,16 @@
+{
+  "name": "com.twest.ages.props",
+  "version": "0.1.0",
+  "displayName": "AGES Prop Tagger",
+  "description": "Mark props with physics weight from size and material presets, wind-liftable behaviour that follows AGES Wind, breakable props (AGES Destruction or joints that snap under force), and funny display names, with a window that tags a whole folder or selection using sensible guesses. AGES's own code (MIT), no Unreal Engine code.",
+  "unity": "6000.7",
+  "license": "MIT",
+  "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
+    "com.unity.modules.physics": "1.0.0"
+  },
+  "author": {
+    "name": "Tanner West"
+  }
+}

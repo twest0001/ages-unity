@@ -17,7 +17,7 @@ PKGS = ROOT / "Packages"
 EULA = "LICENSE-UnrealEngine-EULA.md"
 MARK = "<!-- ages-legal-notice -->"
 DISCLOSURE = "Independently maintained fork of Unreal Engine systems, not affiliated with or endorsed by Epic Games."
-NO_EULA_OK = {"com.twest.ages.editor", "com.twest.virtualgeometry"}  # no derived code, no Epic-derived binaries
+NO_EULA_OK = {"com.twest.ages.editor", "com.twest.virtualgeometry", "com.twest.ages.sockets", "com.twest.ages.props", "com.twest.ages.neighborhood"}  # no derived code, no Epic-derived binaries
 
 DISCLAIMER = (
     "**No representations or warranties.** The Unreal Engine technology in this package is provided \"as is\" and use is at "

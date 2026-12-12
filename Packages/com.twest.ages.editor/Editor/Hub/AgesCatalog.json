@@ -530,6 +530,23 @@
       "sampleMenu": "Tools/AGES/Navigation/Create Sample Scene"
     },
     {
+      "name": "com.twest.ages.neighborhood",
+      "displayName": "AGES Neighborhood",
+      "description": "House and street kit builder: assemble houses from modular walls, roofs, windows, doors, garages, fences, yards, trees and power poles",
+      "category": "Tools",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor",
+        "com.twest.ages.sockets"
+      ],
+      "gettingStarted": "1. Choose GameObject > AGES > Neighborhood > Small Street, or open Window > AGES > Neighborhood > Neighborhood Builder. 2. Set the seed, streets and lots per side, and press Generate (one Undo step). 3. Open Window > AGES > Interaction Sockets > Socket Browser to see the sockets the kit placed.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.neighborhood/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
+    },
+    {
       "name": "com.twest.ages.netcode",
       "displayName": "AGES Netcode Base",
       "description": "Shared networking base for AGES systems with client prediction (abilities, character movement): link abstraction, Netcode for GameObjects adapter",
@@ -605,6 +622,22 @@
       "gettingStarted": "Histogram auto exposure, local exposure and lens flares for URP. To start, add its components from GameObject > AGES > Post or Add Component > AGES > Post; create its assets from Assets > Create > AGES > Post.",
       "docsPath": "Documentation~/index.md",
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.post/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
+    },
+    {
+      "name": "com.twest.ages.props",
+      "displayName": "AGES Prop Tagger",
+      "description": "Mark props with physics weight from size and material presets, wind-liftable behaviour that follows AGES Wind",
+      "category": "Tools",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ],
+      "gettingStarted": "1. Select props in the scene or Project window and open Window > AGES > Prop Tagger > Prop Tagger. 2. Press Use selection (or choose a folder and press Plan folder) and check the guessed material, flags and names. 3. Press Apply tags: one Undo step for scene objects, saved prefabs for assets.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.props/Documentation~/index.md",
       "hasSamples": false,
       "sampleMenu": ""
     },
@@ -719,6 +752,22 @@
       "gettingStarted": "World objects that advertise slots agents find, claim, use and release. To start, add its components from GameObject > AGES > Smart Objects or Add Component > AGES > Smart Objects; create its assets from Assets > Create > AGES > Smart Objects; open its windows from Window > AGES > Smart Objects.",
       "docsPath": "README.md",
       "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.smartobjects/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
+    },
+    {
+      "name": "com.twest.ages.sockets",
+      "displayName": "AGES Interaction Sockets",
+      "description": "Small general interaction-socket system: named attach points on any object (board spots, tarp anchors, tie-downs, drains) that items can find",
+      "category": "Tools",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ],
+      "gettingStarted": "1. Select an object and add Component > AGES > Interaction Sockets > Interaction Socket. 2. Give it a type such as window.board; the inspector lists the types in use. 3. In code, InteractionSockets.FindNearest(type, position, radius) returns the nearest free socket and TryAttach claims it. Window > AGES > Interaction Sockets > Socket Browser lists every socket in the open scenes.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.sockets/Documentation~/index.md",
       "hasSamples": false,
       "sampleMenu": ""
     },

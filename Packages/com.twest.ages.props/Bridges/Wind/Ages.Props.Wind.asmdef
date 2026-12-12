@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Props.Wind",
+    "rootNamespace": "Ages.Props.Bridges",
+    "references": ["Ages.Props", "Ages.Wind.Runtime"],
+    "autoReferenced": true,
+    "defineConstraints": ["AGES_PROPS_WIND"],
+    "versionDefines": [
+        { "name": "com.twest.ages.wind", "expression": "", "define": "AGES_PROPS_WIND" }
+    ]
+}

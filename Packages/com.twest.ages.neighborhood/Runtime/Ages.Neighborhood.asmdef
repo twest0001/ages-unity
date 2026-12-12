@@ -1,0 +1,6 @@
+{
+    "name": "Ages.Neighborhood",
+    "rootNamespace": "Ages.Neighborhood",
+    "references": ["Ages.Sockets", "Ages.EditorKit.Runtime"],
+    "autoReferenced": true
+}

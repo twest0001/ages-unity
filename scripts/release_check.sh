@@ -53,7 +53,7 @@ for p in Packages/com.twest.*/; do
     derived=0
     find "$p" \( -name EpicDerived -o -name epic \) -type d 2>/dev/null | grep -q . && derived=1
     # Every other package ships native libraries built from or linking Epic-derived code (or depends on one that does).
-    case "$n" in com.twest.ages.editor|com.twest.virtualgeometry) ;; *) derived=1 ;; esac
+    case "$n" in com.twest.ages.editor|com.twest.virtualgeometry|com.twest.ages.sockets|com.twest.ages.props|com.twest.ages.neighborhood) ;; *) derived=1 ;; esac
     if [ $derived = 1 ]; then
         if [ ! -f "$p/$EULA" ]; then bad="$bad no-EULA-copy"
         elif [ "$(sha256sum "$p/$EULA" | cut -d' ' -f1)" != "$epic_sha" ]; then bad="$bad EULA-copy-differs-from-root"; fi

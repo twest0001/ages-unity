@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Neighborhood.Editor",
+    "rootNamespace": "Ages.Neighborhood.Editor",
+    "references": ["Ages.Neighborhood", "Ages.Sockets", "Ages.Sockets.Editor", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

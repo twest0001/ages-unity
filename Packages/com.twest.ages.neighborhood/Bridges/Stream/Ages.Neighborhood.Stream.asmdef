@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Neighborhood.Stream",
+    "rootNamespace": "Ages.Neighborhood.Bridges",
+    "references": ["Ages.Neighborhood", "Ages.Stream.Runtime"],
+    "autoReferenced": true,
+    "defineConstraints": ["AGES_NEIGHBORHOOD_STREAM"],
+    "versionDefines": [
+        { "name": "com.twest.ages.stream", "expression": "", "define": "AGES_NEIGHBORHOOD_STREAM" }
+    ]
+}

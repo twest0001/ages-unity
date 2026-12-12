@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Neighborhood.Pcg",
+    "rootNamespace": "Ages.Neighborhood.Bridges",
+    "references": ["Ages.Neighborhood", "Ages.Pcg"],
+    "autoReferenced": true,
+    "defineConstraints": ["AGES_NEIGHBORHOOD_PCG"],
+    "versionDefines": [
+        { "name": "com.twest.ages.pcg", "expression": "", "define": "AGES_NEIGHBORHOOD_PCG" }
+    ]
+}

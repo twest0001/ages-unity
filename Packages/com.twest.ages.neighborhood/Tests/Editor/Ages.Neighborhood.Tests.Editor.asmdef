@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Neighborhood.Tests.Editor",
+    "rootNamespace": "Ages.Neighborhood.Tests",
+    "references": ["Ages.Neighborhood", "Ages.Neighborhood.Editor", "Ages.Sockets", "Ages.Runtime", "Ages.EditorKit", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

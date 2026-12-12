@@ -1,0 +1,7 @@
+{
+    "name": "Ages.Props.Editor",
+    "rootNamespace": "Ages.Props.Editor",
+    "references": ["Ages.Props", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "Ages.EditorKit.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

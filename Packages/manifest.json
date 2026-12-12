@@ -31,6 +31,9 @@
     "com.twest.ages.sky",
     "com.twest.ages.crowd",
     "com.twest.ages.wind",
-    "com.twest.ages.sdf"
+    "com.twest.ages.sdf",
+    "com.twest.ages.sockets",
+    "com.twest.ages.props",
+    "com.twest.ages.neighborhood"
   ]
 }

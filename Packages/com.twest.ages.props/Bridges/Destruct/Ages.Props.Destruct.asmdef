@@ -1,0 +1,10 @@
+{
+    "name": "Ages.Props.Destruct",
+    "rootNamespace": "Ages.Props.Bridges",
+    "references": ["Ages.Props", "Ages.Destruct", "Ages.Runtime"],
+    "autoReferenced": true,
+    "defineConstraints": ["AGES_PROPS_DESTRUCT"],
+    "versionDefines": [
+        { "name": "com.twest.ages.destruct", "expression": "", "define": "AGES_PROPS_DESTRUCT" }
+    ]
+}
