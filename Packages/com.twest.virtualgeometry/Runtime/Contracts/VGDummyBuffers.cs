@@ -16,6 +16,15 @@ namespace VirtualGeometry
         /// <summary>Binds the stand-ins (once; cheap to call every frame).</summary>
         public static void Bind()
         {
+            if (s_Structured == null && s_Raw == null)
+            {
+#if UNITY_EDITOR
+                UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += Release;
+                UnityEditor.EditorApplication.quitting += Release;
+#else
+                Application.quitting += Release;
+#endif
+            }
             if (s_Structured == null)
             {
                 s_Structured = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 16, 144) { name = "VG dummy structured" };
@@ -35,6 +44,20 @@ namespace VirtualGeometry
             Shader.SetGlobalBuffer(VGShaderIds.HwClusters, s_Structured);
             Shader.SetGlobalBuffer(VGShaderIds.Counters, s_Raw);
             Shader.SetGlobalBuffer(VGShaderIds.VisBuffer, s_Raw);
+        }
+
+        /// <summary>Frees the stand-ins before a domain reload or quit; the next Bind makes them again.</summary>
+        public static void Release()
+        {
+#if UNITY_EDITOR
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= Release;
+            UnityEditor.EditorApplication.quitting -= Release;
+#else
+            Application.quitting -= Release;
+#endif
+            s_Structured?.Release();
+            s_Raw?.Release();
+            s_Structured = s_Raw = null;
         }
     }
 }

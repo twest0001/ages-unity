@@ -167,6 +167,8 @@ namespace Ages.Post.Rendering
             cmd.DispatchCompute(cs, recombine, (d.width + 7) / 8, (d.height + 7) / 8, 1);
         }
 
+        // Kept across Play mode and freed before a reload; a reset would orphan the buffer.
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
         static GraphicsBuffer s_StandInList;
 
         /// <summary>Binds a small stand-in under the scatter list's global name, so a graphics API that checks a shader's buffers
@@ -175,8 +177,34 @@ namespace Ages.Post.Rendering
         public static void BindStandIns()
         {
             if (s_StandInList == null || !s_StandInList.IsValid())
+            {
+                s_StandInList?.Release();
                 s_StandInList = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 3, 16);
+                ReleaseStandInsLater();
+            }
             Shader.SetGlobalBuffer(s_GatherLists, s_StandInList);
+        }
+
+        static void ReleaseStandInsLater()
+        {
+#if UNITY_EDITOR
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += ReleaseStandIns;
+            UnityEditor.EditorApplication.quitting += ReleaseStandIns;
+#else
+            Application.quitting += ReleaseStandIns;
+#endif
+        }
+
+        static void ReleaseStandIns()
+        {
+#if UNITY_EDITOR
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= ReleaseStandIns;
+            UnityEditor.EditorApplication.quitting -= ReleaseStandIns;
+#else
+            Application.quitting -= ReleaseStandIns;
+#endif
+            s_StandInList?.Release();
+            s_StandInList = null;
         }
 
         // One additive draw of a sprite list into its layer texture; the texture is cleared first, so an empty list leaves black.

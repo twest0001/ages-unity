@@ -66,6 +66,23 @@ namespace Ages.Cine
         /// </summary>
         internal bool Preview { get; private set; }
 
+#if UNITY_EDITOR
+        // The hidden world survives Play mode changes and domain reloads, and a reload never calls OnDestroy:
+        // destroy it first, so its native lists are freed and the next one starts clean.
+        [UnityEditor.InitializeOnLoadMethod]
+        static void HookReload()
+        {
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += DestroyWorld;
+            UnityEditor.EditorApplication.quitting += DestroyWorld;
+        }
+
+        static void DestroyWorld()
+        {
+            if (s_Current) DestroyImmediate(s_Current.gameObject);
+            s_Current = null;
+        }
+#endif
+
         internal static void Kill(UnityEngine.Object o)
         {
             if (!o) return;
@@ -83,9 +100,13 @@ namespace Ages.Cine
         NativeList<AgesCineSample> _samples;
         NativeArray<AgesCineRecord> _records;
 
-        void Awake()
+        void Awake() => Preview = !Application.isPlaying;
+
+        // OnEnable and OnDisable rather than Awake and OnDestroy: a domain reload disables the world but never
+        // destroys it, and the lists would leak.
+        void OnEnable()
         {
-            Preview = !Application.isPlaying;
+            if (_players.IsCreated) return;
             _players = new NativeList<AgesCinePlayer>(Allocator.Persistent);
             _valueBase = new NativeList<uint>(Allocator.Persistent);
             _sampleBase = new NativeList<uint>(Allocator.Persistent);
@@ -97,9 +118,10 @@ namespace Ages.Cine
             _records = new NativeArray<AgesCineRecord>(256, Allocator.Persistent);
         }
 
-        void OnDestroy()
+        void OnDisable()
         {
             while (_instances.Count > 0) Remove(_instances[_instances.Count - 1]);
+            if (!_players.IsCreated) return;
             _players.Dispose(); _valueBase.Dispose(); _sampleBase.Dispose(); _slotBase.Dispose();
             _sampleCounts.Dispose(); _flags.Dispose(); _values.Dispose(); _samples.Dispose(); _records.Dispose();
         }

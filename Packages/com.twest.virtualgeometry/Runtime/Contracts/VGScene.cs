@@ -232,6 +232,19 @@ namespace VirtualGeometry
             if (data.Count > 0) buf.SetData(data);
         }
 
+#if UNITY_EDITOR
+        // The buffers outlive Play sessions; free them before a reload, or Unity reports them as leaked.
+        [UnityEditor.InitializeOnLoadMethod]
+        static void HookReload()
+        {
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += ReleaseGpuData;
+            UnityEditor.EditorApplication.quitting += ReleaseGpuData;
+        }
+#else
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void HookQuit() => Application.quitting += ReleaseGpuData;
+#endif
+
         /// <summary>Releases GPU buffers (domain unload / tests). Registrations are kept and re-uploaded on next EnsureGpuData.</summary>
         public static void ReleaseGpuData()
         {

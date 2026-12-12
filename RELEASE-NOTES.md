@@ -21,8 +21,9 @@
 ### Fixes
 
 - Hot swap: entering Play mode after the editor swapped a native library no longer crashes. The sky kept the previous library's function table and called it from `OnDisable`; every kept table now carries the library's epoch and is refreshed before use, and a test swaps every library before entering Play mode with domain reload off and on.
-- Script reloads: cloth and virtual texturing no longer leave Persistent native arrays behind, and the editor finishes pending GPU readbacks before Play mode changes and reloads. Open: after an edit-mode render, a Play session without domain reload can still leave about 10 untraced native allocations at the next reload (`HotSwapSafetyTests.NoPersistentLeakAcrossPlayAndReload`, run with `AGES_LEAK_TEST=1`).
+- Script reloads: cloth and virtual texturing no longer leave Persistent native arrays behind, and the editor finishes pending GPU readbacks before Play mode changes and reloads.
 - Entering Play mode no longer drops the list the cloth scheduler uses to free its native arrays before a reload, and a test checks that every static that can own native memory is kept across Play mode.
+- Script reloads after Play mode: virtual geometry's scene and stand-in GPU buffers, the post stack's stand-in list and the cinematic world's native lists are freed before the reload, so Unity no longer reports leaked Persistent allocations. The leak test now runs by default, and the statics check also covers GPU buffers.
 - Editor: AGES systems use the job system again for their parallel work. The loader readiness check cleared the parallel callbacks on every call; it now asks the loader without changing it.
 - The Linux player probe waits until the player has been running for a few seconds before it quits. Unity 6000.7's HID input thread crashes a player that quits during its first device scan.
 

@@ -9,8 +9,8 @@ namespace Ages.Tests
 {
     /// <summary>
     /// Entering Play mode without a domain reload resets every static field that is not marked
-    /// [NoAutoStaticsCleanup]. A static that holds native memory (a NativeArray, or a list of objects
-    /// that own one) then loses it without a Dispose: the allocation leaks, and Unity reports it as
+    /// [NoAutoStaticsCleanup]. A static that holds native memory (a NativeArray, a GraphicsBuffer, or a
+    /// list of objects that own one) then loses it without a Dispose: the allocation leaks, and Unity reports it as
     /// "Leak Detected : Persistent allocates N individual allocations" at the next domain reload.
     /// </summary>
     public class StaticsCleanupTests
@@ -42,8 +42,10 @@ namespace Ages.Tests
             return false;
         }
 
-        /// <summary>A Unity.Collections container: a value type with IsCreated and Dispose.</summary>
+        /// <summary>A Unity.Collections container (a value type with IsCreated and Dispose), or a GPU buffer:
+        /// Unity counts live GraphicsBuffers and ComputeBuffers as Persistent allocations too.</summary>
         static bool IsNativeContainer(Type t) =>
+            t == typeof(UnityEngine.GraphicsBuffer) || t == typeof(UnityEngine.ComputeBuffer) ||
             t.IsValueType && t.Namespace != null && t.Namespace.StartsWith("Unity.Collections") &&
             t.GetProperty("IsCreated") != null && t.GetMethod("Dispose", Type.EmptyTypes) != null;
 

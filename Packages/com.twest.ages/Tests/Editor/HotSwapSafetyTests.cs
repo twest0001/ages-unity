@@ -182,16 +182,12 @@ namespace Ages.Tests
         /// Native containers kept by AGES code are freed before a domain reload: Unity
         /// reports "Leak Detected : Persistent allocates N individual allocations" at the
         /// reload otherwise. Play mode first (domain reload off, as users run it), then a
-        /// script reload; the editor log after that point must hold no leak report.
+        /// script reload; the editor log after that point must hold no leak report. Unity counts
+        /// live GraphicsBuffers in the same report, so GPU buffers held in statics count too.
         /// </summary>
         [UnityTest]
         public IEnumerator NoPersistentLeakAcrossPlayAndReload()
         {
-            // Open item: after an edit-mode render, a Play session without domain reload still leaves a few
-            // untraced native Persistent allocations at the next reload (2 in this repository's project, 10 in
-            // a user project with virtual geometry). Run with AGES_LEAK_TEST=1 to measure while hunting them.
-            if (Environment.GetEnvironmentVariable("AGES_LEAK_TEST") != "1")
-                Assert.Ignore("set AGES_LEAK_TEST=1 to run (open item, see the comment above)");
             LogAssert.ignoreFailingMessages = true;
             SessionState.SetBool(RunningKey, true);
             SessionState.SetInt(OptionsKey, (int)EditorSettings.enterPlayModeOptions);
