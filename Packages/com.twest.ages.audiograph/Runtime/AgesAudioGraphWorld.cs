@@ -17,6 +17,7 @@ namespace Ages.Audiograph
     [AddComponentMenu("AGES/Audio Graph/Audio Graph World")]
     [Icon("Packages/com.twest.ages.audiograph/Editor/Icons/AudioWorld.png")]
     [HelpURL("https://github.com/twest0001/ages-unity/blob/main/docs/systems/audiograph/DESIGN.md")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe class AgesAudioGraphWorld : MonoBehaviour, IHotSwapParticipant, IHotSwapFence
     {
         sealed class Pcm

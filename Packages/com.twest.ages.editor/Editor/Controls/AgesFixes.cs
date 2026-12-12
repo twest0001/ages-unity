@@ -15,6 +15,7 @@ namespace Ages.EditorKit
     /// asset under Assets/AGES/&lt;System&gt;/, assign a reference, add a component, find an object in
     /// the open scenes. Every helper records Undo, so an issue's fix runs inside one Undo group.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class AgesFixes
     {
         static Dictionary<string, Type> s_Defaultable;

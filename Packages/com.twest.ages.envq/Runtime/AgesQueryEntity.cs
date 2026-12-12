@@ -21,6 +21,7 @@ namespace Ages.Envq
     [Icon("Packages/com.twest.ages.envq/Editor/Icons/QueryEntity.png")]
     [DisallowMultipleComponent]
     [ExecuteAlways] // the query tester needs the entities in Edit Mode
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesQueryEntity : MonoBehaviour
     {
         [Tooltip("0 to 254. 255 = no team.")] [Range(0, 255)] public int team = 255;

@@ -13,6 +13,7 @@ namespace Ages.EditorKit
     /// system debugger (target picker, state, timeline, plot, stats, issues, log).
     /// </summary>
     [AgesCapture(1000, 780, Name = "controls-gallery")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class ControlsGalleryWindow : AgesWindow
     {
         sealed class DemoHandles : IHandleSource

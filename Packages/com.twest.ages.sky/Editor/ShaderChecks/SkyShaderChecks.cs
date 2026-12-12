@@ -20,6 +20,7 @@ namespace Ages.Sky.Editor
     ///
     /// Batch: -batchmode -quit -executeMethod Ages.Sky.Editor.ShaderChecks.RunAll
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class ShaderChecks
     {
         const string PackageRoot = "Packages/com.twest.ages.sky";

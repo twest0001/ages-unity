@@ -11,6 +11,7 @@ using UnityEngine;
 namespace Ages.Cine
 {
     [AddComponentMenu("")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     internal sealed unsafe partial class CinematicWorld : MonoBehaviour
     {
         internal sealed class Instance

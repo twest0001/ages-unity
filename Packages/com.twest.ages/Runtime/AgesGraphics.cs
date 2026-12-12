@@ -12,6 +12,7 @@ namespace Ages
     /// stays off with one warning instead. On Linux, Window > AGES > Hub switches the project
     /// to Vulkan in one click.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class AgesGraphics
     {
         static bool s_Warned;

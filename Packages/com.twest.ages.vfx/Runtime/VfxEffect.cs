@@ -134,6 +134,7 @@ namespace Ages.Vfx
     }
 
     [CreateAssetMenu(menuName = "AGES/VFX/Effect", fileName = "NewVfxEffect")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public class VfxEffect : ScriptableObject
     {
         public List<VfxEmitter> emitters = new List<VfxEmitter> { new VfxEmitter() };

@@ -8,6 +8,7 @@ namespace Ages
     /// <summary>The project's tag hierarchy, shared by every AGES system.</summary>
     [CreateAssetMenu(menuName = "AGES/Tag Registry")]
     [Icon("Packages/com.twest.ages/Editor/Icons/TagRegistry.png")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class TagRegistry : ScriptableObject
     {
         [Serializable]

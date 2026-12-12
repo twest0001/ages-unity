@@ -12,6 +12,7 @@ namespace Ages.EditorKit
     /// the domain reload that a successful install triggers.
     /// </summary>
     [InitializeOnLoad]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class AgesInstallRunner
     {
         const string ProgressKey = "Ages.Hub.ProgressId";

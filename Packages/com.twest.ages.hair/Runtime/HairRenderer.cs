@@ -8,6 +8,7 @@ using UnityEngine;
 
 namespace Ages.Hair
 {
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     sealed unsafe class HairRenderer : IDisposable
     {
         const int AssetHeader = 32, GroomHeader = 64, BindingHeader = 48, SectionSize = 24;

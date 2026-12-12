@@ -92,7 +92,7 @@ namespace Ages.Envq
             public double milliseconds, navMilliseconds;
         }
 
-        public FrameStats Stats;
+        [System.NonSerialized] public FrameStats Stats;
 
         /// <summary>Queries in flight (and finished debug runs not yet released).</summary>
         public IEnumerable<AgesQueryHandle> Running => _queries.Values;

@@ -7,6 +7,7 @@ using UnityEngine.UIElements;
 namespace Ages.EditorKit
 {
     /// <summary>Loads the AGES stylesheet and per-package UXML/USS. See docs/EDITOR-UX.md section 2.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class AgesStyles
     {
         public const string PackageName = "com.twest.ages.editor";

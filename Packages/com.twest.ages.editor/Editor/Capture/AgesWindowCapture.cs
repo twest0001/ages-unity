@@ -50,7 +50,6 @@ namespace Ages.EditorKit
         static VisualElement s_Content;
         static UnityEngine.Object s_Target;
         static UnityEditor.Editor s_Editor;
-        static int s_CropHeight;
 
         static List<Job> s_Jobs;
         static int s_Index, s_Frame;
@@ -371,7 +370,6 @@ namespace Ages.EditorKit
             int w = job.W > 0 ? job.W : job.Attr?.Width ?? (job.Shot != null ? 520 : job.Build != null ? 980 : 440), h = job.H > 0 ? job.H : job.Attr?.Height ?? (job.Build != null ? 1100 : 900);
             s_ShotStage = 0;
             s_ShotData = job.Shot != null ? (AgesFixShot)job.Shot.Invoke(null, null) : null;
-            s_CropHeight = 0;
             s_Content = null;
             s_Rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "AGES capture" };
             s_Rt.Create();

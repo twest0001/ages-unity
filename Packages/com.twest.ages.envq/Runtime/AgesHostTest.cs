@@ -9,6 +9,7 @@ namespace Ages.Envq
     /// assign it to a Host test in a query. Evaluate runs on the main thread.
     /// </summary>
     [Icon("Packages/com.twest.ages.envq/Editor/Icons/EnvQuery.png")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public abstract class AgesHostTest : ScriptableObject
     {
         /// <summary>True: the test passes or fails an item. False: it returns a number.</summary>

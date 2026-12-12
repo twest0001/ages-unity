@@ -1,4 +1,5 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+#pragma warning disable UAC0005 // the loaded-assembly list is wanted exactly as the runtime has it
 using System;
 using System.Collections.Generic;
 using System.Linq;

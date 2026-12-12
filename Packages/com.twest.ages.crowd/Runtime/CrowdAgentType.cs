@@ -9,8 +9,8 @@ namespace Ages.Crowd
     [CreateAssetMenu(menuName = "AGES/Crowd/Agent Type")]
     public sealed class CrowdAgentType : ScriptableObject
     {
-        [Min(0)] public float radius;
-        [Min(0)] public float walkSpeed;
+        [Min(0)] public float radius = 0.3f;
+        [Min(0)] public float walkSpeed = 1.4f;
         [Range(0, 0.9f)] public float speedVariance = 0.2f;
         [Min(0)] public float maxAcceleration;
         [Min(0)] public float wanderDistance;

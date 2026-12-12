@@ -12,6 +12,7 @@ namespace Ages.Texgraph
     /// Runs the plans of ages_texgraph on the GPU. One per process, because the library's texture pool is
     /// per context: the textures here mirror its resource ids. Main thread only.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe class TextureGraphExecutor : IDisposable
     {
         public static TextureGraphExecutor Shared => s_Shared ?? (s_Shared = new TextureGraphExecutor());

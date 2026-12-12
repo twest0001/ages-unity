@@ -32,13 +32,11 @@ namespace Ages.Crowd.EditorTools
         {
             var t = (CrowdAgentType)target;
             if (t.radius <= 0f)
-                yield return AgesIssue.Error("Radius is zero: agents cannot avoid each other.", t).At("radius")
+                yield return AgesIssue.Info("Radius is zero: the library default radius is used.", t).At("radius")
                     .WithFix("Set 0.3 m", () => AgesUndo.Modify(t, "Set agent radius", () => t.radius = 0.3f));
             if (t.walkSpeed <= 0f)
-                yield return AgesIssue.Error("Walk speed is zero: agents will not move.", t).At("walkSpeed")
+                yield return AgesIssue.Info("Walk speed is zero: the library default speed is used.", t).At("walkSpeed")
                     .WithFix("Set 1.4 m/s", () => AgesUndo.Modify(t, "Set walk speed", () => t.walkSpeed = 1.4f));
-            if (t.maxAcceleration <= 0f)
-                yield return AgesIssue.Warning("Acceleration is zero: agents cannot change speed.", t).At("maxAcceleration");
             if (t.representation == null || t.representation.Length == 0)
                 yield return AgesIssue.Warning("No representation list: agents are never shown.", t).At("representation");
         }

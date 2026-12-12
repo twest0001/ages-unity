@@ -12,6 +12,7 @@ namespace Ages.Envq
     [AddComponentMenu("AGES/Environment Queries/Query Volume Set")]
     [Icon("Packages/com.twest.ages.envq/Editor/Icons/QueryEntity.png")]
     [ExecuteAlways]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesQueryVolumeSet : MonoBehaviour
     {
         public string setName = "Volumes";

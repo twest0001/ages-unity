@@ -16,6 +16,7 @@ namespace Ages.Music
     [DefaultExecutionOrder(-300)]
     [AddComponentMenu("AGES/Music/Music World")]
     [HelpURL("Packages/com.twest.ages.music/Documentation~/index.md")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe class AgesMusicWorld : MonoBehaviour, IHotSwapParticipant, IHotSwapFence
     {
         sealed class Pcm

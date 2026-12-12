@@ -31,6 +31,7 @@ namespace Ages.Pcg
     [DisallowMultipleComponent]
     [AddComponentMenu("AGES/Procedural/World")]
     [UnityEngine.Icon("Packages/com.twest.ages.pcg/Editor/Icons/ProceduralWorld.png")]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe class ProceduralWorld : MonoBehaviour
     {
         [Header("Time budget per frame")]
@@ -91,7 +92,7 @@ namespace Ages.Pcg
         /// <summary>Ids of the spawn batches currently in the scene.</summary>
         public IReadOnlyCollection<ulong> BatchIds => _batches;
         /// <summary>Totals since the world was created.</summary>
-        public GenerationStats Stats;
+        [System.NonSerialized] public GenerationStats Stats;
         /// <summary>Every event the library reports, after the world has applied it.</summary>
         public event Action<AgesPcgEvent> EventReceived;
 

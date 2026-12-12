@@ -13,6 +13,7 @@ namespace Ages.EditorKit
     /// content; an issue list; a status bar. F5 refreshes, Ctrl+F focuses the search field.
     /// A refresh timer runs while the window is shown (faster when focused).
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public abstract class AgesWindow : EditorWindow, IHasCustomMenu
     {
         /// <summary>Tab and header title; by default the class name in words, without "Ages" and "Window".</summary>

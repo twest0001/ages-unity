@@ -9,6 +9,7 @@ namespace Ages.Hair.Components
     /// <summary>A sphere, capsule or box that hair collides with.</summary>
     [AddComponentMenu("AGES/Hair/Hair Collider")]
     [ExecuteAlways]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesHairCollider : MonoBehaviour
     {
         public enum Shape { Sphere = 1, Capsule = 2, Box = 3 }

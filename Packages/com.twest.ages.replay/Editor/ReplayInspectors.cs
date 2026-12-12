@@ -325,7 +325,13 @@ namespace Ages.Replay.Editor
             {
                 var s = kill.recorder.settings;
                 if (s == null || s.storage != ReplayStorage.MemoryRing && s.ringSeconds <= 0)
-                    yield return AgesIssue.Error("The recorder keeps no window in memory. Give its settings ring seconds.", kill.recorder);
+                {
+                    var issue = AgesIssue.Error("The recorder keeps no window in memory. Give its settings ring seconds.", kill.recorder);
+                    if (s != null)
+                        issue = issue.WithFix("Keep seconds in memory", () => AgesUndo.Modify(s, "Raise ring seconds",
+                            () => s.ringSeconds = Mathf.Ceil((kill.seconds + kill.tail) * 1.5f)));
+                    yield return issue;
+                }
                 else if (s.ringSeconds < kill.seconds + kill.tail)
                     yield return AgesIssue.Warning($"The recorder keeps {s.ringSeconds:0.#} s, less than the {kill.seconds + kill.tail:0.#} s shown.", s)
                         .WithFix("Keep more", () => AgesUndo.Modify(s, "Raise ring seconds",

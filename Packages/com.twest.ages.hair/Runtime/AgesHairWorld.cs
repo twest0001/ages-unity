@@ -15,6 +15,7 @@ namespace Ages.Hair
     /// Runs every AgesHair of the scene once per frame, after animation: registers
     /// assets, skins the roots, simulates the guides in a job and uploads the result.
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class AgesHairWorld
     {
         static readonly List<AgesHair> s_Hair = new List<AgesHair>();

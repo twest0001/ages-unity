@@ -58,7 +58,7 @@ namespace Ages.Replay.Editor
             return w;
         }
 
-        public string Title => "replay player or recorder";
+        public new string Title => "replay player or recorder";
 
         public IEnumerable<HandleItem> Items()
         {

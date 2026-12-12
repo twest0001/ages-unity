@@ -38,14 +38,15 @@ namespace Ages.Envq
 
         public int Register(void* ctx, ref AgesEnvqApi api, ulong id)
         {
-            var pins = new List<ulong>();
+            var pins = new List<System.Runtime.InteropServices.GCHandle>();
             var testCopy = (AgesEnvqTestDesc[])tests.Clone();
             try
             {
                 for (int i = 0; i < testCopy.Length; i++)
                 {
                     if (tagQueries[i] == null) continue;
-                    testCopy[i].tag_query = UnsafeUtility.PinGCArrayAndGetDataAddress(tagQueries[i], out ulong h);
+                    var h = System.Runtime.InteropServices.GCHandle.Alloc(tagQueries[i], System.Runtime.InteropServices.GCHandleType.Pinned);
+                    testCopy[i].tag_query = (void*)h.AddrOfPinnedObject();
                     testCopy[i].tag_query_size = (ulong)tagQueries[i].Length;
                     pins.Add(h);
                 }
@@ -72,11 +73,12 @@ namespace Ages.Envq
             }
             finally
             {
-                foreach (var h in pins) UnsafeUtility.ReleaseGCObject(h);
+                foreach (var h in pins) h.Free();
             }
         }
     }
 
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class TemplateCooker
     {
         public static CookedTemplate Cook(string name, IReadOnlyList<EnvqOption> source, int maxItems)

@@ -42,6 +42,7 @@ namespace Ages.Pcg
     }
 
     /// <summary>Pin tables of every node kind in ages_pcg_nodes.h.</summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static class NodeCatalog
     {
         const uint Any = AgesPcgH.AGES_PCG_DATA_ANY, Spatial = AgesPcgH.AGES_PCG_DATA_SPATIAL;

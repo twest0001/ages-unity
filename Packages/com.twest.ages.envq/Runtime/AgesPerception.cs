@@ -47,6 +47,7 @@ namespace Ages.Envq
     [RequireComponent(typeof(AgesQueryEntity))]
     [DisallowMultipleComponent]
     [ExecuteAlways] // registered in Edit Mode too, for tools and validators that call Step
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesPerception : MonoBehaviour
     {
         public AgesSenseSettings settings;

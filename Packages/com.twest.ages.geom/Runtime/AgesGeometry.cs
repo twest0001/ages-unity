@@ -13,6 +13,7 @@ namespace Ages.Geometry
     ///   AgesGeometry.Boolean(a, b, a, GeometryDefaults.Boolean(BooleanKind.Difference)).Execute();
     ///   var op = AgesGeometry.Simplify(mesh, GeometryDefaults.Simplify(1000)).Run();
     /// </summary>
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static unsafe class AgesGeometry
     {
         static AgesMesh[] M(params AgesMesh[] meshes) => meshes;
