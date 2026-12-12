@@ -12,6 +12,8 @@ namespace Ages.Sky.Components
     {
         [Tooltip(SkyCloudQualityMap.NoiseTooltip)]
         public SkyCloudQuality cloudQuality = SkyCloudQuality.FromQualitySettings;
+        [Range(0f, 1f), Tooltip(SkyCloudQualityMap.FilterTooltip)]
+        public float noiseFilter = SkyCloudQualityMap.DefaultFilter;
         public SkyCloudSettings settings = new SkyCloudSettings();
 
         protected override bool LoadDefaults() => SkySystem.Defaults(settings);

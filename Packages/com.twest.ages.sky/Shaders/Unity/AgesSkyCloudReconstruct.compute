@@ -4,3 +4,72 @@
 
 #include "AgesSkyUnityHooks.hlsl"
 #include "../EpicDerived/Clouds/AgesSkyCloudReconstruct.hlsl"
+
+// ---- noise filter ------------------------------------------------------------------
+// AGES addition, not part of the engine's reconstruction. The ray march jitters its steps
+// per pixel, which leaves speckle on the clouds that the temporal history only partly
+// averages away (one pixel in four is refreshed each frame). This blurs the image that is
+// composed, not the history, so detail does not wash out over time. Each tap is weighted
+// by how close it is in cloud distance, scene distance, transmittance and brightness to
+// the centre, so cloud edges and silhouettes of buildings stay sharp. Strength 0 skips the
+// pass; higher values accept larger differences and so smooth more.
+#pragma kernel AgesSkyCloudDenoiseCS
+
+Texture2D<float4> AgesSkyCloudDenoiseSource;
+Texture2D<float4> AgesSkyCloudDenoiseSourceSecondary;
+Texture2D<float4> AgesSkyCloudDenoiseSourceDepth;
+RWTexture2D<float4> AgesSkyCloudDenoiseUav;
+RWTexture2D<float4> AgesSkyCloudDenoiseSecondaryUav;
+uint2 AgesSkyCloudDenoiseSize; // valid texels of the source
+uint AgesSkyCloudDenoiseStep;  // tap spacing (1, then 2 for the second iteration)
+float AgesSkyCloudDenoiseStrength;
+
+float AgesSkyCloudDenoiseLuma(float3 c)
+{
+    return dot(c, float3(0.2126, 0.7152, 0.0722));
+}
+
+[numthreads(8, 8, 1)]
+void AgesSkyCloudDenoiseCS(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= AgesSkyCloudDenoiseSize))
+        return;
+    int2 centre = int2(id.xy);
+    float4 c0 = AgesSkyCloudDenoiseSource.Load(int3(centre, 0));
+    float4 s0 = AgesSkyCloudDenoiseSourceSecondary.Load(int3(centre, 0));
+    float4 d0 = min(AgesSkyCloudDenoiseSourceDepth.Load(int3(centre, 0)), 65504.0);
+    float l0 = AgesSkyCloudDenoiseLuma(c0.rgb);
+
+    // How much difference a tap may have and still count as the same surface.
+    float strength = saturate(AgesSkyCloudDenoiseStrength);
+    float alphaSigma = lerp(0.04, 0.5, strength);
+    float lumaSigma = lerp(0.08, 0.9, strength);
+
+    float4 sum = c0;
+    float4 sumSecondary = s0;
+    float total = 1.0;
+    [unroll] for (int y = -1; y <= 1; ++y)
+    {
+        [unroll] for (int x = -1; x <= 1; ++x)
+        {
+            if (x == 0 && y == 0)
+                continue;
+            int2 p = clamp(centre + int2(x, y) * int(AgesSkyCloudDenoiseStep), 0, int2(AgesSkyCloudDenoiseSize) - 1);
+            float4 c = AgesSkyCloudDenoiseSource.Load(int3(p, 0));
+            float4 d = min(AgesSkyCloudDenoiseSourceDepth.Load(int3(p, 0)), 65504.0);
+            float spatial = (x == 0 || y == 0) ? 0.5 : 0.25;
+            // Cloud front and scene distance, relative to the centre.
+            float2 depthDelta = abs(d.xy - d0.xy) / max(max(d0.xy, d.xy), 0.05);
+            float wDepth = exp(-dot(depthDelta, depthDelta) * 400.0);
+            float da = (c.a - c0.a) / alphaSigma;
+            float l = AgesSkyCloudDenoiseLuma(c.rgb);
+            float dl = (l - l0) / (lumaSigma * (l + l0) + 1.0e-6);
+            float w = spatial * wDepth * exp(-da * da - dl * dl);
+            sum += c * w;
+            sumSecondary += AgesSkyCloudDenoiseSourceSecondary.Load(int3(p, 0)) * w;
+            total += w;
+        }
+    }
+    AgesSkyCloudDenoiseUav[id.xy] = sum / total;
+    AgesSkyCloudDenoiseSecondaryUav[id.xy] = sumSecondary / total;
+}

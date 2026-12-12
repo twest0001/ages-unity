@@ -451,9 +451,14 @@ void ages_sky_epic_clouds_gpu(const ages_sky_clouds* c, const ages_sky_epic_atmo
 
     out->render.x = mode;
     out->render.y = upsampling;
-    /* AGES: the whole 64-step noise index, not the index modulo the pattern, so a pixel's step offset differs on
-     * each visit and the history averages the noise out (the shader rotates the blue noise by it). */
-    out->render.z = temporal ? vrt->noise_frame_index : in->frame_index % 8u; /* AGES-AXIS-OK: noise index */
+    /* AGES: where the history accumulates (modes 0 and 2) the whole 64-step noise index is used, not the index
+     * modulo the dither pattern, so a pixel's step offset differs on each visit and the history averages the noise
+     * out (the shader rotates the blue noise by it). Modes 1 and 3 keep no history: each pixel would show a new
+     * offset every frame as sparkle, so they keep the original, steady pattern (the index modulo the pattern). */
+    const int accumulates = temporal && (mode == 0u || mode == 2u);
+    out->render.z = accumulates ? vrt->noise_frame_index
+                                : temporal ? vrt->noise_frame_index % (trace * trace)
+                                           : in->frame_index % 8u; /* AGES-AXIS-OK: noise index */
     out->render.w = temporal ? vrt->history_valid : 0u;
     out->tracing_pixel.x = temporal ? vrt->current_pixel_offset[0] : 0u;
     out->tracing_pixel.y = temporal ? vrt->current_pixel_offset[1] : 0u;

@@ -32,6 +32,9 @@ namespace Ages.Sky.Rendering
 
         public RenderTexture Trace, TraceSecondary, TraceDepth;
         public readonly RenderTexture[] Color = new RenderTexture[2], Secondary = new RenderTexture[2], Depth = new RenderTexture[2];
+        /// <summary>The noise filter's ping-pong targets and what it left for the compose pass (null: unfiltered).</summary>
+        public readonly RenderTexture[] Denoise = new RenderTexture[2], DenoiseSecondary = new RenderTexture[2];
+        public Texture ComposeColor, ComposeSecondary;
         public readonly ShadowMap[] Shadows = { new ShadowMap(), new ShadowMap() };
         public RenderTexture SkyAo, SkyAoFiltered;
         /// <summary>Empty-space skipping: per screen tile, where the clouds can start.</summary>
@@ -77,6 +80,11 @@ namespace Ages.Sky.Rendering
             SkyViewGpu.Release(ref Trace);
             SkyViewGpu.Release(ref TraceSecondary);
             SkyViewGpu.Release(ref TraceDepth);
+            for (int i = 0; i < 2; i++)
+            {
+                SkyViewGpu.Release(ref Denoise[i]);
+                SkyViewGpu.Release(ref DenoiseSecondary[i]);
+            }
             for (int i = 0; i < 2; i++)
             {
                 SkyViewGpu.Release(ref Color[i]);

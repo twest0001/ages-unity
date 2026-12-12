@@ -44,6 +44,7 @@ namespace Ages.Sky.Rendering
             public bool drawSky, drawFog, translucency;
             public float farDepth;
             public bool cameraCut;
+            public float denoise;
             public AgesSkyGpuClouds clouds;
             public CookieJob cookie;
             public int localLightCount; // point and spot lights for the clouds (SkyLocalLights)
@@ -137,6 +138,7 @@ namespace Ages.Sky.Rendering
             data.gpu = frame.gpu;
             data.cameraCut = (frame.input.flags & AgesSkyH.AGES_SKY_FRAME_CAMERA_CUT) != 0;
             data.clouds = frame.state.Constants[0].clouds;
+            data.denoise = AgesSkyEnvironment.CloudNoiseFilter;
         }
 
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)

@@ -43,6 +43,7 @@ namespace Ages.Sky.Editor
             Run("StaticSceneIsStable", StaticSceneIsStable);
             Run("CloudsConvergeWhenStill", CloudsConvergeWhenStill);
             Run("CloudQualityLevels", CloudQualityLevels);
+            Run("CloudInspectorHasQualityControls", CloudInspectorHasQualityControls);
             // The cloud track's own GPU checks; each prints its details.
             Run("CloudShadowTemporal", () => Passed(NoiseGen.AgesSkyCloudShadowTemporalValidate.Evaluate()));
             Run("CloudFeatures", () => Passed(NoiseGen.AgesSkyCloudFeatureValidate.Evaluate()));
@@ -605,6 +606,33 @@ namespace Ages.Sky.Editor
                 last = q.cloud_view_ray_sample_max_count;
             }
             return "Low < Medium < High (desktop) < Cinematic";
+        }
+
+        static bool InspectorShows(Component component, string path)
+        {
+            var editor = UnityEditor.Editor.CreateEditor(component);
+            try
+            {
+                var root = editor.CreateInspectorGUI();
+                return UnityEngine.UIElements.UQueryExtensions.Query<UnityEditor.UIElements.PropertyField>(root).ToList().Exists(f => f.bindingPath == path);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(editor); }
+        }
+
+        // The Cloud quality dropdown and the noise filter are on the clouds inspector, and not on another one.
+        public static string CloudInspectorHasQualityControls()
+        {
+            var go = new GameObject("inspector check");
+            try
+            {
+                var clouds = go.AddComponent<AgesVolumetricClouds>();
+                Require(InspectorShows(clouds, "cloudQuality"), "the clouds inspector has no Cloud quality dropdown");
+                Require(InspectorShows(clouds, "noiseFilter"), "the clouds inspector has no Noise filter");
+                var fog = go.AddComponent<AgesHeightFog>();
+                Require(!InspectorShows(fog, "cloudQuality"), "the height fog inspector shows the cloud dropdown");
+                return "Cloud quality and Noise filter are on the clouds inspector";
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
         }
 
         static string HotSwapNoPop()

@@ -49,6 +49,16 @@ namespace Ages.Sky.Components
         [Tooltip("Cloud shadows on lit surfaces, through the sun's light cookie. A cookie you set yourself is left alone.")]
         public bool cloudShadowsOnSurfaces = true;
 
+        /// <summary>Strength of the cloud noise filter (0 off), from the Volumetric Clouds component.</summary>
+        internal static float CloudNoiseFilter
+        {
+            get
+            {
+                var clouds = SkyRegistry<AgesVolumetricClouds>.First;
+                return clouds != null ? clouds.noiseFilter : SkyCloudQualityMap.DefaultFilter;
+            }
+        }
+
         public static AgesSkyEnvironment Active => SkyRegistry<AgesSkyEnvironment>.First;
 
         /// <summary>Luminance multiplier shared by the sun and the sky shaders.</summary>
@@ -127,6 +137,8 @@ namespace Ages.Sky.Components
             public uint Frame;
             /// <summary>Frames rendered since the camera last moved or turned.</summary>
             public uint StillFrames;
+            /// <summary>Frames in a row the cloud reconstruction had valid history.</summary>
+            public uint HistoryFrames;
             public Vector3 Position, Forward;
             public IDisposable Gpu;
 
@@ -609,6 +621,19 @@ namespace Ages.Sky.Components
             }
         }
 
+        /// <summary>Frames in a row the main camera's cloud reconstruction has kept its history (0 after a reset).</summary>
+        public uint CloudHistoryFrames
+        {
+            get
+            {
+                uint most = 0;
+                foreach (var pair in _views)
+                    if (pair.Value.Kind == AgesSkyH.AGES_SKY_VIEW_MAIN && pair.Value.HistoryFrames > most)
+                        most = pair.Value.HistoryFrames;
+                return most;
+            }
+        }
+
         internal bool BuildFrame(ViewState state, AgesSkyFrameInput input)
         {
             if (!IsReady || !Acquire()) return false;
@@ -628,6 +653,7 @@ namespace Ages.Sky.Components
                 return false;
             }
             state.Output = output;
+            state.HistoryFrames = constants->clouds.render.w != 0u ? state.HistoryFrames + 1u : 0u;
             return true;
         }
 

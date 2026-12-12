@@ -21,6 +21,10 @@ namespace Ages.Sky.Tests
         }
 
         [Test]
+        public void TheDropdownAndFilterAreOnTheCloudsInspectorOnly() =>
+            Assert.DoesNotThrow(() => AgesSkyValidators.CloudInspectorHasQualityControls());
+
+        [Test]
         public void LevelsGrowFromLowToCinematicAndHighIsTheDesktopDefault()
         {
             if (!SkySystem.TryGetBackend(out _)) Assert.Ignore("ages_sky is not available: " + SkySystem.Error);

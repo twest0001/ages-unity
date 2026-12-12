@@ -22,6 +22,26 @@ namespace Ages.Sky
         /// <summary>Frames a still camera needs for the reconstruction history to settle.</summary>
         public const uint ConvergeFrames = 48;
 
+        /// <summary>Strength of the edge-preserving noise filter when none was chosen.</summary>
+        public const float DefaultFilter = 0.5f;
+
+        /// <summary>The least filter strength when the clouds are traced without a history to average them (Cinematic).</summary>
+        public const float NoHistoryFilter = 0.85f;
+
+        public const string FilterTooltip =
+            "Smooths the clouds' speckle after they are traced, keeping cloud edges and the outlines of buildings sharp. " +
+            "0 is off; higher smooths more and softens fine cloud detail a little. Costs about 0.1 ms.";
+
+        /// <summary>The filter strength each level starts with: fewer samples leave more noise to smooth.</summary>
+        public static float FilterFor(SkyCloudQuality level) => level switch
+        {
+            SkyCloudQuality.Low => 0.85f,
+            SkyCloudQuality.Medium => 0.65f,
+            SkyCloudQuality.High => 0.5f,
+            SkyCloudQuality.Cinematic => NoHistoryFilter,
+            _ => DefaultFilter,
+        };
+
         public const string NoiseTooltip =
             "Sets how finely the clouds are traced. Noise drops with a higher level, which takes more samples along each ray " +
             "and traces more pixels. In the editor the image also settles over about 48 frames while the camera is still, " +
