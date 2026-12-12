@@ -11,7 +11,7 @@ Each step is shown in the window with a status chip and a **Fix** button. **Set 
 
 | Step | Result |
 |---|---|
-| Wheels | Wheels found by name (`wheel`, `tyre`, `FL`, `RR` ...) or, for unnamed models, by shape (round, same size, in pairs). Tyre and rim parts merge, dual rear wheels count as one, spares are ignored. Scene-view discs show what was found. If your model faces -Z, tick **Forward is -Z**. |
+| Wheels | Wheels found by name (`wheel`, `tyre`, `FL`, `RR` ...) or, for unnamed models, by shape (round, same size, in pairs). Tyre and rim parts merge, dual rear wheels count as one, spares are ignored. A wide axle mesh that holds both wheels of an axle is split into a left and a right wheel. Scene-view discs show what was found. If your model faces -Z, tick **Forward is -Z**. |
 | Body | A Rigidbody and a box collider sized from the body meshes. |
 | Physics | AGES vehicle physics (engine, transmission, steering and wheel assets, with each wheel visual re-pivoted to its centre), or Unity wheel colliders. |
 | Controller | **Vehicle Controller**: `SetInput(throttle, steer, brake, handbrake)`. Negative throttle brakes, then reverses at standstill. |

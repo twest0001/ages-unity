@@ -22,13 +22,13 @@ namespace Ages.CharacterSetup
             HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot,
         };
 
-        /// <summary>Bones without which no ragdoll can be made (neck and chest are optional).</summary>
+        /// <summary>Bones without which no ragdoll can be made (neck, chest, hands and feet are optional: a shin or forearm ends at its own tip).</summary>
         public static readonly HumanBodyBones[] Required =
         {
             HumanBodyBones.Hips, HumanBodyBones.Head,
             HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm,
-            HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot,
-            HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot,
+            HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg,
+            HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg,
         };
 
         readonly Dictionary<HumanBodyBones, Transform> _bones = new Dictionary<HumanBodyBones, Transform>();
@@ -142,7 +142,7 @@ namespace Ages.CharacterSetup
             if (Has("spine") || Has("abdomen") || Has("waist")) return Part.Spine;
             if (Has("shoulder") || Has("clavicle") || Has("collar")) return Part.None;
             if (Has("forearm") || Has("elbow") || Has("lowerarm") || (Has("lower") && Has("arm")) || Has("fore")) return Part.LowerArm;
-            if (Has("hand") || Has("wrist")) return Part.Hand;
+            if (Has("hand") || Has("wrist") || Has("palm")) return Part.Hand;
             if (Has("upperarm") || Has("uparm") || (Has("upper") && Has("arm")) || (Has("up") && Has("arm"))) return Part.UpperArm;
             if (Has("arm")) return Part.UpperArm; // "LeftArm" in Mixamo is the upper arm
             if (Has("thigh") || Has("upleg") || Has("upperleg") || (Has("up") && Has("leg")) || (Has("upper") && Has("leg"))) return Part.UpperLeg;
@@ -184,11 +184,26 @@ namespace Ages.CharacterSetup
                 list.Add(t);
             }
 
-            Transform First(Part p, Side s)
+            Transform First(Part p, Side s, Transform under = null)
             {
                 if (!found.TryGetValue((p, s), out var list)) return null;
                 list.Sort((a, b) => depth[a].CompareTo(depth[b]));
-                return list[0];
+                if (under == null) return list[0];
+                // A chain bone hangs below the bone before it. Rigs that skin the feet to a separate IK hierarchy
+                // ("Foot.L" under the root, not under the shin) are common: then the one at the shin's tip is the foot,
+                // and a same-named bone somewhere else is not.
+                foreach (var t in list) if (t != under && t.IsChildOf(under)) return t;
+                var tip = under;
+                while (tip.childCount > 0) tip = tip.GetChild(0);
+                float reach = Vector3.Distance(under.position, tip.position);
+                if (under.parent != null) reach += Vector3.Distance(under.position, under.parent.position) * 0.25f;
+                Transform best = null; float bestDistance = float.MaxValue;
+                foreach (var t in list)
+                {
+                    float d = Vector3.Distance(t.position, tip.position);
+                    if (d < bestDistance) { bestDistance = d; best = t; }
+                }
+                return best != null && bestDistance <= Mathf.Max(0.05f, reach * 0.6f) ? best : null;
             }
 
             map.Set(HumanBodyBones.Hips, First(Part.Hips, Side.None));
@@ -204,12 +219,16 @@ namespace Ages.CharacterSetup
             foreach (var side in new[] { Side.Left, Side.Right })
             {
                 bool l = side == Side.Left;
-                map.Set(l ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm, First(Part.UpperArm, side));
-                map.Set(l ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm, First(Part.LowerArm, side));
-                map.Set(l ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand, First(Part.Hand, side));
-                map.Set(l ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg, First(Part.UpperLeg, side));
-                map.Set(l ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg, First(Part.LowerLeg, side));
-                map.Set(l ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot, First(Part.Foot, side));
+                var upperArm = First(Part.UpperArm, side);
+                var lowerArm = First(Part.LowerArm, side, upperArm);
+                var upperLeg = First(Part.UpperLeg, side);
+                var lowerLeg = First(Part.LowerLeg, side, upperLeg);
+                map.Set(l ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm, upperArm);
+                map.Set(l ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm, lowerArm);
+                map.Set(l ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand, First(Part.Hand, side, lowerArm));
+                map.Set(l ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg, upperLeg);
+                map.Set(l ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg, lowerLeg);
+                map.Set(l ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot, First(Part.Foot, side, lowerLeg));
             }
             return map;
         }

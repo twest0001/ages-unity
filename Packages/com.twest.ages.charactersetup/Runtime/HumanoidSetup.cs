@@ -25,6 +25,8 @@ namespace Ages.CharacterSetup
     {
         public RagdollBuildOptions ragdoll = new RagdollBuildOptions();
         [Tooltip("Add a capsule collider on the root when the character has no collider or character controller.")] public bool rootCollider = true;
+        [Tooltip("Scale a character that is far from human size (a model exported in centimeters or meters by mistake) to Target Height.")] public bool normalizeSize = true;
+        [Min(0.5f), Tooltip("Height a character outside 0.9 to 2.6 m is scaled to.")] public float targetHeight = 1.8f;
         [Tooltip("Add Ragdoll Wind.")] public bool wind = true;
         [Tooltip("Add an Outfit Swapper.")] public bool outfitSwapper = true;
         [Tooltip("Outfit given to the Outfit Swapper, if it has none.")] public CharacterOutfit outfit;
@@ -60,6 +62,19 @@ namespace Ages.CharacterSetup
                 Problem = missing.Count == 0 ? null : "Missing bones: " + string.Join(", ", missing) +
                           ". Set the model up as Humanoid in its import settings and check the bone mapping.",
             });
+
+            if (options.normalizeSize && missing.Count == 0)
+            {
+                float Height() => HumanoidRagdollBuilder.EstimateHeight(Map(), root.transform);
+                bool Sane() { float h = Height(); return h <= 0f || (h >= 0.9f && h <= 2.6f) || HumanoidRagdollBuilder.HasRagdoll(Map()); }
+                steps.Add(new SetupStep
+                {
+                    Id = "size", Name = "Human size",
+                    Detail = $"A character between 0.9 and 2.6 m tall: mass, joints and pushes are tuned for people, so a model that came in at the wrong scale is scaled to {options.targetHeight:0.0#} m.",
+                    IsDone = Sane,
+                    Apply = () => { float h = Height(); if (h > 0.01f) root.transform.localScale *= options.targetHeight / h; },
+                });
+            }
 
             if (options.rootCollider)
                 steps.Add(new SetupStep

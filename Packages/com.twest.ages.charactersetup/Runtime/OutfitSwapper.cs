@@ -160,6 +160,11 @@ namespace Ages.CharacterSetup
             Vector3 up = transform.up, right = transform.right, fwd = transform.forward;
             Vector3 c = bone.position + up * (0.015f * h);
             float tall = 0.2f * h, wide = 0.2f * h, deep = 0.125f * h, t = 0.012f * h;
+            // Fit the vest to the real torso: the skinned mesh at chest height, without the arms.
+            if (FitTorso(c, tall, h, out Vector3 fitCentre, out float fitWide, out float fitDeep))
+            {
+                c = fitCentre; wide = fitWide; deep = fitDeep;
+            }
             Box(parent, "Front", c + fwd * (deep * 0.5f), new Vector3(wide, tall, t), a.material);
             Box(parent, "Back", c - fwd * (deep * 0.5f), new Vector3(wide, tall, t), a.material);
             Box(parent, "Side L", c - right * (wide * 0.5f), new Vector3(t, tall, deep), a.material);
@@ -172,6 +177,39 @@ namespace Ages.CharacterSetup
                 Box(parent, "Stripe front", s + fwd * (deep * 0.5f + t * 0.6f), new Vector3(wide * 1.02f, tall * 0.1f, t * 0.4f), a.accent);
                 Box(parent, "Stripe back", s - fwd * (deep * 0.5f + t * 0.6f), new Vector3(wide * 1.02f, tall * 0.1f, t * 0.4f), a.accent);
             }
+        }
+
+        bool FitTorso(Vector3 c, float tall, float h, out Vector3 centre, out float wide, out float deep)
+        {
+            centre = c; wide = deep = 0f;
+            Vector3 up = transform.up, right = transform.right, fwd = transform.forward;
+            float minR = float.MaxValue, maxR = float.MinValue, minF = float.MaxValue, maxF = float.MinValue;
+            int n = 0;
+            var baked = new Mesh();
+            var verts = new List<Vector3>();
+            foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>(false))
+            {
+                if (smr.sharedMesh == null) continue;
+                smr.BakeMesh(baked, true);
+                baked.GetVertices(verts);
+                var toWorld = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                foreach (var v in verts)
+                {
+                    Vector3 d = toWorld.MultiplyPoint3x4(v) - c;
+                    if (Mathf.Abs(Vector3.Dot(d, up)) > tall * 0.5f) continue;
+                    float r = Vector3.Dot(d, right);
+                    if (Mathf.Abs(r) > 0.15f * h) continue; // the arms are further out than this
+                    float f = Vector3.Dot(d, fwd);
+                    minR = Mathf.Min(minR, r); maxR = Mathf.Max(maxR, r); minF = Mathf.Min(minF, f); maxF = Mathf.Max(maxF, f);
+                    n++;
+                }
+            }
+            DestroyNow(baked);
+            if (n < 30) return false;
+            wide = Mathf.Clamp(maxR - minR + 0.03f * h, 0.1f * h, 0.3f * h);
+            deep = Mathf.Clamp(maxF - minF + 0.03f * h, 0.07f * h, 0.2f * h);
+            centre = c + right * ((minR + maxR) * 0.5f) + fwd * ((minF + maxF) * 0.5f);
+            return true;
         }
 
         void BuildHat(Transform parent, Transform bone, float h, OutfitAttachment a)

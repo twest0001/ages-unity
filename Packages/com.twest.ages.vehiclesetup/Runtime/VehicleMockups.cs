@@ -115,7 +115,7 @@ namespace Ages.VehicleSetup
             var turret = Box(root.transform, "Turret", new Vector3(0f, 1.95f, -2.5f), new Vector3(0.9f, 0.3f, 0.9f), steel).transform;
             var lower = new GameObject("Lower Boom").transform;
             lower.SetParent(turret, false);
-            lower.position = root.transform.position + new Vector3(0f, 2.5f, -2.5f);
+            lower.position = root.transform.position + new Vector3(0f, 2.15f, -2.5f); // on top of the turret
             Box(lower, "Lower Boom Mesh", new Vector3(0f, 0f, 1.35f), new Vector3(0.28f, 0.34f, 2.7f), paint);
             var upper = new GameObject("Upper Boom").transform;
             upper.SetParent(lower, false);

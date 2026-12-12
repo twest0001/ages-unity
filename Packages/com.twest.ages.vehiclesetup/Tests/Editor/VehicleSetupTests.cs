@@ -500,6 +500,37 @@ namespace Ages.VehicleSetup.Tests
         }
 
         [Test]
+        public void WheelFinder_SplitsAnAxleMeshIntoTwoWheels()
+        {
+            // Some models carry both rear wheels as one wide mesh node.
+            var root = new GameObject("Axle Test Vehicle"); _spawned.Add(root);
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cube); body.transform.SetParent(root.transform);
+            body.name = "Body"; body.transform.localPosition = new Vector3(0, 1f, 0); body.transform.localScale = new Vector3(1.8f, 0.8f, 4f);
+            Object.DestroyImmediate(body.GetComponent<Collider>());
+            foreach (float z in new[] { 1.4f, -1.4f })
+            {
+                var axle = new GameObject(z > 0 ? "FrontWheels" : "BackWheels"); axle.transform.SetParent(root.transform);
+                axle.transform.localPosition = new Vector3(0, 0.4f, z);
+                var mesh = new Mesh { name = "axle" };
+                var v = new List<Vector3>(); var tri = new List<int>();
+                foreach (float x in new[] { -0.9f, 0.9f })
+                    for (int s = 0; s < 12; s++)
+                    {
+                        float a = s * Mathf.PI * 2f / 12f; int b = v.Count;
+                        v.Add(new Vector3(x - 0.15f, Mathf.Sin(a) * 0.4f, Mathf.Cos(a) * 0.4f));
+                        v.Add(new Vector3(x + 0.15f, Mathf.Sin(a) * 0.4f, Mathf.Cos(a) * 0.4f));
+                    }
+                mesh.SetVertices(v); for (int k = 0; k + 2 < v.Count; k++) tri.AddRange(new[] { k, k + 1, k + 2 }); mesh.SetTriangles(tri, 0);
+                mesh.bounds = new Bounds(Vector3.zero, new Vector3(2.1f, 0.8f, 0.8f));
+                axle.AddComponent<MeshFilter>().sharedMesh = mesh; axle.AddComponent<MeshRenderer>();
+            }
+            var wheels = VehicleWheelFinder.Find(root);
+            Assert.AreEqual(4, wheels.Count, "two axle meshes should give four wheels");
+            Assert.AreEqual(2, wheels.Count(w => w.sharesModelWith != null), "one wheel of each axle shares its mesh");
+            Assert.AreEqual(2, wheels.Select(w => w.centre.x > 0).Distinct().Count());
+        }
+
+        [Test]
         public void Editor_WindowBuildsForAVehicle()
         {
             var t = Truck(VehiclePresetKind.BucketTruck);

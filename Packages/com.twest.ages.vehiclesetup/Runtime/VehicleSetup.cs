@@ -213,6 +213,7 @@ namespace Ages.VehicleSetup
             anchor.SetParent(root.transform, false);
             anchor.localPosition = w.centre;
             anchor.localRotation = Quaternion.identity;
+            if (w.sharesModelWith != null) { visual = null; return anchor; } // the other wheel's pivot turns the shared mesh
             var pivot = new GameObject(name + " Model").transform;
             pivot.SetParent(w.nodes[0].parent != null ? w.nodes[0].parent : root.transform, true);
             pivot.position = anchor.position;

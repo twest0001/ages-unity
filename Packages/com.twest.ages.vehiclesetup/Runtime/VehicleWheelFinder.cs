@@ -24,6 +24,11 @@ namespace Ages.VehicleSetup
         public bool front;
         /// <summary>How the wheel was recognised: "name" or "shape".</summary>
         public string how;
+        /// <summary>
+        /// Set on the second wheel of a model that draws both wheels of an axle as one mesh: the first wheel's pivot
+        /// turns the whole mesh (both wheels turn about the same axle line), so this one gets a collider and no model.
+        /// </summary>
+        public WheelCandidate sharesModelWith;
         /// <summary>The first node's pivot is not at the wheel centre, so the wheel would orbit instead of spin.</summary>
         public bool pivotOffCentre;
         public string Label => (front ? "F" : "R") + (axle > 1 ? axle.ToString() : "") + (left ? "L" : "R");
@@ -122,6 +127,8 @@ namespace Ages.VehicleSetup
                     var b = Union(renderers, root.transform, out bool any);
                     if (any && b.size.sqrMagnitude > 1e-6f)
                     {
+                        var pair = SplitAxle(t, b, root.transform);
+                        if (pair != null) { list.AddRange(pair); return; }
                         var c = Describe(t, b, root.transform, "name");
                         if (c != null) { list.Add(c); return; } // the wheel's own children belong to it
                     }
@@ -130,6 +137,58 @@ namespace Ages.VehicleSetup
             }
             Visit(root.transform);
             return list;
+        }
+
+        /// <summary>
+        /// A mesh that draws both wheels of an axle (a single "rear wheels" part): wide, with a round side view. It is
+        /// split at the biggest gap in its vertices into a left and a right wheel.
+        /// </summary>
+        static List<WheelCandidate> SplitAxle(Transform node, Bounds b, Transform root)
+        {
+            Vector3 s = b.size;
+            float d = Mathf.Max(s.y, s.z);
+            if (s.x < d * 1.5f || Mathf.Abs(s.y - s.z) > d * 0.25f) return null;
+            var pts = new List<Vector3>();
+            foreach (var r in node.GetComponentsInChildren<Renderer>(false))
+            {
+                Mesh m = r is SkinnedMeshRenderer smr ? smr.sharedMesh : (r.TryGetComponent(out MeshFilter mf) ? mf.sharedMesh : null);
+                if (m == null || !m.isReadable) continue;
+                var mat = root.worldToLocalMatrix * r.transform.localToWorldMatrix;
+                foreach (var v in m.vertices) pts.Add(mat.MultiplyPoint3x4(v));
+            }
+            float gapLo = b.center.x, gapHi = b.center.x;
+            if (pts.Count > 8)
+            {
+                pts.Sort((p, q) => p.x.CompareTo(q.x));
+                float best = 0f;
+                for (int i = 0; i + 1 < pts.Count; i++)
+                {
+                    float gap = pts[i + 1].x - pts[i].x;
+                    if (gap > best) { best = gap; gapLo = pts[i].x; gapHi = pts[i + 1].x; }
+                }
+                if (best < s.x * 0.1f) return null; // one solid piece, not two wheels
+            }
+            Bounds Side(bool leftSide)
+            {
+                bool any = false; var sb = new Bounds();
+                foreach (var p in pts)
+                {
+                    if (leftSide ? p.x > gapLo : p.x < gapHi) continue;
+                    if (!any) { sb = new Bounds(p, Vector3.zero); any = true; } else sb.Encapsulate(p);
+                }
+                if (any) return sb;
+                float w = d * 0.45f; // unreadable mesh: assume tyres of a typical width at both ends
+                return new Bounds(new Vector3(leftSide ? b.min.x + w * 0.5f : b.max.x - w * 0.5f, b.center.y, b.center.z), new Vector3(w, s.y, s.z));
+            }
+            WheelCandidate Make(Bounds sb) => new WheelCandidate
+            {
+                centre = sb.center, radius = (sb.size.y + sb.size.z) * 0.25f, width = sb.size.x, how = "name",
+            };
+            var left = Make(Side(true)); var right = Make(Side(false));
+            if (left.radius < 0.05f || right.radius < 0.05f) return null;
+            left.nodes.Add(node); right.nodes.Add(node);
+            right.sharesModelWith = left;
+            return new List<WheelCandidate> { left, right };
         }
 
         static WheelCandidate Describe(Transform node, Bounds b, Transform root, string how)

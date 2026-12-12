@@ -160,7 +160,18 @@ namespace Ages.CharacterSetup
                 case HumanBodyBones.Chest: return First(map, HumanBodyBones.Neck, HumanBodyBones.Head);
                 case HumanBodyBones.Neck: return First(map, HumanBodyBones.Head);
             }
-            return part.end == HumanBodyBones.LastBone ? null : map.Get(part.end);
+            var end = part.end == HumanBodyBones.LastBone ? null : map.Get(part.end);
+            if (end != null) return end;
+            // No foot or hand bone: a shin or forearm still ends at its own last child (often an "_end" tip).
+            if (part.bone == HumanBodyBones.LeftLowerLeg || part.bone == HumanBodyBones.RightLowerLeg ||
+                part.bone == HumanBodyBones.LeftLowerArm || part.bone == HumanBodyBones.RightLowerArm)
+            {
+                var bone = map.Get(part.bone);
+                var t = bone;
+                while (t != null && t.childCount > 0) t = t.GetChild(0);
+                return t != bone ? t : null;
+            }
+            return null;
         }
 
         static Transform First(HumanoidBoneMap map, params HumanBodyBones[] bones)

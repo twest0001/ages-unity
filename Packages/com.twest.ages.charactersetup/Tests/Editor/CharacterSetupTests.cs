@@ -137,6 +137,36 @@ namespace Ages.CharacterSetup.Tests
         }
 
         [Test]
+        public void Ragdoll_UnsimulatedBoneAboveTheHipsFollowsTheHips()
+        {
+            // Some rigs hang the legs and pelvis from an extra bone above the hips; skin weighted to it must not stay behind.
+            var m = Mannequin(false);
+            var hips = HumanoidBoneMap.Auto(m).Get(HumanBodyBones.Hips);
+            var extra = new GameObject("Body").transform;
+            extra.SetParent(hips.parent, false);
+            extra.position = hips.position;
+            hips.SetParent(extra, true);
+            HumanoidSetup.Run(m);
+            Ground();
+            var r = m.GetComponent<AgesCharacterRagdoll>();
+            r.Initialize();
+            r.Fall(new Vector3(4f, 0f, 0f));
+            Sim(100, () => r.Step(0.02f));
+            Assert.Less(Vector3.Distance(extra.position, r.bodies[0].bone.position), 0.6f, "the extra bone stays with the hips");
+        }
+
+        [Test]
+        public void Setup_ScalesAnOversizedRigToHumanHeight()
+        {
+            var m = Mannequin(false);
+            m.transform.localScale = Vector3.one * 2.6f;
+            HumanoidSetup.Run(m);
+            var map = HumanoidBoneMap.Auto(m);
+            float top = map.Get(HumanBodyBones.Head).position.y - m.transform.position.y;
+            Assert.AreEqual(1.8f, top, 0.35f);
+        }
+
+        [Test]
         public void Ragdoll_FloppyStyleHasWiderLimitsThanStiff()
         {
             var floppy = Mannequin(true, new HumanoidSetupOptions { ragdoll = new RagdollBuildOptions { style = RagdollStyle.Floppy } });

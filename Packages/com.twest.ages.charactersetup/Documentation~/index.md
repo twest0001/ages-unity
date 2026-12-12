@@ -12,7 +12,8 @@ Each step is shown in the window with a status chip and a **Fix** button. **Set 
 | Step | Result |
 |---|---|
 | Animator | An Animator on the root. |
-| Bones | Humanoid bones found from the avatar, or by name (Mixamo, Biped, `_L`/`.L` and `Left`/`Right` styles). Missing bones are listed as problems. |
+| Bones | Humanoid bones found from the avatar, or by name (Mixamo, Biped, `_L`/`.L` and `Left`/`Right` styles). Missing bones are listed as problems; hands and feet are optional, and rigs that skin the feet to separate foot-control bones are handled. |
+| Human size | A rig far from human height (under 0.9 m or over 2.6 m) is scaled to 1.8 m. |
 | Collider | A capsule on the root for walking. |
 | Ragdoll | 17 bodies with box, sphere and capsule colliders and a joint per bone. Elbows and knees are hinges that bend one way only. Mass is split by body part (75 kg total by default). |
 | Component | **Character Ragdoll** on the root. |

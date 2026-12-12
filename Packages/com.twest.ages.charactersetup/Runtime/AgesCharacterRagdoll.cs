@@ -85,6 +85,11 @@ namespace Ages.CharacterSetup
         Vector3 _snapshotHipsPosition;
         bool _blendFromActive;
         readonly List<Rigidbody> _bodyList = new List<Rigidbody>();
+        // Bones above the hips that are not simulated (a "Body" or "Root" bone that the legs and hips hang from).
+        // They are skinned too, so they follow the hips while the character is simulated.
+        readonly List<Transform> _ancestors = new List<Transform>();
+        readonly List<Vector3> _ancestorRestPosition = new List<Vector3>();
+        readonly List<Quaternion> _ancestorRestRotation = new List<Quaternion>();
         float _appliedStrength = -1f;
 
         public RagdollState State => _state;
@@ -122,6 +127,13 @@ namespace Ages.CharacterSetup
             _initialized = true;
 
             var hips = bodies[0].bone;
+            _ancestors.Clear(); _ancestorRestPosition.Clear(); _ancestorRestRotation.Clear();
+            for (var p = hips.parent; p != null && p != transform; p = p.parent)
+            {
+                _ancestors.Insert(0, p);
+                _ancestorRestPosition.Insert(0, p.localPosition);
+                _ancestorRestRotation.Insert(0, p.localRotation);
+            }
             _standHeight = Mathf.Max(0.2f, Vector3.Dot(hips.position - transform.position, transform.up));
             _frontInHips = Quaternion.Inverse(hips.rotation) * transform.forward;
             _lastRootPosition = transform.position;
@@ -241,6 +253,8 @@ namespace Ages.CharacterSetup
                 transform.SetPositionAndRotation(at, Quaternion.LookRotation(forward, Vector3.up));
                 for (int i = 0; i < bodies.Count; i++) bodies[i].bone.SetPositionAndRotation(worldPos[i], worldRot[i]);
             }
+            RestoreAncestors(); // the animation takes over from the rest frame, with the bones where they were
+            for (int i = 0; i < bodies.Count; i++) bodies[i].bone.SetPositionAndRotation(worldPos[i], worldRot[i]);
             _snapshot = new Quaternion[bodies.Count];
             for (int i = 0; i < bodies.Count; i++) _snapshot[i] = bodies[i].bone.localRotation;
             _snapshotHipsPosition = hips.localPosition;
@@ -406,6 +420,7 @@ namespace Ages.CharacterSetup
                 SetTargetRotationLocal(b.joint, b.bone.localRotation, b.restLocalRotation);
             }
             for (int i = 0; i < bodies.Count; i++) bodies[i].bone.SetPositionAndRotation(bodies[i].body.position, bodies[i].body.rotation);
+            FollowAncestors();
 
             float t = Mathf.Clamp01(_stateTime / Mathf.Max(0.1f, stumbleTime));
             SetMuscle(stumbleCurve.Evaluate(t));
@@ -420,8 +435,42 @@ namespace Ages.CharacterSetup
             if (t >= 1f && tilt < 25f && height > _standHeight * 0.8f) GetUp();
         }
 
+        /// <summary>
+        /// Moves the unsimulated bones above the hips with the hips, so skin weighted to them does not stay behind.
+        /// Moving a parent moves its other children too (the legs under a "Body" bone), so every body is put back after.
+        /// </summary>
+        void FollowAncestors()
+        {
+            if (_ancestors.Count == 0) return;
+            var hips = bodies[0].bone;
+            var poses = new (Vector3, Quaternion)[bodies.Count];
+            for (int i = 0; i < bodies.Count; i++) poses[i] = (bodies[i].bone.position, bodies[i].bone.rotation);
+            // Each bone's local pose under its parent is its rest pose (the hips' is the remembered one), so the chain is walked
+            // up from the hips with those rather than with locals that change as parents move.
+            Matrix4x4 child = Matrix4x4.TRS(hips.position, hips.rotation, hips.lossyScale);
+            Vector3 localPosition = bodies[0].restLocalPosition;
+            Quaternion localRotation = bodies[0].restLocalRotation;
+            Vector3 localScale = hips.localScale;
+            for (int i = _ancestors.Count - 1; i >= 0; i--)
+            {
+                var p = _ancestors[i];
+                child *= Matrix4x4.TRS(localPosition, localRotation, localScale).inverse;
+                p.SetPositionAndRotation(child.GetColumn(3), child.rotation);
+                localPosition = _ancestorRestPosition[i];
+                localRotation = _ancestorRestRotation[i];
+                localScale = p.localScale;
+            }
+            for (int i = 0; i < bodies.Count; i++) bodies[i].bone.SetPositionAndRotation(poses[i].Item1, poses[i].Item2);
+        }
+
+        void RestoreAncestors()
+        {
+            for (int i = 0; i < _ancestors.Count; i++) _ancestors[i].SetLocalPositionAndRotation(_ancestorRestPosition[i], _ancestorRestRotation[i]);
+        }
+
         void StepRagdoll(float dt)
         {
+            FollowAncestors();
             if (!autoGetUp) return;
             if (_stateTime >= maxRagdollTime) { GetUp(); return; }
             if (_stateTime < minRagdollTime) return;
