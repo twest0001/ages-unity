@@ -813,7 +813,8 @@
       "version": "0.1.0",
       "dependencies": [
         "com.twest.ages",
-        "com.twest.ages.editor"
+        "com.twest.ages.editor",
+        "com.twest.virtualgeometry"
       ],
       "gettingStarted": "Paged virtual shadow maps for URP: 16k virtual shadow maps for directional (clipmap) and local lights, with page caching and invalidation. To start, add its components from GameObject > AGES > Virtual Shadow Maps or Add Component > AGES > Virtual Shadow Maps; create its assets from Assets > Create > AGES > Virtual Shadow Maps; open its windows from Window > AGES > Virtual Shadow Maps.",
       "docsPath": "README.md",

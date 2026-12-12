@@ -49,6 +49,185 @@ namespace Ages.Shadows.Editor.Tests
             }
             using (new AgesTestPipeline(RenderingMode.ForwardPlus))
                 VirtualGeometryCaster(report);
+            foreach (var mode in new[] { RenderingMode.ForwardPlus, RenderingMode.Deferred, RenderingMode.Forward })
+                using (var pipeline = new AgesTestPipeline(mode))
+                {
+                    // VG draws through its own renderer feature (in a project, VG's setup adds it).
+                    var vg = ScriptableObject.CreateInstance<VirtualGeometry.VirtualGeometryRendererFeature>();
+                    vg.name = "Virtual Geometry";
+                    vg.hideFlags = HideFlags.DontSave;
+                    vg.castShadows = false; // virtual shadow maps draw VG casters
+                    pipeline.Renderer.rendererFeatures.Add(vg);
+                    pipeline.Renderer.SetDirty();
+                    try { VirtualGeometryReceiver(report, mode.ToString().ToLowerInvariant() + ": "); }
+                    finally
+                    {
+                        pipeline.Renderer.rendererFeatures.Remove(vg);
+                        pipeline.Renderer.SetDirty();
+                        UnityEngine.Object.DestroyImmediate(vg);
+                    }
+                }
+            using (new AgesTestPipeline(RenderingMode.ForwardPlus))
+                SunReach(report);
+        }
+
+        /// <summary>
+        /// A virtual-geometry ground is lit by the sun and darkened by the virtual shadow of a mesh box, in the picture
+        /// itself. VG resolves in a full-screen pass, which once lost the sun outside Forward+ and read the screen shadow
+        /// at the wrong place.
+        /// </summary>
+        static void VirtualGeometryReceiver(AgesReport report, string label)
+        {
+            if (!AgesGraphics.GpuFeaturesSupported) return;
+            var oldFactory = AgesShadowWorld.BackendFactory;
+            AgesShadowWorld.BackendFactory = null;
+            AgesShadowWorld.Shutdown();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { name = "AgesVgReceiverCheck" };
+            int handle = -1;
+            VirtualGeometry.VGMeshAsset asset = null;
+            try
+            {
+                RenderSettings.ambientMode = AmbientMode.Flat;
+                RenderSettings.ambientLight = new Color(0.05f, 0.05f, 0.05f);
+                var camera = new GameObject("Main Camera", typeof(Camera), typeof(UniversalAdditionalCameraData)) { tag = "MainCamera" }.GetComponent<Camera>();
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = Color.black;
+                camera.transform.SetPositionAndRotation(new Vector3(0, 12, 0), Quaternion.Euler(90, 0, 0));
+                var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
+                sun.type = LightType.Directional;
+                sun.shadows = LightShadows.Soft;
+                sun.transform.rotation = Quaternion.LookRotation(new Vector3(-1, -1.5f, 0).normalized, Vector3.up);
+                var lit = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.DontSave, color = new Color(0.5f, 0.5f, 0.5f) };
+                var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                box.GetComponent<Renderer>().sharedMaterial = lit;
+                box.transform.SetPositionAndRotation(new Vector3(0, 1.5f, 0), Quaternion.identity);
+                box.transform.localScale = new Vector3(1, 3, 1);
+                AgesShadowsSetup.SetUpScene();
+                asset = QuadAsset();
+                handle = VirtualGeometry.VGScene.AddInstance(asset, Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(12, 1, 12)));
+
+                // The ground left of the box (where its shadow falls, the sun is to +x) and right of it.
+                float Luma(Texture2D tex, float u, float v)
+                {
+                    var c = tex.GetPixelBilinear(u, v);
+                    return c.r + c.g + c.b;
+                }
+                Render(camera, target, 4);
+                var shadowed = Render(camera, target, 6);
+                AgesShadowStatus.TryGet(camera, out var status);
+                sun.shadows = LightShadows.None;
+                var unshadowed = Render(camera, target, 4);
+                float intensity = sun.intensity;
+                sun.intensity = 0;
+                var dark = Render(camera, target, 4);
+                sun.intensity = intensity;
+                sun.shadows = LightShadows.Soft;
+                // Viewport: +x is right. The shadow lies at x 0.5..2.5 m left of the box (u < 0.5); x +3 m is in the sun.
+                float shadowU = 0.5f - 1.5f / (2f * 12f * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * camera.aspect);
+                float sunU = 0.5f + 3f / (2f * 12f * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) * camera.aspect);
+                float sunlit = Luma(unshadowed, sunU, 0.5f), unlit = Luma(dark, sunU, 0.5f);
+                Save(shadowed, Slug(label) + "-vg-receiver");
+                report.Check(label + "virtual geometry ground is lit by the sun", sunlit > unlit * 1.5f + 0.05f,
+                    $"ground luma with sun {sunlit:F3}, without {unlit:F3}");
+                float inShadow = Luma(shadowed, shadowU, 0.5f), outside = Luma(shadowed, sunU, 0.5f), noShadow = Luma(unshadowed, shadowU, 0.5f);
+                report.Check(label + "virtual geometry ground receives the virtual shadow", status.State == AgesShadowCameraState.Applied && inShadow < noShadow * 0.7f && outside > inShadow * 1.4f,
+                    $"{status.State} {status.Reason}; shadow spot {inShadow:F3} (without shadows {noShadow:F3}), sunlit spot {outside:F3}");
+                foreach (var t in new[] { shadowed, unshadowed, dark }) UnityEngine.Object.DestroyImmediate(t);
+            }
+            finally
+            {
+                if (handle >= 0) VirtualGeometry.VGScene.RemoveInstance(handle);
+                if (asset != null) UnityEngine.Object.DestroyImmediate(asset);
+                UnityEngine.Object.DestroyImmediate(target);
+                AgesShadowWorld.Shutdown();
+                AgesShadowWorld.BackendFactory = oldFactory;
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
+        }
+
+        // A unit quad in XZ facing up, one cluster.
+        static VirtualGeometry.VGMeshAsset QuadAsset()
+        {
+            var asset = ScriptableObject.CreateInstance<VirtualGeometry.VGMeshAsset>();
+            asset.name = "AgesVsmCheckQuad";
+            var positions = new[] { new Vector3(-0.5f, 0, -0.5f), new Vector3(0.5f, 0, -0.5f), new Vector3(0.5f, 0, 0.5f), new Vector3(-0.5f, 0, 0.5f) };
+            asset.vertices = Array.ConvertAll(positions, v => new VirtualGeometry.VGVertex
+                { position = v, normalOct = VirtualGeometry.VGPacking.EncodeOctNormal(Vector3.up) });
+            asset.triangles = new[] { VirtualGeometry.VGPacking.PackTriangle(0, 2, 1), VirtualGeometry.VGPacking.PackTriangle(0, 3, 2) };
+            asset.bounds = new Bounds(Vector3.zero, new Vector3(1, 0.01f, 1));
+            var sphere = new Vector4(0, 0, 0, 0.75f);
+            asset.clusters = new[]
+            {
+                new VirtualGeometry.VGCluster
+                {
+                    boundsCenter = Vector3.zero, boundsExtents = new Vector3(0.5f, 0.005f, 0.5f), lodSphere = sphere, parentLodSphere = sphere,
+                    parentLodError = VirtualGeometry.VGConstants.InfiniteError,
+                    counts = VirtualGeometry.VGCluster.PackCounts(positions.Length, asset.triangles.Length),
+                    groupIndex = VirtualGeometry.VGConstants.InvalidIndex,
+                }
+            };
+            asset.lodLevelCount = 1;
+            return asset;
+        }
+
+        /// <summary>
+        /// A sun whose cookie (where the AGES Sky puts its cloud shadow) is black over the camera casts shadows nobody can see:
+        /// the camera status says Hidden with the reason, and the validator says it too. A white cookie and no cookie are fine.
+        /// </summary>
+        static void SunReach(AgesReport report)
+        {
+            if (!AgesGraphics.GpuFeaturesSupported || !SystemInfo.supportsAsyncGPUReadback) return;
+            var scene = OpenScene(out var camera, out var sun);
+            var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { name = "AgesSunReachCheck" };
+            var black = new Texture2D(8, 8, TextureFormat.R8, false) { name = "Black Cookie", wrapMode = TextureWrapMode.Repeat };
+            var white = new Texture2D(8, 8, TextureFormat.R8, false) { name = "White Cookie", wrapMode = TextureWrapMode.Repeat };
+            try
+            {
+                var px = new Color32[64];
+                black.SetPixels32(px);
+                black.Apply();
+                for (int i = 0; i < px.Length; i++) px[i] = new Color32(255, 255, 255, 255);
+                white.SetPixels32(px);
+                white.Apply();
+                sun.shadows = LightShadows.Soft;
+                AgesShadowsSetup.SetUpScene();
+                var data = sun.GetUniversalAdditionalLightData();
+                data.lightCookieSize = new Vector2(1000, 1000);
+
+                sun.cookie = null;
+                report.Check("sun reach: no cookie lets the whole sun through", AgesShadowSunReach.Reach(sun, camera.transform.position, true) == 1f &&
+                    AgesShadowSunReach.WhyHidden(sun, camera, true) == null);
+                sun.cookie = white;
+                float through = AgesShadowSunReach.CookieAt(sun, camera.transform.position, true);
+                report.Check("sun reach: a white cookie lets the sun through", through > 0.95f && AgesShadowSunReach.WhyHidden(sun, camera, true) == null, $"{through:F2}");
+                sun.cookie = black;
+                float blocked = AgesShadowSunReach.CookieAt(sun, camera.transform.position, true);
+                string why = AgesShadowSunReach.WhyHidden(sun, camera, true);
+                report.Check("sun reach: a black cookie over the camera blocks the sun", blocked < 0.05f && why != null && (why.Contains("cookie") || why.Contains("cloud shadow")), $"{blocked:F2}: {why}");
+                Render(camera, target, 3);
+                AgesShadowStatus.TryGet(camera, out var status);
+                report.Check("sun reach: the camera status says the shadows are hidden and why", status.State == AgesShadowCameraState.Hidden && status.Reason.Contains("% of"),
+                    $"{status.State} {status.Reason}");
+                var issues = AgesShadowsSetup.VisibilityIssues(sun, new[] { camera }, true);
+                report.Check("sun reach: the validator explains it", issues.Count == 1 && issues[0].Message.Contains("no sun shadows can be seen"),
+                    string.Join(" | ", issues.ConvertAll(i => i.Message)));
+                sun.cookie = null;
+                float intensity = sun.intensity;
+                sun.intensity = 0;
+                why = AgesShadowSunReach.WhyHidden(sun, camera, true);
+                report.Check("sun reach: a sun with intensity 0 is reported", why != null && why.Contains("intensity 0"), why ?? "null");
+                sun.intensity = intensity;
+            }
+            finally
+            {
+                sun.cookie = null;
+                UnityEngine.Object.DestroyImmediate(black);
+                UnityEngine.Object.DestroyImmediate(white);
+                UnityEngine.Object.DestroyImmediate(target);
+                AgesShadowSunReach.Clear();
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
         }
 
         /// <summary>One cube that exists only as a virtual geometry instance (no MeshRenderer) casts onto a plane.</summary>

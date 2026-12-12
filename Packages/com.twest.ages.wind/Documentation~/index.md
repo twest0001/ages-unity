@@ -25,6 +25,22 @@ Status: built and tested on Linux (native tests and the Unity validator); the Wi
 | Foliage Renderer | Draws the instances of one species, skinned from the bone buffer. |
 | Foliage Patch | Grows a Foliage Ecosystem over tiles and drops it onto colliders. |
 
+## Make Foliage Sway (plants in an existing scene)
+
+One click makes the plants of a scene sway in its wind, with no cooking and no species asset.
+
+- **Menu:** `Tools > AGES > Wind > Make Foliage Sway` finds every plant in the open scenes and makes it sway (one Undo step). `Tools > AGES > Wind > Revert Foliage Sway` undoes it. The same commands are in `Window > AGES > Wind > Foliage Sway` (also on the Hub's AGES Wind row, "Make Foliage Sway..."), in `GameObject > AGES > Wind` for the selection, and in the MeshRenderer context menu.
+- **What counts as a plant:** a mesh renderer with a URP Lit material that is named like a plant (plant, leaf, ivy, flower, foliage, bush, shrub, fern, vine and similar), or whose object name says so and that is cut out or two-sided, or that is cut out, two-sided and made of many small triangles (leaf cards). Chains, fences, grates, banners and opaque pots are left alone. Transparent materials and custom shaders are skipped with a message.
+- **How it sways:** the leaf materials are replaced by copies on `AGES/Wind/Foliage Sway Lit` (URP Lit with the same properties; the copies are saved under the AGES data folder and shared by every plant using the material). The vertex shader bends each vertex by its height inside the plant's bounds (the base stays still, the top moves most) and adds leaf flutter. The wind comes from one shared value per frame, so the cost is a few ALU per vertex in the forward, GBuffer, shadow, depth and depth-normals passes and one wind sample on the CPU. Nothing is simulated per plant.
+- **Defaults by size:** potted plants and flowers (under 1.5 m) lean and flutter; shrubs (taller) bend near the top; ivy and climbers (by name, or tall and flat) mostly flutter. Each plant gets an `Foliage Sway` component with the numbers (strength, lean, stiffness, flutter, frequency) to adjust.
+- **One wind for plants and cloth:** the plants follow the stronger of the Wind World and the Cloth Wind at the plants (they are not added, so a scene with both does not blow twice as hard). With a Cloth Wind in the scene the plants move with the banners; when the scene has neither, the tool adds a Wind World with a directional Wind Source.
+- **Virtual geometry:** virtual geometry cannot bend, so a plant that it draws is switched off in virtual geometry (its Virtual Geometry Renderer is disabled) and draws as an ordinary mesh with the sway material. Revert switches it back on. Alpha-tested materials are not converted by virtual geometry's automatic setup anyway, so most leaves are ordinary meshes already. The tool says in its summary how many plants it took away from virtual geometry.
+- **Bone wind:** not used by this tool. Bone wind needs a cooked species and instanced skinned foliage (grass, trees from a Foliage Patch or Foliage Renderer); a placed plant mesh is cheaper and looks right with the shader sway. Trees taller than a few meters should be made into a Wind Species and drawn by a Foliage Renderer.
+- **Strength by wind speed:** the motion grows with the wind speed to the power 0.6, so a calm 0.3 m/s moves a potted plant about 2 cm at the top and the leaves a few millimeters (gentle, barely noticeable), 5 m/s gives the full default.
+- **Batching:** a plant that is marked Batching Static is switched off for batching (its static flags come back on Revert), because a batched mesh cannot take its own bounds.
+- **Cost:** about 40 ALU per vertex in each pass. A scene with 10,000 plant vertices adds well below 0.1 ms at 1080p on a desktop GPU; the Sponza measurement is in `docs/systems/wind/DESIGN.md`.
+- **Limits:** the shader has no motion-vector pass, so swaying leaves have no per-object motion vectors (camera motion only); leaves of one mesh all use the height of the whole renderer, so a mesh made of several far-apart plants bends as one tall plant (split it or lower the Strength).
+
 ## Species
 
 Create **AGES > Wind > Wind Species**. Give it a prefab with a skinned mesh, or a plain mesh that gets a chain of bones up its local Y axis, then press **Cook**. Bones join the first group whose name pattern they contain.

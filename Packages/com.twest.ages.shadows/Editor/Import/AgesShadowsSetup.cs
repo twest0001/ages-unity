@@ -243,8 +243,57 @@ namespace Ages.Shadows.Editor
                 else if (main.shadows == LightShadows.None)
                     issues.Add(AgesIssue.Warning($"The main light '{main.name}' has shadows off.", main)
                         .WithFix("Turn on soft shadows", () => AgesUndo.Modify(main, "Enable Shadows", () => main.shadows = LightShadows.Soft)));
+                else if (SystemInfo.supportsComputeShaders)
+                    issues.AddRange(VisibilityIssues(main, GameCameras(), wait: !Application.isPlaying));
             }
             return issues;
+        }
+
+        /// <summary>Surface Shadow that the fix sets: half the sun still reaches the ground under a cloud, so its shadows show.</summary>
+        public const float CloudFixStrength = 0.5f;
+
+        /// <summary>
+        /// Shadows that are rendered but cannot be seen from a Game camera: the sky's clouds hide the sun there (with a fix
+        /// that lets part of it through), the sun has intensity 0, or its Shadow Strength is faint.
+        /// </summary>
+        public static List<AgesIssue> VisibilityIssues(Light main, IEnumerable<Camera> cameras, bool wait)
+        {
+            var issues = new List<AgesIssue>();
+            if (main == null) return issues;
+            foreach (var camera in cameras)
+            {
+                string why = AgesShadowSunReach.WhyHidden(main, camera, wait);
+                if (why == null) continue;
+                var issue = AgesIssue.Warning("Virtual shadow maps are on, but no sun shadows can be seen: " + why + ".", main);
+                if (CloudsHideSun(main, camera, false))
+                    issue = issue.WithFix($"Let half the sun through (Surface Shadow {CloudFixStrength:0.0})", () => LetSunThroughClouds(main));
+                else if (main.shadowStrength < AgesShadowSunReach.VisibleThreshold && main.intensity > 0)
+                    issue = issue.WithFix("Shadow Strength 1", () => AgesUndo.Modify(main, "Shadow Strength", () => main.shadowStrength = 1));
+                issues.Add(issue);
+                break; // one camera is enough to say it
+            }
+            return issues;
+        }
+
+        /// <summary>True when the AGES Sky's cloud shadow lets too little of the sun through over <paramref name="camera"/>.</summary>
+        public static bool CloudsHideSun(Light main, Camera camera, bool wait)
+        {
+            if (main == null || camera == null || AgesShadowSunReach.CloudStrengthProperty(main) == null) return false;
+            float cookie = AgesShadowSunReach.CookieAt(main, camera.transform.position, wait);
+            return cookie >= 0 && cookie < AgesShadowSunReach.VisibleThreshold;
+        }
+
+        /// <summary>Lowers the sky light's Surface Shadow (cloud shadow on surfaces) to <see cref="CloudFixStrength"/>; the clouds themselves stay as they are.</summary>
+        public static bool LetSunThroughClouds(Light main)
+        {
+            var target = AgesShadowSunReach.CloudStrengthProperty(main);
+            if (target == null) return false;
+            var so = new SerializedObject(target.Value.component);
+            var property = so.FindProperty(target.Value.path);
+            if (property == null) return false;
+            property.floatValue = Mathf.Min(property.floatValue, CloudFixStrength);
+            so.ApplyModifiedProperties(); // records Undo and dirties the scene
+            return true;
         }
 
         static string UsedBy(ScriptableRendererData renderer)

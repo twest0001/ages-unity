@@ -9,6 +9,7 @@
   "dependencies": {
     "com.twest.ages": "0.1.0",
     "com.twest.ages.editor": "0.1.0",
+    "com.twest.virtualgeometry": "0.1.0",
     "com.unity.render-pipelines.universal": "17.7.0",
     "com.unity.burst": "2.0.0",
     "com.unity.collections": "6.7.0",
@@ -20,7 +21,7 @@
   "samples": [
     {
       "displayName": "Virtual Shadow Map Test Scene",
-      "description": "Ground, static, spinning and skinned casters, a virtual-geometry patch field (needs com.twest.virtualgeometry) and a shadowed sun. Run Tools/AGES/Shadows/Set Up Scene after opening it.",
+      "description": "Ground, static, spinning and skinned casters, a virtual-geometry patch field and a shadowed sun. Run Tools/AGES/Shadows/Set Up Scene after opening it.",
       "path": "Samples~/VsmTest"
     }
   ]

@@ -71,8 +71,10 @@ namespace Ages.Shadows
                     projected = true;
                 }
                 AgesShadowStarve.Set(camera.camera, projected);
-                AgesShadowStatus.Set(camera.camera, projected ? AgesShadowCameraState.Applied : AgesShadowCameraState.NotProjected,
-                    projected ? "" : "no virtual shadow map was projected for this camera yet (the lights may be out of range or the pages are still loading)");
+                string hidden = projected && Sun != null ? AgesShadowSunReach.WhyHidden(Sun.Light, camera.camera) : null;
+                AgesShadowStatus.Set(camera.camera,
+                    !projected ? AgesShadowCameraState.NotProjected : hidden != null ? AgesShadowCameraState.Hidden : AgesShadowCameraState.Applied,
+                    !projected ? "no virtual shadow map was projected for this camera yet (the lights may be out of range or the pages are still loading)" : hidden ?? "");
                 if (!projected) return;
                 AgesScreenShadow.RecordBind(rg, texture);
                 Bound = true;
@@ -182,8 +184,7 @@ namespace Ages.Shadows
                 return;
             }
             if (!any)
-                AgesShadowStatus.Set(camera, AgesShadowCameraState.NotProjected,
-                    "the main light has no Shadow Light component (and no spot or point light has one), so URP shadows are used");
+                AgesShadowStatus.Set(camera, AgesShadowCameraState.NotProjected, WhyNoSun(renderingData));
             _pass.Settings = settings;
             _pass.Sun = sun;
             _pass.World = world;
@@ -201,6 +202,27 @@ namespace Ages.Shadows
             if (index < 0) return null;
             var light = renderingData.lightData.visibleLights[index].light;
             return light != null && light.TryGetComponent<AgesShadowLight>(out var c) && c.Casts && !c.IsLocal ? c : null;
+        }
+
+        // Why the main light gets no virtual shadow map, in plain words.
+        static string WhyNoSun(in RenderingData renderingData)
+        {
+            int index = renderingData.lightData.mainLightIndex;
+            var light = index >= 0 ? renderingData.lightData.visibleLights[index].light : null;
+            if (light == null)
+            {
+                // URP leaves a directional light with intensity 0 out of the frame altogether.
+                foreach (var c0 in AgesShadowLight.All)
+                    if (c0 != null && c0.isActiveAndEnabled && !c0.IsLocal && c0.Light.isActiveAndEnabled && c0.Light.intensity <= 0)
+                        return $"the light '{c0.Light.name}' has intensity 0, so it lights nothing and casts no visible shadow";
+                return "the scene has no main (directional) light in view";
+            }
+            if (!light.TryGetComponent<AgesShadowLight>(out var c))
+                return $"the main light '{light.name}' has no Shadow Light component (and no spot or point light has one), so URP shadows are used";
+            if (!c.isActiveAndEnabled) return $"the Shadow Light component on '{light.name}' is turned off";
+            if (light.shadows == LightShadows.None) return $"the main light '{light.name}' has Shadow Type set to No Shadows";
+            if (light.shadowStrength <= 0) return $"the main light '{light.name}' has Shadow Strength 0";
+            return $"the main light '{light.name}' casts no virtual shadow";
         }
 
         readonly List<(float size, AgesShadowLight light)> _candidates = new List<(float, AgesShadowLight)>();

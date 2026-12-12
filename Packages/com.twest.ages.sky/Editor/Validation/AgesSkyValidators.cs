@@ -39,6 +39,7 @@ namespace Ages.Sky.Editor
             Run("TransmittanceLutMatchesCpu", TransmittanceLutMatchesCpu);
             Run("SkyRendersNoNaN", SkyRendersNoNaN);
             Run("CloudShadowsDarkenGround", CloudShadowsDarkenGround);
+            Run("SurfaceShadowStrength", SurfaceShadowStrength);
             Run("CloudsLitByLocalLights", CloudsLitByLocalLights);
             Run("StaticSceneIsStable", StaticSceneIsStable);
             Run("CloudsConvergeWhenStill", CloudsConvergeWhenStill);
@@ -371,6 +372,36 @@ namespace Ages.Sky.Editor
 
         // What an 8-bit display would show: highlights compressed, sRGB encoded.
         static float Display(float linear) => Mathf.LinearToGammaSpace(linear / (1f + linear));
+
+        // Surface Shadow on the sky light blends the cloud shadow on the ground towards none: 0 leaves the ground as bright
+        // as without cloud shadows, 0.5 in between.
+        static string SurfaceShadowStrength()
+        {
+            using var rig = new SkyRenderRig();
+            var demo = rig.BuildDemo();
+            var clouds = demo.AddClouds();
+            clouds.settings.model.coverage = 0.75f;
+            clouds.MarkInitialised();
+            demo.SetSun(60f, 30f);
+            demo.camera.transform.SetPositionAndRotation(new Vector3(0f, 900f, 0f), Quaternion.Euler(70f, 0f, 0f));
+            var light = demo.sun.GetComponent<Ages.Sky.Components.AgesSkyLight>();
+            Require(light != null, "the demo sun has no AGES Sky Light");
+
+            demo.environment.cloudShadowsOnSurfaces = false;
+            float none = Mean(SkyRenderRig.Capture(demo, Width, Height, 12), Width, Height, 0f, 1f);
+            demo.environment.cloudShadowsOnSurfaces = true;
+            float Ground(float strength)
+            {
+                light.settings.cloudShadowOnSurfaceStrength = strength;
+                return Mean(SkyRenderRig.Capture(demo, Width, Height, 12), Width, Height, 0f, 1f);
+            }
+            float full = Ground(1f), half = Ground(0.5f), off = Ground(0f);
+            string detail = $"ground mean: no cloud shadows {none:F4}, Surface Shadow 1 {full:F4}, 0.5 {half:F4}, 0 {off:F4}";
+            Require(full < none * 0.97f, detail);
+            Require(half > full * 1.01f && half < none, detail);
+            Require(Mathf.Abs(off - none) <= none * 0.01f, detail);
+            return detail;
+        }
 
         // The same view of the ground with and without the sun's cloud cookie.
         static string CloudShadowsDarkenGround()

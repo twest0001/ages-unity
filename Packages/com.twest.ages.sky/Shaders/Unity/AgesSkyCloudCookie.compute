@@ -28,5 +28,7 @@ void AgesSkyCloudCookieCS(uint3 id : SV_DispatchThreadID)
     float3 anchor = AgesSky.clouds.shadow_map_anchor_pos[min(AgesSkyCookieLight, 1u)].xyz;
     float3 direction = AgesSkyCookieDirection.xyz;
     float t = dot(anchor - start, up) / min(dot(direction, up), -0.05);
-    AgesSkyCookieUav[id.xy] = ages_sky_sample_cloud_shadow(start + direction * t, AgesSkyCookieLight);
+    // Surface Shadow (the light's cloud shadow on surfaces strength) blends towards no shadow, as lit surfaces do in the engine.
+    float strength = AgesSky.lights.ground_transmittance[min(AgesSkyCookieLight, 1u)].w;
+    AgesSkyCookieUav[id.xy] = lerp(1.0, ages_sky_sample_cloud_shadow(start + direction * t, AgesSkyCookieLight), saturate(strength));
 }

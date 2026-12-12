@@ -191,7 +191,8 @@ namespace Ages.Shadows.Editor
             {
                 if (kv.Key.cameraType != CameraType.Game && kv.Key.cameraType != CameraType.SceneView) continue;
                 var e = kv.Value;
-                _stats.Set("shadows on " + CameraLabel(kv.Key), e.State == AgesShadowCameraState.Applied ? "virtual shadow maps" : $"{e.State}: {e.Reason}",
+                _stats.Set("shadows on " + CameraLabel(kv.Key), e.State == AgesShadowCameraState.Applied ? "virtual shadow maps"
+                    : e.State == AgesShadowCameraState.Hidden ? "rendered but not visible: " + e.Reason : $"{e.State}: {e.Reason}",
                     e.State == AgesShadowCameraState.Applied ? AgesStatus.Ok : AgesStatus.Warn);
             }
             _stats.Set("lights", s.light_count.ToString());

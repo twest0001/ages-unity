@@ -27,6 +27,10 @@ Shader "Hidden/VirtualGeometry/Resolve"
             #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            // A full-screen draw has no per-object light data: unity_LightData would read 0, and without the cluster light
+            // loop (Deferred and Forward renderers) GetMainLight() scales the sun by its z ("not culled"), so VG surfaces
+            // got no sunlight at all. The main light always reaches them; per-object additional lights do not exist here.
+            #define unity_LightData float4(0.0, 0.0, 1.0, 0.0)
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #define VG_DECLARE_SCENE_BUFFERS
             #include "Packages/com.twest.virtualgeometry/Runtime/ShaderLibrary/VGCommon.hlsl"
@@ -175,9 +179,15 @@ Shader "Hidden/VirtualGeometry/Resolve"
                 input.positionCS = float4(positionCS.xy, vis.depth, positionCS.w);
                 input.normalWS = normalWS;
                 input.viewDirectionWS = GetWorldSpaceNormalizeViewDir(positionWS);
-                input.shadowCoord = TransformWorldToShadowCoord(positionWS);
                 input.bakedGI = Ambient(normalWS);
                 input.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(positionCS);
+            #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+                // A screen-space main-light shadow (URP's or virtual shadow maps') is looked up at this pixel, as URP Lit
+                // does with ComputeScreenPos; the cascade matrix would give a position that is not on the screen.
+                input.shadowCoord = float4(input.normalizedScreenSpaceUV, 0.0, 1.0);
+            #else
+                input.shadowCoord = TransformWorldToShadowCoord(positionWS);
+            #endif
                 input.shadowMask = half4(1, 1, 1, 1);
                 input.preExposureMultiplier = 1;
 

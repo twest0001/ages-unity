@@ -111,7 +111,8 @@ namespace Ages.Shadows.Casters
                     m_Gone.Add(pair.Key);
                     continue;
                 }
-                if (t.Mesh != null && t.IsStatic && StaticSyncInterval > 1 && (m_Sync + t.Phase) % StaticSyncInterval != 0) continue;
+                // A static caster can't move, so it is re-read now and then; one that was turned off or hidden goes at once.
+                if (t.Mesh != null && t.IsStatic && StaticSyncInterval > 1 && (m_Sync + t.Phase) % StaticSyncInterval != 0 && StillCasts(t.Renderer)) continue;
                 Sync(registry, t);
             }
             foreach (var r in m_Gone)
@@ -179,6 +180,9 @@ namespace Ages.Shadows.Casters
                             (level == current ? m_LodShown : m_LodHidden).Add(r);
             }
         }
+
+        static bool StillCasts(Renderer r) =>
+            r.enabled && r.gameObject.activeInHierarchy && !r.forceRenderingOff && r.shadowCastingMode != ShadowCastingMode.Off;
 
         // Fills mesh, matrix, bounds and submeshes; false when nothing is cast.
         bool Describe(Tracked t, out Mesh mesh)

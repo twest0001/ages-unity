@@ -16,6 +16,11 @@ namespace Ages.Shadows
         NotProjected,
         /// <summary>The feature skipped this camera on purpose (preview, reflection probe or overlay camera).</summary>
         Skipped,
+        /// <summary>
+        /// Virtual shadow maps shadow this camera, but the light that casts them does not reach its view (clouds over the sun,
+        /// intensity 0, a faint Shadow Strength), so no shadow can be seen. The reason says which.
+        /// </summary>
+        Hidden,
     }
 
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]

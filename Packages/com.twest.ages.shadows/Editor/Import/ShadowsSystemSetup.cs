@@ -10,8 +10,17 @@ namespace Ages.Shadows.Editor
     {
         public string Package => "com.twest.ages.shadows";
 
+        const string VirtualGeometry = "com.twest.virtualgeometry";
+
         public IEnumerable<AgesSetupStep> Steps()
         {
+            yield return new AgesSetupStep
+            {
+                Name = "Virtual geometry package",
+                Detail = "Virtual shadow maps draw virtual geometry casters with a shader from com.twest.virtualgeometry, which won't compile without it. Installs it.",
+                IsDone = () => UnityEditor.PackageManager.PackageInfo.FindForPackageName(VirtualGeometry) != null || AgesInstallRunner.Busy,
+                Apply = InstallVirtualGeometry,
+            };
             yield return new AgesSetupStep
             {
                 Name = "Virtual shadow maps feature and layers",
@@ -32,6 +41,33 @@ namespace Ages.Shadows.Editor
                     AgesShadowsSetup.SetUpScene();
                 },
             };
+            yield return new AgesSetupStep
+            {
+                Name = "Sunlight reaches the scene",
+                Detail = "When the AGES Sky's clouds cover the sun over the main camera, the scene is lit by the sky alone and shows no sun shadows. " +
+                         $"Sets the sky light's Surface Shadow to {AgesShadowsSetup.CloudFixStrength:0.0}, so half the sun gets through; the clouds look the same.",
+                SceneScope = true,
+                IsDone = () =>
+                {
+                    var main = AgesShadowsSetup.MainDirectionalLight();
+                    return main == null || Camera.main == null || !AgesShadowsSetup.CloudsHideSun(main, Camera.main, false);
+                },
+                Apply = () => AgesShadowsSetup.LetSunThroughClouds(AgesShadowsSetup.MainDirectionalLight()),
+            };
+        }
+
+        static void InstallVirtualGeometry()
+        {
+            if (AgesInstallRunner.Busy) return;
+            var catalog = AgesCatalog.LoadShipped();
+            var plan = AgesInstaller.PlanInstall(catalog, new[] { VirtualGeometry }, AgesInstaller.ReadInstalled(), AgesPackageSource.Detect(),
+                System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, "..", "Packages")));
+            if (!plan.Ok)
+            {
+                Debug.LogError("[ages] shadows: cannot install virtual geometry: " + plan.Error);
+                return;
+            }
+            if (!plan.IsEmpty) AgesInstallRunner.Start(catalog, plan);
         }
     }
 }

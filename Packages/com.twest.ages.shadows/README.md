@@ -43,6 +43,13 @@ calendar quarters in which the product grosses under $10,000.
 | Shadow Settings | Pool size (with memory estimate), clipmap radii, quality, bias, caching, and experimental prefiltered distant shadows (off by default; limits the pool to 4096 pages). |
 | Debugger window | `Window/AGES/Virtual Shadow Maps/Virtual Shadow Maps Debugger`: pick a camera, watch its pages and the pool; click a caster to find it. |
 
+**When no shadows show.** The debugger window lists each camera's state. *Hidden* means the shadows are rendered but
+nothing can show them: the AGES Sky's clouds cover the sun over the camera (its cloud shadow is the sun's cookie), the
+sun has intensity 0, or its Shadow Strength is faint. `Tools/AGES/Virtual Shadow Maps/Validate` and the Hub's
+*Sunlight reaches the scene* step say the same, with a fix that sets the sky light's *Surface Shadow* to 0.5 (half the
+sun gets through under clouds; the clouds look the same). Virtual geometry casters need `com.twest.virtualgeometry`,
+which this package depends on; the Hub installs it.
+
 ## Limits (v1)
 
 - The main directional light, and up to four spot and point lights per camera. Preview and reflection cameras keep URP shadows.
