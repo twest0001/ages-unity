@@ -25,13 +25,14 @@ namespace Ages.Motion
     /// transition zero seconds long and call Request (or add Inertialize On Enter
     /// to the target state); the pose then eases from what was on screen.
     /// </summary>
-    [AddComponentMenu("AGES/Animation/Inertialization")]
+    [AddComponentMenu("AGES/Motion/Inertialization")]
     [DisallowMultipleComponent]
     [Icon("Packages/com.twest.ages.motion/Editor/Icons/AgesInertialization.png")]
     public sealed unsafe class AgesInertialization : MonoBehaviour
     {
         [Tooltip("Used by AGES characters without a skeleton of their own.")]
         public AgesSkeleton skeleton;
+        [Tooltip("Blend method: inertialize eases out the pose difference, dead blend extrapolates the old pose.")]
         public AgesInertialMethod method = AgesInertialMethod.Inertialize;
         [Min(0), Tooltip("Seconds, when a request does not give one.")]
         public float defaultDuration = 0.25f;

@@ -29,11 +29,16 @@ namespace Ages.Stream
     {
         [Tooltip("Radius = the grid's loading range x Range Scale.")]
         public bool useGridRange = true;
+        [Tooltip("Radius in meters of the area around the source that is streamed, when the grid range is not used.")]
         [Min(0f), AgesUnit("m")] public float radius = 100f;
+        [Tooltip("Multiplier on the grid's loading range; 2 streams twice as far.")]
         [Min(0f)] public float rangeScale = 1f;
+        [Tooltip("Stream a cone-shaped sector in front of the source instead of a full sphere.")]
         public bool sector;
         [Range(1f, 360f), AgesUnit("°"), Tooltip("Full cone angle.")] public float sectorAngle = 90f;
+        [Tooltip("Offset in meters of the streamed shape from the source's transform.")]
         public Vector3 offset;
+        [Tooltip("Rotation in degrees of the streamed shape relative to the source's transform.")]
         public Vector3 rotation;
     }
 
@@ -47,7 +52,9 @@ namespace Ages.Stream
     [Icon("Packages/com.twest.ages.stream/Editor/Icons/StreamingSource.png")]
     public sealed class StreamingSource : MonoBehaviour
     {
+        [Tooltip("How far cells around the source are brought up: unloaded, loaded, or activated.")]
         public StreamTargetState targetState = StreamTargetState.Activated;
+        [Tooltip("When sources compete for loading, higher priority streams first.")]
         public StreamSourcePriority priority = StreamSourcePriority.Normal;
         [Tooltip("Cells this source needs critically may block loading.")]
         public bool blockOnSlow;

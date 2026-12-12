@@ -11,19 +11,46 @@ namespace Ages.Wind
     /// drops the result onto colliders and fills one foliage renderer per type.
     /// </summary>
     [AddComponentMenu("AGES/Wind/Foliage Patch")]
+    [UnityEngine.Icon("Packages/com.twest.ages.wind/Editor/Icons/AgesWindComponent.png")]
     public unsafe class FoliagePatch : MonoBehaviour
     {
+        [Tooltip("Ecosystem that defines which plants grow and how they spread.")]
         public FoliageEcosystem ecosystem;
         [Min(1)] public float tileSize = 50f;
+        [Tooltip("Number of tiles along x and z around this object.")]
         public Vector2Int tiles = Vector2Int.one;
+        [Tooltip("Random seed; the same seed gives the same foliage.")]
         public int seed = 1;
         [Min(0.1f)] public float cellSize = 2f;
         [Tooltip("Rays start this far above the patch and end this far below it.")]
         [Min(1)] public float rayHeight = 100f;
+        [Tooltip("Physics layers the foliage is dropped onto.")]
         public LayerMask ground = ~0;
         [Min(1)] public int maxInstancesPerTile = 100000;
 
+        [Tooltip("Renderers that draw the foliage, one per plant type; filled by the patch.")]
         [SerializeField] List<WindFoliageRenderer> m_Renderers = new();
+
+        void OnDrawGizmosSelected()
+        {
+            if (tileSize <= 0f || tiles.x < 1 || tiles.y < 1) return;
+            var c = transform.position;
+            var wire = new Color(0.6f, 0.9f, 0.4f, 0.9f);
+            var fill = new Color(0.6f, 0.9f, 0.4f, 0.08f);
+            // The ray range: rays start rayHeight above the patch and end rayHeight below it.
+            var area = new Vector3(tiles.x * tileSize, rayHeight * 2f, tiles.y * tileSize);
+            Gizmos.color = fill;
+            Gizmos.DrawCube(c, area);
+            Gizmos.color = wire;
+            Gizmos.DrawWireCube(c, area);
+            // Tile outlines on the patch plane; skipped for very large grids.
+            if (tiles.x * tiles.y > 1024) return;
+            var corner = c - new Vector3(tiles.x, 0f, tiles.y) * (tileSize * 0.5f);
+            for (int ty = 0; ty < tiles.y; ty++)
+            for (int tx = 0; tx < tiles.x; tx++)
+                Gizmos.DrawWireCube(corner + new Vector3((tx + 0.5f) * tileSize, 0f, (ty + 0.5f) * tileSize),
+                    new Vector3(tileSize, 0f, tileSize));
+        }
 
         public void Clear()
         {

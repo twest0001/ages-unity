@@ -5,8 +5,10 @@ namespace Ages.Water
 {
     /// <summary>Samples the water at this object every physics step.</summary>
     [AddComponentMenu("AGES/Water/Water Query")]
+    [UnityEngine.Icon("Packages/com.twest.ages.water/Editor/Icons/AgesWaterComponent.png")]
     public sealed class AgesWaterQuery : MonoBehaviour
     {
+        [Tooltip("Include waves in the water height, rather than only the base water level.")]
         public bool waves = true;
         public bool InWater { get; private set; }
         public Vector3 SurfacePosition { get; private set; }

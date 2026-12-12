@@ -34,23 +34,31 @@ namespace Ages.Physics
     [Icon("Packages/com.twest.ages.physics/Editor/Icons/Body.png")]
     public sealed unsafe class AgesBody : MonoBehaviour
     {
+        [Tooltip("How the body moves: static, kinematic, or dynamic.")]
         [SerializeField] AgesBodyType type = AgesBodyType.Dynamic;
         [Tooltip("Compute mass and inertia from the shapes and their material densities.")]
         public bool autoMass = true;
         [Min(0.001f), Tooltip("Mass in kg, when not computed from the shapes.")] public float mass = 1f;
+        [Tooltip("Use the center of mass below instead of the one computed from the shapes.")]
         public bool overrideCenterOfMass;
-        [Tooltip("Centre of mass in body space, m.")] public Vector3 centerOfMass;
+        [Tooltip("Center of mass in body space, m.")] public Vector3 centerOfMass;
         [Min(0), Tooltip("Linear damping per second.")] public float linearDamping;
         [Min(0), Tooltip("Angular damping per second.")] public float angularDamping = 0.05f;
+        [Tooltip("Apply gravity to this body.")]
         public bool useGravity = true;
         [Min(0), Tooltip("m/s; 0 = unlimited.")] public float maxLinearSpeed;
         [Min(0), Tooltip("rad/s; 0 = unlimited.")] public float maxAngularSpeed = 50f;
+        [Tooltip("Starting velocity in meters per second.")]
         public Vector3 initialVelocity;
+        [Tooltip("Starting angular velocity in radians per second.")]
         public Vector3 initialAngularVelocity;
+        [Tooltip("Smooth the visual motion between physics steps: none, interpolate, or extrapolate.")]
         public AgesInterpolation interpolation = AgesInterpolation.None;
         [Tooltip("Sweep fast bodies so they cannot tunnel through thin walls.")] public bool continuousCollision;
         [Tooltip("Cheaper speculative contacts for moderately fast bodies.")] public bool speculativeContacts;
+        [Tooltip("Start the body asleep so it does not move until something touches it.")]
         public bool startAsleep;
+        [Tooltip("Never put the body to sleep, even when it is at rest.")]
         public bool neverSleep;
         [Tooltip("Gyroscopic torque (spinning tops, thrown tools).")] public bool gyroscopic;
         [Tooltip("Stabilises long thin bodies and their joints.")] public bool inertiaConditioning = true;

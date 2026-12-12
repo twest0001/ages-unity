@@ -10,12 +10,15 @@ namespace Ages.InputMapping
     [Serializable]
     public sealed class InputKeyMapping
     {
+        [Tooltip("Action this key triggers.")]
         public AgesInputAction action;
-        [Tooltip("Key catalogue path such as keyboard/w or gamepad/leftStick; 'any' for any key")]
+        [Tooltip("Key catalog path such as keyboard/w or gamepad/leftStick; 'any' for any key")]
         public string key = "";
         [Tooltip("Name players rebind this mapping by; empty = not remappable")]
         public string mappableName = "";
+        [Tooltip("Changes applied to this key's value, after the action's own changes.")]
         [SerializeReference] public List<InputModifierSettings> modifiers = new List<InputModifierSettings>();
+        [Tooltip("Conditions on this key that decide when the action fires.")]
         [SerializeReference] public List<InputTriggerSettings> triggers = new List<InputTriggerSettings>();
     }
 
@@ -23,18 +26,23 @@ namespace Ages.InputMapping
     [Serializable]
     public sealed class InputKeyProfile
     {
+        [Tooltip("Name of the key profile; its mappings replace the defaults while the profile is active.")]
         public string profile = "";
+        [Tooltip("Mappings used while this profile is active.")]
         public List<InputKeyMapping> mappings = new List<InputKeyMapping>();
     }
 
     /// <summary>A set of mappings added to a player at a priority.</summary>
-    [CreateAssetMenu(menuName = "AGES/Input/Mapping Context", fileName = "InputContext")]
+    [CreateAssetMenu(menuName = "AGES/Input Mapping/Mapping Context", fileName = "InputContext")]
     [Ages.EditorKit.AgesDefaultAsset("Input")]
+    [UnityEngine.Icon("Packages/com.twest.ages.input/Editor/Icons/AgesInputAsset.png")]
     public sealed class AgesInputContext : ScriptableObject
     {
         [SerializeField, HideInInspector] uint id;
 
+        [Tooltip("Default key mappings of this context.")]
         public List<InputKeyMapping> mappings = new List<InputKeyMapping>();
+        [Tooltip("Alternative sets of mappings that replace the defaults when a profile is active.")]
         public List<InputKeyProfile> profiles = new List<InputKeyProfile>();
         [Tooltip("Added N times, removed on the Nth remove")]
         public bool countRegistrations;

@@ -18,13 +18,17 @@ namespace Ages.Replay
     [HelpURL(ReplayDocs.Url)]
     public sealed class ReplaySpectatorCamera : MonoBehaviour
     {
+        [Tooltip("Replay player whose playback this camera watches.")]
         public ReplayPlayer player;
+        [Tooltip("How the camera behaves: free flight, follow, first person, or orbit.")]
         public ReplayCameraMode mode = ReplayCameraMode.Follow;
         [Tooltip("The recorded object to watch. 0: the first object of Owner, else the first object.")]
         public ulong targetKey;
         [Tooltip("Watch the object of this owner (client id); -1: use the key.")]
         public int targetOwner = -1;
+        [Tooltip("Follow mode: camera position relative to the watched object, in meters.")]
         public Vector3 followOffset = new Vector3(0f, 3f, -6f);
+        [Tooltip("First person mode: height of the eye above the object's origin, in meters.")]
         public float eyeHeight = 1.6f;
         [Tooltip("Degrees per second in orbit mode.")]
         public float orbitSpeed = 30f;

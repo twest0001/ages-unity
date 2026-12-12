@@ -16,12 +16,13 @@ float AgesSkyAcosFast(float x)
 }
 
 // atan2(y, x) in (-pi, pi]; error below 2e-5 rad; (0, 0) gives 0.
-float AgesSkyAtan2Fast(float y, float x)
+// Returns through ages_result so the function has one return.
+void AgesSkyAtan2FastBody(float y, float x, inout float ages_result)
 {
     float ax = abs(x), ay = abs(y);
     float hi = max(ax, ay);
     if (hi == 0.0)
-        return 0.0;
+        { ages_result = 0.0; return; }
     float t = min(ax, ay) / hi; // octant reduction to [0, 1]
     float s = t * t;
     float r = ((((0.02084511 * s - 0.08515635) * s + 0.18015929) * s - 0.33030479) * s + 0.99986633) * t;
@@ -29,7 +30,14 @@ float AgesSkyAtan2Fast(float y, float x)
         r = 1.57079633 - r;
     if (x < 0.0)
         r = 3.14159265 - r;
-    return y < 0.0 ? -r : r;
+    { ages_result = y < 0.0 ? -r : r; return; }
+}
+
+float AgesSkyAtan2Fast(float y, float x)
+{
+    float ages_result = (float)0;
+    AgesSkyAtan2FastBody(y, x, ages_result);
+    return ages_result;
 }
 
 // 1/x for finite x > 0: negate the exponent in the bit pattern, then one

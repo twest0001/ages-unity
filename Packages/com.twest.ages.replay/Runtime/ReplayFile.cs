@@ -9,25 +9,35 @@ namespace Ages.Replay
     [Serializable]
     public struct ReplayClassDescription
     {
+        [UnityEngine.Tooltip("Key that identifies the recorded object class.")]
         public ulong classKey;
+        [UnityEngine.Tooltip("Name of the recorded object class.")]
         public string name;
+        [UnityEngine.Tooltip("Channels the class records.")]
         public ReplayChannelDescription[] channels;
     }
 
     [Serializable]
     public struct ReplayChannelDescription
     {
+        [UnityEngine.Tooltip("Hashed name of the channel.")]
         public uint nameId;
+        [UnityEngine.Tooltip("What the channel stores: a transform, fixed-size bytes, or variable-size bytes.")]
         public ReplayChannelKind kind;
+        [UnityEngine.Tooltip("Size in bytes of the channel's data.")]
         public int size;
+        [UnityEngine.Tooltip("How playback fills in values between two recorded samples: hold, transform blend, or float blend.")]
         public ReplayInterp interp;
     }
 
     [Serializable]
     public struct ReplayMarkerDescription
     {
+        [UnityEngine.Tooltip("Start and end of the marker in seconds of recording time.")]
         public double start, end;
+        [UnityEngine.Tooltip("Name, group, and extra text of the marker.")]
         public string name, group, meta;
+        [UnityEngine.Tooltip("Size in bytes of the data attached to the marker.")]
         public long dataSize;
     }
 
@@ -35,17 +45,28 @@ namespace Ages.Replay
     [Serializable]
     public sealed class ReplayDescription
     {
+        [UnityEngine.Tooltip("Version of the file format and of the compression codec.")]
         public int formatVersion, codecVersion;
+        [UnityEngine.Tooltip("File state flags: whether it was finalized, is still recording, stores delta keyframes, or was recorded by a client.")]
         public bool finalized, live, deltaKeyframes, clientRecorded;
+        [UnityEngine.Tooltip("Ticks per second of the recording, and the game protocol version.")]
         public int tickRate, gameProtocol;
+        [UnityEngine.Tooltip("Start time, total length, and spacing of keyframes, in seconds.")]
         public double start, duration, keyframeInterval;
+        [UnityEngine.Tooltip("When the file was created, in Unix milliseconds, and its size in bytes.")]
         public long createdUnixMs, fileSize;
+        [UnityEngine.Tooltip("Friendly name of the recording and the game version that made it.")]
         public string friendlyName, gameVersion;
+        [UnityEngine.Tooltip("Number of segments the file is split into.")]
         public int segmentCount;
+        [UnityEngine.Tooltip("Key and value pairs saved with the recording.")]
         public ReplayMetadata[] metadata = Array.Empty<ReplayMetadata>();
+        [UnityEngine.Tooltip("Times in seconds of the file's keyframes.")]
         public double[] keyframes = Array.Empty<double>();
+        [UnityEngine.Tooltip("Markers saved in the recording.")]
         public ReplayMarkerDescription[] markers = Array.Empty<ReplayMarkerDescription>();
         /// <summary>Classes in keyframe 0 and the stream that followed it up to the end.</summary>
+        [UnityEngine.Tooltip("Classes in keyframe 0 and the stream that followed it up to the end.")]
         public ReplayClassDescription[] classes = Array.Empty<ReplayClassDescription>();
 
         public DateTime Created => DateTimeOffset.FromUnixTimeMilliseconds(createdUnixMs).LocalDateTime;

@@ -26,11 +26,13 @@ namespace Ages.AudioMod
 
     /// <summary>The components of a motor sound simulation. Speeds are m/s unless named km/h.</summary>
     [CreateAssetMenu(menuName = "AGES/Audio Modulation/Motor Model", fileName = "MotorModel")]
+    [UnityEngine.Icon("Packages/com.twest.ages.audiomod/Editor/Icons/AgesAudiomodAsset.png")]
     public sealed class MotorModel : ScriptableObject
     {
         [Serializable]
         public class Gear
         {
+            [Tooltip("Gear ratio; higher means the engine turns faster for the same speed.")]
             public float ratio = 1f;
             [Tooltip("RPM curve: the gear ends at this speed")] public float speedTopKmh = 50f;
             [Tooltip("RPM over the speed ratio inside the gear")]
@@ -40,8 +42,11 @@ namespace Ages.AudioMod
         [Serializable]
         public class Part
         {
+            [Tooltip("What this part simulates, such as throttle, boost, or gearbox.")]
             public MotorComponentKind kind;
+            [Tooltip("Switches that change how this part behaves, such as whether it is enabled.")]
             public MotorComponentFlags flags = MotorComponentFlags.Enabled;
+            [Tooltip("Order in which parts are updated; lower values run first.")]
             public int sortOrder;
             [Tooltip("AGES_AM_P_* of the kind")] public float[] parameters = Array.Empty<float>();
             [Tooltip("Boost: pitch over boost. Resistance: friction over side speed. Velocity sync: RPM over speed.")]
@@ -49,6 +54,7 @@ namespace Ages.AudioMod
             [Tooltip("RPM curve and physics")] public List<Gear> gears = new List<Gear>();
         }
 
+        [Tooltip("Parts that make up the motor simulation, run in sort order.")]
         public List<Part> parts = new List<Part>();
 
         /// <summary>The 5.9 defaults, with speeds in m/s.</summary>

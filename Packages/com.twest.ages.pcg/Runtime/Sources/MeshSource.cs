@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 namespace Ages.Pcg
 {
     /// <summary>The triangles of a mesh (this object's mesh filter by default).</summary>
-    [AddComponentMenu("AGES/Procedural/Mesh Source")]
+    [AddComponentMenu("AGES/Procedural Graph/Mesh Source")]
     [UnityEngine.Icon("Packages/com.twest.ages.pcg/Editor/Icons/MeshSource.png")]
     public sealed unsafe class MeshSource : ProceduralSource
     {

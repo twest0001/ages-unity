@@ -12,6 +12,7 @@ namespace Ages.Motion
     {
         [Tooltip("Seconds; negative = the component's default.")]
         public float duration = -1f;
+        [Tooltip("Where the difference between the old and new pose is measured: local, world, or world rotation only.")]
         public AgesInertialSpace space = AgesInertialSpace.Local;
 
         public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)

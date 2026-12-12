@@ -6,10 +6,14 @@ namespace Ages.Vfx
     /// <summary>Plays a VfxEffect at this transform.</summary>
     [ExecuteAlways]
     [AddComponentMenu("AGES/VFX/Effect")]
+    [UnityEngine.Icon("Packages/com.twest.ages.vfx/Editor/Icons/AgesVfxComponent.png")]
     public sealed class VfxInstance : MonoBehaviour
     {
+        [Tooltip("Effect that plays at this transform.")]
         public VfxEffect effect;
+        [Tooltip("Random seed; the same seed gives the same particles.")]
         public int seed = 1;
+        [Tooltip("Start playing as soon as the component is enabled.")]
         public bool playOnEnable = true;
         [Tooltip("World space.")] public Vector3 wind;
 

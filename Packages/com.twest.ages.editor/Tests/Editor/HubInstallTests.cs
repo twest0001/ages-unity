@@ -71,8 +71,23 @@ namespace Ages.EditorKit.Tests
                 Assert.IsTrue(Version.TryParse(e.version, out _), e.name + " version " + e.version);
                 foreach (string d in e.dependencies) Assert.IsTrue(c.Contains(d), $"{e.name} depends on {d}, which is not in the catalog");
                 StringAssert.DoesNotContain("royalt", e.description.ToLowerInvariant(), e.name);
+                Assert.IsNotEmpty(e.gettingStarted, e.name + " has no Getting started text");
+                StringAssert.StartsWith("https://", e.docsUrl, e.name);
+                StringAssert.EndsWith(e.docsPath, e.docsUrl, e.name);
+                if (e.hasSamples) Assert.IsEmpty(e.sampleMenu ?? "", e.name + ": a package sample and a sample menu are both listed");
             }
             CollectionAssert.IsNotEmpty(c.Categories.ToList());
+        }
+
+        [Test]
+        public void SamplesAreOnlyOfferedForInstalledSystemsThatHaveOne()
+        {
+            var c = AgesCatalog.LoadShipped();
+            var cloth = c.Find("com.twest.ages.cloth");
+            Assert.IsTrue(cloth.hasSamples);
+            Assert.IsTrue(AgesSamples.Available(cloth, new InstalledPackage { Name = cloth.name, Version = cloth.version }));
+            Assert.IsFalse(AgesSamples.Available(cloth, null), "a system that is not installed has no sample button");
+            Assert.IsFalse(AgesSamples.Available(c.Find(Core), new InstalledPackage { Name = Core, Version = "0.1.0" }), "core has no sample");
         }
 
         [Test]

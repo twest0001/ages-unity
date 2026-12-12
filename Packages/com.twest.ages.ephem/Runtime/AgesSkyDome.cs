@@ -12,18 +12,32 @@ namespace Ages.Ephem
     /// </summary>
     [ExecuteAlways]
     [AddComponentMenu("AGES/Ephem/Sky Dome")]
+    [UnityEngine.Icon("Packages/com.twest.ages.ephem/Editor/Icons/AgesEphemComponent.png")]
     public sealed unsafe class AgesSkyDome : MonoBehaviour
     {
+        [Tooltip("Day cycle world the sky follows; empty uses the main one.")]
         public AgesEphemWorld world;
+        [Tooltip("Star catalog drawn as points on the dome.")]
         public AgesStarCatalog catalog;
+        [Tooltip("Material that draws the stars and planets; it must render points with vertex colors.")]
         public Material pointMaterial;
+        [Tooltip("Distance in meters from the viewer at which stars and the moon are placed; keep it inside the far clip plane.")]
         [Min(1)] public float radius = 900;
+        [Tooltip("Draw the planets as points among the stars.")]
         public bool planets = true;
+        [Tooltip("Object that is moved to the moon's position in the sky.")]
         public Transform moon;
 
         Mesh _stars, _planets;
         AgesStarCatalog _built;
         double _starDate, _planetDate;
+
+        // Wire only: a 0.08 fill of a sphere this large would tint the whole view.
+        void OnDrawGizmosSelected()
+        {
+            Gizmos.color = new Color(1f, 0.85f, 0.3f, 0.9f);
+            Gizmos.DrawWireSphere(transform.position, radius);
+        }
 
         void OnDisable()
         {
@@ -94,7 +108,7 @@ namespace Ages.Ephem
             _starDate = julianDate;
             Destroy(ref _stars);
             AgesEphemStarIn[] input = catalog.Parse(out string error);
-            if (error != null) Debug.LogWarning($"[ages:ephem] star catalogue: {error}", catalog);
+            if (error != null) Debug.LogWarning($"[ages:ephem] star catalog: {error}", catalog);
             if (input.Length == 0) return;
             var output = new AgesEphemStarOut[input.Length];
             var h = EphemSystem.Handle;

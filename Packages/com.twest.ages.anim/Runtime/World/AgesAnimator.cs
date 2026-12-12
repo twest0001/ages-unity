@@ -31,7 +31,7 @@ namespace Ages.Anim
     /// Mode B: a native layered clip player. Game code decides what plays; the
     /// pose, root motion and events come back every frame.
     /// </summary>
-    [AddComponentMenu("AGES/Animation/Animator (native player)")]
+    [AddComponentMenu("AGES/Animation Core/Animator (native player)")]
     [Icon("Packages/com.twest.ages.anim/Editor/Icons/AgesAnimator.png")]
     public sealed unsafe class AgesAnimator : AgesCharacter, IAgesClipPlayback
     {

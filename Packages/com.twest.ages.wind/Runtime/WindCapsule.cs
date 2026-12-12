@@ -7,6 +7,7 @@ namespace Ages.Wind
     /// <summary>Pushes branches aside: a character, a vehicle. Runs along the transform's up axis.</summary>
     [ExecuteAlways, AddComponentMenu("AGES/Wind/Wind Capsule")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // OnEnable and OnDisable keep it current
+    [UnityEngine.Icon("Packages/com.twest.ages.wind/Editor/Icons/AgesWindComponent.png")]
     public class WindCapsule : MonoBehaviour
     {
         internal static readonly List<WindCapsule> Active = new List<WindCapsule>();

@@ -176,19 +176,28 @@ float3 AgesSkyTransmittanceFromLut(float viewHeight, float lightZenithCosAngle)
 
 // Transmittance from a point (km, relative to the planet centre) towards a
 // direction, zero when the planet is in the way.
-float3 AgesSkyAtmosphereTransmittance(float3 planetCenterToPos, float3 direction)
+// Returns through ages_result so the function has one return.
+void AgesSkyAtmosphereTransmittanceBody(float3 planetCenterToPos, float3 direction, inout float3 ages_result)
 {
     float2 sol = AgesSkyRayIntersectSphere(planetCenterToPos, direction, float4(0.0, 0.0, 0.0, AgesSkyBottomRadiusKm()));
     if (sol.x > 0.0 || sol.y > 0.0)
-        return 0.0;
+        { ages_result = 0.0; return; }
 
     float height = length(planetCenterToPos);
     float lightZenithCosAngle = dot(direction, planetCenterToPos / height);
-    return AgesSkyTransmittanceFromLut(height, lightZenithCosAngle);
+    { ages_result = AgesSkyTransmittanceFromLut(height, lightZenithCosAngle); return; }
+}
+
+float3 AgesSkyAtmosphereTransmittance(float3 planetCenterToPos, float3 direction)
+{
+    float3 ages_result = (float3)0;
+    AgesSkyAtmosphereTransmittanceBody(planetCenterToPos, direction, ages_result);
+    return ages_result;
 }
 
 // Luminance of the disc of atmosphere light `i` seen along `direction`.
-float3 AgesSkyLightDiskLuminance(float3 planetCenterToPos, float3 direction, uint i)
+// Returns through ages_result so the function has one return.
+void AgesSkyLightDiskLuminanceBody(float3 planetCenterToPos, float3 direction, uint i, inout float3 ages_result)
 {
     float viewDotLight = dot(direction, AgesSky.lights.direction[i].xyz);
     float cosHalfApex = AgesSky.lights.direction[i].w;
@@ -197,9 +206,16 @@ float3 AgesSkyLightDiskLuminance(float3 planetCenterToPos, float3 direction, uin
         float3 transmittance = AgesSkyAtmosphereTransmittance(planetCenterToPos, direction);
         // Soften the outer part of the disc to avoid bloom flicker.
         float softEdge = saturate(2.0 * (viewDotLight - cosHalfApex) / (1.0 - cosHalfApex));
-        return transmittance * AgesSky.lights.disc_luminance[i].rgb * softEdge;
+        { ages_result = transmittance * AgesSky.lights.disc_luminance[i].rgb * softEdge; return; }
     }
-    return 0.0;
+    { ages_result = 0.0; return; }
+}
+
+float3 AgesSkyLightDiskLuminance(float3 planetCenterToPos, float3 direction, uint i)
+{
+    float3 ages_result = (float3)0;
+    AgesSkyLightDiskLuminanceBody(planetCenterToPos, direction, i, ages_result);
+    return ages_result;
 }
 
 // ---- participating medium ----------------------------------------------------------
@@ -268,13 +284,16 @@ float AgesSkyRaySphereIntersectNearest(float3 rayOrigin, float3 rayDir, float3 s
     float2 sol = AgesSkyRayIntersectSphere(rayOrigin, rayDir, float4(sphereCenter, sphereRadius));
     float sol0 = sol.x;
     float sol1 = sol.y;
+    float nearest = -1.0;
     if (sol0 < 0.0 && sol1 < 0.0)
-        return -1.0;
-    if (sol0 < 0.0)
-        return max(0.0, sol1);
-    if (sol1 < 0.0)
-        return max(0.0, sol0);
-    return max(0.0, min(sol0, sol1));
+        nearest = -1.0;
+    else if (sol0 < 0.0)
+        nearest = max(0.0, sol1);
+    else if (sol1 < 0.0)
+        nearest = max(0.0, sol0);
+    else
+        nearest = max(0.0, min(sol0, sol1));
+    return nearest;
 }
 
 // Move a ray that starts in space to the top of the atmosphere. False if it
@@ -283,15 +302,21 @@ bool AgesSkyMoveToTopAtmosphere(inout float3 worldPos, float3 worldDir)
 {
     float viewHeight = length(worldPos);
     float topRadius = AgesSkyTopRadiusKm();
+    bool hit = true;
     if (viewHeight > topRadius)
     {
         float tTop = AgesSkyRaySphereIntersectNearest(worldPos, worldDir, float3(0.0, 0.0, 0.0), topRadius);
         if (tTop < 0.0)
-            return false;
-        float3 upVector = worldPos / viewHeight;
-        worldPos = worldPos + worldDir * tTop + upVector * -AGES_SKY_PLANET_RADIUS_OFFSET;
+        {
+            hit = false;
+        }
+        else
+        {
+            float3 upVector = worldPos / viewHeight;
+            worldPos = worldPos + worldDir * tTop + upVector * -AGES_SKY_PLANET_RADIUS_OFFSET;
+        }
     }
-    return true;
+    return hit;
 }
 
 // The camera used by the sky math (never below the ground), km from the planet centre.

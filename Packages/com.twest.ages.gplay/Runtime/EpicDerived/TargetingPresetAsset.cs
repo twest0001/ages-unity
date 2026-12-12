@@ -26,10 +26,15 @@ namespace Ages.Gameplay
     [Serializable]
     public abstract class SelectionTask : TargetingTask
     {
+        [Tooltip("Collision filter number used when the selection looks for targets.")]
         public int collisionFilter;
+        [Tooltip("Leave out the source object from the results.")]
         public bool ignoreSource;
+        [Tooltip("Leave out the instigator from the results.")]
         public bool ignoreInstigator;
+        [Tooltip("Use detailed collision shapes instead of simple ones; more exact but slower.")]
         public bool complexCollision;
+        [Tooltip("Offset in meters of the selection shape: right, up, forward.")]
         public Vector3 offset;
         [Tooltip("Area selections only in the original: the offset follows the source's rotation.")]
         public bool offsetInSourceFrame;
@@ -62,9 +67,13 @@ namespace Ages.Gameplay
     [Serializable]
     public class AreaSelection : SelectionTask
     {
+        [Tooltip("Shape of the selection area: box, cylinder, sphere, capsule or the source's own collider.")]
         public AreaShape shape = AreaShape.Sphere;
+        [Tooltip("Half size in meters along each axis, for box shapes.")]
         public Vector3 halfExtents = Vector3.one;
+        [Tooltip("Radius in meters, for cylinder, sphere and capsule shapes.")]
         public float radius = 5f;
+        [Tooltip("Half height in meters, for cylinder and capsule shapes.")]
         public float halfHeight = 1f;
         [Tooltip("Source collider shape: the component tag to look for.")]
         public string sourceComponent;
@@ -86,13 +95,19 @@ namespace Ages.Gameplay
     [Serializable]
     public class TraceSelection : SelectionTask
     {
+        [Tooltip("Shape swept along the trace: a line, sphere, capsule or box.")]
         public TraceShape shape = TraceShape.Line;
+        [Tooltip("Return every hit along the trace instead of only the first.")]
         public bool allHits;
+        [Tooltip("Length of the trace in meters.")]
         public float length = 20f;
         [Tooltip("Zero: along the request's aim.")]
         public Vector3 direction;
+        [Tooltip("Half size in meters along each axis, for box traces.")]
         public Vector3 halfExtents = Vector3.one * 0.25f;
+        [Tooltip("Radius in meters, for sphere and capsule traces.")]
         public float radius = 0.25f;
+        [Tooltip("Half height in meters, for capsule traces.")]
         public float halfHeight = 0.5f;
 
         internal override unsafe AgesGplayTargetTaskDef Def(List<uint> tags)
@@ -123,7 +138,9 @@ namespace Ages.Gameplay
     [Serializable]
     public class ClassFilter : TargetingTask
     {
+        [Tooltip("Tags a target must have to stay in the results.")]
         public string[] required = new string[0];
+        [Tooltip("Tags that remove a target from the results.")]
         public string[] ignored = new string[0];
 
         internal override AgesGplayTargetTaskDef Def(List<uint> tags)
@@ -145,8 +162,11 @@ namespace Ages.Gameplay
     [Serializable]
     public class HostTaskStep : TargetingTask
     {
+        [Tooltip("Which stage this step answers: select, filter or sort.")]
         public HostStep step = HostStep.Filter;
+        [Tooltip("Name of the host task that answers this step.")]
         public string kind;
+        [Tooltip("Sort from lowest to highest instead of highest to lowest.")]
         public bool ascending = true;
 
         internal override AgesGplayTargetTaskDef Def(List<uint> tags) => new AgesGplayTargetTaskDef
@@ -160,7 +180,9 @@ namespace Ages.Gameplay
     [Serializable]
     public class DistanceSort : TargetingTask
     {
+        [Tooltip("Sort nearest first instead of farthest first.")]
         public bool ascending = true;
+        [Tooltip("Measure the distance to the target's collider instead of its position.")]
         public bool toCollider;
 
         internal override AgesGplayTargetTaskDef Def(List<uint> tags) => new AgesGplayTargetTaskDef
@@ -173,8 +195,10 @@ namespace Ages.Gameplay
 
     /// <summary>Select, filter and sort targets: the tasks run in order.</summary>
     [CreateAssetMenu(menuName = "AGES/Gameplay/Targeting Preset")]
+    [UnityEngine.Icon("Packages/com.twest.ages.gplay/Editor/Icons/AgesGplayAsset.png")]
     public class TargetingPresetAsset : GameplayAsset
     {
+        [Tooltip("Selection, filter and sort tasks, run in order.")]
         [SerializeReference] public List<TargetingTask> tasks = new List<TargetingTask>();
 
         protected override byte[] Cook()

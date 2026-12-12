@@ -145,7 +145,7 @@ namespace Ages.Retarget.EditorTools
             foreach (var rig in new[] { r.sourceRig, r.targetRig }.Distinct())
                 if (!rig.IsCooked)
                     yield return AgesIssue.Error($"{rig.name} is not cooked.", rig)
-                        .WithFix("Cook", () => { AgesCooker.Cook(rig); Revalidate(); });
+                        .WithFix("Cook", () => { AgesUndo.Record(rig, "Cook Rig"); AgesCooker.Cook(rig); Revalidate(); });
             if (r.chainMap.Count == 0)
                 yield return AgesIssue.Warning("The chain map is empty: only the pelvis would move.", r).WithFix("Map by name", MapByName);
             if (r.ops.Count == 0)

@@ -7,6 +7,7 @@ namespace Ages.Volumetrics
 {
     /// <summary>A cooked sparse volume ("AVOL" bytes). M1 keeps the whole file in the asset.</summary>
     [CreateAssetMenu(menuName = "AGES/Volumetrics/Sparse Volume Asset", fileName = "SparseVolume")]
+    [UnityEngine.Icon("Packages/com.twest.ages.volume/Editor/Icons/AgesVolumeAsset.png")]
     public sealed class AgesSparseVolumeAsset : ScriptableObject
     {
         [SerializeField, HideInInspector] byte[] m_Cooked;

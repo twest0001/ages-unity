@@ -10,6 +10,7 @@ namespace Ages.Stream
     [Icon("Packages/com.twest.ages.stream/Editor/Icons/StreamLayerMember.png")]
     public sealed class StreamLayerMember : MonoBehaviour
     {
+        [Tooltip("Stream layers this object belongs to; it is shown only while they allow it.")]
         public List<StreamLayer> layers = new List<StreamLayer>();
     }
 }

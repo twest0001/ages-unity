@@ -45,7 +45,7 @@ namespace Ages.Retarget.EditorTools
         Vector2 _orbit = new Vector2(180f, 10f);
         float _distance = 5f;
 
-        [MenuItem("Window/AGES/Animation/Retarget", priority = 2202)]
+        [MenuItem("Window/AGES/Retargeting and IK/Retarget", priority = 2202)]
         [AgesTool("com.twest.ages.retarget", "Retarget", Description = "Map chains, edit poses and ops, preview and bake.", Order = 52)]
         public static void Open() => GetWindow<AgesRetargetWindow>("Retarget");
 

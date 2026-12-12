@@ -125,10 +125,10 @@ namespace Ages.AudioMod.EditorTools
 
     internal static class AudioModMenus
     {
-        [MenuItem("GameObject/AGES/Audio Mod World", false, 10)]
-        static void World(MenuCommand command) => Create<AudioModWorld>(command, "Audio Mod World");
+        [MenuItem("GameObject/AGES/Audio Modulation/Audio Modulation World", false, 10)]
+        static void World(MenuCommand command) => Create<AudioModWorld>(command, "Audio Modulation World");
 
-        [MenuItem("GameObject/AGES/Audio Zone", false, 10)]
+        [MenuItem("GameObject/AGES/Audio Modulation/Audio Zone", false, 10)]
         static void Zone(MenuCommand command) => Create<AudioZone>(command, "Audio Zone");
 
         static void Create<T>(MenuCommand command, string name) where T : Component

@@ -12,6 +12,7 @@ namespace Ages.Gameplay
     /// jobs with PhysX queries and hands the queued commands to listeners.
     /// </summary>
     [AddComponentMenu("AGES/Gameplay/Gameplay World")]
+    [UnityEngine.Icon("Packages/com.twest.ages.gplay/Editor/Icons/AgesGplayWorld.png")]
     public unsafe partial class AgesGameplayWorld : MonoBehaviour
     {
         [Tooltip("Rounds of step and answer per frame for requests marked immediate.")]
@@ -23,6 +24,7 @@ namespace Ages.Gameplay
         /// <summary>A request is complete: read it with Results, then Release it.</summary>
         public event Action<AgesGplayTargetRequest> TargetingComplete;
         /// <summary>Answers HOST_SELECT, HOST_FILTER and HOST_SCORE jobs.</summary>
+        [Tooltip("Answers HOST_SELECT, HOST_FILTER and HOST_SCORE jobs.")]
         public IHostTargetTask HostTask;
 
         public AgesGplayWorld World { get; private set; }

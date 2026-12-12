@@ -37,7 +37,9 @@ namespace Ages.Ability
     [Serializable]
     public struct TagQueryDef
     {
+        [Tooltip("Whether the actor must have any, all, or none of the listed tags.")]
         public TagMatch match;
+        [Tooltip("Tags the query compares against the actor's tags.")]
         public TagContainer tags;
         public bool IsEmpty => tags == null || tags.Count == 0;
     }
@@ -53,21 +55,30 @@ namespace Ages.Ability
     [Serializable]
     public sealed class Magnitude
     {
+        [Tooltip("How the magnitude is calculated: fixed value, from an attribute, a curve, caller-set, or a custom formula.")]
         public MagnitudeKind kind;
         [Tooltip("The value (scalable).")] public Scalable value;
         [Tooltip("coefficient × (captured + pre-add) + post-add")] public Scalable coefficient = 1f;
+        [Tooltip("Amount added to the captured value before the coefficient is applied.")]
         public Scalable preAdd;
+        [Tooltip("Amount added after the coefficient is applied.")]
         public Scalable postAdd;
         [AttributeName] public string attribute;
+        [Tooltip("Whether the attribute is read from the source or the target of the effect.")]
         public CaptureSource captureSource;
         [Tooltip("Capture when the effect is created instead of following the attribute.")] public bool snapshot;
+        [Tooltip("Which value of the attribute is read: final, base, bonus, or up to a channel.")]
         public AttributeCalc attributeCalc;
         [Range(0, 9)] public int finalChannel;
         [Tooltip("Optional curve applied to the captured value.")] public string lookupRow;
+        [Tooltip("Curve table the lookup row is read from.")]
         public CurveTable lookupTable;
         [Ages.EditorKit.AgesTag] public string setByCallerTag;
+        [Tooltip("Only count the captured attribute when the source has these tags.")]
         public TagContainer sourceTagFilter = new TagContainer();
+        [Tooltip("Only count the captured attribute when the target has these tags.")]
         public TagContainer targetTagFilter = new TagContainer();
+        [Tooltip("Custom formula that calculates the magnitude.")]
         public CalcFormula formula;
 
         public Magnitude() { }
@@ -89,8 +100,10 @@ namespace Ages.Ability
     public sealed class ModifierDef
     {
         [AttributeName] public string attribute;
+        [Tooltip("How the magnitude is combined with the attribute, such as add, multiply, or override.")]
         public ModOp op;
         [Range(0, 9)] public int channel;
+        [Tooltip("How much the attribute changes by.")]
         public Magnitude magnitude = new Magnitude(1);
         [Tooltip("Counts only while the source has these tags.")] public TagReqs sourceTags = new TagReqs();
         [Tooltip("Counts only while the target has these tags.")] public TagReqs targetTags = new TagReqs();
@@ -99,8 +112,11 @@ namespace Ages.Ability
     [Serializable]
     public sealed class ConditionalEffectDef
     {
+        [Tooltip("Effect applied while the owner of the parent effect meets the tag conditions.")]
         public EffectDefinition effect;
+        [Tooltip("Tags the source must have for this effect to apply.")]
         public TagContainer requiredSourceTags = new TagContainer();
+        [Tooltip("Whether the applied effect is removed when its parent effect ends or lives on its own.")]
         public GrantedEffectRemoval removal;
         [Tooltip("-1 removes the whole stack.")] public int stacksToRemove = -1;
     }
@@ -108,7 +124,9 @@ namespace Ages.Ability
     [Serializable]
     public sealed class ExecutionDef
     {
+        [Tooltip("Custom formula that decides which attributes change and by how much.")]
         public CalcFormula formula;
+        [Tooltip("Extra effects applied depending on the formula's result and tags.")]
         public List<ConditionalEffectDef> conditional = new List<ConditionalEffectDef>();
     }
 
@@ -116,7 +134,9 @@ namespace Ages.Ability
     public sealed class CueDef
     {
         [TagFilter("Cue")] public TagContainer tags = new TagContainer();
+        [Tooltip("Lowest effect level at which the cue plays.")]
         public float minLevel;
+        [Tooltip("Highest effect level at which the cue plays.")]
         public float maxLevel = 1;
         [Tooltip("Empty: the cue magnitude is the effect level.")] [AttributeName] public string magnitudeAttribute;
     }
@@ -128,6 +148,7 @@ namespace Ages.Ability
         public TagQueryDef effectTags = new TagQueryDef { tags = new TagContainer() };
         public TagQueryDef sourceTags = new TagQueryDef { tags = new TagContainer() };
         [AttributeName] public string modifyingAttribute;
+        [Tooltip("Only match effects that modify this attribute.")]
         public EffectDefinition effect;
         public bool IsEmpty => owningTags.IsEmpty && effectTags.IsEmpty && sourceTags.IsEmpty &&
                                string.IsNullOrEmpty(modifyingAttribute) && effect == null;
@@ -136,14 +157,18 @@ namespace Ages.Ability
     [Serializable]
     public sealed class GrantedAbilityDef
     {
+        [Tooltip("Ability granted by this effect.")]
         public AbilityDefinition ability;
+        [Tooltip("Level the ability is granted at.")]
         public Scalable level = 1f;
+        [Tooltip("Input slot number bound to the ability; -1 means no input.")]
         public int inputId = -1;
+        [Tooltip("What happens to the ability when the granting effect ends.")]
         public GrantedAbilityRemoval removal;
     }
 
     /// <summary>What happens to a target: attribute changes, tags, stacking, periods and cues.</summary>
-    [CreateAssetMenu(menuName = "AGES/Abilities/Effect Definition")]
+    [CreateAssetMenu(menuName = "AGES/Ability/Effect Definition")]
     [Icon("Packages/com.twest.ages.ability/Editor/Icons/EffectDefinition.png")]
     public sealed class EffectDefinition : AbilityAsset
     {

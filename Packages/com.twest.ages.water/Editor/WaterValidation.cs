@@ -106,7 +106,7 @@ namespace Ages.Water.Editor
                 yield break;
             }
             if (b.pontoons.Length > 1 && Unstable(b))
-                yield return AgesIssue.Warning($"The pontoons of '{b.name}' are in a line or all on one side of the centre of mass: it will tip over.", b)
+                yield return AgesIssue.Warning($"The pontoons of '{b.name}' are in a line or all on one side of the center of mass: it will tip over.", b)
                     .WithFix("Spread pontoons", () => SpreadPontoons(b));
         }
 

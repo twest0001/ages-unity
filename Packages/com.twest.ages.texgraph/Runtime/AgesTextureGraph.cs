@@ -6,27 +6,36 @@ using UnityEngine;
 namespace Ages.Texgraph
 {
     /// <summary>Evaluates a texture graph at run time and applies its outputs to a renderer.</summary>
-    [ExecuteAlways, AddComponentMenu("AGES/Texture Graph")]
+    [ExecuteAlways, AddComponentMenu("AGES/Texture Graph/Texture Graph")]
+    [UnityEngine.Icon("Packages/com.twest.ages.texgraph/Editor/Icons/AgesTexgraphComponent.png")]
     public sealed unsafe class AgesTextureGraph : MonoBehaviour
     {
         [Serializable]
         public struct Target
         {
+            [Tooltip("graph output name")]
             public string output;      // graph output name
+            [Tooltip("material texture property, e.g. _BaseMap")]
             public string property;    // material texture property, e.g. _BaseMap
         }
 
         [Serializable]
         public struct Override
         {
+            [Tooltip("a parameter of the graph")]
             public string parameter;   // a parameter of the graph
+            [Tooltip("INT, BOOL and ENUM parameters use x")]
             public Vector4 value;      // INT, BOOL and ENUM parameters use x
         }
 
+        [Tooltip("Texture graph this component evaluates.")]
         public TextureGraphAsset graph;
+        [Tooltip("Parameter values that replace the graph's defaults for this object.")]
         public List<Override> overrides = new List<Override>();
+        [Tooltip("Renderer whose material receives the graph outputs.")]
         public Renderer targetRenderer;
         public List<Target> targets = new List<Target> { new Target { output = "BaseColor", property = "_BaseMap" } };
+        [Tooltip("Random seed; the same seed gives the same textures.")]
         public uint seed;
         [Min(1)] public int passesPerFrame = 64;
 

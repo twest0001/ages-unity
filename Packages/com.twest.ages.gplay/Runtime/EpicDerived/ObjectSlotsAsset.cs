@@ -12,8 +12,10 @@ namespace Ages.Gameplay
 {
     /// <summary>The slot data of a smart object definition that sessions need.</summary>
     [CreateAssetMenu(menuName = "AGES/Gameplay/Smart Object Slots")]
+    [UnityEngine.Icon("Packages/com.twest.ages.gplay/Editor/Icons/AgesGplayAsset.png")]
     public class ObjectSlotsAsset : GameplayAsset
     {
+        [Tooltip("Slots an object offers for interactions.")]
         public List<ObjectSlot> slots = new List<ObjectSlot>();
 
         protected override unsafe byte[] Cook()

@@ -6,6 +6,7 @@ namespace Ages.AudioMod
 {
     /// <summary>One cycle of a wave, played by a Wave Table Player.</summary>
     [CreateAssetMenu(menuName = "AGES/Audio Modulation/Wave Table", fileName = "WaveTable")]
+    [UnityEngine.Icon("Packages/com.twest.ages.audiomod/Editor/Icons/AgesAudiomodAsset.png")]
     public sealed class WaveTableAsset : ScriptableObject
     {
         public AnimationCurve shape = new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.25f, 1f),

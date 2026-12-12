@@ -31,8 +31,8 @@
 
 groupshared float AgesSkyCloudEssDepth[AGES_SKY_CLOUD_ESS_SLICES];
 
-float AgesSkyCloudEssDensity(float2 viewportUv, float distance, AgesSkyCloudLayer layer,
-                             AgesSkyCloudModelParams model)
+// Returns through ages_result so the function has one return.
+void AgesSkyCloudEssDensityBody(float2 viewportUv, float distance, AgesSkyCloudLayer layer, AgesSkyCloudModelParams model, inout float ages_result)
 {
     float3 origin, direction;
     AgesSkyCloudViewRay(viewportUv, origin, direction);
@@ -40,8 +40,15 @@ float AgesSkyCloudEssDensity(float2 viewportUv, float distance, AgesSkyCloudLaye
     float altitude;
     float heightFraction = AgesSkyCloudHeightFraction(layer, positionCR, altitude);
     if (!layer.enabled || heightFraction <= 0.0 || heightFraction >= 1.0)
-        return 0.0;
-    return AgesSkyCloudSample(positionCR, heightFraction, model).conservativeDensity;
+        { ages_result = 0.0; return; }
+    { ages_result = AgesSkyCloudSample(positionCR, heightFraction, model).conservativeDensity; return; }
+}
+
+float AgesSkyCloudEssDensity(float2 viewportUv, float distance, AgesSkyCloudLayer layer, AgesSkyCloudModelParams model)
+{
+    float ages_result = (float)0;
+    AgesSkyCloudEssDensityBody(viewportUv, distance, layer, model, ages_result);
+    return ages_result;
 }
 
 // Dispatch one group per texel of AgesSkyCloudStartDistanceUav (32 x 32).

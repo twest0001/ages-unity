@@ -8,8 +8,11 @@ namespace Ages.SmartObjects
     [Icon("Packages/com.twest.ages.smartobjects/Editor/Icons/SmartObject.png")]
     public sealed class SmartObject : MonoBehaviour
     {
+        [Tooltip("Smart object world this object registers with.")]
         public SmartObjectWorld world;
+        [Tooltip("Template that defines the slots this object advertises.")]
         public SmartObjectTemplate template;
+        [Tooltip("Tags that describe this object, which users can filter slots by.")]
         public string[] tags;
 
         ulong _id; // survives a script reload, never saved

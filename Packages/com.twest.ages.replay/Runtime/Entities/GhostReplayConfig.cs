@@ -10,6 +10,7 @@ namespace Ages.Replay.Entities
     [Serializable]
     public sealed class GhostReplayEntry
     {
+        [Tooltip("Name of the ghost type, shown in the list.")]
         public string name;
         [Tooltip("The ghost prefab; its asset GUID is the ghost type.")]
         public GameObject prefab;
@@ -28,6 +29,7 @@ namespace Ages.Replay.Entities
     {
         public const int MaxComponentBytes = 4096;
 
+        [Tooltip("Ghost types to record and the components each one keeps.")]
         public List<GhostReplayEntry> entries = new List<GhostReplayEntry>();
 
         public GhostReplayEntry Find(ulong classKey)

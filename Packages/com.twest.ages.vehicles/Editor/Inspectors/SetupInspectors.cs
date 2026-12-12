@@ -92,7 +92,7 @@ namespace Ages.Vehicles.EditorTools
             var chart = new AgesSection("Torque and power", "vehicle-torque-chart");
             Chart(chart, "rpm", "", c => VehicleCharts.Torque(c, (EngineSetupAsset)target));
             body.Add(chart);
-            Section(body, "Rev behaviour", "revs", false, "brakeEffect", "revUpMoi", "revDownRate");
+            Section(body, "Rev behavior", "revs", false, "brakeEffect", "revUpMoi", "revDownRate");
         }
 
         protected override IEnumerable<AgesIssue> Validate(Object target) => VehicleValidation.Engine((EngineSetupAsset)target);

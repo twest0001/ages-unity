@@ -15,6 +15,7 @@ namespace Ages.Ability
     public struct AbilityWorldSettings
     {
         [Tooltip("The same seed and the same calls give the same results.")] public ulong seed;
+        [Tooltip("Expected maximum number of actors, used to reserve memory up front; 0 lets the world grow.")]
         public uint maxActorsHint;
         [Tooltip("Periods run at most this many times in one long frame; 0 means no limit.")] public uint maxPeriodCatchup;
         [Tooltip("Step the world once a frame from the player loop.")] public bool autoStep;

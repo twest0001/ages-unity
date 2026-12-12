@@ -22,13 +22,18 @@ namespace Ages.Music
     {
         const int MaxFrames = 4096, EventsPerCall = 256, RingSize = 1024;
 
+        [Tooltip("Song this player plays.")]
         [SerializeField] AgesSong song;
         [Tooltip("Instrument for each song track, in track order.")]
         [SerializeField] AgesInstrument[] trackInstruments = Array.Empty<AgesInstrument>();
+        [Tooltip("Start playing as soon as the component is enabled.")]
         public bool playOnEnable = true;
 
+        [Tooltip("bar, beat in bar")]
         public UnityEvent<int, int> OnBeat = new UnityEvent<int, int>(); // bar, beat in bar
+        [Tooltip("Called at the start of each bar with the bar number.")]
         public UnityEvent<int> OnBar = new UnityEvent<int>();
+        [Tooltip("Called when a new section of the song begins, with the section number.")]
         public UnityEvent<int> OnSection = new UnityEvent<int>();
         /// <summary>Every event, on the main thread.</summary>
         public event Action<AgesMusEvent> Received;

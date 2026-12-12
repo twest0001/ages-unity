@@ -9,7 +9,7 @@ namespace Ages.Ability
     /// string "event:Tag" (a gameplay event to this actor) or "cue:Tag" (run a cue); the
     /// float parameter is the magnitude.
     /// </summary>
-    [AddComponentMenu("AGES/Abilities/Ability Animation Events")]
+    [AddComponentMenu("AGES/Ability/Ability Animation Events")]
     [Icon("Packages/com.twest.ages.ability/Editor/Icons/AnimationEvents.png")]
     public sealed class AbilityAnimationEvents : MonoBehaviour
     {

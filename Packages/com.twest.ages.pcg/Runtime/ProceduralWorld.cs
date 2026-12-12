@@ -29,7 +29,7 @@ namespace Ages.Pcg
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    [AddComponentMenu("AGES/Procedural/World")]
+    [AddComponentMenu("AGES/Procedural Graph/World")]
     [UnityEngine.Icon("Packages/com.twest.ages.pcg/Editor/Icons/ProceduralWorld.png")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe class ProceduralWorld : MonoBehaviour
@@ -47,9 +47,11 @@ namespace Ages.Pcg
         [Tooltip("Added to Unity positions to get generation positions (floating origin).")]
         public Vector3 origin;
         [AgesUnit("MB"), Min(16)] public int cacheBudgetMB = 256;
+        [Tooltip("Regenerate all output after the native library is reloaded.")]
         public bool regenerateAfterHotSwap = true;
         [Tooltip("In Edit Mode the scene view camera drives runtime generators too.")]
         public bool sceneViewGeneration = true;
+        [Tooltip("Show the spawned objects in the Hierarchy instead of hiding them.")]
         public bool showSpawnedObjects;
         [Tooltip("Draw with Graphics.RenderMeshInstanced instead of a BatchRendererGroup.")]
         public bool forceInstancedFallback;

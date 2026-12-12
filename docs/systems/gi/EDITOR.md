@@ -5,10 +5,10 @@ Follows `docs/EDITOR-UX.md`. Code: `Packages/com.twest.ages.gi/Editor/`.
 ## 1. Workflow
 
 1. Add the renderer feature to the URP renderer (Deferred).
-2. `GameObject > AGES > Global Illumination > GI World`.
-3. Select meshes, `Tools > AGES > Global Illumination > Add Selection`.
+2. `GameObject > AGES > Dynamic Global Illumination > GI World`.
+3. Select meshes, `Tools > AGES > Dynamic Global Illumination > Add Selection`.
 4. Optional: create card sets (the GI Object inspector offers it) and a GI Quality asset.
-5. Debug with `Window > AGES > Global Illumination > Debugger`.
+5. Debug with `Window > AGES > Dynamic Global Illumination > Debugger`.
 
 ## 2. Assets and components
 
@@ -33,7 +33,7 @@ Data: `AgesGIWorld.Views()` (`view_stats`, frame counts, `view_get_settings`).
 
 ## 3b. Card Baker window
 
-`Window > AGES > Global Illumination > Card Baker`. Counts the project's card
+`Window > AGES > Dynamic Global Illumination > Card Baker`. Counts the project's card
 sets and lists the stale ones; **Bake Stale**, **Bake All** and **Create for
 Selection** (one set per mesh), each with progress and cancel.
 

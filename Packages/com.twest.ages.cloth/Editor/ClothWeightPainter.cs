@@ -77,7 +77,7 @@ namespace Ages.Cloth.EditorTools
             target.RegisterValueChangedCallback(_ => _target = ClothPaint.Targets[target.index].target);
             content.Add(target);
 
-            content.Add(Float("Value", _value, v => _value = v, "Metres for distance maps, 0..1 otherwise"));
+            content.Add(Float("Value", _value, v => _value = v, "Meters for distance maps, 0..1 otherwise"));
             content.Add(Float("Strength", _strength, v => _strength = v, "How far one stroke step moves towards the value"));
             content.Add(Float("Brush radius", _radius, v => _radius = v, "Metres"));
             content.Add(Float("Gradient end value", _gradientEnd, v => _gradientEnd = v, "Value at the bottom of a gradient fill"));

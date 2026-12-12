@@ -26,7 +26,7 @@ calendar quarters in which the product grosses under $10,000.
 - "[Product name] uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere."
 - "Unreal® Engine, Copyright 1998 – xxxx, Epic Games, Inc. All rights reserved."
 
-`Tools/AGES/About` shows all of this and records acceptance per project.
+`Window/AGES/About` shows all of this and records acceptance per project.
 
 ## Use
 
@@ -40,22 +40,22 @@ A scene gets a `Procedural World` on demand (not saved). Add your own to change 
 origin or cache size. `ProceduralWorld.GenerateNow` generates synchronously.
 
 Distances are metres, Y is up. The sample in `Samples~/ProceduralForest` builds its graph from code; run
-`Tools/AGES/Procedural/Set Up Forest Sample` after importing it.
+`Tools/AGES/Procedural Graph/Set Up Forest Sample` after importing it.
 
 ## The editor
 
-- **Graph:** `Assets > Create > AGES > Procedural > Procedural Graph`, or **New Graph** on a generator. The toolbar cooks the
+- **Graph:** `Assets > Create > AGES > Procedural Graph > Procedural Graph`, or **New Graph** on a generator. The toolbar cooks the
   graph, regenerates, picks which generator's numbers the nodes show, and opens the tools below. Drop meshes or prefabs onto a
   spawner node to add entries. Blackboard variables are the graph's parameters; turn on **Override pins** on a node to drive a
   setting from one.
-- **Data Inspector** and **Profiler** (`Window > AGES > Procedural`): the points and attributes a node produced, and the time
+- **Data Inspector** and **Profiler** (`Window > AGES > Procedural Graph`): the points and attributes a node produced, and the time
   each node takes.
 - **Scene view:** the `AGES Procedural` overlay draws debug boxes (nodes with **Debug draw**), one node's points and the
   generated cells.
 - Drag a graph from the Project window into the Scene to get a generator.
 
 `scripts/gen_pcg_nodes.py` writes the node classes from the settings header; `--check` fails when they are stale.
-`Tools > AGES > Procedural > Build Forest Graph` writes the sample's graph as an editable asset.
+`Tools > AGES > Procedural Graph > Build Forest Graph` writes the sample's graph as an editable asset.
 
 ## Graphs from code
 

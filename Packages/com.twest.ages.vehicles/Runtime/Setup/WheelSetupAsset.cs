@@ -48,7 +48,7 @@ namespace Ages.Vehicles
         [Range(0, 1), Tooltip("Anti-roll between the two wheels of an axle.")] public float rollbarScaling = 0.15f;
         [Range(0, 10), Tooltip("Steps of length averaging for the visuals.")] public int suspensionSmoothing;
         [Tooltip("Vehicle-local direction toward the ground. Zero means straight down (-up).")] public Vector3 suspensionAxis;
-        [Tooltip("Vehicle-local offset added to the point where suspension and tyre forces act, in metres.")] public Vector3 forceOffset;
+        [Tooltip("Vehicle-local offset added to the point where suspension and tyre forces act, in meters.")] public Vector3 forceOffset;
 
         [Header("Tyre")]
         [AgesUnit("N/rad"), Tooltip("Lateral stiffness per radian of slip angle, used when no slip curve is set.")] public float corneringStiffness = 100000f;

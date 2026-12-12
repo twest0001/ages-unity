@@ -115,11 +115,11 @@ Full contract in `ages_ephem.h`. Summary:
 
 | Tool | Where | Content |
 |---|---|---|
-| **Day Cycle** window | `Window/AGES/Day Cycle` | `TimelineStrip` scrubber (sunrise, noon, sunset pins), date and location picker with city presets, `PlotView` of sun and moon elevation over the day, channel list with curve fields, issue list with fixes |
+| **Day Cycle** window | `Window/AGES/Ephem` | `TimelineStrip` scrubber (sunrise, noon, sunset pins), date and location picker with city presets, `PlotView` of sun and moon elevation over the day, channel list with curve fields, issue list with fixes |
 | Inspectors | `AgesEphemWorld`, `AgesDayProfile`, `AgesDayModifier`, `AgesStarCatalog` | `AgesInspector`; DST rules drawn as sentences ("2nd Sunday of March") |
 | Scene view | overlay + gizmos | time-of-day slider overlay; sun and moon path arcs, north arrow, modifier volumes with blend shell |
-| Debugger | `Window/AGES/Day Cycle Debugger` | Julian date, sidereal time, body table, modifier weights, library status chip |
-| Create menu | `Assets/Create/AGES/Day Profile`, `GameObject/AGES/Day Cycle` | the object menu adds world, sun and moon lights |
+| Debugger | `Window/AGES/Ephem Debugger` | Julian date, sidereal time, body table, modifier weights, library status chip |
+| Create menu | `Assets/Create/AGES/Day Profile`, `GameObject/AGES/Ephem` | the object menu adds world, sun and moon lights |
 
 **Validation with fix buttons:** no sun light assigned; two worlds in a scene; latitude out of range; a modifier volume with no collider; a channel with no binding; sun light shadows off.
 

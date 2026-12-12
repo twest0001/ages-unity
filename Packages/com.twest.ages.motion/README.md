@@ -12,7 +12,7 @@ Inertialization, motion matching, motion warping and pose warping.
 - **Inertialization**: add *AGES Inertialization* beside a Mecanim Animator or an AGES character, set
   transitions to duration 0 and call `Request(duration)`, or put *Inertialize On Enter* on a state.
 - **Motion matching**: create a *Motion Schema* (`Add Locomotion Channels`) and a *Motion Database*,
-  build it in `Window > AGES > Animation > Motion Database`, add *Motion Matcher* and call
+  build it in `Window > AGES > Motion > Motion Database`, add *Motion Matcher* and call
   `SetInput(velocity, facing)` each frame. The *Motion Matching Debugger* shows what was chosen and why.
   With root motion on, the clips move the character and the search sees a velocity that follows your
   input; with *Root Motion* set to None you move it yourself and the search uses its measured velocity.

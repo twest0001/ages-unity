@@ -77,7 +77,7 @@ Frame: `view_update(camera, settings)` picks card resolutions, allocates atlas r
 - **Components:** `AgesGIWorld` (owns the scene, settings), `AgesGIObject` (a mesh renderer taking part, optional emissive boost), `AgesGICameraSettings`.
 - **Assets:** `AgesGICardSet` (cards cooked per mesh), `AgesGIQuality` (settings presets: Performance, Balanced, High).
 - **`AgesGIRendererFeature`** (URP 17 RenderGraph): capture pass (each requested card rect drawn orthographically into albedo, normal, emissive, depth atlases) → direct light of cache → multi-bounce → probe trace → screen probe gather → temporal filter → composite; reflections after.
-- **Editor tools** (`docs/EDITOR-UX.md`, UI Toolkit, `AgesWindow`/`AgesInspector`): `Window/AGES/Global Illumination/Debugger` (atlas viewer, probe and card counts, budgets, timings), `.../Card Baker` (bake many meshes with progress and cancel); card-set inspector with 3D card preview and stale warning with a Rebake fix; Scene overlay (cards, surface cache, radiance probes, indirect only); gizmos; `GameObject/AGES/Global Illumination/World`; `Tools/AGES/Global Illumination/Add Selection`; icons for each type.
+- **Editor tools** (`docs/EDITOR-UX.md`, UI Toolkit, `AgesWindow`/`AgesInspector`): `Window/AGES/Dynamic Global Illumination/Debugger` (atlas viewer, probe and card counts, budgets, timings), `.../Card Baker` (bake many meshes with progress and cancel); card-set inspector with 3D card preview and stale warning with a Rebake fix; Scene overlay (cards, surface cache, radiance probes, indirect only); gizmos; `GameObject/AGES/Dynamic Global Illumination/World`; `Tools/AGES/Dynamic Global Illumination/Add Selection`; icons for each type.
 
 ## 6. Dependencies
 

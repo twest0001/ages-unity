@@ -13,11 +13,15 @@ namespace Ages.SmartObjects
         [Serializable]
         public struct Slot
         {
+            [Tooltip("Position of the slot in the object's local space, in meters.")]
             public Vector3 position;
+            [Tooltip("Rotation of the slot in the object's local space, in degrees.")]
             public Vector3 rotation;
+            [Tooltip("Tags that describe the slot, which users can filter by.")]
             public string[] tags;
         }
 
+        [Tooltip("Slots that every object of this template advertises.")]
         public List<Slot> slots = new List<Slot>();
         [SerializeField, HideInInspector] ulong id;
 

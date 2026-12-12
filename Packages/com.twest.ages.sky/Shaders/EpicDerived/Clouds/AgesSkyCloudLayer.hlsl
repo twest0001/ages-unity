@@ -58,20 +58,23 @@ bool AgesSkyCloudRaySphere(float3 origin, float3 direction, float radius, out fl
     float closest = length(origin - direction * b);
     float h = (radius - closest) * (radius + closest);
     t = -1.0;
-    if (h < 0.0)
-        return false;
-    float s = sqrt(h);
-    t = float2(-b - s, -b + s);
-    return true;
+    bool hit = h >= 0.0;
+    if (hit)
+    {
+        float s = sqrt(h);
+        t = float2(-b - s, -b + s);
+    }
+    return hit;
 }
 
 // Whole steps from t that can be skipped without passing startDistance, the
 // distance from the camera before which empty space skipping found nothing.
 uint AgesSkyCloudSkipSteps(float startDistance, float t, float stepT)
 {
-    if (stepT <= 0.0 || startDistance <= t)
-        return 0u;
-    return uint(min((startDistance - t) / stepT, 1.0e6));
+    uint steps = 0u;
+    if (stepT > 0.0 && startDistance > t)
+        steps = uint(min((startDistance - t) / stepT, 1.0e6));
+    return steps;
 }
 
 // The view ray through a viewport UV without the temporal jitter.
@@ -93,10 +96,14 @@ void AgesSkyCloudViewRay(float2 viewportUv, out float3 originCR, out float3 dire
 // Distance along a view ray to a raw depth, host units; far depth is no scene.
 float AgesSkyCloudSceneDistance(float2 viewportUv, float raw, float3 rayOriginCR)
 {
-    if (AgesSkyIsFarDepth(raw))
-        return AGES_SKY_CLOUD_MAX_DEPTH_KM * AgesSkyKmToWorld();
-    float3 position = AgesSkyPositionFromDepth(viewportUv, raw, AgesSky.view.clip_to_cr_unjittered);
-    return min(length(position - rayOriginCR), AGES_SKY_CLOUD_MAX_DEPTH_KM * AgesSkyKmToWorld());
+    float maxDistance = AGES_SKY_CLOUD_MAX_DEPTH_KM * AgesSkyKmToWorld();
+    float distance = maxDistance;
+    if (!AgesSkyIsFarDepth(raw))
+    {
+        float3 position = AgesSkyPositionFromDepth(viewportUv, raw, AgesSky.view.clip_to_cr_unjittered);
+        distance = min(length(position - rayOriginCR), maxDistance);
+    }
+    return distance;
 }
 
 #endif

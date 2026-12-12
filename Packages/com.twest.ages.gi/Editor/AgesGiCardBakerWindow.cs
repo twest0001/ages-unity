@@ -24,7 +24,7 @@ namespace Ages.Gi.Editor
         ScrollView _stale;
 
         [AgesTool(GiSystem.Package, "GI Card Baker", Description = "Bake the capture boxes of many meshes")]
-        [MenuItem("Window/AGES/Global Illumination/Card Baker")]
+        [MenuItem("Window/AGES/Dynamic Global Illumination/Card Baker")]
         public static void Open()
         {
             var window = GetWindow<AgesGiCardBakerWindow>();

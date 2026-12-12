@@ -13,7 +13,7 @@ skeleton and clip cooks, blend space and graph cooks, bone binding, state-machin
 interpolation, determinism, repeatable cook bytes, a broken graph is rejected) run as an EditMode test
 (`Assets/AgesAnimGraphDemo/Tests/Editor`). Not done: editor windows, a validator window, PlayMode tests.
 
-Create a Blend Space, Montage or Anim Graph asset (**Assets > Create > AGES > Animation**), press **Cook**, and
+Create a Blend Space, Montage or Anim Graph asset (**Assets > Create > AGES > Animation Graph**), press **Cook**, and
 add *AGES Graph Animator* to a character.
 
 State machines follow the reference behaviour by default: a new transition out of the destination state may start

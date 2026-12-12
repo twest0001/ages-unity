@@ -14,19 +14,28 @@ namespace Ages.Ephem
     [DefaultExecutionOrder(-50)]
     [AddComponentMenu("AGES/Ephem/Day Cycle World")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.ephem/Editor/Icons/AgesEphemWorld.png")]
     public sealed unsafe class AgesEphemWorld : MonoBehaviour
     {
+        [Tooltip("Day profile that sets the place, date, clock and channels.")]
         public AgesDayProfile profile;
         [Header("Lights")]
+        [Tooltip("Light that is turned to follow the sun.")]
         public Light sunLight;
+        [Tooltip("Light that is turned to follow the moon.")]
         public Light moonLight;
+        [Tooltip("Sun light intensity at full strength; it fades as the sun sinks.")]
         [Min(0)] public float sunIntensity = 1.5f;
+        [Tooltip("Moon light intensity at full strength; it fades with the moon's phase and with daylight.")]
         [Min(0)] public float moonIntensity = 0.08f;
         [Tooltip("Off when something else sets the intensity, e.g. an AGES Sky Light.")]
         public bool driveSunIntensity = true;
+        [Tooltip("Set the moon light's intensity from the moon's phase and the daylight; turn off when something else sets it.")]
         public bool driveMoonIntensity = true;
+        [Tooltip("Register the sun light as the scene's main sun in the render settings.")]
         public bool setRenderSettingsSun = true;
         [Header("Viewer for modifier volumes (empty = main camera)")]
+        [Tooltip("Transform that day modifier volumes test against; empty uses the main camera.")]
         public Transform viewer;
         [Header("Edit mode")]
         [Range(0, 24), Tooltip("Time shown while not playing.")] public float previewHour = 12;

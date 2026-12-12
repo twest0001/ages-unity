@@ -20,11 +20,13 @@ namespace Ages.Cine
     public enum CineLoopMode { None, Repeat, PingPong }
 
     [AddComponentMenu("AGES/Cinematics/Cinematic Player")]
+    [UnityEngine.Icon("Packages/com.twest.ages.cine/Editor/Icons/AgesCineComponent.png")]
     public sealed class CinematicPlayer : MonoBehaviour
     {
         [Serializable]
         public struct Binding
         {
+            [Tooltip("Name of the sequence binding this entry fills.")]
             public string name;
             [Tooltip("The scene object, or the prefab to instantiate for a spawnable binding.")]
             public GameObject target;
@@ -33,17 +35,24 @@ namespace Ages.Cine
         [Serializable]
         public sealed class CineEvent : UnityEvent<string, int, float> { }
 
+        [Tooltip("Cinematic sequence this player plays.")]
         public CinematicSequence sequence;
+        [Tooltip("Scene objects or prefabs that fill the sequence's named bindings.")]
         public List<Binding> bindings = new List<Binding>();
+        [Tooltip("Start playing as soon as the component is enabled.")]
         public bool playOnEnable = true;
+        [Tooltip("Playback speed multiplier; 1 is normal, 0.5 is half speed, negative plays backward.")]
         public float rate = 1f;
+        [Tooltip("What happens at the end: stop, repeat from the start, or play back and forth.")]
         public CineLoopMode loopMode;
         [Tooltip("Extra passes; -1 loops forever.")]
         public int loopCount = -1;
         [Tooltip("Keep the last frame instead of restoring when playback finishes.")]
         public bool holdOnFinish;
 
+        [Tooltip("Raised when the sequence fires an event key; passes its name, integer, and float values.")]
         public CineEvent eventFired = new CineEvent();
+        [Tooltip("Raised when playback finishes.")]
         public UnityEvent finished = new UnityEvent();
 
         internal CinematicWorld.Instance Instance;

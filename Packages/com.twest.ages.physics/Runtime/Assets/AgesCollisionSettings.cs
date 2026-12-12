@@ -13,9 +13,12 @@ namespace Ages.Physics
     [Serializable]
     public struct AgesCollisionPreset
     {
+        [Tooltip("Name of the collision preset.")]
         public string name;
         [Range(0, 63)] public int channel;
+        [Tooltip("Channels this preset blocks, one bit per channel.")]
         public ulong blockMask;
+        [Tooltip("Channels this preset overlaps without blocking, one bit per channel.")]
         public ulong overlapMask;
         [Range(0, 63)] public int maskFilter;
 
@@ -47,7 +50,9 @@ namespace Ages.Physics
             public const int WorldStatic = 0, WorldDynamic = 1, Character = 2, Visibility = 3, Camera = 4, PhysicsBody = 5;
         }
 
+        [Tooltip("Names of the 64 collision channels.")]
         [SerializeField] string[] channelNames = DefaultChannelNames();
+        [Tooltip("Collision presets that shapes can pick by name.")]
         public List<AgesCollisionPreset> presets = DefaultPresets();
         [Tooltip("Preset used by colliders left on 'Default', per Unity layer (32 entries). Empty entries use BlockAll / PhysicsBody.")]
         public string[] layerPresets = new string[32];

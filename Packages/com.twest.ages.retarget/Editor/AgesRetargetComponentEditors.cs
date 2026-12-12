@@ -19,7 +19,7 @@ namespace Ages.Retarget.EditorTools
             if (c.retargeter == null) yield return AgesIssue.Error("Assign a retargeter.", c);
             else if (!c.retargeter.IsCooked)
                 yield return AgesIssue.Error($"{c.retargeter.name} is not cooked.", c.retargeter)
-                    .WithFix("Cook", () => { AgesCooker.Cook(c.retargeter); Revalidate(); });
+                    .WithFix("Cook", () => { AgesUndo.Record(c.retargeter, "Cook Retargeter"); AgesCooker.Cook(c.retargeter); Revalidate(); });
             else
                 foreach (var issue in SkeletonIssues(c, c.skeleton != null ? c.skeleton : c.retargeter.targetRig.skeleton))
                     yield return issue;
@@ -62,7 +62,7 @@ namespace Ages.Retarget.EditorTools
             }
             if (!ik.rig.IsCooked)
                 yield return AgesIssue.Error($"{ik.rig.name} is not cooked.", ik.rig)
-                    .WithFix("Cook", () => { AgesCooker.Cook(ik.rig); Revalidate(); });
+                    .WithFix("Cook", () => { AgesUndo.Record(ik.rig, "Cook Rig"); AgesCooker.Cook(ik.rig); Revalidate(); });
             if (ik.rig.solvers.Count == 0) yield return AgesIssue.Warning($"{ik.rig.name} has no solvers, so goals do nothing.", ik.rig);
             foreach (var binding in ik.goals)
                 if (ik.rig.FindGoal(binding.goal) < 0)

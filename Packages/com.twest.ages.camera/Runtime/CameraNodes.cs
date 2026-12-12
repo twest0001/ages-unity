@@ -16,6 +16,7 @@ namespace Ages.Cameras
     [Serializable]
     public struct InterpSettings
     {
+        [Tooltip("Smoothing method: none, critical damper, one or two IIR filters, or accelerate and decelerate.")]
         public InterpType type;
         [Tooltip("Natural frequency, speed or acceleration, by type")] public float a;
         [Tooltip("Intermediate speed or deceleration")] public float b;
@@ -26,13 +27,16 @@ namespace Ages.Cameras
     public struct VariableBinding
     {
         [Tooltip("Index into the node's parameter slots")] public int slot;
+        [Tooltip("Name of the camera variable that drives the parameter in the chosen slot.")]
         public string variable;
     }
 
     [Serializable]
     public abstract unsafe class CameraNodeData
     {
+        [Tooltip("Turn the node off without removing it.")]
         public bool enabled = true;
+        [Tooltip("Camera variables that override this node's parameters while the rig runs.")]
         public List<VariableBinding> bindings = new List<VariableBinding>();
 
         public abstract int Type { get; }
@@ -63,8 +67,9 @@ namespace Ages.Cameras
     [Serializable]
     public sealed unsafe class OffsetNode : CameraNodeData
     {
+        [Tooltip("Space the offset and rotation are applied in.")]
         public OffsetSpace space;
-        [Tooltip("metres: right, up, forward")] public Vector3 offset;
+        [Tooltip("meters: right, up, forward")] public Vector3 offset;
         [Tooltip("degrees: yaw, pitch, roll")] public Vector3 rotation;
         public override int Type => AgesCameraH.AGES_CAMERA_NODE_OFFSET;
         protected override void Fill(AgesCameraNode* n) { n->i[0] = (int)space; Offset(n->p, 0, offset); Rotation(n->p, 3, rotation); }
@@ -73,8 +78,9 @@ namespace Ages.Cameras
     [Serializable]
     public sealed unsafe class SetLocationNode : CameraNodeData
     {
+        [Tooltip("Space the location is given in.")]
         public OffsetSpace space = OffsetSpace.Pivot;
-        [Tooltip("metres: right, up, forward")] public Vector3 location;
+        [Tooltip("meters: right, up, forward")] public Vector3 location;
         public override int Type => AgesCameraH.AGES_CAMERA_NODE_SET_LOCATION;
         protected override void Fill(AgesCameraNode* n) { n->i[0] = (int)space; Offset(n->p, 0, location); }
     }
@@ -82,6 +88,7 @@ namespace Ages.Cameras
     [Serializable]
     public sealed unsafe class SetRotationNode : CameraNodeData
     {
+        [Tooltip("Space the rotation is given in.")]
         public OffsetSpace space = OffsetSpace.Control;
         [Tooltip("degrees: yaw, pitch, roll")] public Vector3 rotation;
         public override int Type => AgesCameraH.AGES_CAMERA_NODE_SET_ROTATION;
@@ -91,9 +98,11 @@ namespace Ages.Cameras
     [Serializable]
     public sealed unsafe class AttachNode : CameraNodeData
     {
+        [Tooltip("Follow the subject pivot's position.")]
         public bool location = true;
+        [Tooltip("Follow the subject pivot's rotation.")]
         public bool rotation;
-        [Tooltip("metres, pivot space")] public Vector3 offset;
+        [Tooltip("meters, pivot space")] public Vector3 offset;
         public override int Type => AgesCameraH.AGES_CAMERA_NODE_ATTACH;
         protected override void Fill(AgesCameraNode* n)
         {
@@ -105,9 +114,10 @@ namespace Ages.Cameras
     [Serializable]
     public sealed unsafe class BoomArmNode : CameraNodeData
     {
-        [Tooltip("metres: right, up, forward (negative = behind)")] public Vector3 offset = new Vector3(0.5f, 0.3f, -3.5f);
+        [Tooltip("meters: right, up, forward (negative = behind)")] public Vector3 offset = new Vector3(0.5f, 0.3f, -3.5f);
         [Min(0)] public float maxForwardFactor;
         [Min(0)] public float maxBackwardFactor;
+        [Tooltip("Smoothing applied to the arm length as it extends and retracts.")]
         public InterpSettings interpolation;
         [Tooltip("Add the control rotation to the camera rotation")] public bool additiveRotation;
         public override int Type => AgesCameraH.AGES_CAMERA_NODE_BOOM_ARM;
@@ -129,6 +139,7 @@ namespace Ages.Cameras
         [Tooltip("degrees, positive looks up")] public Vector2 pitchLimits = new Vector2(-70f, 70f);
         [Tooltip("degrees; equal values = unlimited")] public Vector2 yawLimits;
         [Tooltip("Empty = ages.look_input")] public string variable;
+        [Tooltip("Flip the look direction for yaw or pitch, for example for inverted vertical look.")]
         public bool invertYaw, invertPitch;
         [Tooltip("The variable is an angle in radians this frame, not a rate")] public bool absolute;
         public override int Type => AgesCameraH.AGES_CAMERA_NODE_INPUT_ROTATE;
@@ -149,7 +160,9 @@ namespace Ages.Cameras
         [Tooltip("seconds without look input before rotating")] public float wait = 1f;
         [Tooltip("degrees")] public float deactivationThreshold = 1f;
         public InterpSettings interpolation = new InterpSettings { type = InterpType.Iir, a = 4f };
+        [Tooltip("Direction to rotate toward: the pivot's forward or its velocity.")]
         public AutoRotateDirection direction;
+        [Tooltip("Which axes auto rotation turns: yaw (left and right) and pitch (up and down).")]
         public bool yaw = true, pitch;
         public override int Type => AgesCameraH.AGES_CAMERA_NODE_AUTO_ROTATE;
         protected override void Fill(AgesCameraNode* n)
@@ -164,6 +177,7 @@ namespace Ages.Cameras
     [Serializable]
     public sealed unsafe class DampenPositionNode : CameraNodeData
     {
+        [Tooltip("Space the damping is applied in.")]
         public OffsetSpace space = OffsetSpace.Pivot;
         [Tooltip("0 = off")] public float forward = 8f, lateral = 8f, vertical = 6f;
         public override int Type => AgesCameraH.AGES_CAMERA_NODE_DAMPEN_POSITION;
@@ -181,17 +195,20 @@ namespace Ages.Cameras
     [Serializable]
     public sealed unsafe class LensNode : CameraNodeData
     {
+        [Tooltip("Apply the field of view below; when off, the camera keeps its current value.")]
         public bool setFieldOfView = true;
         [Tooltip("degrees, on the set's FOV axis")] public float fieldOfView = 60f;
+        [Tooltip("Apply the focal length below; when off, the camera keeps its current value.")]
         public bool setFocalLength;
         [Tooltip("mm; enables the physical camera")] public float focalLength = 35f;
-        public bool setAperture; [Tooltip("f-stop")] public float aperture = 2.8f;
-        public bool setFocusDistance; [Tooltip("metres")] public float focusDistance = 5f;
-        public bool setSensor; [Tooltip("mm")] public Vector2 sensorSize = new Vector2(36f, 24f);
-        public bool setClipPlanes; [Tooltip("metres: near, far")] public Vector2 clipPlanes = new Vector2(0.1f, 1000f);
-        public bool setOrthographic; [Tooltip("metres")] public float orthographicWidth = 10f;
-        public bool setExposure; [Tooltip("1/s")] public float shutterSpeed = 60f; public float iso = 100f;
-        public bool setOverscan; public float overscan;
+        [Tooltip("Apply the aperture below; when off, the camera keeps its current value.")] public bool setAperture; [Tooltip("f-stop")] public float aperture = 2.8f;
+        [Tooltip("Apply the focus distance below; when off, the camera keeps its current value.")] public bool setFocusDistance; [Tooltip("metres")] public float focusDistance = 5f;
+        [Tooltip("Apply the sensor size below; when off, the camera keeps its current value.")] public bool setSensor; [Tooltip("mm")] public Vector2 sensorSize = new Vector2(36f, 24f);
+        [Tooltip("Apply the clip planes below; when off, the camera keeps its current values.")] public bool setClipPlanes; [Tooltip("meters: near, far")] public Vector2 clipPlanes = new Vector2(0.1f, 1000f);
+        [Tooltip("Apply the orthographic width below; when off, the camera keeps its current projection.")] public bool setOrthographic; [Tooltip("metres")] public float orthographicWidth = 10f;
+        [Tooltip("Apply the shutter speed and ISO below; when off, the camera keeps its current values.")] public bool setExposure; [Tooltip("1/s")] public float shutterSpeed = 60f; [Tooltip("Sensor sensitivity; higher is brighter and noisier.")] public float iso = 100f;
+        [Tooltip("Apply the overscan value; when off, the camera keeps its current value.")]
+        public bool setOverscan; [Tooltip("Extra image area rendered around the frame; 0 adds none.")] public float overscan;
         public override int Type => AgesCameraH.AGES_CAMERA_NODE_LENS;
         protected override void Fill(AgesCameraNode* n)
         {
@@ -211,10 +228,14 @@ namespace Ages.Cameras
     public sealed unsafe class CollisionPushNode : CameraNodeData
     {
         [Tooltip("metres")] public float radius = 0.15f;
+        [Tooltip("Layers the camera collision probe can hit.")]
         public LayerMask mask = Physics.DefaultRaycastLayers;
+        [Tooltip("Where the collision probe starts: the pivot or the arm joint.")]
         public SafePosition safePosition;
+        [Tooltip("Space the safe offset is given in.")]
         public OffsetSpace safeOffsetSpace = OffsetSpace.Pivot;
-        [Tooltip("metres: right, up, forward")] public Vector3 safeOffset;
+        [Tooltip("meters: right, up, forward")] public Vector3 safeOffset;
+        [Tooltip("Smoothing used when the camera is pushed toward the subject by an obstacle.")]
         public InterpSettings push;
         public InterpSettings pull = new InterpSettings { type = InterpType.Iir, a = 6f };
         [Tooltip("Global layer rigs only")] public bool sameFrame;
@@ -235,8 +256,10 @@ namespace Ages.Cameras
         [Tooltip("-0.5..0.5, x right, y up")] public Vector2 idealPosition;
         [Tooltip("screen fractions: left, top, right, bottom")] public Vector4 deadZone = new Vector4(0.4f, 0.4f, 0.4f, 0.4f);
         [Tooltip("screen fractions: left, top, right, bottom")] public Vector4 softZone = new Vector4(0.2f, 0.2f, 0.2f, 0.2f);
+        [Tooltip("Reframing speeds: the first when the subject leaves the dead zone, the second for slow recentering; higher is faster.")]
         public float reframeDamping = 5f, lowReframeDamping = 1f;
         [Tooltip("seconds")] public float reengageTime = 0.5f, disengageTime = 0.5f, anticipationTime;
+        [Tooltip("Frame along the lateral and vertical axes, and start with the subject at its ideal position.")]
         public bool lateral = true, vertical = true, startAtIdeal = true;
         protected override void Fill(AgesCameraNode* n)
         {
@@ -255,7 +278,9 @@ namespace Ages.Cameras
     [Serializable]
     public sealed unsafe class ShakeNode : CameraNodeData
     {
+        [Tooltip("Name of the shake to play from the camera set.")]
         public string shake;
+        [Tooltip("Multiplier on the shake strength; 1 is unchanged.")]
         public float scale = 1f;
         public override int Type => AgesCameraH.AGES_CAMERA_NODE_SHAKE;
         protected override void Fill(AgesCameraNode* n) { n->i[0] = unchecked((int)AgesCore.NameId(shake)); n->p[0] = scale; }

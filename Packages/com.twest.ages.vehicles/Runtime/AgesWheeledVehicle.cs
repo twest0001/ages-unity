@@ -21,10 +21,11 @@ namespace Ages.Vehicles
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed unsafe class AgesWheeledVehicle : MonoBehaviour
     {
+        [Tooltip("Setup asset with the chassis, drivetrain, wheels and parts of this vehicle.")]
         public VehicleSetupAsset setup;
 
         [Header("Rigidbody")]
-        [Tooltip("Use the centre of mass below instead of the one from the colliders.")]
+        [Tooltip("Use the center of mass below instead of the one from the colliders.")]
         public bool overrideCentreOfMass;
         [AgesUnit("m"), Tooltip("Local space.")] public Vector3 centreOfMass;
         [Tooltip("Scales the inertia tensor from the colliders: x pitch, y yaw, z roll.")]

@@ -10,7 +10,7 @@ Rigs, retargeters, full-body IK and offline bake to AnimationClip.
 ## Use
 
 1. Create a **Rig** per skeleton (`Create From Humanoid Avatar`, or add chains and goals by hand).
-2. Create a **Retargeter**, open it in `Window > AGES > Animation > Retarget`, then **Map Chains**,
+2. Create a **Retargeter**, open it in `Window > AGES > Retargeting and IK > Retarget`, then **Map Chains**,
    **Auto-Align Pose** and **Default Ops**.
 3. Retarget live with *AGES Retarget Runtime*, or bake `.anim` / AGES clips from the window.
 

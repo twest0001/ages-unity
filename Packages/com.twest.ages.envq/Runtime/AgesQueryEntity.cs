@@ -27,11 +27,13 @@ namespace Ages.Envq
         [Tooltip("0 to 254. 255 = no team.")] [Range(0, 255)] public int team = 255;
         [Tooltip("What an Entities generator can filter on, as a tag name.")]
         [Ages.EditorKit.AgesTag] public string category;
+        [Tooltip("Tags that queries can test on this entity.")]
         [Ages.EditorKit.AgesTag] public List<string> tags = new List<string>();
         [Tooltip("Sight can perceive it.")] public bool sightTarget = true;
         [Tooltip("From the transform to the point line-of-sight checks aim at, in world axes (it does not turn with the object).")] public Vector3 sightOffset = new Vector3(0, 1f, 0);
 
         /// <summary>Set to decide visibility in code instead of a ray to sightOffset.</summary>
+        [Tooltip("Set to decide visibility in code instead of a ray to sightOffset.")]
         public System.Func<Vector3, AgesVisibility> CanBeSeenFrom;
 
         public ulong Id { get; private set; }

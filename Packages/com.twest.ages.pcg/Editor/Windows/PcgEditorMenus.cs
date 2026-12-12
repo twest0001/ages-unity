@@ -13,25 +13,25 @@ namespace Ages.Pcg.Editor
         public const string Package = "com.twest.ages.pcg";
         public const string DocsUrl = "docs/systems/pcg/EDITOR.md";
 
-        [MenuItem("Window/AGES/Procedural/Data Inspector", priority = 2200)]
+        [MenuItem("Window/AGES/Procedural Graph/Data Inspector", priority = 2200)]
         static void DataInspector() => DataInspectorWindow.Open();
 
-        [MenuItem("Window/AGES/Procedural/Profiler", priority = 2201)]
+        [MenuItem("Window/AGES/Procedural Graph/Profiler", priority = 2201)]
         static void Profiler() => ProceduralProfilerWindow.Open();
 
-        [MenuItem("Tools/AGES/Procedural/Regenerate All", priority = 2200)]
+        [MenuItem("Tools/AGES/Procedural Graph/Regenerate All", priority = 2200)]
         public static void RegenerateAll()
         {
             foreach (var generator in GraphDebug.Generators(null).Where(g => g.graph != null)) generator.Regenerate();
         }
 
-        [MenuItem("Tools/AGES/Procedural/Cleanup All", priority = 2201)]
+        [MenuItem("Tools/AGES/Procedural Graph/Cleanup All", priority = 2201)]
         public static void CleanupAll()
         {
             foreach (var generator in GraphDebug.Generators(null)) generator.Cleanup();
         }
 
-        [MenuItem("Tools/AGES/Procedural/Validate All Graphs", priority = 2202)]
+        [MenuItem("Tools/AGES/Procedural Graph/Validate All Graphs", priority = 2202)]
         public static void ValidateAll()
         {
             var paths = AssetDatabase.FindAssets("t:" + nameof(ProceduralGraphAsset))
@@ -82,23 +82,23 @@ namespace Ages.Pcg.Editor
             return generator;
         }
 
-        [MenuItem("GameObject/AGES/Procedural/Generator", priority = 10)]
+        [MenuItem("GameObject/AGES/Procedural Graph/Generator", priority = 10)]
         static void Generator(MenuCommand c) =>
             Create<ProceduralGenerator>("Procedural Generator", c).graph = Selection.objects.OfType<ProceduralGraphAsset>().FirstOrDefault();
 
-        [MenuItem("GameObject/AGES/Procedural/Volume Source", priority = 11)]
+        [MenuItem("GameObject/AGES/Procedural Graph/Volume Source", priority = 11)]
         static void Volume(MenuCommand c) => Create<VolumeSource>("Volume Source", c);
 
-        [MenuItem("GameObject/AGES/Procedural/Spline Source", priority = 12)]
+        [MenuItem("GameObject/AGES/Procedural Graph/Spline Source", priority = 12)]
         static void Spline(MenuCommand c) => Create<SplineSource>("Spline Source", c);
 
-        [MenuItem("GameObject/AGES/Procedural/Point Set Source", priority = 13)]
+        [MenuItem("GameObject/AGES/Procedural Graph/Point Set Source", priority = 13)]
         static void PointSet(MenuCommand c) => Create<PointSetSource>("Point Set Source", c);
 
-        [MenuItem("GameObject/AGES/Procedural/Parameter Set Source", priority = 14)]
+        [MenuItem("GameObject/AGES/Procedural Graph/Parameter Set Source", priority = 14)]
         static void ParameterSet(MenuCommand c) => Create<ParameterSetSource>("Parameter Set Source", c);
 
-        [MenuItem("GameObject/AGES/Procedural/Generation Source", priority = 15)]
+        [MenuItem("GameObject/AGES/Procedural Graph/Generation Source", priority = 15)]
         static void Source(MenuCommand c) => Create<GenerationSource>("Generation Source", c);
 
         [AgesTool(Package, "Validate All Graphs", Order = 20)]

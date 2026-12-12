@@ -6,9 +6,11 @@ namespace Ages.AudioMod
     /// <summary>Applies the audio zones to an AudioSource: volume and, with a filter, low-pass.</summary>
     [AddComponentMenu("AGES/Audio Modulation/Zone Affected Source")]
     [RequireComponent(typeof(AudioSource))]
+    [UnityEngine.Icon("Packages/com.twest.ages.audiomod/Editor/Icons/AgesAudiomodComponent.png")]
     public sealed class ZoneAffectedSource : MonoBehaviour
     {
         [Tooltip("Empty = the first active world")] public AudioModWorld world;
+        [Tooltip("Low-pass filter whose cutoff the audio zones control for this source.")]
         public AudioLowPassFilter lowPass;
         [Tooltip("The source's volume without zones")] [Range(0f, 1f)] public float baseVolume = 1f;
 

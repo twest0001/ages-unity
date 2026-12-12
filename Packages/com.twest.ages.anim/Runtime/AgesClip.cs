@@ -40,17 +40,23 @@ namespace Ages.Anim
     [Serializable]
     public struct AgesClipWindow
     {
+        [Tooltip("What this entry is: a marker, a window, a sync point, a warp, a Motion Matching rule or a contact.")]
         public AgesWindowKind kind;
         [Tooltip("Event, sync marker or warp target name.")]
         public string name;
+        [Tooltip("Time in seconds from the clip start where the window begins.")]
         public float start;
+        [Tooltip("Time in seconds from the clip start where the window ends.")]
         public float end;
         [Tooltip("Cost added to poses in a Motion Matching Cost window.")]
         public float costAddend;
         [Tooltip("Bone of a Contact window.")]
         public string contactBone;
+        [Tooltip("How a warp window bends the motion: Skew shifts it along the path, Scale stretches it.")]
         public AgesWarpMode warpMode;
+        [Tooltip("Which parts of the motion a warp window adjusts, such as translation or rotation.")]
         public AgesWarpFlags warpFlags;
+        [Tooltip("Factor on how long a rotation warp takes; 1 matches the window length.")]
         public float rotationTimeMultiplier;
         [Tooltip("Scale mode: factor on the window's translation; 0 = 1.")]
         public float translationScale;
@@ -76,7 +82,7 @@ namespace Ages.Anim
     }
 
     /// <summary>An AnimationClip baked on a skeleton (DESIGN 9.5), plus its window markup.</summary>
-    [CreateAssetMenu(menuName = "AGES/Animation/Clip", fileName = "Clip")]
+    [CreateAssetMenu(menuName = "AGES/Animation Core/Clip", fileName = "Clip")]
     [Icon("Packages/com.twest.ages.anim/Editor/Icons/AgesClip.png")]
     public sealed class AgesClip : AgesCookedAsset
     {
@@ -89,9 +95,9 @@ namespace Ages.Anim
                  "(hand-made generic clips): its motion becomes root motion and the bone stays at rest.")]
         public string rootMotionBone;
         public AgesClipCompression compression = AgesClipCompression.Acl;
-        [Tooltip("Largest allowed position error, metres.")]
+        [Tooltip("Largest allowed position error, meters.")]
         public float maxError = 0.0001f;
-        [Tooltip("Distance of the virtual vertex the error is measured at, metres.")]
+        [Tooltip("Distance of the virtual vertex the error is measured at, meters.")]
         public float shellDistance = 0.1f;
         public List<AgesClipWindow> windows = new List<AgesClipWindow>();
 

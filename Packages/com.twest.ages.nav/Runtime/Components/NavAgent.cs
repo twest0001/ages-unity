@@ -11,30 +11,42 @@ namespace Ages.Nav
     /// <summary>A moving agent of a NavWorld. MoveTo asks for a path; the world steers it.</summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("AGES/Navigation/Nav Agent")]
+    [UnityEngine.Icon("Packages/com.twest.ages.nav/Editor/Icons/AgesNavComponent.png")]
     public sealed unsafe class NavAgent : MonoBehaviour
     {
         [Tooltip("Empty: a parent's NavWorld, else the first one.")]
         public NavWorld world;
+        [Tooltip("How the agent's movement is applied: not at all, to the transform, a character controller or a rigidbody.")]
         public NavApplyMode applyMode = NavApplyMode.Transform;
         [Tooltip("Height of the pivot above the feet.")]
         public float baseOffset;
 
         [Header("Movement")]
+        [Tooltip("Top speed in meters per second.")]
         [Min(0f)] public float maxSpeed = 3.5f;
+        [Tooltip("Acceleration in meters per second squared; higher reaches top speed sooner.")]
         [Min(0f)] public float maxAcceleration = 8f;
         [Tooltip("0 uses the world's agent type.")]
         [Min(0f)] public float radius;
+        [Tooltip("Distance in meters from the goal at which the agent counts as arrived.")]
         [Min(0f)] public float acceptanceRadius = 0.1f;
+        [Tooltip("Turn to face the direction of movement.")]
         public bool faceMovement = true;
+        [Tooltip("Turning speed in degrees per second.")]
         [Min(0f)] public float turnSpeed = 540f;
         [Tooltip("Transform mode: keep the feet on the navmesh.")]
         public bool snapToNavMesh = true;
 
         [Header("Queries and avoidance")]
+        [Tooltip("Query filter slot of the world this agent uses for its paths, 0 to 7.")]
         [Range(0, 7)] public int filterSlot;
+        [Tooltip("Avoidance profile slot of the world this agent uses, 0 to 7.")]
         [Range(0, 7)] public int avoidanceProfile;
+        [Tooltip("Steer around other agents.")]
         public bool avoidOthers = true;
+        [Tooltip("Let other agents steer around this one.")]
         public bool isObstacle = true;
+        [Tooltip("Stay inside the corridor of the planned path while avoiding.")]
         public bool keepToCorridor = true;
         [Tooltip("No progress for this long makes the agent plan a new path.")] [Min(0.5f)] public float stuckSeconds = 1f;
 

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Ages.Ability
 {
     /// <summary>Tints the target's renderers: a fading flash, or a steady tint while a lasting cue is active.</summary>
-    [AddComponentMenu("AGES/Abilities/Cues/Material Flash Cue")]
+    [AddComponentMenu("AGES/Ability/Cues/Material Flash Cue")]
     [Icon("Packages/com.twest.ages.ability/Editor/Icons/Cue.png")]
     public sealed class MaterialFlashCue : CueHandler
     {

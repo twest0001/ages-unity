@@ -227,6 +227,71 @@ ICONS = [
     ("com.twest.ages.input", "AgesPlayerInput", input_pad, "component"),
 ]
 
+# ---- generic system badges (types without a hand-drawn silhouette) --------------------
+# package -> (accent, monogram, kinds). One icon per kind: Ages<System><Kind>.png, drawn from a rounded
+# badge in the system accent with the monogram; the corner glyph tells asset, component or world.
+SYSTEM_BADGES = {
+    "com.twest.ages.ability": ("#64e0b5", "Ab", ['World']),
+    "com.twest.ages.ability.netcode": ("#71e064", "AN", ['Component']),
+    "com.twest.ages.animgraph": ("#e08364", "AG", ['Asset', 'Component']),
+    "com.twest.ages.audiomod": ("#b9e064", "AM", ['Asset', 'Component', 'World']),
+    "com.twest.ages.camera": ("#7f64e0", "Ca", ['Asset', 'Component']),
+    "com.twest.ages.cine": ("#6481e0", "Ci", ['Asset', 'Component']),
+    "com.twest.ages.crowd": ("#64dee0", "Cr", ['Asset', 'Component', 'World']),
+    "com.twest.ages.custom": ("#64e073", "CC", ['Asset', 'Component']),
+    "com.twest.ages.deform": ("#6479e0", "De", ['Asset', 'Component']),
+    "com.twest.ages.destruct": ("#646be0", "De", ['Asset', 'Component', 'World']),
+    "com.twest.ages.envq": ("#e064b7", "EQ", ['Component']),
+    "com.twest.ages.ephem": ("#64d4e0", "Ep", ['Asset', 'Component', 'World']),
+    "com.twest.ages.flesh": ("#64e06f", "Fl", ['Asset', 'Component', 'World']),
+    "com.twest.ages.gi": ("#64e077", "DG", ['Asset', 'Component', 'World']),
+    "com.twest.ages.gplay": ("#64e077", "Ga", ['Asset', 'Component', 'World']),
+    "com.twest.ages.hair": ("#a2e064", "Ha", ['Asset', 'Component']),
+    "com.twest.ages.input": ("#64e0c9", "IM", ['Asset', 'Component']),
+    "com.twest.ages.manylight": ("#64e06d", "ML", ['Asset', 'Component']),
+    "com.twest.ages.materials": ("#64e0cd", "Ma", ['Asset', 'Component']),
+    "com.twest.ages.nav": ("#64d8e0", "Na", ['Asset', 'Component', 'World']),
+    "com.twest.ages.post": ("#d6e064", "Po", ['Asset']),
+    "com.twest.ages.replay": ("#64e0b5", "Re", ['Component']),
+    "com.twest.ages.rigvm": ("#e0c364", "RG", ['Asset', 'Component']),
+    "com.twest.ages.sdf": ("#64e064", "DF", ['Asset', 'Component', 'World']),
+    "com.twest.ages.sslight": ("#6492e0", "SS", ['Asset', 'Component']),
+    "com.twest.ages.terrain": ("#e06477", "Te", ['Asset', 'Component']),
+    "com.twest.ages.texgraph": ("#6477e0", "TG", ['Asset', 'Component']),
+    "com.twest.ages.uiflow": ("#64c7e0", "UF", ['Asset', 'Component']),
+    "com.twest.ages.vfx": ("#e07564", "Vf", ['Asset', 'Component']),
+    "com.twest.ages.volume": ("#64dee0", "Vo", ['Asset', 'Component']),
+    "com.twest.ages.vt": ("#6490e0", "VT", ['Asset', 'Component']),
+    "com.twest.ages.water": ("#64e09e", "Wa", ['Asset', 'Component']),
+    "com.twest.ages.wind": ("#ac64e0", "Wi", ['Asset', 'Component', 'World']),
+    "com.twest.virtualgeometry": ("#e0649a", "VG", ['Asset', 'Component']),
+}
+
+
+def badge_name(package, kind):
+    suffix = package.replace("com.twest.ages.", "").replace("com.twest.", "")
+    return "Ages" + "".join(part.title() for part in suffix.split(".")) + kind
+
+
+def badge(accent, mono):
+    """A rounded badge in the system accent with a monogram in the upper-left three quarters."""
+    from PIL import ImageFont
+    fill = hexc(accent)
+    line = tuple(int(c * 0.35) for c in fill[:3]) + (255,)
+
+    def draw_badge(d):
+        d.rounded_rectangle((12, 12, 244, 236), radius=44, fill=fill, outline=line, width=12)
+        font = ImageFont.load_default(size=88)
+        x, y = 30, 22
+        d.text((x, y), mono, font=font, fill=line, stroke_width=4, stroke_fill=line)
+        d.text((x, y), mono, font=font, fill=(255, 255, 255, 255))
+    return draw_badge
+
+
+for _package, (_accent, _mono, _kinds) in SYSTEM_BADGES.items():
+    for _kind in _kinds:
+        ICONS.append((_package, badge_name(_package, _kind), badge(_accent, _mono), _kind.lower()))
+
 
 def draw(silhouette, glyph):
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))

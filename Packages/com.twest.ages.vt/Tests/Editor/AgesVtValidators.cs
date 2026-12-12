@@ -16,7 +16,7 @@ namespace Ages.Vt.Tests
     {
         static int s_Failures;
 
-        [MenuItem("Tools/AGES/Virtual Texture/Run Validators")]
+        [MenuItem("Tools/AGES/Virtual Texturing/Run Validators")]
         public static void RunAll()
         {
             s_Failures = 0;

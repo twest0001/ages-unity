@@ -14,20 +14,27 @@ namespace Ages.Rigvm
     [Serializable]
     public struct RigElement
     {
+        [Tooltip("Element name that the rig program and bone names refer to.")]
         public string name;
+        [Tooltip("Kind of element: bone, null, control or curve.")]
         public RigElementKind kind;
         [Tooltip("Index of an earlier element, or -1.")] public int parent;
+        [Tooltip("Kind of value a control holds, such as float, vector, rotation or transform.")]
         public RigControlType controlType;
         [Tooltip("Local to the parent. A control's offset.")] public Vector3 position;
+        [Tooltip("Rotation relative to the parent element.")]
         public Quaternion rotation;
+        [Tooltip("Scale relative to the parent element; 1 keeps the size.")]
         public Vector3 scale;
         [Tooltip("Initial value of a control or curve: number in x, vector in xyz.")] public Vector4 value;
     }
 
     /// <summary>Bones, nulls, controls and curves of one rig. Cooked to the bytes the library reads.</summary>
     [CreateAssetMenu(menuName = "AGES/Rig Graph/Rig Hierarchy", fileName = "RigHierarchy")]
+    [UnityEngine.Icon("Packages/com.twest.ages.rigvm/Editor/Icons/AgesRigvmAsset.png")]
     public sealed unsafe class RigHierarchyAsset : ScriptableObject
     {
+        [Tooltip("Bones, nulls, controls and curves of the rig.")]
         public List<RigElement> elements = new List<RigElement>();
         [SerializeField, HideInInspector] byte[] cooked = Array.Empty<byte>();
 

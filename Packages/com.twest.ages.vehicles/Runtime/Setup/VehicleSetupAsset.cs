@@ -46,14 +46,20 @@ namespace Ages.Vehicles
     [Serializable]
     public struct AerofoilSetup
     {
+        [Tooltip("What the surface does: fixed, or a wing, rudder or elevator that deflects with input.")]
         public ControlSurface type;
-        [Tooltip("Position from the vehicle origin, metres.")] public Vector3 offset;
+        [Tooltip("Position from the vehicle origin, meters.")] public Vector3 offset;
         [Tooltip("Lift direction. Zero means up.")] public Vector3 upAxis;
+        [Tooltip("Surface area in square meters; larger makes more lift and drag.")]
         [AgesUnit("m²")] public float area;
+        [Tooltip("Camber of the surface in degrees; adds lift at zero angle of attack.")]
         [AgesUnit("°")] public float camber;
         [AgesUnit("°"), Tooltip("Deflection at full input.")] public float maxControlAngle;
+        [Tooltip("Angle of attack in degrees at which the surface stalls and loses lift.")]
         [AgesUnit("°")] public float stallAngle;
+        [Tooltip("Multiplier on the lift; 1 is unchanged.")]
         public float liftMultiplier;
+        [Tooltip("Multiplier on the drag; 1 is unchanged.")]
         public float dragMultiplier;
 
         public static AerofoilSetup Default => new AerofoilSetup
@@ -74,10 +80,12 @@ namespace Ages.Vehicles
     [Serializable]
     public struct ThrusterSetup
     {
+        [Tooltip("What the thruster does: fixed, or a wing, rudder, elevator or helicopter rotor.")]
         public ThrusterType type;
-        [Tooltip("Position from the centre of mass, metres.")] public Vector3 offset;
+        [Tooltip("Position from the center of mass, meters.")] public Vector3 offset;
         [Tooltip("Thrust direction. Zero means forward.")] public Vector3 axis;
         [AgesUnit("N"), Tooltip("Force at full throttle.")] public float maxThrustForce;
+        [Tooltip("Largest deflection in degrees of the thrust direction at full control input.")]
         [AgesUnit("°")] public float maxControlAngle;
 
         public AgesVehicleThrusterDesc Bake() => new AgesVehicleThrusterDesc

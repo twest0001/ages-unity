@@ -8,22 +8,38 @@ namespace Ages.Sky.Rendering
     [Serializable]
     public sealed class SkyShaderSet
     {
+        [Tooltip("Shader that composites the sky onto the camera image.")]
         public Shader composite;
+        [Tooltip("Compute shader that builds the atmosphere lookup tables.")]
         public ComputeShader luts;
+        [Tooltip("Compute shader for volumetric fog.")]
         public ComputeShader volumetricFog;
+        [Tooltip("Compute shader for local fog volumes.")]
         public ComputeShader localFog;
+        [Tooltip("Compute shader for sky lighting on translucent surfaces.")]
         public ComputeShader translucency;
+        [Tooltip("Compute shader for sky captures.")]
         public ComputeShader capture;
+        [Tooltip("Compute shader for ambient sky lighting.")]
         public ComputeShader ambient;
+        [Tooltip("Compute shader that generates the cloud noise.")]
         public ComputeShader cloudNoise;
+        [Tooltip("Compute shader that renders the cloud shadows.")]
         public ComputeShader cloudShadows;
+        [Tooltip("Compute shader that traces the clouds.")]
         public ComputeShader cloudTrace;
+        [Tooltip("Compute shader that reconstructs the cloud image at full resolution.")]
         public ComputeShader cloudReconstruct;
+        [Tooltip("Compute shader that makes the cloud light cookie.")]
         public ComputeShader cloudCookie;
         [Header("Cloud noise for seed 0, and blue noise")]
+        [Tooltip("Prebuilt 3D noise that shapes clouds, made for seed 0.")]
         public Texture3D cloudShapeNoise;
+        [Tooltip("Prebuilt 3D noise that adds cloud detail, made for seed 0.")]
         public Texture3D cloudDetailNoise;
+        [Tooltip("Prebuilt coverage map for clouds, made for seed 0.")]
         public Texture2D cloudCoverageMap;
+        [Tooltip("Blue noise texture used to reduce banding in sampling.")]
         public Texture2D blueNoise;
 
         public bool IsComplete =>

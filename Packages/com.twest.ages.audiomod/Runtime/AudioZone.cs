@@ -15,13 +15,17 @@ namespace Ages.AudioMod
     /// </summary>
     [ExecuteAlways]
     [AddComponentMenu("AGES/Audio Modulation/Audio Zone")]
+    [UnityEngine.Icon("Packages/com.twest.ages.audiomod/Editor/Icons/AgesAudiomodComponent.png")]
     public sealed unsafe class AudioZone : MonoBehaviour
     {
         [Tooltip("Empty = the first active world")] public AudioModWorld world;
+        [Tooltip("Shape of the zone: box, sphere, or capsule.")]
         public ZoneShape shape = ZoneShape.Box;
         [Tooltip("Box: half extents. Sphere: x = radius. Capsule: x = radius, y = half height with the caps.")]
         public Vector3 halfExtents = new Vector3(5f, 3f, 5f);
+        [Tooltip("Which effects the zone applies: volume, low-pass, reverb, send, or mixer override.")]
         public ZonePayload payload = ZonePayload.Volume | ZonePayload.LowPass;
+        [Tooltip("Of overlapping zones, only those with the highest priority apply.")]
         public int priority;
 
         [Header("Volume")]
@@ -35,11 +39,17 @@ namespace Ages.AudioMod
         [Range(20f, 20000f)] public float interiorLowPass = 20000f;
         [Min(0f)] public float interiorLowPassTime = 0.5f;
         [Header("Reported to the listener")]
+        [Tooltip("Name of the reverb reported to the listener while inside the zone.")]
         public string reverb;
+        [Tooltip("Volume of the reverb from 0 (silent) to 1 (full).")]
         public float reverbVolume = 0.5f;
+        [Tooltip("Time in seconds to fade the reverb in and out.")]
         public float reverbFade = 2f;
+        [Tooltip("Name of the send reported to the listener while inside the zone.")]
         public string send;
+        [Tooltip("Level of the send from 0 (silent) to 1 (full).")]
         public float sendLevel = 1f;
+        [Tooltip("Name of a mixer override reported to the listener while inside the zone.")]
         public string mixerOverride;
 
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] static uint s_NextId;

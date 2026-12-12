@@ -10,6 +10,7 @@ namespace Ages.AudioMod
     /// each frame. Neither library knows about the other.
     /// </summary>
     [AddComponentMenu("AGES/Audio Modulation/Modulation To Graph Input")]
+    [UnityEngine.Icon("Packages/com.twest.ages.audiomod/Editor/Icons/AgesAudiomodComponent.png")]
     public sealed class ModulationToGraphInput : MonoBehaviour
     {
         [Serializable]
@@ -17,11 +18,13 @@ namespace Ages.AudioMod
         {
             [Tooltip("A Control Bus, Patch or Generator")] public ScriptableObject value;
             [Tooltip("Name of a float input of the graph")] public string input;
-            [Tooltip("Send dB, Hz or the parameter's unit instead of the normalised value")] public bool unit;
+            [Tooltip("Send dB, Hz or the parameter's unit instead of the normalized value")] public bool unit;
         }
 
         [Tooltip("Empty = the first active world")] public AudioModWorld world;
+        [Tooltip("Audio Graph Source whose float inputs receive the modulation values.")]
         public AgesAudioGraphSource source;
+        [Tooltip("Pairs of modulation source and graph input name that are written every frame.")]
         public Binding[] bindings = Array.Empty<Binding>();
 
         void Reset() => source = GetComponent<AgesAudioGraphSource>();

@@ -25,16 +25,16 @@ calendar quarters in which the product grosses under $10,000.
 - "[Product name] uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere."
 - "Unreal® Engine, Copyright 1998 – xxxx, Epic Games, Inc. All rights reserved."
 
-`Tools/AGES/About` shows all of this and records acceptance per project.
+`Window/AGES/About` shows all of this and records acceptance per project.
 
 The library also contains Eigen (MPL-2.0, unmodified), xatlas (MIT) and MikkTSpace (zlib); see `third_party/` in the repository.
 
 ## Where things are
 
-- `Window/AGES/Geometry/Geometry Tools`, `Mesh Report`, `LOD Generator` (also on the AGES hub).
-- `Tools/AGES/Geometry/`: the same windows, and `Lightmap UVs` for the selection.
-- `GameObject/AGES/Geometry/`: a sliceable cube and a boolean brush.
-- `Assets/Create/AGES/Geometry/`: recipes and import rules.
+- `Window/AGES/Geometry Processing/Geometry Tools`, `Mesh Report`, `LOD Generator` (also on the AGES hub).
+- `Tools/AGES/Geometry Processing/`: the same windows, and `Lightmap UVs` for the selection.
+- `GameObject/AGES/Geometry Processing/`: a sliceable cube and a boolean brush.
+- `Assets/Create/AGES/Geometry Processing/`: recipes and import rules.
 - Components under `AGES/Geometry`: Mesh Source, Slicer, Boolean Brush.
 
 See [Documentation~/geometry.md](Documentation~/geometry.md).

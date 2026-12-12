@@ -7,10 +7,10 @@
 
 Shared editor UI for every AGES Unity package, and the **AGES hub** (Window > AGES > Hub, Shift+Alt+H).
 
-AGES is an independently maintained fork of Unreal Engine systems. Use of the AGES system packages requires accepting the Unreal Engine EULA, including royalties (the hub and Tools > AGES > About record acceptance). This package itself is AGES's own code under the MIT licence (`LICENSE.md`) and contains no code derived from Unreal Engine.
+AGES is an independently maintained fork of Unreal Engine systems. Use of the AGES system packages requires accepting the Unreal Engine EULA, including royalties (the hub and Window > AGES > About record acceptance). This package itself is AGES's own code under the MIT licence (`LICENSE.md`) and contains no code derived from Unreal Engine.
 
 - House style and rules: `docs/EDITOR-UX.md` in the repository.
-- What's in the kit: `Documentation~/index.md`; every control live in Window > AGES > Developer > Controls Gallery.
+- What's in the kit: `Documentation~/index.md`; every control live in Window > AGES > Editor Kit > Controls Gallery.
 
 ---
 

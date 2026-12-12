@@ -20,7 +20,7 @@ namespace Ages.Gi
         [SerializeField] LayerMask automaticLayers = ~0;
         [Tooltip("Editor only: ignore objects that are not marked Contribute GI (static). Builds cannot read static flags and use every qualifying object.")]
         [SerializeField] bool automaticStaticOnly;
-        [Tooltip("Renderers whose bounds are smaller than this many metres across are skipped.")]
+        [Tooltip("Renderers whose bounds are smaller than this many meters across are skipped.")]
         [SerializeField, Min(0)] float automaticMinSize = 0.1f;
         [Tooltip("Seconds between scans for objects created at runtime. The editor reports changes at once.")]
         [SerializeField, Min(0.1f)] float automaticScanSeconds = 1f;

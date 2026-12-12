@@ -13,6 +13,7 @@ namespace Ages.Replay
     [HelpURL(ReplayDocs.Url)]
     public sealed class ReplayTransformReceiver : MonoBehaviour
     {
+        [Tooltip("Animator that receives the planar speed value.")]
         public Animator animator;
         [Tooltip("Animator float that gets the planar speed in m/s; empty: none.")]
         public string speedParameter = "Speed";

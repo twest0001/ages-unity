@@ -26,7 +26,7 @@ namespace Ages.Motion.EditorTools
         StatsPanel _stats;
         string _lastBuild = "";
 
-        [MenuItem("Window/AGES/Animation/Motion Database", priority = 2201)]
+        [MenuItem("Window/AGES/Motion/Motion Database", priority = 2201)]
         [AgesTool("com.twest.ages.motion", "Motion Database", Description = "Clips, build and statistics of a motion database.", Order = 51)]
         public static void Open() => GetWindow<AgesMotionDatabaseWindow>("Motion Database");
 
@@ -39,12 +39,13 @@ namespace Ages.Motion.EditorTools
         /// <summary>What stops a database from being built.</summary>
         public static IEnumerable<AgesIssue> Problems(AgesMotionDatabase d)
         {
-            if (d.schema == null) yield return AgesIssue.Error("Set Schema.", d);
-            if (d.entries.Count == 0) yield return AgesIssue.Error("Add at least one clip.", d);
+            if (d.schema == null) yield return AgesIssue.Warning("Set Schema.", d).At("schema")
+                .WithFix("Create schema", () => AgesFixes.Assign(d, "schema", AgesFixes.CreateAsset<AgesMotionSchema>("Motion")));
+            if (d.entries.Count == 0) yield return AgesIssue.Warning("Add at least one clip.", d);
             for (int i = 0; i < d.entries.Count; i++)
             {
                 var clip = d.entries[i].clip;
-                if (clip == null) yield return AgesIssue.Error($"Entry {i} has no clip.", d);
+                if (clip == null) yield return AgesIssue.Warning($"Entry {i} has no clip.", d);
                 else if (d.schema != null && clip.skeleton != d.schema.skeleton)
                     yield return AgesIssue.Error($"{clip.name} is on another skeleton than the schema.", clip);
             }

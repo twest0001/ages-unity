@@ -34,7 +34,7 @@ namespace Ages.Gi.Editor
         string _issueKey;
 
         [AgesTool(GiSystem.Package, "GI Debugger", Description = "Surface cache atlases, probe counts and what is stopping GI")]
-        [MenuItem("Window/AGES/Global Illumination/Debugger")]
+        [MenuItem("Window/AGES/Dynamic Global Illumination/Debugger")]
         public static void Open()
         {
             var window = GetWindow<AgesGiDebuggerWindow>();

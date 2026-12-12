@@ -15,6 +15,7 @@ namespace Ages.Destruct
     /// </summary>
     [AddComponentMenu("AGES/Destruction/AGES Destruction World")]
     [DisallowMultipleComponent]
+    [UnityEngine.Icon("Packages/com.twest.ages.destruct/Editor/Icons/AgesDestructWorld.png")]
     public sealed unsafe class AgesDestructionWorld : MonoBehaviour
     {
         [Tooltip("The AGES Physics world that moves the pieces. None: the default one.")] public AgesPhysicsWorld physicsWorld;

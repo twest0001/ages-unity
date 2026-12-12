@@ -42,7 +42,7 @@ namespace Ages.Shadows.Editor
         int _requested, _cached, _invalidated, _empty;
 
         [AgesTool(Vsm.Package, "Virtual Shadow Maps Debugger", Description = "Pages, cache and pool, live.")]
-        [MenuItem("Window/AGES/Shadows/Virtual Shadow Maps Debugger")]
+        [MenuItem("Window/AGES/Virtual Shadow Maps/Virtual Shadow Maps Debugger")]
         public static AgesShadowsDebuggerWindow Open() => GetWindow<AgesShadowsDebuggerWindow>("Virtual Shadow Maps");
 
         // The title is also the header, so it is set here for windows not opened through Open().

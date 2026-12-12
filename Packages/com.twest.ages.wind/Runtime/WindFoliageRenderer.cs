@@ -10,13 +10,17 @@ namespace Ages.Wind
     /// <summary>Instances of one wind species, drawn indirectly and skinned from the world's bone buffer.</summary>
     [ExecuteAlways, AddComponentMenu("AGES/Wind/Wind Foliage Renderer")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.wind/Editor/Icons/AgesWindComponent.png")]
     public class WindFoliageRenderer : MonoBehaviour
     {
         [Serializable]
         public struct Placement
         {
+            [Tooltip("Position in world space, in meters.")]
             public Vector3 position;
+            [Tooltip("Rotation in world space.")]
             public Quaternion rotation;
+            [Tooltip("Uniform scale; 1 keeps the original size.")]
             public float scale;
         }
 
@@ -27,9 +31,11 @@ namespace Ages.Wind
             public uint pad0, pad1, pad2;
         }
 
+        [Tooltip("Wind species whose instances this renderer draws.")]
         public WindSpecies species;
         [Tooltip("A material using AGES/Wind/Foliage Lit.")]
         public Material material;
+        [Tooltip("Whether the instances cast shadows: on, off, two sided, or shadows only.")]
         public ShadowCastingMode shadows = ShadowCastingMode.On;
         [Tooltip("World space.")]
         public List<Placement> instances = new();

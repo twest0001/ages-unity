@@ -6,7 +6,7 @@ Follows `docs/EDITOR-UX.md`. Built by track D.
 
 ## 1. Workflow
 
-1. `GameObject > AGES > Virtual Texture > Volume` creates a volume and asks for an asset (inline "Create asset" button).
+1. `GameObject > AGES > Virtual Texturing > Volume` creates a volume and asks for an asset (inline "Create asset" button).
 2. "Fit to selection" sets the box from the selected terrain or renderers.
 3. Add `Virtual Texture Writer` to what should be baked into it (terrain, roads, decals). The volume inspector lists the writers.
 4. Give the ground a material that samples the virtual texture (`AGES/Virtual Texture/Lit`, or the Shader Graph function).
@@ -24,7 +24,7 @@ Follows `docs/EDITOR-UX.md`. Built by track D.
 
 ## 3. Windows
 
-`Window/AGES/Virtual Texture/Virtual Texture Debugger` (`AgesWindow`, `[AgesTool]`):
+`Window/AGES/Virtual Texturing/Virtual Texture Debugger` (`AgesWindow`, `[AgesTool]`):
 
 ```
 ┌ Virtual Texture Debugger   [● vt gen 1]  World ▾   [Pause][Step][Flush]  ? ⋮ ┐

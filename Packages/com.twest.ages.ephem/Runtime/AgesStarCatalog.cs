@@ -11,9 +11,11 @@ namespace Ages.Ephem
     /// ra_deg, dec_deg (J2000, degrees), mag, and optionally bv. No catalogue
     /// ships with the package.
     /// </summary>
-    [CreateAssetMenu(menuName = "AGES/Star Catalog", fileName = "StarCatalog", order = 211)]
+    [CreateAssetMenu(menuName = "AGES/Ephem/Star Catalog", fileName = "StarCatalog", order = 211)]
+    [UnityEngine.Icon("Packages/com.twest.ages.ephem/Editor/Icons/AgesEphemAsset.png")]
     public sealed class AgesStarCatalog : ScriptableObject
     {
+        [Tooltip("Text file of stars with columns for right ascension, declination, magnitude and optionally color.")]
         public TextAsset csv;
         [Tooltip("Fainter stars are skipped.")] public float maxMagnitude = 6.5f;
 

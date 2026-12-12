@@ -114,7 +114,7 @@ namespace Ages.Physics.EditorTools
                     b.TryGetState(out var state);
                     stats.Set("Mass", info.type == (int)AgesBodyType.Dynamic ? $"{info.mass:F3} kg" : "—");
                     stats.Set("Inertia", $"({info.inertia.x:F4}, {info.inertia.y:F4}, {info.inertia.z:F4}) kg·m²");
-                    stats.Set("Centre of mass", info.center_of_mass.ToUnity().ToString("F3") + " m");
+                    stats.Set("Center of mass", info.center_of_mass.ToUnity().ToString("F3") + " m");
                     stats.Set("Shapes", info.shape_count.ToString());
                     bool asleep = (state.flags & AgesPhysH.AGES_PHYS_STATE_SLEEPING) != 0;
                     stats.Set("State", asleep ? "asleep" : "awake", asleep ? AgesStatus.Off : AgesStatus.Ok);

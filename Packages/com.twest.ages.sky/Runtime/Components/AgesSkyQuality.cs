@@ -19,12 +19,15 @@ namespace Ages.Sky.Components
         public SkyQualityPreset preset;
         [Tooltip("Off: the preset's values are used as they are. On: the values below.")]
         public bool customise;
+        [Tooltip("Quality values used when custom values are on.")]
         public SkyQualitySettings settings = new SkyQualitySettings();
 
         [Serializable]
         public struct PlatformOverride
         {
+            [Tooltip("Platform this replacement applies to.")]
             public RuntimePlatform platform;
+            [Tooltip("Quality asset used on that platform.")]
             public AgesSkyQuality quality;
         }
 

@@ -28,6 +28,7 @@ namespace Ages.Replay
     [Serializable]
     public struct ReplayChannelBinding
     {
+        [Tooltip("Component whose field or property is recorded.")]
         public Component target;
         [Tooltip("A field or property of an unmanaged type (float, int, bool, enum, Vector3, Color, your own structs).")]
         public string member;

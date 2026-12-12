@@ -316,7 +316,7 @@ Only UVs the library creates are affected: primitives, box projection, cap UVs, 
 
 ## 9. Unity binding (`com.twest.ages.geom`, namespace `Ages.Geometry`)
 
-The package depends on `com.twest.ages` (`SystemHandle<TApi>`, loader, host services, hot-swap). Generated code goes in `Runtime/Generated/AgesGeom.g.cs`. The package loads a EULA-covered binary, so it carries the §1a notices and `LICENSE-UnrealEngine-EULA.md`. Our C# is published as source (EULA §4). There is no `EpicDerived/` folder, because no C# is ported. Menus live under `Tools/AGES/Geometry/…`.
+The package depends on `com.twest.ages` (`SystemHandle<TApi>`, loader, host services, hot-swap). Generated code goes in `Runtime/Generated/AgesGeom.g.cs`. The package loads a EULA-covered binary, so it carries the §1a notices and `LICENSE-UnrealEngine-EULA.md`. Our C# is published as source (EULA §4). There is no `EpicDerived/` folder, because no C# is ported. Menus live under `Tools/AGES/Geometry Processing/…`.
 
 ### 9.1 Runtime API
 
@@ -348,7 +348,7 @@ The package depends on `com.twest.ages` (`SystemHandle<TApi>`, loader, host serv
 
 ### 9.5 Editor tools
 
-- **Geometry Tools window** (`Tools/AGES/Geometry/Tools`, UI Toolkit) acts on the selection:
+- **Geometry Tools window** (`Tools/AGES/Geometry Processing/Tools`, UI Toolkit) acts on the selection:
   - boolean (two objects, mode, live preview);
   - self-union, plane cut (SceneView plane handle, keep side, cap mode);
   - fill holes, weld, orient;
@@ -359,7 +359,7 @@ The package depends on `com.twest.ages` (`SystemHandle<TApi>`, loader, host serv
   - convex hull, voxel wrap and offset.
   Ops run async with a cancellable progress bar fed by `exec.progress`. **Apply** writes a new `.asset` mesh, or replaces the mesh with Undo support. **Bake recipe** saves the current op chain as a `GeometryRecipe`.
 - **Mesh Report** panel (from `mesh_check` + `mesh_info`): open edges, bowties, degenerate triangles, components, self-intersections (on demand), volume and area. A "Highlight" toggle draws boundary loops and bad triangles as SceneView gizmos (from `export SOURCE_IDS` + check data).
-- **LOD Generator** (`Tools/AGES/Geometry/Generate LODs`): builds `LODGroup` levels from simplify targets, with an optional remesh first.
+- **LOD Generator** (`Tools/AGES/Geometry Processing/Generate LODs`): builds `LODGroup` levels from simplify targets, with an optional remesh first.
 - **Lightmap UV** helper: unwraps into UV1 with ATLAS plus packing at the lightmap resolution. This is an alternative to Unity's "Generate Lightmap UVs" for meshes that fail it.
 
 ### 9.6 Import pipeline

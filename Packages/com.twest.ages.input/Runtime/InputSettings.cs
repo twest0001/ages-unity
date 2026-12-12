@@ -55,8 +55,11 @@ namespace Ages.InputMapping
     [Serializable]
     public sealed class DeadZoneModifier : InputModifierSettings
     {
+        [Tooltip("Dead zone shape: axial treats each axis alone; the radial kinds treat the axes together.")]
         public DeadZoneType type = DeadZoneType.Radial;
+        [Tooltip("Input below this magnitude counts as zero.")]
         [Min(0)] public float lowerThreshold = 0.2f;
+        [Tooltip("Input above this magnitude counts as full.")]
         public float upperThreshold = 1f;
 
         protected override void Write(ref ModifierRecord r, List<float> curves)
@@ -70,6 +73,7 @@ namespace Ages.InputMapping
     [Serializable]
     public sealed class ScalarModifier : InputModifierSettings
     {
+        [Tooltip("Multiplier applied to each axis of the input.")]
         public Vector3 scalar = Vector3.one;
         protected override void Write(ref ModifierRecord r, List<float> curves) { r.Type = 2; r.P = scalar; }
     }
@@ -83,6 +87,7 @@ namespace Ages.InputMapping
     [Serializable]
     public sealed class NegateModifier : InputModifierSettings
     {
+        [Tooltip("Which axes have their sign flipped.")]
         public bool x = true, y = true, z = true;
         protected override void Write(ref ModifierRecord r, List<float> curves)
         {
@@ -100,8 +105,11 @@ namespace Ages.InputMapping
     [Serializable]
     public sealed class SmoothDeltaModifier : InputModifierSettings
     {
+        [Tooltip("Smoothing method applied to the input change each frame.")]
         public SmoothDeltaMethod method = SmoothDeltaMethod.Lerp;
+        [Tooltip("How quickly the smoothed value follows the input; higher follows faster.")]
         public float speed = 0.5f;
+        [Tooltip("Exponent of the easing when the method uses it; 1 is linear.")]
         public float easingExponent = 2f;
         protected override void Write(ref ModifierRecord r, List<float> curves)
         {
@@ -114,6 +122,7 @@ namespace Ages.InputMapping
     [Serializable]
     public sealed class ResponseCurveExponentialModifier : InputModifierSettings
     {
+        [Tooltip("Exponent applied to each axis; above 1 softens small inputs, below 1 boosts them.")]
         public Vector3 exponent = Vector3.one;
         protected override void Write(ref ModifierRecord r, List<float> curves) { r.Type = 7; r.P = exponent; }
     }
@@ -124,8 +133,11 @@ namespace Ages.InputMapping
         /// <summary>Points sampled from each curve when cooking.</summary>
         public const int Samples = 65;
 
+        [Tooltip("Response curve for the X axis; input from -1 to 1 maps to the curve's value.")]
         public AnimationCurve x = AnimationCurve.Linear(-1, -1, 1, 1);
+        [Tooltip("Response curve for the Y axis; input from -1 to 1 maps to the curve's value.")]
         public AnimationCurve y = AnimationCurve.Linear(-1, -1, 1, 1);
+        [Tooltip("Response curve for the Z axis; input from -1 to 1 maps to the curve's value.")]
         public AnimationCurve z = AnimationCurve.Linear(-1, -1, 1, 1);
 
         protected override void Write(ref ModifierRecord r, List<float> curves)
@@ -155,7 +167,9 @@ namespace Ages.InputMapping
     [Serializable]
     public sealed class FovScalingModifier : InputModifierSettings
     {
+        [Tooltip("How the field of view of the player's camera scales the input.")]
         public FovScalingType type = FovScalingType.Standard;
+        [Tooltip("Strength of the field of view scaling; 1 is unchanged.")]
         public float scale = 1f;
         protected override void Write(ref ModifierRecord r, List<float> curves)
         {
@@ -175,6 +189,7 @@ namespace Ages.InputMapping
     [Serializable]
     public sealed class SwizzleModifier : InputModifierSettings
     {
+        [Tooltip("Order the axes are rearranged into, for example YXZ swaps X and Y.")]
         public SwizzleOrder order = SwizzleOrder.YXZ;
         protected override void Write(ref ModifierRecord r, List<float> curves) { r.Type = 11; r.Mode = (int)order; }
     }
@@ -183,6 +198,7 @@ namespace Ages.InputMapping
     public abstract class InputTriggerSettings
     {
         /// <summary>Magnitude at which the input counts.</summary>
+        [Tooltip("Input magnitude at which the trigger counts the input as actuated; 0 to 1 for most devices.")]
         [Min(0)] public float actuationThreshold = 0.5f;
 
         internal TriggerRecord Cook()
@@ -217,6 +233,7 @@ namespace Ages.InputMapping
     [Serializable]
     public abstract class TimedTrigger : InputTriggerSettings
     {
+        [Tooltip("Count time with the game's time scale, so slow motion and pause stretch the timing.")]
         public bool affectedByTimeScale;
         protected uint TimeFlags => affectedByTimeScale ? 4u : 0u;
     }
@@ -224,7 +241,9 @@ namespace Ages.InputMapping
     [Serializable]
     public sealed class HoldTrigger : TimedTrigger
     {
+        [Tooltip("Seconds the input must be held before the trigger fires.")]
         [Min(0)] public float holdSeconds = 1f;
+        [Tooltip("Fire only once per hold instead of every frame after the hold time.")]
         public bool oneShot;
         protected override void Write(ref TriggerRecord r)
         {
@@ -267,8 +286,10 @@ namespace Ages.InputMapping
     [Serializable]
     public sealed class PulseTrigger : TimedTrigger
     {
+        [Tooltip("Seconds between pulses while the input is held.")]
         [Min(0)] public float intervalSeconds = 1f;
         [Min(0), Tooltip("0 = no limit")] public int limit;
+        [Tooltip("Fire a pulse immediately when the input first actuates.")]
         public bool triggerOnStart = true;
         protected override void Write(ref TriggerRecord r)
         {
@@ -282,6 +303,7 @@ namespace Ages.InputMapping
     [Serializable]
     public sealed class ChordTrigger : InputTriggerSettings
     {
+        [Tooltip("Other action that must be active for this trigger to fire, so the two act as a chord.")]
         public AgesInputAction chordAction;
         protected override void Write(ref TriggerRecord r)
         {

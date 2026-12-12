@@ -40,7 +40,7 @@ namespace Ages.Stream.Editor
             var ranges = new Toggle("Loading ranges") { value = CellViewState.ShowRanges, tooltip = "In Play mode: a circle of each grid's range around every source." };
             ranges.RegisterValueChangedCallback(e => CellViewState.ShowRanges = e.newValue);
             root.Add(ranges);
-            var pick = new Toggle("Click to pick") { value = CellViewState.PickCells, tooltip = "Click a cell's centre to add or remove it from the picked set." };
+            var pick = new Toggle("Click to pick") { value = CellViewState.PickCells, tooltip = "Click a cell's center to add or remove it from the picked set." };
             pick.RegisterValueChangedCallback(e => CellViewState.PickCells = e.newValue);
             root.Add(pick);
 

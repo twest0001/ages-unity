@@ -11,8 +11,8 @@ A gameplay programmer or designer who defines actions, binds keys to them and fi
 | Action and context inspectors | `Editor/InputAssetEditors.cs` | `AgesInspector` with live issues |
 | Modifier and trigger elements | `Editor/InputSettingsDrawers.cs` | type picker, then the type's fields |
 | Mapping element | same | action, key with a pick menu, mappable name, chains |
-| Input Debugger (`Window/AGES/Input`) | `Editor/InputDebuggerWindow.cs` | per player: mappings in evaluation order, action values |
-| Menus | `Editor/InputAssetEditors.cs` | `Tools/AGES/Input/Validate All`, `GameObject/AGES/Input/Input Player` |
+| Input Debugger (`Window/AGES/Input Mapping`) | `Editor/InputDebuggerWindow.cs` | per player: mappings in evaluation order, action values |
+| Menus | `Editor/InputAssetEditors.cs` | `Tools/AGES/Input Mapping/Validate All`, `GameObject/AGES/Input Mapping/Input Player` |
 
 ## Still to do
 - Search in the key menu (the menu and a **Listen** button exist).

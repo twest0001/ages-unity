@@ -570,7 +570,7 @@ namespace Ages.Sky.Editor
                     if (worst > 1f / 255f)
                     {
                         ok = false;
-                        Debug.Log($"[ages:sky] {name}: constants that differ (metres | centimetres)\n" + ConstantDifferences(constantsA, constantsB));
+                        Debug.Log($"[ages:sky] {name}: constants that differ (meters | centimetres)\n" + ConstantDifferences(constantsA, constantsB));
                     }
                 }
                 finally

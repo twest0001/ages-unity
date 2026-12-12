@@ -10,7 +10,7 @@ namespace Ages.Shadows
     /// by itself; for spot and point lights it keeps URP's shadows, and shaders that
     /// include AgesShadowsLocal.hlsl read the virtual ones.
     /// </summary>
-    [AddComponentMenu("AGES/Shadows/Shadow Light")]
+    [AddComponentMenu("AGES/Virtual Shadow Maps/Shadow Light")]
     [RequireComponent(typeof(Light))]
     [DisallowMultipleComponent, ExecuteAlways]
     [Icon("Packages/com.twest.ages.shadows/Editor/Icons/AgesShadowLight.png")]
@@ -22,7 +22,7 @@ namespace Ages.Shadows
         [Range(-3, 3)] public float resolutionBias = 0;
         [Tooltip("Angular diameter of the light source in degrees; larger means softer shadows (the sun is 0.54°).")]
         [Range(0, 10)] public float sunAngle = 0.5357f;
-        [Tooltip("Radius of a spot or point light's emitter in metres; larger means softer shadows.")]
+        [Tooltip("Radius of a spot or point light's emitter in meters; larger means softer shadows.")]
         [Range(0, 1)] public float sourceRadius = 0.05f;
         [Tooltip("Scales the sampling jitter of soft shadows.")]
         [Range(0, 4)] public float ditherScale = 1;

@@ -53,22 +53,32 @@ namespace Ages.Move
         public string startMode;
 
         [Header("Gravity")]
+        [Tooltip("Use the project's physics gravity; off uses the custom gravity below.")]
         public bool useProjectGravity = true;
+        [Tooltip("Gravity in meters per second squared, used when project gravity is off.")]
         public Vector3 customGravity = new Vector3(0, -9.81f, 0);
 
         [Header("Planar constraint")]
+        [Tooltip("Keep the character on a plane, for side-scrolling movement.")]
         public bool planar;
+        [Tooltip("Normal of the plane the character is kept on; movement along it is removed.")]
         public Vector3 planeNormal = Vector3.right;
 
         [Header("Root motion")]
+        [Tooltip("Move the character with the Animator's root motion instead of only its own movement.")]
         public bool useRootMotion;
+        [Tooltip("Animator whose root motion moves the character.")]
         public Animator rootMotionAnimator;
+        [Tooltip("Multiplier on the animation's root motion; 1 is unchanged, 2 moves twice as far.")]
         [AgesUnit("×"), Min(0)] public float rootMotionScale = 1f;
 
 #if AGES_INPUT_SYSTEM
         [Header("Input System (optional)")]
+        [Tooltip("Input action that gives the move direction.")]
         public InputActionReference moveAction;
+        [Tooltip("Input action that makes the character jump.")]
         public InputActionReference jumpAction;
+        [Tooltip("Input action that makes the character crouch.")]
         public InputActionReference crouchAction;
         [Tooltip("Move input is relative to this (a camera). Empty: world space.")]
         public Transform inputSpace;

@@ -52,11 +52,11 @@ namespace Ages.Motion.EditorTools
             var schema = (AgesMotionSchema)asset;
             if (schema.skeleton == null)
             {
-                yield return AgesIssue.Error("Set Skeleton.", schema);
+                yield return AgesIssue.Warning("Set Skeleton.", schema);
                 yield break;
             }
             if (schema.channels.Count == 0)
-                yield return AgesIssue.Error("No channels yet.", schema).WithFix("Add locomotion channels", AddLocomotion);
+                yield return AgesIssue.Warning("No channels yet.", schema).WithFix("Add locomotion channels", AddLocomotion);
             var named = schema.channels.SelectMany(c => c.bones.Select(b => b.bone).Append(c.bone).Append(c.originBone));
             foreach (string bone in named.Where(b => !string.IsNullOrEmpty(b)).Distinct())
                 if (schema.skeleton.FindBone(bone) < 0)

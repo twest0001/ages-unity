@@ -22,7 +22,7 @@ namespace Ages.Shadows.Editor.Tests
                             Skinned = "Skinned Caster", Bone = "Bone 1", Sun = "Sun", MainCamera = "Main Camera",
                             TopCamera = "Top Camera";
 
-        [MenuItem("Tools/AGES/Shadows/Build Test Scene")]
+        [MenuItem("Tools/AGES/Virtual Shadow Maps/Build Test Scene")]
         public static void Build()
         {
             Directory.CreateDirectory(Folder);

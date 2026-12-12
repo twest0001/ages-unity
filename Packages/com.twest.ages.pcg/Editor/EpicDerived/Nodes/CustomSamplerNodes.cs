@@ -61,7 +61,7 @@ namespace Ages.Pcg.Editor
     {
         partial void DefineCustomSettings(IOptionDefinitionContext context)
         {
-            Option(context, "color_as_density", "Colour channel as density", false, false, "");
+            Option(context, "color_as_density", "Color channel as density", false, false, "");
             Option(context, "extract_uv", "Write UVs", false, false, "");
             Option(context, "triangle_ids", "Write triangle ids", false, false, "");
         }

@@ -8,8 +8,11 @@ namespace Ages.Anim
     [Serializable]
     public struct AgesRestPose
     {
+        [Tooltip("Bone position relative to its parent, in meters.")]
         public Vector3 position;
+        [Tooltip("Bone rotation relative to its parent.")]
         public Quaternion rotation;
+        [Tooltip("Bone scale relative to its parent; 1 keeps the original size.")]
         public Vector3 scale;
     }
 
@@ -18,7 +21,7 @@ namespace Ages.Anim
     /// Animator's GameObject, path ""): it holds root motion in cooked clips and is
     /// never written to a transform. MODEL space is that GameObject's space.
     /// </summary>
-    [CreateAssetMenu(menuName = "AGES/Animation/Skeleton", fileName = "Skeleton")]
+    [CreateAssetMenu(menuName = "AGES/Animation Core/Skeleton", fileName = "Skeleton")]
     [Icon("Packages/com.twest.ages.anim/Editor/Icons/AgesSkeleton.png")]
     public sealed class AgesSkeleton : AgesCookedAsset
     {

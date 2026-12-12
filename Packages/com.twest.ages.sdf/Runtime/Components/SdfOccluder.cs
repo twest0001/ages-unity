@@ -7,16 +7,20 @@ namespace Ages.Sdf
     /// <summary>Places a baked mesh distance field in the world at this transform.</summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    [AddComponentMenu("AGES/Distance Field Occluder")]
+    [AddComponentMenu("AGES/Distance Fields/Distance Field Occluder")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.sdf/Editor/Icons/AgesSdfComponent.png")]
     public sealed class SdfOccluder : MonoBehaviour
     {
+        [Tooltip("Mesh distance field that this object casts shadows and occlusion with.")]
         [SerializeField] SdfMeshAsset asset;
         [Tooltip("Rarely moves: kept in the mostly-static layer of the global field.")]
         public bool isStatic = true;
+        [Tooltip("Cast shadows from this object using its distance field.")]
         public bool castShadow = true;
+        [Tooltip("Cast ambient occlusion from this object using its distance field.")]
         public bool castAmbientOcclusion = true;
-        [Tooltip("Metres the surface is pulled in for self shadowing.")]
+        [Tooltip("Meters the surface is pulled in for self shadowing.")]
         [Min(0f)] public float selfShadowBias;
 
         static readonly List<SdfOccluder> s_All = new List<SdfOccluder>();

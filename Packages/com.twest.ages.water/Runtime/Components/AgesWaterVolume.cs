@@ -9,7 +9,9 @@ namespace Ages.Water
     [Serializable]
     public struct WaterPoint
     {
+        [Tooltip("Position of the point in the object's space, in meters.")]
         public Vector3 position;
+        [Tooltip("Spline tangents arriving at and leaving the point.")]
         public Vector3 arriveTangent, leaveTangent;
         [Min(0f), Tooltip("Rivers: full width here, m.")] public float width;
         [Min(0f), Tooltip("Depth here, m.")] public float depth;
@@ -26,14 +28,20 @@ namespace Ages.Water
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // kept by OnEnable/OnDisable
     public abstract class AgesWaterVolume : MonoBehaviour
     {
+        [Tooltip("Control points of the water body's spline.")]
         public List<WaterPoint> points = new List<WaterPoint>();
+        [Tooltip("Compute spline tangents automatically from the points.")]
         public bool autoTangents = true;
+        [Tooltip("Land outlines inside the body that are not water.")]
         public List<WaterIsland> islands = new List<WaterIsland>();
         [Tooltip("Higher wins where bodies overlap.")] public int priority;
+        [Tooltip("Height map that gives the ground height for depth, if any.")]
         public AgesWaterHeightmap heightmap;
+        [Tooltip("Height in meters added to the water surface.")]
         public float heightOffset;
         [Min(0f)] public float fixedDepth = 5.12f;
         [Min(0.01f)] public float waveFadeDepth = 20.48f;
+        [Tooltip("Depth in meters used where no depth data exists, as for an ocean.")]
         public float oceanFallbackDepth = 30f;
         [Tooltip("Shading, read by the surface renderer.")] public ScriptableObject materialProfile;
 

@@ -28,37 +28,56 @@ namespace Ages.Facerig
         [Serializable]
         public struct JointBinding
         {
+            [Tooltip("null: not bound")]
             public Transform target; // null: not bound
+            [Tooltip("Local position the rig drives the bone to, in meters.")]
             public Vector3 position;
+            [Tooltip("Local rotation the rig drives the bone to.")]
             public Quaternion rotation;
+            [Tooltip("Local scale the rig drives the bone to.")]
             public Vector3 scale;
         }
 
         [Serializable]
         public struct ShapeBinding
         {
+            [Tooltip("Index of the rig's blend shape channel that drives this shape.")]
             public int channel;
+            [Tooltip("Skinned mesh renderer whose blend shape is driven.")]
             public SkinnedMeshRenderer renderer;
+            [Tooltip("Index of the blend shape on the renderer.")]
             public int shape;
         }
 
         [Serializable]
         public struct MapBinding
         {
+            [Tooltip("Index of the rig's animation map that drives this property.")]
             public int map;
+            [Tooltip("Renderer whose material property is driven.")]
             public Renderer renderer;
+            [Tooltip("Name of the material property that receives the map value.")]
             public string property;
         }
 
+        [Tooltip("Face rig asset that defines the controls, bones, and blend shapes.")]
         public FaceRigAsset rig;
+        [Tooltip("Root of the skeleton that the rig's bone names are looked up under.")]
         public Transform skeletonRoot;
+        [Tooltip("Skinned mesh renderers whose blend shapes the rig can drive.")]
         public SkinnedMeshRenderer[] renderers = Array.Empty<SkinnedMeshRenderer>();
         [Min(0)] public int lod;
+        [Tooltip("Whether bone offsets are added to the bind pose captured from the scene or to the rig's own neutral pose.")]
         public ApplyMode applyMode = ApplyMode.OnBindPose;
+        [Tooltip("Whether the controls array holds raw controls or the higher-level GUI controls.")]
         public ControlKind controlKind = ControlKind.Raw;
+        [Tooltip("Control values the rig reads each frame; animation clips can drive them.")]
         public float[] controls = Array.Empty<float>();
+        [Tooltip("Bones the rig drives, in the order of the asset's joint names.")]
         public JointBinding[] joints = Array.Empty<JointBinding>();
+        [Tooltip("Blend shapes the rig drives, one entry per blend shape channel.")]
         public ShapeBinding[] shapes = Array.Empty<ShapeBinding>();
+        [Tooltip("Material properties the rig drives, one entry per animation map.")]
         public MapBinding[] maps = Array.Empty<MapBinding>();
 
         AgesFacerigInstance _instance;

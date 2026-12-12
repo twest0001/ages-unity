@@ -33,7 +33,7 @@ namespace Ages.Geometry.EditorTools
         protected override string DocsUrl => GeometryDocs.Url;
         protected override int RefreshMs => 300;
 
-        [MenuItem("Window/AGES/Geometry/Mesh Report", priority = 3001)]
+        [MenuItem("Window/AGES/Geometry Processing/Mesh Report", priority = 3001)]
         [AgesTool("com.twest.ages.geom", "Mesh Report", Description = "Open edges, bad triangles, volume; highlights and fixes")]
         public static MeshReportWindow Open()
         {
@@ -42,10 +42,10 @@ namespace Ages.Geometry.EditorTools
             return w;
         }
 
-        [MenuItem("Assets/AGES/Geometry/Mesh Report")]
+        [MenuItem("Assets/AGES/Geometry Processing/Mesh Report")]
         static void FromAsset() => Open().SetTarget(Selection.activeObject);
 
-        [MenuItem("Assets/AGES/Geometry/Mesh Report", true)]
+        [MenuItem("Assets/AGES/Geometry Processing/Mesh Report", true)]
         static bool FromAssetValid() => MeshTarget.From(Selection.activeObject) != null;
 
         void OnEnable()

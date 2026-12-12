@@ -8,7 +8,7 @@ namespace Ages.Sdf
     [Serializable]
     public struct SdfBakeOptions
     {
-        [Tooltip("Mip 0 voxels per metre.")]
+        [Tooltip("Mip 0 voxels per meter.")]
         [Min(0.1f)] public float voxelsPerMetre;
         [Tooltip("Multiplies the density for this asset.")]
         [Range(0.1f, 4f)] public float resolutionScale;
@@ -22,12 +22,15 @@ namespace Ages.Sdf
 
     /// <summary>A baked mesh distance field: the library's asset blob and what it was made from.</summary>
     [CreateAssetMenu(menuName = "AGES/Distance Fields/Mesh Distance Field", fileName = "MeshDistanceField")]
+    [UnityEngine.Icon("Packages/com.twest.ages.sdf/Editor/Icons/AgesSdfAsset.png")]
     public sealed class SdfMeshAsset : ScriptableObject
     {
         // Offsets in ages_sdf_asset_header and ages_sdf_asset_mip (ages_sdf.h).
         const int HeaderBytes = 64, MipBytes = 64, FlagsAt = 20, BoundsMinAt = 32, BoundsMaxAt = 48;
 
+        [Tooltip("Mesh the distance field is baked from.")]
         [SerializeField] Mesh sourceMesh;
+        [Tooltip("Settings used when the distance field is baked, such as resolution.")]
         [SerializeField] SdfBakeOptions options = SdfBakeOptions.Default;
         [SerializeField, HideInInspector] byte[] blob;
         [SerializeField, HideInInspector] Hash128 contentHash;

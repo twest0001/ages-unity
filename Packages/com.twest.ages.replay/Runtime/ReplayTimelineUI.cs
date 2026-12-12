@@ -11,6 +11,7 @@ namespace Ages.Replay
     [HelpURL(ReplayDocs.Url)]
     public sealed class ReplayTimelineUI : MonoBehaviour
     {
+        [Tooltip("Replay player this timeline controls.")]
         public ReplayPlayer player;
 
         PanelSettings _ownSettings;

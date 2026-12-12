@@ -8,13 +8,17 @@ namespace Ages.Wind
     [Serializable]
     public class FoliageType
     {
+        [Tooltip("Wind species this plant uses for its look and wind motion.")]
         public WindSpecies species;
+        [Tooltip("Material used to draw the plant.")]
         public Material material;
 
         [Header("Space")]
         [Min(0)] public float collisionRadius = 1f;
         [Min(0)] public float shadeRadius = 1f;
+        [Tooltip("Whether the plant can keep growing when it is in the shade of other plants.")]
         public bool canGrowInShade;
+        [Tooltip("Whether the plant can start from a seed in the shade of other plants.")]
         public bool spawnsInShade;
 
         [Header("Seeding")]
@@ -25,27 +29,39 @@ namespace Ages.Wind
         [Min(0)] public float spreadVariance = 1.5f;
         [Min(0)] public int seedsPerStep = 3;
         [Min(0)] public int steps = 3;
+        [Tooltip("Random seed; the same seed gives the same growth.")]
         public int seed;
 
         [Header("Growth")]
         [Min(0)] public float maxInitialAge;
         [Min(0)] public float maxAge = 10f;
+        [Tooltip("Priority when plants overlap; the plant with the higher value wins.")]
         public float overlapPriority;
+        [Tooltip("Smallest scale a plant can grow to.")]
         public float scaleMin = 1f;
+        [Tooltip("Largest scale a plant can grow to.")]
         public float scaleMax = 3f;
+        [Tooltip("Scale as a share of the maximum over the plant's age, from young on the left to old on the right.")]
         public AnimationCurve scaleByAge = AnimationCurve.Linear(0, 0, 1, 1);
+        [Tooltip("Density of this plant over distance from the center, from near on the left to far on the right.")]
         public AnimationCurve densityByDistance = AnimationCurve.Linear(0, 1, 1, 0);
 
         [Header("Placement")]
+        [Tooltip("Tilt the plant to match the surface normal.")]
         public bool alignToNormal = true;
         [Range(0, 90)] public float alignMaxAngle;
+        [Tooltip("Give each plant a random rotation around its up axis.")]
         public bool randomYaw = true;
         [Range(0, 45)] public float randomPitch;
         [Range(0, 90)] public float slopeMin;
         [Range(0, 90)] public float slopeMax = 45f;
+        [Tooltip("Lowest height in meters where the plant can grow.")]
         public float heightMin = -2621.44f;
+        [Tooltip("Highest height in meters where the plant can grow.")]
         public float heightMax = 2621.44f;
+        [Tooltip("Smallest vertical offset in meters from the ground.")]
         public float zOffsetMin;
+        [Tooltip("Largest vertical offset in meters from the ground.")]
         public float zOffsetMax;
 
         static unsafe AgesWindCurve ToCurve(AnimationCurve curve)
@@ -101,6 +117,7 @@ namespace Ages.Wind
     }
 
     [CreateAssetMenu(menuName = "AGES/Wind/Foliage Ecosystem", fileName = "FoliageEcosystem")]
+    [UnityEngine.Icon("Packages/com.twest.ages.wind/Editor/Icons/AgesWindAsset.png")]
     public class FoliageEcosystem : ScriptableObject
     {
         public FoliageType[] types = { new FoliageType() };

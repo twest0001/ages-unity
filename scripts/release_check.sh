@@ -80,6 +80,8 @@ grep -q -F 'ages-disclosure' Packages/com.twest.ages.editor/Editor/Windows/AgesW
 # 7. Every Unity package an asmdef references is declared in that package's package.json
 if out=$(python3 -I scripts/check_package_deps.py 2>&1); then ok "asmdef references match declared package dependencies"; else fail "undeclared Unity package dependency"; echo "$out" | sed 's/^/        /'; fi
 if out=$(python3 -I scripts/check_asset_roots.py 2>&1); then ok "no AGES code writes a default asset path at the Assets root"; else fail "asset written at the Assets root"; echo "$out" | sed 's/^/        /'; fi
+if out=$(python3 -I scripts/check_menu_paths.py 2>&1); then ok "menu paths follow the AGES menu rules"; else fail "menu path rule broken"; echo "$out" | sed 's/^/        /'; fi
+if out=$(python3 -I scripts/check_ui_spelling.py 2>&1); then ok "UI text uses US spelling"; else fail "British spelling in UI text (python3 -I scripts/check_ui_spelling.py --fix)"; echo "$out" | head -10 | sed 's/^/        /'; fi
 
 echo
 if [ $fails = 0 ]; then echo "release_check: PASS"; else echo "release_check: $fails check(s) FAILED"; exit 1; fi

@@ -25,7 +25,7 @@ The bar: every AGES system comes with **editor tools that feel like part of Unit
 | 15 | **No blocking modal dialogs.** No `EditorUtility.DisplayDialog`, `DisplayProgressBar`, or modal `ShowModal*`. Use inline confirmation, notifications (`ShowNotification`), `Progress` (background task UI) and cancellable work. | grep |
 | 16 | **Editor code only in Editor assemblies** (`includePlatforms: ["Editor"]`). Runtime assemblies never reference `UnityEditor` or `Unity.GraphToolkit.Editor`, except code inside `#if UNITY_EDITOR` that only feeds debug views. | player build |
 | 17 | **No Unreal trademarks** in names or UI (ARCHITECTURE §1a); only the fork notice and credits mention Unreal. | grep |
-| 18 | **Fork disclosure in every window**: `AgesWindow` shows "Independently maintained fork of Unreal Engine systems, not affiliated with or endorsed by Epic Games." (`AgesCore.ForkDisclosure`) in a line under the header; custom windows built outside `AgesWindow` add the same line. Tools > AGES > About (also Window > AGES > About) shows the full notice (Unreal Engine EULA section 7). | `scripts/release_check.sh` |
+| 18 | **Fork disclosure in every window**: `AgesWindow` shows "Independently maintained fork of Unreal Engine systems, not affiliated with or endorsed by Epic Games." (`AgesCore.ForkDisclosure`) in a line under the header; custom windows built outside `AgesWindow` add the same line. Window > AGES > About (also Window > AGES > About) shows the full notice (Unreal Engine EULA section 7). | `scripts/release_check.sh` |
 
 ## 1. The shared package: `com.twest.ages.editor`
 
@@ -51,7 +51,7 @@ Every AGES package with editor tools depends on it (`"com.twest.ages.editor": "0
 | Hub | `AgesHubWindow` (`Window/AGES/Hub`) | Installed systems, library versions, hot-swap status, EULA acceptance, each system's tools, and **Available systems**: every package in `Editor/Hub/AgesCatalog.json` with install / update / remove (dependencies first, same git `#ref` or `file:` folder as core). Regenerate the catalog with `scripts/gen_hub_catalog.py` after a `package.json` change. |
 | Tool registration | `[AgesTool]` | Puts a window or command on the hub's tool list for its package. |
 | Preferences | `Preferences > AGES`, `Project Settings > AGES` | Hot-swap watch, native preset, verbose log, log buffer size; build gate. |
-| Gallery | `Window/AGES/Developer/Controls Gallery` | Every shared control live, the reference for every control. |
+| Gallery | `Window/AGES/Editor Kit/Controls Gallery` | Every shared control live, the reference for every control. |
 
 Use these instead of writing your own. If a system needs a variant, extend the shared control in `com.twest.ages.editor` rather than copying it.
 
@@ -100,16 +100,22 @@ Systems use the **same state colours** for the same meaning everywhere (a loaded
 | Place | Path | Content |
 |---|---|---|
 | Window menu | `Window/AGES/Hub` | The hub (shortcut **Shift+Alt+H**, rebindable). |
-| | `Window/AGES/<System>/<Window>` | Every window of a system, e.g. `Window/AGES/Abilities/Ability Debugger`. Priority groups: authoring windows first, debuggers after a separator. |
-| Tools menu | `Tools/AGES/<System>/<Command>` | Commands that run and finish: Validate All, Cook All, Split Scene…, Build Proxies, Set Up Scene. Core commands stay at `Tools/AGES/…` (About, Swap Now, Swap History). |
+| | `Window/AGES/<System>/<Window>` | Every window of a system (only windows; samples and validators are commands, see Tools), e.g. `Window/AGES/Ability/Ability Debugger`. Priority groups: authoring windows first, debuggers after a separator. |
+| Tools menu | `Tools/AGES/<System>/<Command>` | Commands that run and finish: Validate All, Cook All, Split Scene…, Build Proxies, Set Up Scene. Never a window. Core commands stay at `Tools/AGES/…` (Swap Now, Use Vulkan on Linux, Configure Native Plugins, Check Binding Layout); About and Swap History are windows under `Window/AGES`. |
 | Create menu | `Assets/Create/AGES/<System>/<Asset>` | `[CreateAssetMenu]` on each authoring asset; Graph Toolkit graphs through `GraphDatabase.PromptInProjectBrowserToCreateNewAsset<T>()` on the same path. |
 | GameObject menu | `GameObject/AGES/<System>/<Object>` | Ready-made objects (a world, a source, a generator) with `GameObjectUtility.SetParentAndAlign`, `Undo.RegisterCreatedObjectUndo` and selection, so they also appear in the Hierarchy's right-click menu. |
 | Add Component | `Component/AGES/<System>/<Component>` | `[AddComponentMenu]` on every component. |
-| Context menus | `CONTEXT/<Type>/…`, `Assets/AGES/…` | Actions on a component or selected assets (e.g. "Retarget to…", "Cook", "Open in Debugger"). |
+| Context menus | `CONTEXT/<Type>/AGES/<Action>`, `Assets/AGES/<System>/<Action>` | Actions on a component or selected assets (e.g. "Retarget to…", "Cook", "Open in Debugger"). Right-click entries always sit in an `AGES` submenu. |
 
 Each window opener is also an `[AgesTool]` (§1) so the hub lists it.
 
-**Icons.** Every asset type and component has a 32 px PNG in `Editor/Icons/<Name>.png`, set with `[Icon("Packages/<pkg>/Editor/Icons/<Name>.png")]` on the class (a runtime class may carry it; the PNG is never in a player). One icon serves both skins: a system silhouette in the system's accent with a dark outline, plus a white corner glyph with a dark outline for the kind (page = asset, gear = component, globe = world or host, tag = tags), so a Project window full of AGES assets reads at a glance. Draw them with `scripts/gen_editor_icons.py` (add the system's silhouette and rows there; it also writes `.meta` files with stable GUIDs). The kit's `AgesIconImporter` imports anything under `Packages/com.twest.ages*/Editor/Icons/` as an uncompressed GUI texture without mipmaps. A window's tab uses its main type's icon. Graph assets use the same icon in the Graph Toolkit window tab.
+**System names in menus.** `<System>` is the Hub display name without the "AGES " prefix (`Dynamic Global Illumination`, `Virtual Shadow Maps`, `Animation Core`, `Audio Modulation`, `Custom Characters`, `Geometry Processing`, `Input Mapping`, `Procedural Graph`, `Virtual Texturing`, ...); the base packages use `Core` and `Editor Kit`. So a system has one name in the Hub, the Window menu, the Create menu, the Add Component menu and the docs. `scripts/check_menu_paths.py` (run by `release_check.sh`) fails on a path outside a system submenu, a right-click entry outside `AGES`, an action under Window, or a window under Tools.
+
+**Hub.** Each system row has a collapsible "Getting started" (the README's quick start, else a line built from its menus) with a link to the package docs, and, once installed, a **Samples** button: it imports the package's Package Manager sample into Assets/Samples and opens its scene when no open scene has unsaved changes, or runs the command that builds the sample scene. The catalog fields (`gettingStarted`, `docsUrl`, `hasSamples`, `sampleMenu`) are generated by `scripts/gen_hub_catalog.py`.
+
+**Text.** UI text uses US spelling (`scripts/check_ui_spelling.py` in `release_check.sh`). Every serialized field has a `[Tooltip]` (written from its doc comment or by hand; `scripts/gen_tooltips.py --list` shows what is still missing).
+
+**Icons.** Every asset type and component has a 32 px PNG in `Editor/Icons/<Name>.png`, set with `[Icon("Packages/<pkg>/Editor/Icons/<Name>.png")]` on the class (a runtime class may carry it; the PNG is never in a player). One icon serves both skins: a system silhouette in the system's accent with a dark outline (types without a hand-drawn silhouette get a rounded badge in the system accent with a two-letter monogram, one per kind), plus a white corner glyph with a dark outline for the kind (page = asset, gear = component, globe = world or host, tag = tags), so a Project window full of AGES assets reads at a glance. Draw them with `scripts/gen_editor_icons.py` (add the system's silhouette and rows there; it also writes `.meta` files with stable GUIDs). The kit's `AgesIconImporter` imports anything under `Packages/com.twest.ages*/Editor/Icons/` as an uncompressed GUI texture without mipmaps. A window's tab uses its main type's icon. Graph assets use the same icon in the Graph Toolkit window tab.
 
 **Drag and drop.**
 - Object fields and lists accept drops of the right type; lists accept many at once and show a drop outline (`.ages-drop-target`).

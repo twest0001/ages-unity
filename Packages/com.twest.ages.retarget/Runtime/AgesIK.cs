@@ -21,13 +21,15 @@ namespace Ages.Retarget
     /// Runs a rig's solvers on this character after its animation. Goals come from
     /// Transforms or from SetGoal.
     /// </summary>
-    [AddComponentMenu("AGES/Animation/IK")]
+    [AddComponentMenu("AGES/Retargeting and IK/IK")]
     [DisallowMultipleComponent]
     [Icon("Packages/com.twest.ages.retarget/Editor/Icons/AgesIK.png")]
     public sealed unsafe class AgesIK : MonoBehaviour
     {
+        [Tooltip("Rig asset that defines the chains, goals, and solvers to run.")]
         public AgesRig rig;
         [Range(0, 1)] public float weight = 1f;
+        [Tooltip("Goals the solvers reach for, each bound to a transform or set from code.")]
         public List<AgesIKBinding> goals = new List<AgesIKBinding>();
 
         struct Override

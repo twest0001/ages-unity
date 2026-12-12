@@ -6,7 +6,7 @@ namespace Ages.Pcg
 {
     /// <summary>A camera or player that runtime generators create and clean cells around.</summary>
     [ExecuteAlways]
-    [AddComponentMenu("AGES/Procedural/Generation Source")]
+    [AddComponentMenu("AGES/Procedural Graph/Generation Source")]
     [UnityEngine.Icon("Packages/com.twest.ages.pcg/Editor/Icons/GenerationSource.png")]
     public sealed class GenerationSource : MonoBehaviour
     {

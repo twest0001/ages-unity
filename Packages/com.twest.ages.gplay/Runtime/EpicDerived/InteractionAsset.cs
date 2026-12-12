@@ -12,11 +12,16 @@ namespace Ages.Gameplay
 {
     /// <summary>What using a smart object slot does: a behavior or a state machine.</summary>
     [CreateAssetMenu(menuName = "AGES/Gameplay/Interaction")]
+    [UnityEngine.Icon("Packages/com.twest.ages.gplay/Editor/Icons/AgesGplayAsset.png")]
     public class InteractionAsset : GameplayAsset
     {
+        [Tooltip("Run the interaction from a state machine instead of the task list alone.")]
         public bool useStateMachine;
+        [Tooltip("Id of the behavior that runs the interaction.")]
         public ulong behaviorId;
+        [Tooltip("Id of the state machine that runs the interaction, when a state machine is used.")]
         public ulong stateMachineId;
+        [Tooltip("Tasks the interaction runs.")]
         public List<InteractionTask> tasks = new List<InteractionTask>();
 
         protected override byte[] Cook()

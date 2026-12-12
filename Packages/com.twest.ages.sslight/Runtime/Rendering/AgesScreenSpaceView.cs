@@ -50,7 +50,7 @@ namespace Ages.ScreenSpace
             normalRoughness = Make("normal", w, h, half4);
             specular = Make("specular", w, h, GraphicsFormat.R8G8B8A8_UNorm);
             environment = Make("environment", w, h, half4);
-            baseColor = Make("base colour", w, h, half4);
+            baseColor = Make("base color", w, h, half4);
             sceneCopy = Make("scene", w, h, color);
             if (s.hzb_width > 0)
             {
@@ -84,7 +84,7 @@ namespace Ages.ScreenSpace
                 ssrHistory[0] = Make("ssr history 0", rw, rh, half4);
                 ssrHistory[1] = Make("ssr history 1", rw, rh, half4);
                 ssrComposite = Make("ssr composite", w, h, half4);
-                previousColor = Make("previous colour", w, h, half4);
+                previousColor = Make("previous color", w, h, half4);
             }
             int sw = (int)s.sss_width, sh = (int)s.sss_height;
             if (sw > 0)

@@ -35,7 +35,7 @@ namespace Ages.Pcg.Editor
             nodes.RegisterValueChangedCallback(e => SceneDrawing.ShowPoints(e.newValue));
             root.Add(nodes);
 
-            var color = new EnumField("Colour by", SceneDrawing.Color);
+            var color = new EnumField("Color by", SceneDrawing.Color);
             color.RegisterValueChangedCallback(e => SceneDrawing.Color = (PointColor)e.newValue);
             root.Add(color);
 

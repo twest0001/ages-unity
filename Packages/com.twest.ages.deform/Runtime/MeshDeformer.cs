@@ -13,10 +13,12 @@ namespace Ages.Deform
     /// copy of the mesh whose vertex buffer the compute kernels write. On a
     /// SkinnedMeshRenderer the graph does the skinning itself.
     /// </summary>
-    [AddComponentMenu("AGES/Mesh Deformer")]
+    [AddComponentMenu("AGES/Deform/Mesh Deformer")]
     [DisallowMultipleComponent]
+    [UnityEngine.Icon("Packages/com.twest.ages.deform/Editor/Icons/AgesDeformComponent.png")]
     public sealed unsafe class MeshDeformer : MonoBehaviour
     {
+        [Tooltip("Cooked deformer program to run on this object's mesh.")]
         [SerializeField] DeformerProgramAsset deformer;
         [Tooltip("Added to every side of the mesh bounds, for deformation outside them.")]
         [SerializeField, Min(0)] float boundsPadding = 0.5f;

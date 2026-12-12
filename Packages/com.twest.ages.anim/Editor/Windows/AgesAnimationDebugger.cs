@@ -29,7 +29,7 @@ namespace Ages.Anim.EditorTools
         bool _pinned;
         AgesCharacter _selected;
 
-        [MenuItem("Window/AGES/Animation/Animation Debugger", priority = 2200)]
+        [MenuItem("Window/AGES/Animation Core/Animation Debugger", priority = 2200)]
         [AgesTool("com.twest.ages.anim", "Animation Debugger", Description = "Live characters, layers and frame cost.", Order = 50)]
         public static void Open() => GetWindow<AgesAnimationDebugger>("Animation Debugger");
 

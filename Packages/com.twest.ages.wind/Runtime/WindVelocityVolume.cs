@@ -12,12 +12,14 @@ namespace Ages.Wind
     /// </summary>
     [ExecuteAlways, AddComponentMenu("AGES/Wind/Wind Velocity Volume")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // OnEnable and OnDisable keep it current
+    [UnityEngine.Icon("Packages/com.twest.ages.wind/Editor/Icons/AgesWindComponent.png")]
     public class WindVelocityVolume : MonoBehaviour
     {
         internal static readonly List<WindVelocityVolume> Active = new List<WindVelocityVolume>();
 
         [Tooltip("Cells along each axis (1-64).")]
         public Vector3Int dimensions = new Vector3Int(16, 8, 16);
+        [Tooltip("Multiplier applied to all velocities in the volume; 1 keeps them as written.")]
         public float velocityScale = 1f;
         [Tooltip("Fills the volume with this velocity until a script writes its own.")]
         public Vector3 uniformVelocity = new Vector3(0f, 0f, 5f);

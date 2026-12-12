@@ -6,8 +6,10 @@ namespace Ages.Nav
     /// <summary>Which areas paths may use and what each costs per unit length (never below 1).</summary>
     [CreateAssetMenu(menuName = "AGES/Navigation/Query Filter", fileName = "NavQueryFilter")]
     [Ages.EditorKit.AgesDefaultAsset("Navigation")]
+    [UnityEngine.Icon("Packages/com.twest.ages.nav/Editor/Icons/AgesNavAsset.png")]
     public sealed class NavQueryFilter : ScriptableObject
     {
+        [Tooltip("Area table whose area names the excluded list uses and whose costs apply.")]
         public NavAreaTable areaTable;
         [Tooltip("Area names from the table that paths may not enter.")]
         public string[] excluded = new string[0];

@@ -16,9 +16,12 @@ namespace Ages.Audiograph
     [Serializable]
     public struct InputOverride
     {
+        [Tooltip("Name of the graph input this value is applied to.")]
         public string name;
+        [Tooltip("float and time inputs")]
         public float floatValue;   // float and time inputs
         public int intValue;       // int, enum and bool (0/1) inputs
+        [Tooltip("Audio buffer assigned to the input, for inputs that take a sample.")]
         public AgesAudioBuffer buffer;
     }
 
@@ -49,9 +52,12 @@ namespace Ages.Audiograph
         [Tooltip("Random seed for graphs that use the instance seed; 0 = a different one each time.")]
         public long seed;
 
+        [Tooltip("Values set on graph inputs before the first block plays.")]
         public List<InputOverride> inputs = new List<InputOverride>();
 
+        [Tooltip("Raised when the graph finishes playing.")]
         public UnityEvent finished = new UnityEvent();
+        [Tooltip("Raised when the graph fires a named trigger; passes the trigger name.")]
         public UnityEvent<string> triggered = new UnityEvent<string>();
 
         /// <summary>(output name, value) of watched graph outputs.</summary>

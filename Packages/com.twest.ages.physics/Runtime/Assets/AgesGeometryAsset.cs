@@ -18,6 +18,7 @@ namespace Ages.Physics
     [Icon("Packages/com.twest.ages.physics/Editor/Icons/Geometry.png")]
     public sealed class AgesGeometryAsset : ScriptableObject
     {
+        [Tooltip("What the asset holds: a convex hull, a triangle mesh, or a height field from terrain.")]
         public AgesGeometryKind kind = AgesGeometryKind.Convex;
         [Tooltip("The mesh a convex hull or triangle mesh was cooked from.")] public Mesh sourceMesh;
         [Tooltip("The terrain a height field was cooked from.")] public TerrainData sourceTerrain;

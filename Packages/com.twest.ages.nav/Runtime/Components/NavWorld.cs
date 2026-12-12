@@ -20,23 +20,32 @@ namespace Ages.Nav
     [DisallowMultipleComponent]
     [AddComponentMenu("AGES/Navigation/Nav World")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.nav/Editor/Icons/AgesNavWorld.png")]
     public sealed unsafe partial class NavWorld : MonoBehaviour
     {
+        [Tooltip("Agent type this world is built and queried for.")]
         public NavAgentType agentType;
         [Tooltip("Slot 0 is the default filter of queries and agents.")]
         public NavQueryFilter[] filters = new NavQueryFilter[0];
+        [Tooltip("Avoidance profiles that agents choose from by slot number.")]
         public NavAvoidanceProfile[] avoidanceProfiles = new NavAvoidanceProfile[0];
         [Tooltip("A cooked bake to load when the world is created.")]
         public NavData data;
 
         [Header("Capacity")]
+        [Tooltip("Most agents the world can simulate at once.")]
         [Min(1)] public int maxAgents = 1024;
+        [Tooltip("Most navmesh tiles the world can hold.")]
         [Min(1)] public int maxTiles = 1024;
+        [Tooltip("Most polygons one tile can hold.")]
         [Min(1)] public int maxPolygonsPerTile = 2048;
+        [Tooltip("Most off-mesh links the world can hold.")]
         [Min(0)] public int maxLinks = 256;
 
         [Header("Update")]
+        [Tooltip("Path requests answered per frame; the rest wait for the next frame.")]
         [Min(1)] public int pathRequestsPerFrame = 64;
+        [Tooltip("Update the world every frame on its own; off means you call Tick from code.")]
         public bool autoUpdate = true;
 
         static readonly List<NavWorld> s_Live = new List<NavWorld>();

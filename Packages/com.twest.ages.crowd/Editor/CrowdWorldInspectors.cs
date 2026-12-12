@@ -47,7 +47,18 @@ namespace Ages.Crowd.EditorTools
 
     /// <summary>A moving obstacle agents steer around.</summary>
     [CustomEditor(typeof(CrowdObstacle)), CanEditMultipleObjects]
-    public sealed class CrowdObstacleInspector : AgesInspector { }
+    public sealed class CrowdObstacleInspector : AgesInspector
+    {
+        void OnSceneGUI()
+        {
+            var t = (CrowdObstacle)target;
+            Handles.color = new Color(1f, 0.6f, 0.2f, 0.9f);
+            EditorGUI.BeginChangeCheck();
+            float value = Handles.RadiusHandle(Quaternion.identity, t.transform.position, t.radius);
+            if (EditorGUI.EndChangeCheck())
+                AgesUndo.Modify(t, "Change Crowd Obstacle Radius", () => t.radius = Mathf.Max(0f, value));
+        }
+    }
 
     /// <summary>Opens and closes a lane; agents queue at a closed gate.</summary>
     [CustomEditor(typeof(LaneGate)), CanEditMultipleObjects]

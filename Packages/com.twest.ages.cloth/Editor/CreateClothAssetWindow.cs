@@ -63,7 +63,7 @@ namespace Ages.Cloth.EditorTools
             var band = new FloatField("Pinned top band (fraction)") { value = _pinBand };
             band.RegisterValueChangedCallback(e => _pinBand = e.newValue);
             content.Add(band);
-            var channel = new IntegerField("Vertex colour channel (0..3)") { value = _channel };
+            var channel = new IntegerField("Vertex color channel (0..3)") { value = _channel };
             channel.RegisterValueChangedCallback(e => _channel = Mathf.Clamp(e.newValue, 0, 3));
             content.Add(channel);
             var distance = new FloatField("Max distance (m)") { value = _maxDistance };

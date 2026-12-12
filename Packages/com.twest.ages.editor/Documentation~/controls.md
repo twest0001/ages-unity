@@ -1,6 +1,6 @@
 # AGES Editor Kit: controls for package authors
 
-Reference: `docs/EDITOR-UX.md` §1 (repository). Live examples: Window > AGES > Developer > Controls Gallery.
+Reference: `docs/EDITOR-UX.md` §1 (repository). Live examples: Window > AGES > Editor Kit > Controls Gallery.
 
 | Control | Main API |
 |---|---|

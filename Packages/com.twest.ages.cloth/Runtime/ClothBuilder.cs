@@ -23,19 +23,27 @@ namespace Ages.Cloth
     public struct ClothBuildOptions
     {
         /// <summary>Submeshes that become cloth; null or empty = all.</summary>
+        [Tooltip("Submeshes that become cloth; null or empty = all.")]
         public int[] submeshes;
         /// <summary>Sim vertices closer than this are one (component units).</summary>
+        [Tooltip("Sim vertices closer than this are one (component units).")]
         public float weldTolerance;
         /// <summary>Optional low-poly simulation mesh in the same space as the skinned mesh.</summary>
+        [Tooltip("Optional low-poly simulation mesh in the same space as the skinned mesh.")]
         public Mesh simMesh;
         /// <summary>Optional further sim LODs, coarsest last.</summary>
+        [Tooltip("Optional further sim LODs, coarsest last.")]
         public Mesh[] extraLods;
+        [Tooltip("How the builder chooses which vertices are pinned to the animation.")]
         public ClothPinMode pin;
         /// <summary>TopBand: fraction of the mesh height that is pinned.</summary>
+        [Tooltip("TopBand: fraction of the mesh height that is pinned.")]
         public float pinBand;
         /// <summary>Max distance of free vertices (component units).</summary>
+        [Tooltip("Max distance of free vertices (component units).")]
         public float maxDistance;
         /// <summary>VertexColor: 0 = R, 1 = G, 2 = B, 3 = A.</summary>
+        [Tooltip("VertexColor: 0 = R, 1 = G, 2 = B, 3 = A.")]
         public int colorChannel;
 
         public static ClothBuildOptions Default => new ClothBuildOptions

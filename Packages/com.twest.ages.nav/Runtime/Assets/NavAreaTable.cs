@@ -8,18 +8,23 @@ namespace Ages.Nav
     /// <summary>The project's area types. Id 0 is not walkable, 1 is the default, 2..63 are these.</summary>
     [CreateAssetMenu(menuName = "AGES/Navigation/Area Table", fileName = "NavAreaTable")]
     [Ages.EditorKit.AgesDefaultAsset("Navigation")]
+    [UnityEngine.Icon("Packages/com.twest.ages.nav/Editor/Icons/AgesNavAsset.png")]
     public sealed class NavAreaTable : ScriptableObject
     {
         [Serializable]
         public struct Area
         {
+            [Tooltip("Area type name.")]
             public string name;
+            [Tooltip("Color the area is drawn with in the editor.")]
             public Color color;
+            [Tooltip("Cost per unit of path length through the area; 1 is the default and higher is avoided more.")]
             [Min(1f)] public float cost;
         }
 
         public const int FirstUserArea = 2;
 
+        [Tooltip("Area types you add; ids start at 2.")]
         public List<Area> areas = new List<Area>();
 
         public int IdOf(string areaName)

@@ -7,6 +7,7 @@ namespace Ages.Crowd
     /// <summary>A point of view that levels of detail are measured from. Put it on a camera.</summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // OnDisable empties the list
     [AddComponentMenu("AGES/Crowd/Crowd Viewer")]
+    [UnityEngine.Icon("Packages/com.twest.ages.crowd/Editor/Icons/AgesCrowdComponent.png")]
     public sealed unsafe class CrowdViewer : MonoBehaviour
     {
         static readonly List<CrowdViewer> s_Live = new List<CrowdViewer>();

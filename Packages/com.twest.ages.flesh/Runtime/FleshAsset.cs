@@ -9,6 +9,7 @@ namespace Ages.Flesh
     [Serializable]
     public sealed class FleshMuscle
     {
+        [Tooltip("Name of the muscle, shown in the muscle list.")]
         public string name = "Muscle";
         [Tooltip("Tet-mesh vertices where the muscle starts.")]
         public int[] originVertices = Array.Empty<int>();
@@ -30,9 +31,12 @@ namespace Ages.Flesh
     [Serializable]
     public struct FleshAttachment
     {
+        [Tooltip("Index of the tet-mesh vertex that the spring is attached to.")]
         public int vertex;
+        [Tooltip("Index of the bone that the spring is attached to.")]
         public int bone;
         [Tooltip("N/m")] public float stiffness;
+        [Tooltip("Damping of the spring; higher settles motion faster.")]
         public float damping;
     }
 
@@ -42,12 +46,14 @@ namespace Ages.Flesh
     /// </summary>
     [CreateAssetMenu(menuName = "AGES/Flesh/Flesh Asset", fileName = "FleshAsset")]
     [HelpURL("Packages/com.twest.ages.flesh/Documentation~/index.md")]
+    [UnityEngine.Icon("Packages/com.twest.ages.flesh/Editor/Icons/AgesFleshAsset.png")]
     public sealed class FleshAsset : ScriptableObject
     {
         [Tooltip("The mesh drawn on screen. Its bind space is the space of the tet mesh.")]
         public Mesh renderMesh;
 
-        [Header("Tet mesh (metres, bind pose)")]
+        [Header("Tet mesh (meters, bind pose)")]
+        [Tooltip("Vertex positions of the tetrahedral mesh in meters, in the bind pose.")]
         public Vector3[] positions = Array.Empty<Vector3>();
         [Tooltip("Four vertex indices per tetrahedron.")]
         public int[] tets = Array.Empty<int>();
@@ -59,6 +65,7 @@ namespace Ages.Flesh
         public float[] stiffnessMap = Array.Empty<float>();
 
         [Header("Skeleton")]
+        [Tooltip("Names of the bones that drive the kinematic part of the mesh.")]
         public string[] boneNames = Array.Empty<string>();
         [Tooltip("Component-space transform of each bone at the bind pose.")]
         public Matrix4x4[] bindPoses = Array.Empty<Matrix4x4>();
@@ -68,7 +75,9 @@ namespace Ages.Flesh
         [Range(0f, 0.499f)] public float poissonRatio = 0.45f;
         [Min(1f), Tooltip("kg/m3")] public float density = 1000f;
 
+        [Tooltip("Muscles that can contract the soft body.")]
         public List<FleshMuscle> muscles = new List<FleshMuscle>();
+        [Tooltip("Springs that tie tet-mesh vertices to bones.")]
         public List<FleshAttachment> attachments = new List<FleshAttachment>();
 
         [SerializeField, HideInInspector] byte[] cooked = Array.Empty<byte>();

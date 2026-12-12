@@ -11,12 +11,13 @@ using UnityEngine.Serialization;
 
 namespace VirtualGeometry
 {
+    [UnityEngine.Icon("Packages/com.twest.virtualgeometry/Editor/Icons/AgesVirtualgeometryAsset.png")]
     public sealed class VirtualGeometryRendererFeature : ScriptableRendererFeature
     {
         public VGSettings settings = new VGSettings();
         [Tooltip("When culling, rasterisation and the HZB run. VG depth is available from here on.")]
         public RenderPassEvent rasterEvent = RenderPassEvent.AfterRenderingPrePasses;
-        [Tooltip("When the vis buffer is shaded into URP's colour and depth. Shadow textures must be ready by then.")]
+        [Tooltip("When the vis buffer is shaded into URP's color and depth. Shadow textures must be ready by then.")]
         [FormerlySerializedAs("passEvent")] public RenderPassEvent resolveEvent = RenderPassEvent.BeforeRenderingOpaques;
         [Tooltip("Render virtual geometry into URP's main light shadow map (same LOD cut as the camera).")]
         public bool castShadows = true;

@@ -6,7 +6,9 @@ namespace Ages.Nav
     /// <summary>A box that sets the area of the walkable surface inside it, in the next bake.</summary>
     public abstract class NavVolume : MonoBehaviour
     {
+        [Tooltip("Center of the box in this object's local space, in meters.")]
         public Vector3 center;
+        [Tooltip("Size of the box in meters.")]
         public Vector3 size = Vector3.one;
 
         public abstract int AreaId { get; }

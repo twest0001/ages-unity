@@ -10,7 +10,7 @@ Status: built and tested on Linux (native tests and the Unity validator); the Wi
 ## Quick start
 
 1. Build the library and bindings: `scripts/gen_bindings.py`, then `scripts/build.sh all release --install`.
-2. **Window > AGES > Wind > Create Sample Scene** makes a grass species, an ecosystem and a scene under `Assets/AgesSamples/Wind`.
+2. **Tools > AGES > Wind > Create Sample Scene** makes a grass species, an ecosystem and a scene under `Assets/AgesSamples/Wind`.
 3. Press Play. Select the force and press **Fire event**.
 
 ## Components

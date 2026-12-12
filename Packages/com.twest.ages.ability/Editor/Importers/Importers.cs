@@ -277,10 +277,10 @@ namespace Ages.Ability.EditorTools
 
         // ---- menus -----------------------------------------------------------
 
-        [MenuItem("Tools/AGES/Abilities/Import Tags…")]
+        [MenuItem("Tools/AGES/Ability/Import Tags…")]
         static void TagsMenu() => Tags(Selection.activeObject as TagRegistry ?? AbilityProject.Registries().FirstOrDefault());
 
-        [MenuItem("Tools/AGES/Abilities/Import Curve Table…")]
+        [MenuItem("Tools/AGES/Ability/Import Curve Table…")]
         static void CurvesMenu()
         {
             var table = Selection.activeObject as CurveTable;

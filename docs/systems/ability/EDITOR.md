@@ -2,16 +2,16 @@
 
 *Follows `docs/EDITOR-UX.md`; built on `com.twest.ages.editor`. Data model: `docs/systems/ability/DESIGN.md` §8. UI words: Ability, Effect, Attribute, Tag, Cue (no Epic product names).*
 
-Menu roots: `Window/AGES/Abilities/…`, `Tools/AGES/Abilities/…` (Validate All, Import Tags…, Import Curve Table…), `Assets/Create/AGES/Abilities/…`, `Component/AGES/Abilities/…`, `GameObject/AGES/Abilities/Ability World`.
+Menu roots: `Window/AGES/Ability/…`, `Tools/AGES/Ability/…` (Validate All, Import Tags…, Import Curve Table…), `Assets/Create/AGES/Ability/…`, `Component/AGES/Abilities/…`, `GameObject/AGES/Ability/Ability World`.
 
 ## 1. Workflow
 
-1. **Tags** in the shared `TagRegistry` (one registry for every AGES system; the ability package registers its importers and `AgesTagSources` add-action). `Window/AGES/Abilities/Tag Manager`.
+1. **Tags** in the shared `TagRegistry` (one registry for every AGES system; the ability package registers its importers and `AgesTagSources` add-action). `Window/AGES/Ability/Tag Manager`.
 2. **Attributes**: an `AttributeSchema` asset; curves in `CurveTable`s (CSV/JSON import by drag-and-drop onto the asset).
 3. **Effects and abilities**: `EffectDefinition`, `AbilityDefinition` assets, formulas in `CalcFormula`.
-4. **Try it** without Play mode: `Window/AGES/Abilities/Effect Simulator`.
-5. **Scene**: `GameObject > AGES > Abilities > Ability World`, `AbilityActor` on characters.
-6. **Debug** in Play mode: `Window/AGES/Abilities/Ability Debugger`.
+4. **Try it** without Play mode: `Window/AGES/Ability/Effect Simulator`.
+5. **Scene**: `GameObject > AGES > Ability > Ability World`, `AbilityActor` on characters.
+6. **Debug** in Play mode: `Window/AGES/Ability/Ability Debugger`.
 
 ## 2. Assets and inspectors
 
@@ -48,7 +48,7 @@ All derive `AgesInspector`; every tag field uses `[AgesTag]` (or `TagField` in m
 | `AbilityDefinition` | Policies (instancing, net execution), tag lists by what they do, cost/cooldown effect pickers (with "Create cost effect" button), triggers, behaviour type picker (`[SerializeReference]` + `ManagedReferenceList`-style picker) |
 | `CueLibrary` | Tag → handler table, drag a prefab onto a row; unknown cue tags flagged |
 
-**Formula editor** (`CalcFormula` inspector and a pop-out `Window/AGES/Abilities/Formula Editor`):
+**Formula editor** (`CalcFormula` inspector and a pop-out `Window/AGES/Ability/Formula Editor`):
 ```
 │ a * (1 + Source.Power / 100) - Target.Armor            │  TextField, monospace, syntax colouring by token class
 │ ✓ compiles · 11 ops · captures: Source.Power, Target.Armor │  live compile through the editor-side compiler
@@ -58,7 +58,7 @@ Errors point at the column (`^` marker row) with a message.
 
 ## 3. Windows
 
-### 3.1 Effect Simulator (`Window/AGES/Abilities/Effect Simulator`)
+### 3.1 Effect Simulator (`Window/AGES/Ability/Effect Simulator`)
 
 Runs a private native world (edit mode). Data: `frame_step`, attribute and effect reads.
 ```
@@ -74,7 +74,7 @@ Runs a private native world (edit mode). Data: `frame_step`, attribute and effec
 └────────────────────────────┴─────────────────────────────────────────────────┘
 ```
 
-### 3.2 Ability Debugger (`Window/AGES/Abilities/Ability Debugger`, Play mode)
+### 3.2 Ability Debugger (`Window/AGES/Ability/Ability Debugger`, Play mode)
 
 Target: selection or `HandlePicker` over data-only actors (crowd mode). Data: `attribute_mods`, tag counts, active effects, grants, activation states, event ring; M2: prediction journal.
 ```
@@ -88,7 +88,7 @@ Target: selection or `HandlePicker` over data-only actors (crowd mode). Data: `a
 ```
 "Activate", "Apply effect…" and "Remove" act on the live world (Play mode only, logged).
 
-### 3.3 Tag Manager (`Window/AGES/Abilities/Tag Manager`)
+### 3.3 Tag Manager (`Window/AGES/Ability/Tag Manager`)
 
 Shared with smart objects (the window lives in the ability package only if `com.twest.ages` doesn't grow one). Tree + search + usages pane (assets and scene objects that reference the selected tag, click to ping).
 

@@ -5,6 +5,7 @@ namespace Ages.Water
 {
     /// <summary>A flowing strip along an open spline. Rivers have no waves.</summary>
     [AddComponentMenu("AGES/Water/River")]
+    [UnityEngine.Icon("Packages/com.twest.ages.water/Editor/Icons/AgesWaterComponent.png")]
     public sealed class AgesRiver : AgesWaterVolume
     {
         public override int BodyType => AgesWaterH.AGES_WATER_BODY_RIVER;

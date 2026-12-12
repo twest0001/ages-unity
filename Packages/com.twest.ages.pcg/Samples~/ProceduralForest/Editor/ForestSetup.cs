@@ -30,7 +30,7 @@ namespace Ages.Pcg.Samples
             return full.StartsWith(project) ? full.Substring(project.Length) : "Assets/AgesPcgSample";
         }
 
-        [MenuItem("Tools/AGES/Procedural/Set Up Forest Sample")]
+        [MenuItem("Tools/AGES/Procedural Graph/Set Up Forest Sample")]
         public static void SetUp()
         {
             string folder = Folder + "/Generated";

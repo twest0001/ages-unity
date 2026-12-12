@@ -27,15 +27,19 @@ namespace Ages.PhysAnim
     {
         const int MaxLocalSteps = 4;
 
+        [Tooltip("Ragdoll asset that defines the bodies, joints, controls, and profiles.")]
         public AgesRagdollAsset asset;
         [Tooltip("The object the skeleton's bones are under. Empty: this object.")] public Transform skeletonRoot;
+        [Tooltip("Space the ragdoll simulates in: world, this component, or a bone.")]
         public RagdollSimSpace simulationSpace = RagdollSimSpace.World;
         [Tooltip("Simulation Space = Bone. Empty: the first body's bone.")] public string spaceBone;
         [Tooltip("World space only. Empty: the first AGES Physics World.")] public AgesPhysicsWorld world;
+        [Tooltip("Start the ragdoll simulation as soon as the component is enabled.")]
         public bool activateOnEnable = true;
         [Range(0, 1), Tooltip("0 = animation, 1 = simulation.")] public float blendWeight = 1f;
+        [Tooltip("Collision group of this ragdoll; 0 is the default.")]
         public int collisionGroup;
-        [Min(0), Tooltip("Metres in one frame that count as a teleport.")] public float teleportDistance = 2f;
+        [Min(0), Tooltip("Meters in one frame that count as a teleport.")] public float teleportDistance = 2f;
         [Tooltip("Raised by Get Up with the RagdollFacing value.")] public UnityEvent<int> onGetUp = new UnityEvent<int>();
 
         AgesPhysanimInstance _instance;

@@ -9,15 +9,18 @@ namespace Ages.AnimGraph
     /// Runs one graph on one character, on the main thread, in LateUpdate. A
     /// batched job version is not written yet.
     /// </summary>
-    [AddComponentMenu("AGES/Animation/AGES Graph Animator")]
+    [AddComponentMenu("AGES/Animation Graph/AGES Graph Animator")]
     [ExecuteAlways]
+    [UnityEngine.Icon("Packages/com.twest.ages.animgraph/Editor/Icons/AgesAnimgraphComponent.png")]
     public sealed unsafe class AgesGraphAnimator : MonoBehaviour
     {
         const int MaxEvents = 32;
 
+        [Tooltip("Animation graph this component evaluates each frame.")]
         public AgesAnimGraph graph;
         [Tooltip("Hierarchy root the skeleton's bone paths start at. Defaults to this object.")]
         public Transform skeletonRoot;
+        [Tooltip("Move the object with the root motion the graph produces.")]
         public bool applyRootMotion = true;
         [Tooltip("Do not evaluate in LateUpdate; the caller calls Evaluate(dt) (offline renders, tests).")]
         public bool manualUpdate;

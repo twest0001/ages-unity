@@ -18,6 +18,18 @@ namespace Ages.EditorKit
         public string version;
         /// <summary>AGES packages this one needs (not Unity packages: Unity resolves those itself).</summary>
         public string[] dependencies = Array.Empty<string>();
+        /// <summary>A few plain-text steps to a first result, shown under the system in the Hub.</summary>
+        public string gettingStarted;
+        /// <summary>Docs file inside the package (Documentation~/index.md, else README.md).</summary>
+        public string docsPath;
+        /// <summary>Web address of that file in the public repository.</summary>
+        public string docsUrl;
+        /// <summary>The package ships importable samples (Package Manager samples).</summary>
+        public bool hasSamples;
+        /// <summary>Menu command that builds the system's sample scene, for packages without importable samples.</summary>
+        public string sampleMenu;
+
+        public bool HasSample => hasSamples || !string.IsNullOrEmpty(sampleMenu);
 
         /// <summary>The two packages every project installs by hand; the Hub itself lives in them.</summary>
         public bool IsCore => category == AgesCatalog.CoreCategory;

@@ -49,8 +49,7 @@ namespace Ages.Geometry.EditorTools
 
         public bool Busy => _job != null || _queue.Count > 0;
 
-        [MenuItem("Window/AGES/Geometry/LOD Generator", priority = 3002)]
-        [MenuItem("Tools/AGES/Geometry/Generate LODs")]
+        [MenuItem("Window/AGES/Geometry Processing/LOD Generator", priority = 3002)]
         [AgesTool("com.twest.ages.geom", "LOD Generator", Description = "LODGroups from simplified copies of the selected meshes")]
         public static LodGeneratorWindow Open()
         {

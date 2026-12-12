@@ -8,7 +8,7 @@ namespace Ages.Gi.Editor
 {
     internal static class AgesGiMenus
     {
-        [MenuItem("GameObject/AGES/Global Illumination/GI World", false, 10)]
+        [MenuItem("GameObject/AGES/Dynamic Global Illumination/GI World", false, 10)]
         public static void CreateWorld()
         {
             Selection.activeGameObject = CreateWorldObject().gameObject;
@@ -25,7 +25,7 @@ namespace Ages.Gi.Editor
         }
 
         /// <summary>Adds a GI Object to every mesh renderer of the open scenes. For worlds with automatic objects off.</summary>
-        [MenuItem("Tools/AGES/Global Illumination/Add All Scene Meshes")]
+        [MenuItem("Tools/AGES/Dynamic Global Illumination/Add All Scene Meshes")]
         public static int AddSceneMeshes()
         {
             int added = 0;
@@ -49,10 +49,10 @@ namespace Ages.Gi.Editor
             so.ApplyModifiedProperties();
         }
 
-        [MenuItem("Tools/AGES/Global Illumination/Set Up All Scenes")]
+        [MenuItem("Tools/AGES/Dynamic Global Illumination/Set Up All Scenes")]
         public static void SetUpAllScenes() => AgesGiScenesWindow.Open();
 
-        [MenuItem("Tools/AGES/Global Illumination/Add Selection")]
+        [MenuItem("Tools/AGES/Dynamic Global Illumination/Add Selection")]
         static void AddSelection()
         {
             using var group = AgesUndo.Group("Add GI Objects");
@@ -68,7 +68,7 @@ namespace Ages.Gi.Editor
             Debug.Log($"[ages:gi] added GI Object to {added} renderer(s)");
         }
 
-        [MenuItem("Tools/AGES/Global Illumination/Add Selection", true)]
+        [MenuItem("Tools/AGES/Dynamic Global Illumination/Add Selection", true)]
         static bool CanAddSelection() => Selection.gameObjects.Length > 0;
 
         /// <summary>Creates and bakes a card set beside the mesh's asset and assigns it.</summary>

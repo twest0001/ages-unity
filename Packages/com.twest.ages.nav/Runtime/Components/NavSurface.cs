@@ -14,13 +14,20 @@ namespace Ages.Nav
     /// </summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("AGES/Navigation/Nav Surface")]
+    [UnityEngine.Icon("Packages/com.twest.ages.nav/Editor/Icons/AgesNavComponent.png")]
     public sealed class NavSurface : MonoBehaviour
     {
+        [Tooltip("Nav world this surface is baked into.")]
         public NavWorld world;
+        [Tooltip("Collect geometry from this object's children only, or from the whole scene.")]
         public NavCollectFrom collectFrom = NavCollectFrom.Children;
+        [Tooltip("Build from render meshes or from colliders.")]
         public NavGeometrySource source = NavGeometrySource.RenderMeshes;
+        [Tooltip("Layers whose objects are included in the bake.")]
         public LayerMask layers = ~0;
+        [Tooltip("Bake the navmesh when play starts.")]
         public bool buildOnStart;
+        [Tooltip("Build tiles around nav invokers while playing.")]
         public bool buildAroundInvokers;
 
         readonly List<Bounds> _dirty = new List<Bounds>();

@@ -28,7 +28,7 @@ namespace Ages.Audiograph.EditorTools
                 try { return OpCatalog.Current.Find(OpName); }
                 catch (Exception e)
                 {
-                    Debug.LogWarning($"AGES audio graph: no catalogue for {OpName}: {e.Message}");
+                    Debug.LogWarning($"AGES audio graph: no catalog for {OpName}: {e.Message}");
                     return null;
                 }
             }

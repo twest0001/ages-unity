@@ -8,7 +8,9 @@ namespace Ages.AudioMod
     [Serializable]
     public sealed class AmbiencePointSet
     {
+        [Tooltip("Tag that layers use to find these points.")]
         public string tag;
+        [Tooltip("Transforms in the scene that layers may spawn sounds near.")]
         public Transform[] points = Array.Empty<Transform>();
     }
 
@@ -18,11 +20,15 @@ namespace Ages.AudioMod
     /// affect each voice as they do any Zone Affected Source.
     /// </summary>
     [AddComponentMenu("AGES/Audio Modulation/Ambience Player")]
+    [UnityEngine.Icon("Packages/com.twest.ages.audiomod/Editor/Icons/AgesAudiomodComponent.png")]
     public sealed unsafe class AmbiencePlayer : MonoBehaviour
     {
         [Tooltip("Empty = the first active world")] public AudioModWorld world;
+        [Tooltip("Palettes that start playing when the component is enabled.")]
         public List<AmbiencePalette> startPalettes = new List<AmbiencePalette>();
+        [Tooltip("Groups of points that layers can spawn near, each with its own tag.")]
         public List<AmbiencePointSet> pointSets = new List<AmbiencePointSet>();
+        [Tooltip("Physics layers that the placement ray of layers can hit.")]
         public LayerMask traceMask = ~0;
         [Range(0f, 1f)] public float spatialBlend = 1f;
 

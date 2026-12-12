@@ -17,14 +17,16 @@ namespace Ages.Ability
     /// <summary>A GameObject that has attributes, effects and abilities.</summary>
     [DefaultExecutionOrder(-100)]
     [DisallowMultipleComponent]
-    [AddComponentMenu("AGES/Abilities/Ability Actor")]
+    [AddComponentMenu("AGES/Ability/Ability Actor")]
     [Icon("Packages/com.twest.ages.ability/Editor/Icons/AbilityActor.png")]
     public sealed class AbilityActor : MonoBehaviour
     {
         [Serializable]
         public sealed class StartAbility
         {
+            [Tooltip("Ability definition granted to this actor at start.")]
             public AbilityDefinition ability;
+            [Tooltip("Level the ability is granted at; scalable values are evaluated against it.")]
             public float level = 1;
             [Tooltip("Input id the ability answers to; -1 for none.")] public int inputId = -1;
 #if AGES_INPUTSYSTEM
@@ -33,10 +35,15 @@ namespace Ages.Ability
         }
 
         [Tooltip("World to live in; the scene's Ability World if empty.")] public AbilityWorldHost host;
+        [Tooltip("Attribute schema that defines which attributes this actor has and their limits.")]
         public AttributeSchema schema;
+        [Tooltip("Level this actor starts at; scalable values are evaluated against it.")]
         public float level = 1;
+        [Tooltip("Abilities granted to this actor when it registers with the world.")]
         public List<StartAbility> abilities = new List<StartAbility>();
+        [Tooltip("Effects applied to this actor once, when it registers with the world.")]
         public List<EffectDefinition> startupEffects = new List<EffectDefinition>();
+        [Tooltip("Gameplay tags the actor starts with.")]
         public TagContainer initialTags = new TagContainer();
         [Tooltip("Where cues without a position appear; this transform if empty.")] public Transform cueAnchor;
 

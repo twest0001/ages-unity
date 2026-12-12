@@ -9,11 +9,17 @@ namespace Ages.Audiograph
     [Serializable]
     public struct GraphVertex
     {
+        [Tooltip("Name of the graph input or output, used to set or read it from code.")]
         public string name;
+        [Tooltip("Numeric code for the vertex value type, as compiled by the importer.")]
         public int type;           // AGES_AG_TYPE_*
+        [Tooltip("Identifier of the enum this vertex uses, when it is an enum input.")]
         public uint enumId;
+        [Tooltip("Numeric code for the role of the vertex, as compiled by the importer.")]
         public uint role;          // AGES_AG_ROLE_*
+        [Tooltip("Flag bits describing the vertex, as compiled by the importer.")]
         public uint flags;         // AGES_AG_VERTEX_*
+        [Tooltip("Default value of the input, stored as raw bits.")]
         public long defaultBits;
     }
 
@@ -26,13 +32,21 @@ namespace Ages.Audiograph
     [Icon("Packages/com.twest.ages.audiograph/Editor/Icons/AudioGraph.png")]
     public sealed class AgesAudioGraph : ScriptableObject
     {
+        [Tooltip("Compiled graph data registered with the audio library; written by the importer.")]
         [SerializeField] byte[] blob = Array.Empty<byte>();
+        [Tooltip("Identifier of the compiled graph; written by the importer.")]
         [SerializeField] long graphId;
+        [Tooltip("Inputs the graph exposes; written by the importer.")]
         [SerializeField] GraphVertex[] inputs = Array.Empty<GraphVertex>();
+        [Tooltip("Outputs the graph exposes; written by the importer.")]
         [SerializeField] GraphVertex[] outputs = Array.Empty<GraphVertex>();
+        [Tooltip("Number of audio channels the graph renders.")]
         [SerializeField] int channels;
+        [Tooltip("Speaker layout of the rendered audio.")]
         [SerializeField] int layout;
+        [Tooltip("Whether the graph plays once and stops instead of running until stopped.")]
         [SerializeField] bool oneShot;
+        [Tooltip("Audio buffers embedded in the graph, such as samples it plays back.")]
         [SerializeField] AgesAudioBuffer[] buffers = Array.Empty<AgesAudioBuffer>();
 
         public byte[] Blob => blob;

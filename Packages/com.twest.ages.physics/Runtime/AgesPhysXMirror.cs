@@ -17,6 +17,7 @@ namespace Ages.Physics
     public sealed class AgesPhysXMirror : MonoBehaviour
     {
         [Tooltip("Unity layers whose colliders are mirrored.")] public LayerMask layers = ~0;
+        [Tooltip("Mirror the colliders as soon as the scene starts.")]
         public bool mirrorOnStart = true;
         [Tooltip("Mirror trigger colliders as AGES probes.")] public bool mirrorTriggers;
         [Tooltip("Follow colliders of kinematic PhysX Rigidbodies as AGES kinematic bodies.")] public bool followKinematics = true;

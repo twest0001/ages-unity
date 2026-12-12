@@ -8,6 +8,7 @@ namespace Ages.Nav
     /// tiles it leaves and enters.
     /// </summary>
     [AddComponentMenu("AGES/Navigation/Nav Obstacle")]
+    [UnityEngine.Icon("Packages/com.twest.ages.nav/Editor/Icons/AgesNavComponent.png")]
     public sealed class NavObstacle : NavVolume
     {
         public NavSurface surface;

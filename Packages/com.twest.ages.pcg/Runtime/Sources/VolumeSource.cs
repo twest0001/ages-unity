@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Ages.Pcg
 {
     /// <summary>An oriented box: an area to include or to cut out.</summary>
-    [AddComponentMenu("AGES/Procedural/Volume Source")]
+    [AddComponentMenu("AGES/Procedural Graph/Volume Source")]
     [UnityEngine.Icon("Packages/com.twest.ages.pcg/Editor/Icons/VolumeSource.png")]
     public sealed unsafe class VolumeSource : ProceduralSource
     {

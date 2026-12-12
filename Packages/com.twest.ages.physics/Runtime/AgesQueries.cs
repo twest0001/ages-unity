@@ -17,13 +17,18 @@ namespace Ages.Physics
     [Serializable]
     public struct AgesQueryFilter
     {
+        [Tooltip("Filter by the collision channel below instead of by the object channels.")]
         public bool useChannel;
         [Range(0, 63)] public int channel;
         /// <summary>Object channels to leave out (without UseChannel).</summary>
+        [Tooltip("Object channels to leave out (without UseChannel).")]
         public ulong excludeChannels;
+        [Tooltip("Body that the query ignores.")]
         public AgesBody ignoreBody;
+        [Tooltip("Include trigger shapes in the results.")]
         public bool includeTriggers;
         /// <summary>Hit mesh triangles from behind too.</summary>
+        [Tooltip("Hit mesh triangles from behind too.")]
         public bool backFaces;
 
         public static AgesQueryFilter Everything => default;

@@ -7,20 +7,25 @@ namespace Ages.Cameras
 {
     /// <summary>What a camera follows: one "context" of a brain, with its pivot, tags, targets and camera set.</summary>
     [AddComponentMenu("AGES/Camera/Camera Subject")]
+    [UnityEngine.Icon("Packages/com.twest.ages.camera/Editor/Icons/AgesCameraComponent.png")]
     public sealed class AgesCameraSubject : MonoBehaviour
     {
         [Serializable]
         public struct Target
         {
+            [Tooltip("Transform that framing nodes keep in view.")]
             public Transform transform;
             [Tooltip("metres")] public float radius;
+            [Tooltip("Relative importance of this target when several are framed; higher pulls the framing closer.")]
             public float weight;
         }
 
+        [Tooltip("Camera brain this subject feeds.")]
         public AgesCameraBrain brain;
+        [Tooltip("Camera set that defines the rigs and rules for this subject.")]
         public AgesCameraSet set;
         [Tooltip("The highest priority enabled subject of a brain wins")] public int priority;
-        [Tooltip("metres, local to this transform")] public Vector3 pivotOffset = new Vector3(0f, 1.5f, 0f);
+        [Tooltip("meters, local to this transform")] public Vector3 pivotOffset = new Vector3(0f, 1.5f, 0f);
         [Tooltip("At most 4")] public List<string> tags = new List<string>();
         [Tooltip("Framing targets, at most 8; none = the pivot")] public List<Target> targets = new List<Target>();
 

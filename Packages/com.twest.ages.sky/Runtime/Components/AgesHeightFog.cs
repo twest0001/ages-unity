@@ -15,7 +15,7 @@ namespace Ages.Sky.Components
     {
         public SkyHeightFogSettings settings = new SkyHeightFogSettings();
 
-        [Tooltip("Optional cubemap that colours the fog by view direction.")]
+        [Tooltip("Optional cubemap that colors the fog by view direction.")]
         public Cubemap inscatteringCubemap;
 
         protected override bool LoadDefaults() => SkySystem.Defaults(settings);

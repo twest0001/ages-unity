@@ -2,7 +2,7 @@
 
 What `docs/EDITOR-UX.md` asks for beyond this page is not built yet. Built and tested state: [`docs/STATUS.md`](../../STATUS.md).
 
-## Assets (`Create > AGES > Animation`)
+## Assets (`Create > AGES > Animation Core`)
 
 | Asset | What you set | Cook needs |
 |---|---|---|

@@ -17,7 +17,7 @@ namespace Ages.Sky.Components
         [Tooltip("0 = sun, 1 = moon or a second sun.")]
         [Range(0, 1)] public int index;
 
-        [Tooltip("Set the light's colour and intensity from the atmosphere.")]
+        [Tooltip("Set the light's color and intensity from the atmosphere.")]
         public bool driveLight = true;
 
         public SkyLightSettings settings = new SkyLightSettings();

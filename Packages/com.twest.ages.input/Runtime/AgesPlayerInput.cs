@@ -42,26 +42,33 @@ namespace Ages.InputMapping
     [Serializable]
     public class InputActionBinding
     {
+        [Tooltip("Action whose events call the handlers below.")]
         public AgesInputAction action;
+        [Tooltip("Which phase of the action calls the handlers: started, ongoing, triggered, canceled or completed.")]
         public InputPhase phase = InputPhase.Triggered;
+        [Tooltip("Handlers called with the action's context when the chosen phase happens.")]
         public InputActionUnityEvent onEvent = new InputActionUnityEvent();
     }
 
     [Serializable]
     public struct InputContextEntry
     {
+        [Tooltip("Mapping context to add to the player.")]
         public AgesInputContext context;
+        [Tooltip("Contexts with a higher priority get the keys first.")]
         public int priority;
     }
 
     /// <summary>One local player: mapping contexts, devices, action events and key remapping.</summary>
-    [AddComponentMenu("AGES/Input/Input Player")]
+    [AddComponentMenu("AGES/Input Mapping/Input Player")]
     [DisallowMultipleComponent]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.input/Editor/Icons/AgesInputComponent.png")]
     public sealed unsafe class AgesPlayerInput : MonoBehaviour
     {
         [Tooltip("Contexts added when the player is created")]
         [SerializeField] List<InputContextEntry> contexts = new List<InputContextEntry>();
+        [Tooltip("Actions whose events are forwarded to UnityEvents.")]
         [SerializeField] List<InputActionBinding> bindings = new List<InputActionBinding>();
         [Tooltip("Camera whose field of view the FOV scaling modifier uses; empty = 80 degrees")]
         public Camera fovCamera;

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Ages.Pcg
 {
     /// <summary>A table of named values (one row), such as a biome definition.</summary>
-    [AddComponentMenu("AGES/Procedural/Parameter Set Source")]
+    [AddComponentMenu("AGES/Procedural Graph/Parameter Set Source")]
     [UnityEngine.Icon("Packages/com.twest.ages.pcg/Editor/Icons/ParameterSetSource.png")]
     public sealed unsafe class ParameterSetSource : ProceduralSource
     {
@@ -16,10 +16,15 @@ namespace Ages.Pcg
         [Serializable]
         public struct Entry
         {
+            [Tooltip("Name of the value.")]
             public string name;
+            [Tooltip("Type of the value: float, int, bool, vector, or text.")]
             public ValueType type;
+            [Tooltip("Value used for float, int, and bool types.")]
             public float number;
+            [Tooltip("Value used for the vector type.")]
             public Vector3 vector;
+            [Tooltip("Value used for the text type.")]
             public string text;
         }
 

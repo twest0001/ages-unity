@@ -6,6 +6,7 @@ namespace Ages.Hair
     /// <summary>Simulation parameters of a groom. Defaults match ages_hair's default_params.</summary>
     [CreateAssetMenu(menuName = "AGES/Hair/Physics", fileName = "HairPhysics")]
     [Ages.EditorKit.AgesDefaultAsset("Hair")]
+    [UnityEngine.Icon("Packages/com.twest.ages.hair/Editor/Icons/AgesHairAsset.png")]
     public sealed class AgesHairPhysics : ScriptableObject
     {
         [Tooltip("Off: strands follow the skinned rest shape.")]
@@ -15,8 +16,10 @@ namespace Ages.Hair
         [Range(1, 64)] public int iterations = 5;
 
         [Header("External forces")]
+        [Tooltip("Gravity acceleration in meters per second squared.")]
         public Vector3 gravity = new Vector3(0f, -9.81f, 0f);
         [Range(0f, 1f)] public float airDrag = 0.1f;
+        [Tooltip("Air velocity in meters per second; strands are pushed toward it.")]
         public Vector3 airVelocity;
         [Range(0f, 1f)] public float linearVelocityScale = 1f;
         [Range(0f, 1f)] public float angularVelocityScale = 1f;
@@ -36,9 +39,13 @@ namespace Ages.Hair
         [Range(0f, 1f)] public float kineticFriction = 0.1f;
 
         [Header("Along the strand, root to tip")]
+        [Tooltip("Bend stiffness multiplier from root (left) to tip (right); lower is floppier.")]
         public AnimationCurve bendScale = AnimationCurve.Constant(0f, 1f, 1f);
+        [Tooltip("Stretch stiffness multiplier from root (left) to tip (right); lower stretches more.")]
         public AnimationCurve stretchScale = AnimationCurve.Constant(0f, 1f, 1f);
+        [Tooltip("Collision radius multiplier from root (left) to tip (right).")]
         public AnimationCurve radiusScale = AnimationCurve.Linear(0f, 1f, 1f, 0.1f);
+        [Tooltip("Strand thickness multiplier from root (left) to tip (right).")]
         public AnimationCurve thicknessScale = AnimationCurve.Constant(0f, 1f, 1f);
 
         /// <summary>Overwrites the mapped fields of a block filled by the library.</summary>

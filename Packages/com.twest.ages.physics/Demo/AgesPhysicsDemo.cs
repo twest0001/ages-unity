@@ -16,6 +16,7 @@ namespace Ages.Physics.Demo
     [Icon("Packages/com.twest.ages.physics/Editor/Icons/World.png")]
     public sealed class AgesPhysicsDemo : MonoBehaviour
     {
+        [Tooltip("Which demo scene to build when the component starts.")]
         public AgesDemoScenario scenario;
         [Range(10, 2000)] public int bodyCount = 1000;
         [Tooltip("Stacking: when the first ball is thrown, at the pyramid; one for the tower follows 3 s later (0 = never).")]
@@ -39,6 +40,7 @@ namespace Ages.Physics.Demo
         public TerrainData Terrain { get; private set; }
         /// <summary>Joint demo: chain links from the anchor down.</summary>
         public readonly List<AgesBody> Chain = new List<AgesBody>();
+        [Tooltip("Joints the joint demo builds, one for each kind of joint.")]
         public AgesJoint LimitHinge, MotorHinge, Slider, Cone, Breakable;
         public string SwapText { get; private set; }
         public int RayHits { get; private set; }

@@ -31,7 +31,7 @@ namespace Ages.Pcg.Tests
     public static partial class Validators
     {
         const string Temp = "Assets/AgesPcgEditorTests";
-        const string ForestMenu = "Tools/AGES/Procedural/Build Forest Graph";
+        const string ForestMenu = "Tools/AGES/Procedural Graph/Build Forest Graph";
         const string ForestAsset = "Assets/AgesPcgSample/Forest.procgraph";
 
         public static void RunAllEditor() => Batch(NodesGeneratedCheck, GraphRoundtripCheck, ImportCheck, CookEquivalenceCheck,

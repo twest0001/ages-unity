@@ -15,6 +15,7 @@ namespace Ages.Envq
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesQueryVolumeSet : MonoBehaviour
     {
+        [Tooltip("Name that volume tests use to find this set; colliders on this object and its children belong to it.")]
         public string setName = "Volumes";
 
         static readonly List<AgesQueryVolumeSet> s_All = new List<AgesQueryVolumeSet>();

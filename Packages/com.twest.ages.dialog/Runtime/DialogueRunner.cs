@@ -59,9 +59,11 @@ namespace Ages.Dialog
     {
         const int MaxCallsPerPump = 1000; // stops tasks that finish at once from looping for ever
 
+        [Tooltip("Dialogue asset this runner plays.")]
         public DialogueAsset asset;
         [Tooltip("Entry point used by Start Dialogue when none is given.")]
         public string entry = "start";
+        [Tooltip("Start the entry point automatically when the scene starts.")]
         public bool startOnStart;
         [Tooltip("Drives random branch order.")]
         public int seed = 1;

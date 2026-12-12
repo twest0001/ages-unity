@@ -40,12 +40,24 @@ namespace Ages.Envq.EditorTools
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var listener = (AgesPerception)target;
-            if (listener.settings == null) yield return AgesIssue.Error("Assign Sense Settings: without them it senses nothing.", listener).WithAssignOrCreateAsset<AgesSenseSettings>(listener, "settings");
+            if (listener.settings == null) yield return AgesIssue.Warning("Assign Sense Settings: without them it senses nothing.", listener).WithAssignOrCreateAsset<AgesSenseSettings>(listener, "settings");
         }
     }
 
     [CustomEditor(typeof(AgesNoiseEmitter)), CanEditMultipleObjects]
-    public sealed class NoiseEmitterInspector : AgesInspector { }
+    public sealed class NoiseEmitterInspector : AgesInspector
+    {
+        void OnSceneGUI()
+        {
+            var t = (AgesNoiseEmitter)target;
+            if (t.maxRange <= 0f) return;
+            Handles.color = new Color(0.3f, 0.9f, 0.5f, 0.9f);
+            EditorGUI.BeginChangeCheck();
+            float value = Handles.RadiusHandle(Quaternion.identity, t.transform.position, t.maxRange);
+            if (EditorGUI.EndChangeCheck())
+                AgesUndo.Modify(t, "Change Noise Range", () => t.maxRange = Mathf.Max(0f, value));
+        }
+    }
 
     [CustomEditor(typeof(AgesQueryVolumeSet)), CanEditMultipleObjects]
     public sealed class QueryVolumeSetInspector : AgesInspector

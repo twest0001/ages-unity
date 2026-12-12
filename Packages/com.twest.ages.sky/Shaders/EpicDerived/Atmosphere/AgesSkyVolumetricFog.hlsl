@@ -69,7 +69,8 @@
 
 // Camera-relative position of a point in froxel `cell` (`offset` 0..1 within
 // it), without temporal-AA jitter.
-float3 AgesSkyFroxelPosition(uint3 cell, float3 offset, out float viewDepth)
+// Returns through ages_result so the function has one return.
+void AgesSkyFroxelPositionBody(uint3 cell, float3 offset, out float viewDepth, inout float3 ages_result)
 {
     float2 uv = (float2(cell.xy) + offset.xy) * float(AgesSky.volumetric_fog.view_grid.w) * AgesSky.view.viewport.zw;
     float slice = max(float(cell.z) + offset.z, 0.0); // AGES-AXIS-OK: froxel depth axis
@@ -78,9 +79,16 @@ float3 AgesSkyFroxelPosition(uint3 cell, float3 offset, out float viewDepth)
     float3 onNearPlane = AgesSkyPositionFromDepth(uv, AgesSkyNearRawDepth(), AgesSky.view.clip_to_cr_unjittered);
     if (AgesSkyIsOrthographic())
     {
-        return onNearPlane + AgesSky.view.view_forward.xyz * (viewDepth - AgesSkyViewDepth(onNearPlane));
+        { ages_result = onNearPlane + AgesSky.view.view_forward.xyz * (viewDepth - AgesSkyViewDepth(onNearPlane)); return; }
     }
-    return onNearPlane * (viewDepth / AgesSkyViewDepth(onNearPlane));
+    { ages_result = onNearPlane * (viewDepth / AgesSkyViewDepth(onNearPlane)); return; }
+}
+
+float3 AgesSkyFroxelPosition(uint3 cell, float3 offset, out float viewDepth)
+{
+    float3 ages_result = (float3)0;
+    AgesSkyFroxelPositionBody(cell, offset, viewDepth, ages_result);
+    return ages_result;
 }
 
 float AgesSkyRawDepthFromClip(float4 clip)
@@ -260,19 +268,27 @@ float3 AgesSkyFogLocalLighting(uint3 cell, float3 offset, float3 positionCR, flo
 // ---- temporal history -----------------------------------------------------------
 
 // Where a position was in last frame's volume.
-float3 AgesSkyFogHistoryUv(float3 positionCR, out bool inFront)
+// Returns through ages_result so the function has one return.
+void AgesSkyFogHistoryUvBody(float3 positionCR, out bool inFront, inout float3 ages_result)
 {
     float4 clip = mul(AgesSky.view.prev_cr_to_clip_unjittered, float4(positionCR, 1.0));
     inFront = clip.w > 0.0;
     if (!inFront)
     {
-        return 0.0;
+        { ages_result = 0.0; return; }
     }
     float depth = AgesSkyIsOrthographic() ? AgesSkyViewDepth(positionCR) : clip.w;
     float2 uv = AgesSkyNdcToUv(clip.xy / clip.w) * AgesSky.view.viewport.xy * AgesSky.volumetric_fog.sv_pos_to_volume_uv.xy;
     float slice = AgesSkyZSliceFromDepth(AgesSky.volumetric_fog.grid_z_params.xyz, depth);
     float slices = float(AgesSky.volumetric_fog.resource_grid.z); // AGES-AXIS-OK: froxel depth slice count
-    return float3(uv, slice / slices);
+    { ages_result = float3(uv, slice / slices); return; }
+}
+
+float3 AgesSkyFogHistoryUv(float3 positionCR, out bool inFront)
+{
+    float3 ages_result = (float3)0;
+    AgesSkyFogHistoryUvBody(positionCR, inFront, ages_result);
+    return ages_result;
 }
 
 float AgesSkyFogPrevColumnDepth(int2 column)
@@ -282,7 +298,8 @@ float AgesSkyFogPrevColumnDepth(int2 column)
 }
 
 // Moves the history lookup off columns whose froxel was hidden last frame.
-float2 AgesSkyFogFixupHistoryUv(float2 uv, float prevCellRawDepth, out bool valid)
+// Returns through ages_result so the function has one return.
+void AgesSkyFogFixupHistoryUvBody(float2 uv, float prevCellRawDepth, out bool valid, inout float2 ages_result)
 {
     float2 size = float2(AgesSky.volumetric_fog.resource_grid.xy);
     float2 texel = uv * size;
@@ -296,17 +313,24 @@ float2 AgesSkyFogFixupHistoryUv(float2 uv, float prevCellRawDepth, out bool vali
     bool s11 = AgesSkyIsCloserRawDepth(prevCellRawDepth, AgesSkyFogPrevColumnDepth(corner + int2(1, 1)));
 
     valid = true;
-    if (s00 && s10 && s01 && s11) return uv;
-    if (s00 && s10) return (float2(corner) + float2(offset.x, 0.5)) / size;
-    if (s01 && s11) return (float2(corner) + float2(offset.x, 1.5)) / size;
-    if (s00 && s01) return (float2(corner) + float2(0.5, offset.y)) / size;
-    if (s10 && s11) return (float2(corner) + float2(1.5, offset.y)) / size;
-    if (s01) return (float2(corner) + float2(0.5, 1.5)) / size;
-    if (s11) return (float2(corner) + float2(1.5, 1.5)) / size;
-    if (s00) return (float2(corner) + float2(0.5, 0.5)) / size;
-    if (s10) return (float2(corner) + float2(1.5, 0.5)) / size;
+    if (s00 && s10 && s01 && s11) { ages_result = uv; return; }
+    if (s00 && s10) { ages_result = (float2(corner) + float2(offset.x, 0.5)) / size; return; }
+    if (s01 && s11) { ages_result = (float2(corner) + float2(offset.x, 1.5)) / size; return; }
+    if (s00 && s01) { ages_result = (float2(corner) + float2(0.5, offset.y)) / size; return; }
+    if (s10 && s11) { ages_result = (float2(corner) + float2(1.5, offset.y)) / size; return; }
+    if (s01) { ages_result = (float2(corner) + float2(0.5, 1.5)) / size; return; }
+    if (s11) { ages_result = (float2(corner) + float2(1.5, 1.5)) / size; return; }
+    if (s00) { ages_result = (float2(corner) + float2(0.5, 0.5)) / size; return; }
+    if (s10) { ages_result = (float2(corner) + float2(1.5, 0.5)) / size; return; }
     valid = false;
-    return uv;
+    { ages_result = uv; return; }
+}
+
+float2 AgesSkyFogFixupHistoryUv(float2 uv, float prevCellRawDepth, out bool valid)
+{
+    float2 ages_result = (float2)0;
+    AgesSkyFogFixupHistoryUvBody(uv, prevCellRawDepth, valid, ages_result);
+    return ages_result;
 }
 
 // ---- light scattering -----------------------------------------------------------

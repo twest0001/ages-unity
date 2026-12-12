@@ -8,14 +8,16 @@ using UnityEngine;
 namespace Ages.Ability
 {
     /// <summary>Named curves over level. Row names are unique across every table in a project.</summary>
-    [CreateAssetMenu(menuName = "AGES/Abilities/Curve Table")]
+    [CreateAssetMenu(menuName = "AGES/Ability/Curve Table")]
     [Icon("Packages/com.twest.ages.ability/Editor/Icons/CurveTable.png")]
     public sealed class CurveTable : AbilityAsset
     {
         [Serializable]
         public struct Row
         {
+            [Tooltip("Row name that effects use to look up this curve.")]
             public string name;
+            [Tooltip("Curve that maps an input, such as level, to an output value.")]
             public AnimationCurve curve;
         }
 

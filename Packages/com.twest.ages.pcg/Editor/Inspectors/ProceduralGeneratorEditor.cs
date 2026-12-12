@@ -271,7 +271,7 @@ namespace Ages.Pcg.Editor
                 yield return AgesIssue.Error("The graph has errors; the nodes concerned do nothing.", g.graph)
                     .WithFix("Open Graph", () => GraphSummary.Open(g.graph));
             if (g.partitioned && g.gridSize != 0 && (g.gridSize < 0 || !Mathf.IsPowerOfTwo(g.gridSize)))
-                yield return AgesIssue.Error("Cell size must be a power of two in metres, or 0 for the graph's default.", g)
+                yield return AgesIssue.Error("Cell size must be a power of two in meters, or 0 for the graph's default.", g)
                     .WithFix("Round", () => AgesUndo.Modify(g, "Round cell size",
                         () => g.gridSize = Mathf.NextPowerOfTwo(Mathf.Max(1, g.gridSize))));
             var stale = g.overrides.Where(o => g.graph.parameters.All(p => p.name != o.name)).Select(o => o.name).ToList();

@@ -10,17 +10,29 @@ namespace Ages.Cloth
     [Serializable]
     public sealed class ClothOverrides
     {
+        [Tooltip("Replace the settings asset's gravity scale with the value below for this instance.")]
         public bool overrideGravityScale;
+        [Tooltip("Multiplier on the scene's gravity; 1 is normal, 0 is weightless.")]
         public float gravityScale = 1;
+        [Tooltip("Replace the settings asset's damping with the value below for this instance.")]
         public bool overrideDamping;
+        [Tooltip("Damping of every particle's velocity, 0 to 1; higher makes the cloth settle faster.")]
         [Range(0, 1)] public float damping = 0.01f;
+        [Tooltip("Replace the settings asset's friction with the value below for this instance.")]
         public bool overrideFriction;
+        [Tooltip("Friction against collision shapes; 0 slides freely, higher grips more.")]
         [Min(0)] public float friction = 0.8f;
+        [Tooltip("Replace the settings asset's collision thickness with the value below for this instance.")]
         public bool overrideThickness;
+        [Tooltip("Collision thickness in meters; larger keeps the cloth further from colliders.")]
         [Min(0), AgesUnit("m")] public float collisionThickness = 0.01f;
+        [Tooltip("Replace the settings asset's air drag with the value below for this instance.")]
         public bool overrideDrag;
+        [Tooltip("Air drag, 0 to 1; higher makes wind push the cloth harder and slows it in still air.")]
         [Range(0, 1)] public float drag = 0.07f;
+        [Tooltip("Replace the settings asset's aerodynamic lift with the value below for this instance.")]
         public bool overrideLift;
+        [Tooltip("Aerodynamic lift, 0 to 1; higher makes moving air lift the cloth more.")]
         [Range(0, 1)] public float lift = 0.05f;
 
         public bool Any => overrideGravityScale || overrideDamping || overrideFriction || overrideThickness || overrideDrag || overrideLift;
@@ -48,9 +60,11 @@ namespace Ages.Cloth
     [HelpURL("Packages/com.twest.ages.cloth/Documentation~/index.md")]
     public sealed class AgesCloth : MonoBehaviour
     {
+        [Tooltip("Cooked cloth asset this component simulates.")]
         public AgesClothAsset asset;
         [Tooltip("Empty: the asset's default settings.")]
         public AgesClothSettings settings;
+        [Tooltip("Per-instance values that replace chosen settings from the settings asset.")]
         public ClothOverrides overrides = new ClothOverrides();
         [Tooltip("Collision shapes this cloth uses.")]
         public List<AgesClothShape> shapes = new List<AgesClothShape>();
@@ -70,6 +84,7 @@ namespace Ages.Cloth
         public bool resetAfterTeleport;
         [Tooltip("PhysX layers whose sphere, capsule, box and convex colliders the cloth collides with.")]
         public LayerMask worldCollision;
+        [Tooltip("Extra distance in meters around the cloth searched for world colliders; larger finds more but costs more.")]
         [Min(0), AgesUnit("m")] public float worldQueryPadding = 0.2f;
         [Tooltip("Keep simulating while no camera sees the cloth.")]
         public bool updateWhenOffscreen = true;

@@ -54,7 +54,7 @@ namespace Ages.Cine.Editor
         {
             if (!player.sequence)
             {
-                yield return AgesIssue.Error("Assign a Cinematic Sequence.", player).WithAssignOrCreateAsset<CinematicSequence>(player, "sequence");
+                yield return AgesIssue.Warning("Assign a Cinematic Sequence.", player).WithAssignOrCreateAsset<CinematicSequence>(player, "sequence");
                 yield break;
             }
             foreach (var binding in player.sequence.bindings)

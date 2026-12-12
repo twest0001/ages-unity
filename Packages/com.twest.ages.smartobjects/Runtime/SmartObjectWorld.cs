@@ -17,6 +17,7 @@ namespace Ages.SmartObjects
     [Icon("Packages/com.twest.ages.smartobjects/Editor/Icons/SmartObjectWorld.png")]
     public sealed unsafe class SmartObjectWorld : MonoBehaviour
     {
+        [Tooltip("Tag registry that maps tag names to ids for this world.")]
         public TagRegistry tagRegistry;
         [Min(0.1f)] public float cellSize = 4f;
 

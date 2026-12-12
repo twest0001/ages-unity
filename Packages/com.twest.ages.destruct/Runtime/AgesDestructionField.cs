@@ -5,11 +5,14 @@ namespace Ages.Destruct
 {
     /// <summary>A radial blast: strain that breaks, then an impulse on what came loose.</summary>
     [AddComponentMenu("AGES/Destruction/AGES Destruction Field")]
+    [UnityEngine.Icon("Packages/com.twest.ages.destruct/Editor/Icons/AgesDestructComponent.png")]
     public sealed class AgesDestructionField : MonoBehaviour
     {
+        [Tooltip("Distance in meters from the center within which the blast has an effect.")]
         [Min(0)] public float radius = 3;
-        [Min(0), Tooltip("Strain at the centre, N·s.")] public float strain = 100000;
-        [Tooltip("Impulse at the centre, N·s. 0: none.")] public float impulse = 50;
+        [Min(0), Tooltip("Strain at the center, N·s.")] public float strain = 100000;
+        [Tooltip("Impulse at the center, N·s. 0: none.")] public float impulse = 50;
+        [Tooltip("Trigger the blast automatically when the object is enabled in play mode.")]
         public bool fireOnEnable;
 
         void OnEnable()

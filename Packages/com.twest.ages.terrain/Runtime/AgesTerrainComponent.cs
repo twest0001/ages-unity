@@ -13,18 +13,28 @@ namespace Ages.Terrain
     /// </summary>
     [ExecuteAlways, DisallowMultipleComponent]
     [AddComponentMenu("AGES/Terrain/Terrain")]
+    [UnityEngine.Icon("Packages/com.twest.ages.terrain/Editor/Icons/AgesTerrainComponent.png")]
     public sealed unsafe class AgesTerrainComponent : MonoBehaviour
     {
+        [Tooltip("Terrain asset this component draws and edits.")]
         [SerializeField] AgesTerrainAsset asset;
+        [Tooltip("Shader used to draw the terrain.")]
         [SerializeField] Shader shader;
         [Header("Level of detail")]
+        [Tooltip("Screen size, as a fraction of the view, at which the most detailed level of detail is still used.")]
         public float lod0ScreenSize = 0.5f;
+        [Tooltip("How the first level of detail spreads over distance; higher keeps it longer.")]
         public float lod0Distribution = 1.25f;
+        [Tooltip("How the other levels of detail spread over distance; higher keeps each one longer.")]
         public float lodDistribution = 3f;
+        [Tooltip("Size of the blend zone between detail levels, 0.01 to 1; larger blends over a longer distance.")]
         [Range(0.01f, 1f)] public float lodBlendRange = 0.1f;
+        [Tooltip("Level of detail to use everywhere; -1 chooses by distance.")]
         public int forcedLod = -1;
+        [Tooltip("Multiplier on the distances at which levels of detail change; above 1 keeps detail further away.")]
         public float lodDistanceScale = 1f;
         [Header("Rendering")]
+        [Tooltip("Let the terrain cast shadows.")]
         public bool castShadows = true;
 
         AgesTerrainInst _inst;

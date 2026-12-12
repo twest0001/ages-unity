@@ -9,8 +9,11 @@ namespace Ages.Custom
     [Serializable]
     public struct CustomParameterValue
     {
+        [Tooltip("Name of the model parameter this value overrides.")]
         public string name;
+        [Tooltip("Integer value, used for integer, option, and bool parameters.")]
         public int i;
+        [Tooltip("Vector value, used for float, vector, and color parameters.")]
         public Vector4 v;
     }
 
@@ -20,13 +23,17 @@ namespace Ages.Custom
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // the shared fallback material and texture cache live as long as the library
     [ExecuteAlways]
-    [AddComponentMenu("AGES/Characters/Custom Character")]
+    [AddComponentMenu("AGES/Custom Characters/Custom Character")]
+    [UnityEngine.Icon("Packages/com.twest.ages.custom/Editor/Icons/AgesCustomComponent.png")]
     public sealed class CustomCharacter : MonoBehaviour
     {
+        [Tooltip("Compiled character model this component builds meshes and textures from.")]
         [SerializeField] CustomCharacterModel m_Model;
+        [Tooltip("Index of the model state that is built.")]
         [SerializeField] int m_State;
         [SerializeField, Tooltip("Most detailed LOD to build.")] int m_FirstLod;
         [SerializeField, Tooltip("Drop this many of the largest mips of every texture.")] int m_MipsToSkip;
+        [Tooltip("Parameter values that differ from the model's defaults.")]
         [SerializeField] List<CustomParameterValue> m_Values = new List<CustomParameterValue>();
 
         GameObject m_Root;

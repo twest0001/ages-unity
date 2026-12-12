@@ -75,21 +75,35 @@ namespace Ages.Gi
     [System.Serializable]
     public sealed class AgesGiRenderSettings
     {
+        [Tooltip("Brightness multiplier on the indirect light; 1 is unchanged, 0 turns it off.")]
         [Min(0)] public float intensity = 1;
+        [Tooltip("Length in meters of the short rays traced from each pixel; longer rays catch farther occluders.")]
         [Min(0)] public float shortRayDistance = 4;
+        [Tooltip("How far in meters the screen-space trace searches before falling back to the caches.")]
         [Min(0)] public float screenTraceDistance = 3;
+        [Tooltip("Steps per screen-space trace; more steps are more accurate but slower.")]
         [Range(8, 128)] public int screenTraceSteps = 48;
+        [Tooltip("Assumed thickness in meters of surfaces in the screen-space trace; larger hits more but can leak.")]
         [Min(0)] public float screenTraceThickness = 0.02f;
+        [Tooltip("How far in meters rays traced from radiance probes can travel.")]
         [Min(0)] public float probeRayDistance = 100;
+        [Tooltip("How much the radiance cache fills in where the other traces miss, 0 to 1.")]
         [Range(0, 1)] public float probeBlend = 0.1f;
+        [Tooltip("Distance in meters within which surface cache lighting uses shadows.")]
         [Min(0)] public float surfaceShadowDistance = 100;
+        [Tooltip("How far in meters rays traced from surface cache cards can travel.")]
         [Min(0)] public float surfaceRayDistance = 30;
+        [Tooltip("Number of frames the surface cache lighting is averaged over; higher is smoother but lags.")]
         [Range(1, 64)] public int surfaceHistory = 4;
+        [Tooltip("Number of frames the screen-space result is averaged over; higher is smoother but lags.")]
         [Range(1, 64)] public int screenHistory = 10;
+        [Tooltip("Size in meters of the grid cells used to look up surface cache cards.")]
         [Min(0.1f)] public float cardGridCell = 4;
         [Tooltip("Deferred only. URP's own environment reflections should be turned down.")]
         public bool reflections = false;
+        [Tooltip("Surfaces rougher than this, 0 to 1, get no reflections from this system.")]
         [Range(0, 1)] public float reflectionMaxRoughness = 0.4f;
+        [Tooltip("Number of frames reflections are averaged over; higher is smoother but lags.")]
         [Range(1, 32)] public int reflectionHistory = 8;
     }
 }

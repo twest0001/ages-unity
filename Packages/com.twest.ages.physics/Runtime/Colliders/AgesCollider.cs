@@ -20,6 +20,7 @@ namespace Ages.Physics
         [Tooltip("Visible to AGES scene queries.")] public bool queryable = true;
         [Tooltip("Report contact begin and end for pairs involving this shape.")] public bool contactEvents = true;
         [Tooltip("Counts toward the body's mass and inertia.")] public bool contributesMass = true;
+        [Tooltip("Center of the shape in the local space of this object, in meters.")]
         public Vector3 center;
 
         internal PhysBody Record;

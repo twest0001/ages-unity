@@ -131,7 +131,7 @@ To work on the repository itself, clone it and open the root as a Unity 6000.7.0
 ## Quick start
 
 1. Install the two core packages, then one system from **Window > AGES > Hub > Available systems**, for example State Machines (`com.twest.ages.hsm`).
-2. Open **Tools > AGES > About** (also **Window > AGES > About**), read the disclosure and the Unreal Engine EULA, and record acceptance. Player builds are refused until you accept (switchable there).
+2. Open **Window > AGES > About** (also **Window > AGES > About**), read the disclosure and the Unreal Engine EULA, and record acceptance. Player builds are refused until you accept (switchable there).
 3. Open **Window > AGES > Hub**: it lists every installed system with its native library status and links to its windows.
 4. Try the system. For state machines: **Assets > Create > AGES > State Machines > State Machine**, then **GameObject > AGES > State Machines > State Machine Host**, and open **Window > AGES > State Machines > State Machine Debugger** in Play mode. Most package READMEs have their own quick start; where a package has a `Documentation~/` folder, the manual is there.
 
@@ -141,7 +141,7 @@ Each system is a separate native library with one exported entry point. Unity on
 
 1. Rebuild a library (see [`docs/dev/README.md`](docs/dev/README.md)). The editor notices the new file in `native/out/<preset>/`, or you run **Tools > AGES > Swap Now**.
 2. At a frame boundary the loader saves the old library's state, loads the new library, re-registers host-owned assets and restores the state.
-3. If any step fails, the old library keeps running and the console says why. **Tools > AGES > Swap History** lists swaps and can revert one.
+3. If any step fails, the old library keeps running and the console says why. **Window > AGES > Core > Swap History** lists swaps and can revert one.
 
 Hot swap is editor only: players load the libraries once. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) has the full sequence and the C ABI rules.
 
@@ -159,7 +159,7 @@ AGES is experimental: expect breaking changes and rough edges. Almost all testin
 
 ## Reporting problems
 
-Open an issue on this repository's GitHub issue tracker. Please include: Unity version, OS and GPU, the packages and versions installed, the console log, the **Tools > AGES > About** text, and steps to reproduce. For a crash, say which AGES library was loaded (**Window > AGES > Hub** shows the native library status). Pull requests are welcome for code under our own licence; changes to EULA-licensed code fall under the EULA's Modified Code terms (you grant Epic rights in what you publish), so please read them and open an issue first.
+Open an issue on this repository's GitHub issue tracker. Please include: Unity version, OS and GPU, the packages and versions installed, the console log, the **Window > AGES > About** text, and steps to reproduce. For a crash, say which AGES library was loaded (**Window > AGES > Hub** shows the native library status). Pull requests are welcome for code under our own licence; changes to EULA-licensed code fall under the EULA's Modified Code terms (you grant Epic rights in what you publish), so please read them and open an issue first.
 
 ## More documentation
 

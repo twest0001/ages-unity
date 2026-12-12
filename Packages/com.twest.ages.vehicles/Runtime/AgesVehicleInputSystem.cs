@@ -17,8 +17,11 @@ namespace Ages.Vehicles
     public sealed class AgesVehicleInputSystem : MonoBehaviour
     {
         [Tooltip("Empty: the vehicle on this GameObject.")] public AgesWheeledVehicle vehicle;
+        [Tooltip("Input below this stick deflection, 0 to 0.5, counts as zero; higher ignores more drift.")]
         [Range(0, 0.5f)] public float stickDeadZone = 0.12f;
+        [Tooltip("Read the keyboard.")]
         public bool useKeyboard = true;
+        [Tooltip("Read the gamepad.")]
         public bool useGamepad = true;
 
         void Update()

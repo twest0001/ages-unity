@@ -6,14 +6,21 @@ namespace Ages.Crowd
 {
     /// <summary>Shows a world's agents: pooled prefabs near the viewer, instanced meshes further out.</summary>
     [AddComponentMenu("AGES/Crowd/Crowd Presenter")]
+    [UnityEngine.Icon("Packages/com.twest.ages.crowd/Editor/Icons/AgesCrowdComponent.png")]
     public sealed class CrowdPresenter : MonoBehaviour
     {
+        [Tooltip("Crowd world whose agents are shown.")]
         public CrowdWorld world;
+        [Tooltip("Prefab used for agents shown at high detail.")]
         public GameObject highPrefab;
+        [Tooltip("Prefab used for agents shown at low detail.")]
         public GameObject lowPrefab;
+        [Tooltip("Mesh drawn by instancing for agents shown as instances.")]
         public Mesh instanceMesh;
+        [Tooltip("Material used to draw the instanced mesh.")]
         public Material instanceMaterial;
         [Tooltip("Where the instanced mesh sits relative to the agent's feet.")] public Vector3 instanceOffset;
+        [Tooltip("Scale of the instanced mesh in each axis.")]
         public Vector3 instanceScale = Vector3.one;
 
         struct Shown { public GameObject go; public uint representation, generation; }

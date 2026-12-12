@@ -13,6 +13,7 @@ namespace Ages.Move
     [HelpURL("Packages/com.twest.ages.move/Documentation~/index.md")]
     public sealed class AgesRootMotionRelay : MonoBehaviour
     {
+        [Tooltip("Motor that receives the Animator's root motion.")]
         public AgesCharacterMotor motor;
 
         void OnAnimatorMove()

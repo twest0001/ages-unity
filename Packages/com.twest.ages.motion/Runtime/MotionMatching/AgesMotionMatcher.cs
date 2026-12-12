@@ -11,7 +11,7 @@ namespace Ages.Motion
     /// A character animated by motion matching. Say where it should go with
     /// SetInput (velocity and facing), or hand it your own trajectory.
     /// </summary>
-    [AddComponentMenu("AGES/Animation/Motion Matcher")]
+    [AddComponentMenu("AGES/Motion/Motion Matcher")]
     [Icon("Packages/com.twest.ages.motion/Editor/Icons/AgesMotionMatcher.png")]
     public sealed unsafe class AgesMotionMatcher : AgesCharacter, IAgesClipPlayback
     {

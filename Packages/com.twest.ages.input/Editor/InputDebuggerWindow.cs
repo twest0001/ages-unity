@@ -18,7 +18,7 @@ namespace Ages.InputMapping.EditorTools
         protected override string DocsUrl => "Packages/com.twest.ages.input/README.md";
         protected override int RefreshMs => 100;
 
-        [MenuItem("Window/AGES/Input/Input Debugger")]
+        [MenuItem("Window/AGES/Input Mapping/Input Debugger")]
         [AgesTool("com.twest.ages.input", "Input Debugger", Description = "Mappings and action values of running input players")]
         public static InputDebuggerWindow Open() => GetWindow<InputDebuggerWindow>();
 

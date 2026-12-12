@@ -11,6 +11,7 @@ namespace Ages.Gameplay
     [DisallowMultipleComponent]
     [AddComponentMenu("AGES/Gameplay/Targetable")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.gplay/Editor/Icons/AgesGplayComponent.png")]
     public class AgesTargetable : MonoBehaviour
     {
         [Tooltip("Gameplay tags, matched by the class filters of a targeting preset. At most seven.")]

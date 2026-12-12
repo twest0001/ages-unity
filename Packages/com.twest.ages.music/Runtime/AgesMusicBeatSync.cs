@@ -11,9 +11,12 @@ namespace Ages.Music
     [AddComponentMenu("AGES/Music/Music Beat Sync")]
     public sealed class AgesMusicBeatSync : MonoBehaviour
     {
+        [Tooltip("Music clock that provides the beat.")]
         public AgesMusicClock clock;
+        [Tooltip("Number of steps each beat is divided into, 1 to 8.")]
         [Range(1, 8)] public int stepsPerBeat = 1;
         /// <summary>The step within the bar, 0 = the downbeat.</summary>
+        [Tooltip("The step within the bar, 0 = the downbeat.")]
         public UnityEvent<int> onStep = new UnityEvent<int>();
 
         int _bar, _step = -1;

@@ -2,14 +2,14 @@
 
 | Where | What |
 |---|---|
-| Window > AGES > Abilities > Ability Debugger | A live actor: attributes with the modifiers behind each value, tags, effects with time left, abilities with activate and cancel, a filtered event log |
-| Window > AGES > Abilities > Effect Simulator | Apply effects to a throw-away actor and step or play time, without Play mode |
-| Window > AGES > Abilities > Formula Editor | Write a formula, see errors by line and column, try values |
-| Window > AGES > Abilities > Tag Manager | Tag tree: add, rename with reference fix-up, remove, find usages, import |
+| Window > AGES > Ability > Ability Debugger | A live actor: attributes with the modifiers behind each value, tags, effects with time left, abilities with activate and cancel, a filtered event log |
+| Window > AGES > Ability > Effect Simulator | Apply effects to a throw-away actor and step or play time, without Play mode |
+| Window > AGES > Ability > Formula Editor | Write a formula, see errors by line and column, try values |
+| Window > AGES > Ability > Tag Manager | Tag tree: add, rename with reference fix-up, remove, find usages, import |
 | Inspectors | Cook state, live link errors on the asset that causes them, one-click fixes |
 | Scene view | Selected actors show their attributes; the "AGES Abilities" overlay labels all actors |
-| Tools > AGES > Abilities > Validate All | Cook and link every asset and check animation clip events |
-| Tools > AGES > Abilities > Import Tags / Import Curve Table | Tag lists, tag ini or CSV; curve rows as CSV (`Name,1,2,...`) or JSON |
+| Tools > AGES > Ability > Validate All | Cook and link every asset and check animation clip events |
+| Tools > AGES > Ability > Import Tags / Import Curve Table | Tag lists, tag ini or CSV; curve rows as CSV (`Name,1,2,...`) or JSON |
 
 Batch validation:
 

@@ -5,7 +5,7 @@ namespace Ages.Ability
 {
     /// <summary>Plays a clip once for a one-off cue, or loops while a lasting cue is active.</summary>
     [RequireComponent(typeof(AudioSource))]
-    [AddComponentMenu("AGES/Abilities/Cues/Audio Cue")]
+    [AddComponentMenu("AGES/Ability/Cues/Audio Cue")]
     [Icon("Packages/com.twest.ages.ability/Editor/Icons/Cue.png")]
     public sealed class AudioCue : CueHandler
     {

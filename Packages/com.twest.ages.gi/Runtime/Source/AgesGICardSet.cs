@@ -11,13 +11,15 @@ namespace Ages.Gi
     /// were built from.
     /// </summary>
     [HelpURL("Packages/com.twest.ages.gi/Documentation~/index.md")]
-    [CreateAssetMenu(menuName = "AGES/Global Illumination/Card Set", fileName = "GI Cards")]
+    [CreateAssetMenu(menuName = "AGES/Dynamic Global Illumination/Card Set", fileName = "GI Cards")]
+    [UnityEngine.Icon("Packages/com.twest.ages.gi/Editor/Icons/AgesGiAsset.png")]
     public sealed unsafe class AgesGICardSet : ScriptableObject
     {
         [Tooltip("The mesh the cards are built from.")] public Mesh mesh;
+        [Tooltip("Most cards the mesh is divided into; more cards fit complex shapes better but cost more.")]
         [Range(1, 32)] public int maxCards = 12;
         [Tooltip("Triangles count for both facing directions (foliage, cloth).")] public bool twoSided;
-        [Tooltip("Ignore clusters with less facing area than this (square metres).")] [Min(0)] public float minArea;
+        [Tooltip("Ignore clusters with less facing area than this (square meters).")] [Min(0)] public float minArea;
 
         [SerializeField, HideInInspector] byte[] cards = Array.Empty<byte>();
         [SerializeField, HideInInspector] Hash128 meshHash;

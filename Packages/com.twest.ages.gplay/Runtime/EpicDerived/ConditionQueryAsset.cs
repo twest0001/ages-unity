@@ -22,7 +22,9 @@ namespace Ages.Gameplay
     [Serializable]
     public class ContextSlot
     {
+        [Tooltip("Slot name that conditions refer to.")]
         public string name = "value";
+        [Tooltip("Type of value the slot holds.")]
         public ContextValueType type = ContextValueType.Int;
         [Tooltip("Persistent values are written once and let results be cached; others are passed to every evaluation.")]
         public bool persistent;
@@ -31,25 +33,40 @@ namespace Ages.Gameplay
     [Serializable]
     public class Condition
     {
+        [Tooltip("What the condition checks: tag match, a compare against a value, a compare between two slots, or a host check.")]
         public ConditionKind kind = ConditionKind.Compare;
+        [Tooltip("How this condition combines with the one before it at the same depth: And or Or.")]
         public ConditionOperator op = ConditionOperator.And;
+        [Tooltip("Nesting depth of the condition in the expression, 0 to 3; deeper conditions group together.")]
         [Range(0, 3)] public int depth;
+        [Tooltip("Flip the result: the condition passes when its check fails.")]
         public bool invert;
+        [Tooltip("Index of the first slot the condition reads.")]
         public int slotA;
+        [Tooltip("Index of the second slot, for conditions that compare two slots.")]
         public int slotB;
+        [Tooltip("How the slot value is compared with the value to check against.")]
         public Comparison comparison = Comparison.Equal;
+        [Tooltip("Whole number the slot is compared against, for bool and int slots.")]
         public int intValue;
+        [Tooltip("Number the slot is compared against, for float slots.")]
         public float floatValue;
+        [Tooltip("Tags the slot's tags are matched against, for tag conditions.")]
         public string[] tags = new string[0];
+        [Tooltip("Tag match: every listed tag must be present; off needs only one.")]
         public bool matchAll;
+        [Tooltip("Tag match: parent tags do not count, only the exact tags listed.")]
         public bool matchExact;
     }
 
     /// <summary>A world condition query: context slots and an expression over them.</summary>
     [CreateAssetMenu(menuName = "AGES/Gameplay/Condition Query")]
+    [UnityEngine.Icon("Packages/com.twest.ages.gplay/Editor/Icons/AgesGplayAsset.png")]
     public class ConditionQueryAsset : GameplayAsset
     {
+        [Tooltip("Named values passed in when the query is evaluated.")]
         public List<ContextSlot> slots = new List<ContextSlot>();
+        [Tooltip("Checks that make up the query, combined by their operators and depths.")]
         public List<Condition> conditions = new List<Condition>();
 
         protected override unsafe byte[] Cook()

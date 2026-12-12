@@ -4,8 +4,9 @@ using UnityEngine;
 namespace Ages.Vt
 {
     /// <summary>How much work virtual texturing may do per frame. The defaults are the library's.</summary>
-    [CreateAssetMenu(menuName = "AGES/Virtual Texture Quality", fileName = "VirtualTextureQuality")]
+    [CreateAssetMenu(menuName = "AGES/Virtual Texturing/Virtual Texture Quality", fileName = "VirtualTextureQuality")]
     [Ages.EditorKit.AgesDefaultAsset("Virtual Textures")]
+    [UnityEngine.Icon("Packages/com.twest.ages.vt/Editor/Icons/AgesVtAsset.png")]
     public sealed class AgesVirtualTextureQuality : ScriptableObject
     {
         [Header("Budgets (game / edit mode)")]
@@ -29,6 +30,7 @@ namespace Ages.Vt
 
         [Header("Sampling")]
         [Range(1, 8)] public int maxAnisotropy = 8;
+        [Tooltip("Offset added to the mip level chosen when sampling; positive is blurrier, negative is sharper.")]
         public float mipBias;
 
         /// <summary>Writes these settings over the library's defaults.</summary>

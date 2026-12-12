@@ -16,7 +16,9 @@ namespace Ages.Cloth
     [Serializable]
     public struct ClothWeighted
     {
+        [Tooltip("Value used where the painted weight is 0, or everywhere when no map is painted.")]
         public float low;
+        [Tooltip("Value used where the painted weight is 1.")]
         public float high;
 
         public ClothWeighted(float low, float high)
@@ -54,7 +56,7 @@ namespace Ages.Cloth
         public float uniformMass = 0.00015f;
         [Min(1e-6f), Tooltip("Total mode: mass of the whole cloth (kg).")]
         public float totalMass = 0.5f;
-        [Min(1e-4f), AgesUnit("kg/m²"), Tooltip("Density mode: mass per square metre.")]
+        [Min(1e-4f), AgesUnit("kg/m²"), Tooltip("Density mode: mass per square meter.")]
         public float density = 0.35f;
         [Min(0), Tooltip("Lower limit of any particle's mass (kg).")]
         public float minPerParticleMass = 0.0001f;
@@ -89,17 +91,20 @@ namespace Ages.Cloth
         public bool useCcd;
         [Tooltip("Keep the cloth from passing through itself.")]
         public bool useSelfCollisions;
+        [Tooltip("Distance in meters at which cloth layers push each other apart; larger is safer but looks thicker.")]
         [Min(0), AgesUnit("m")] public float selfCollisionThickness = 0.02f;
         [Min(0), Tooltip("Friction of self-collision contacts.")] public float selfCollisionFriction;
         [Tooltip("Also push apart cloth layers that already intersect.")]
         public bool useSelfIntersections;
         [Tooltip("Self-collision with spheres at the particles (cheap, less exact).")]
         public bool useSelfCollisionSpheres;
+        [Tooltip("Radius in meters of the self-collision spheres at each particle.")]
         [Min(0), AgesUnit("m")] public float selfCollisionSphereRadius = 0.005f;
+        [Tooltip("How firmly self-collision spheres push apart, 0 to 1; higher is stiffer.")]
         [Range(0, 1)] public float selfCollisionSphereStiffness = 1;
         [Min(0), Tooltip("Culls sphere pairs closer than this multiple of the radius at rest.")]
         public float selfCollisionSphereRadiusCullMultiplier = 1;
-        [Tooltip("Backstop radius measured from the skinned surface (older behaviour).")]
+        [Tooltip("Backstop radius measured from the skinned surface (older behavior).")]
         public bool useLegacyBackstop;
 
         // ---- damping ----
@@ -112,9 +117,11 @@ namespace Ages.Cloth
         public bool usePointBasedWind;
         [Tooltip("Air drag, [0, 1].")] public ClothWeighted drag = new ClothWeighted(0.035f, 1);
         [Tooltip("Use separate drag for the back faces.")] public bool enableOuterDrag;
+        [Tooltip("Air drag of the back faces, 0 to 1; used when separate outer drag is on.")]
         public ClothWeighted outerDrag = new ClothWeighted(0.035f, 1);
         [Tooltip("Aerodynamic lift, [0, 1].")] public ClothWeighted lift = new ClothWeighted(0.035f, 1);
         [Tooltip("Use separate lift for the back faces.")] public bool enableOuterLift;
+        [Tooltip("Aerodynamic lift of the back faces, 0 to 1; used when separate outer lift is on.")]
         public ClothWeighted outerLift = new ClothWeighted(0.035f, 1);
         [Tooltip("Pressure along the normals (kg/(m·s²)); inflates a closed cloth.")]
         public ClothWeighted pressure = new ClothWeighted(0, 1);
@@ -123,6 +130,7 @@ namespace Ages.Cloth
         [Tooltip("Use the gravity below instead of the scene's gravity.")]
         public bool useGravityOverride;
         [Tooltip("Multiplier on the scene's gravity.")] public float gravityScale = 1;
+        [Tooltip("Gravity in meters per second squared; used when the gravity override is on.")]
         [AgesUnit("m/s²")] public Vector3 gravity = new Vector3(0, -9.80665f, 0);
 
         // ---- animation drive ----
@@ -134,15 +142,23 @@ namespace Ages.Cloth
         public ClothVelocitySpace velocityScaleSpace = ClothVelocitySpace.ReferenceBone;
         [Tooltip("Share of the character's linear motion that the cloth feels, per axis of the reference space.")]
         public Vector3 linearVelocityScale = new Vector3(0.75f, 0.75f, 0.75f);
+        [Tooltip("Limit the linear velocity of the reference space that the cloth feels.")]
         public bool enableLinearVelocityClamping;
+        [Tooltip("Largest linear velocity in meters per second the cloth feels when clamping is on.")]
         [AgesUnit("m/s")] public Vector3 maxLinearVelocity = new Vector3(10, 10, 10);
+        [Tooltip("Limit the linear acceleration of the reference space that the cloth feels.")]
         public bool enableLinearAccelerationClamping;
+        [Tooltip("Largest linear acceleration in meters per second squared the cloth feels when clamping is on.")]
         [AgesUnit("m/s²")] public Vector3 maxLinearAcceleration = new Vector3(600, 600, 600);
         [Range(0, 1), Tooltip("Share of the character's turning that the cloth feels.")]
         public float angularVelocityScale = 0.75f;
+        [Tooltip("Limit the angular velocity of the reference space that the cloth feels.")]
         public bool enableAngularVelocityClamping;
+        [Tooltip("Largest angular velocity the cloth feels when clamping is on.")]
         public float maxAngularVelocity = 200;
+        [Tooltip("Limit the angular acceleration of the reference space that the cloth feels.")]
         public bool enableAngularAccelerationClamping;
+        [Tooltip("Largest angular acceleration the cloth feels when clamping is on,.")]
         public float maxAngularAcceleration = 12000;
         [Tooltip("How centrifugal and Coriolis forces from the character's rotation are applied.")]
         public ClothFictitiousForces fictitiousForces = ClothFictitiousForces.FullScale;
@@ -151,6 +167,7 @@ namespace Ages.Cloth
         // ---- solver ----
         [Range(1, 20), Tooltip("Solver iterations per substep at 60 Hz (scaled with the frame time).")]
         public int iterationCount = 1;
+        [Tooltip("Upper limit on solver iterations per substep.")]
         [Range(1, 255)] public int maxIterationCount = 10;
         [Range(1, 16), Tooltip("Substeps per frame.")] public int subdivisionCount = 1;
         [Tooltip("Simulate relative to the character (better precision far from the origin).")]
@@ -162,7 +179,9 @@ namespace Ages.Cloth
         public float solverFrequency = 60;
         [Min(0), AgesUnit("s"), Tooltip("If above 0, split frames into substeps no longer than this.")]
         public float dynamicSubstepDeltaTime;
+        [Tooltip("Run self-collision in its own substeps instead of once per frame.")]
         public bool enableSelfCollisionSubsteps;
+        [Tooltip("Number of self-collision substeps per frame when they are on; higher is more stable but slower.")]
         [Range(1, 16)] public int selfCollisionSubsteps = 1;
 
         /// <summary>Bumped on every edit so running instances pick the change up.</summary>

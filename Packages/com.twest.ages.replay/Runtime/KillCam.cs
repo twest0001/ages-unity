@@ -16,6 +16,7 @@ namespace Ages.Replay
     {
         [Tooltip("A recorder with ring seconds (storage Memory Ring, or File with a ring).")]
         public ReplayRecorder recorder;
+        [Tooltip("Catalog that maps recorded objects to the proxy prefabs shown during playback.")]
         public ReplayProxyCatalog catalog;
         [Tooltip("The camera that shows the kill. Disabled while not showing.")]
         public Camera killCamera;
@@ -28,7 +29,9 @@ namespace Ages.Replay
         [Tooltip("Seconds after the kill to keep showing."), Min(0f)]
         public float tail = 1f;
         [Range(0.1f, 2f)]
+        [Tooltip("Playback speed of the kill replay; 1 is real time, lower is slow motion.")]
         public float speed = 0.75f;
+        [Tooltip("Position of the kill camera relative to the victim, in meters.")]
         public Vector3 cameraOffset = new Vector3(1.5f, 2.2f, -4f);
 
         public bool IsShowing { get; private set; }

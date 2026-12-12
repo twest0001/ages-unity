@@ -47,8 +47,11 @@ namespace Ages.Stream
     {
         const int MaxSources = 64, MaxShapes = 256;
 
+        [Tooltip("Generated layout asset describing the cells, grids and layers to stream.")]
         public StreamingLayout layout;
+        [Tooltip("Limits and thresholds for how cells are loaded, activated and unloaded.")]
         public StreamingConfig config = new StreamingConfig();
+        [Tooltip("Load cells as scenes or as Addressables.")]
         public CellLoaderMode loaderMode = CellLoaderMode.Scenes;
         [Min(0f), AgesUnit("ms"), Tooltip("Milliseconds per frame spent activating cells and showing proxies.")]
         public float executionBudgetMs = 2f;

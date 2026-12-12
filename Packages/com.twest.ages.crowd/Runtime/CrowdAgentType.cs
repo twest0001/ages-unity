@@ -7,6 +7,7 @@ namespace Ages.Crowd
 
     /// <summary>How one kind of agent walks. Numbers left at zero keep the library's default.</summary>
     [CreateAssetMenu(menuName = "AGES/Crowd/Agent Type")]
+    [UnityEngine.Icon("Packages/com.twest.ages.crowd/Editor/Icons/AgesCrowdAsset.png")]
     public sealed class CrowdAgentType : ScriptableObject
     {
         [Min(0)] public float radius = 0.3f;
@@ -14,15 +15,20 @@ namespace Ages.Crowd
         [Range(0, 0.9f)] public float speedVariance = 0.2f;
         [Min(0)] public float maxAcceleration;
         [Min(0)] public float wanderDistance;
+        [Tooltip("Agents steer around each other while walking.")]
         public bool avoidance = true;
+        [Tooltip("Agents that stand still are also avoided instead of walked through.")]
         public bool standingAvoidance = true;
+        [Tooltip("Agents wait in a queue at a closed lane instead of walking up to it and turning back.")]
         public bool queueAtClosedLanes = true;
+        [Tooltip("Raise events when an agent enters or leaves a lane.")]
         public bool laneEvents;
         public CrowdRepresentation[] representation =
         {
             CrowdRepresentation.ActorHigh, CrowdRepresentation.ActorLow, CrowdRepresentation.Instance, CrowdRepresentation.None,
         };
         [Tooltip("The agent walks lanes with any of these bits (0 = all).")] public uint anyTags;
+        [Tooltip("The agent never walks lanes with any of these tag bits.")]
         public uint excludeTags;
         [SerializeField, HideInInspector] ulong id;
 

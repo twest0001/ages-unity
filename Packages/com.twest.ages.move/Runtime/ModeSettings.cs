@@ -19,26 +19,36 @@ namespace Ages.Move
         public bool shouldRemainVertical = true;
 
         [Header("Speed and acceleration")]
+        [Tooltip("Fastest speed in meters per second on the ground at full input.")]
         [AgesUnit("m/s"), Min(0)] public float maxSpeed = 8f;
+        [Tooltip("How quickly the character speeds up toward its target velocity, in meters per second squared.")]
         [AgesUnit("m/s²"), Min(0)] public float acceleration = 40f;
+        [Tooltip("How quickly the character slows down with no input, in meters per second squared.")]
         [AgesUnit("m/s²"), Min(0)] public float deceleration = 40f;
         [Tooltip("How quickly velocity turns towards input on the ground.")]
         [Min(0)] public float groundFriction = 8f;
+        [Tooltip("Friction applied while braking on the ground; higher stops sooner.")]
         [Min(0)] public float brakingFriction = 8f;
+        [Tooltip("Multiplier on the friction used while braking.")]
         [Min(0)] public float brakingFrictionFactor = 2f;
+        [Tooltip("Use the braking friction above instead of the ground friction while braking.")]
         public bool useSeparateBrakingFriction = false;
+        [Tooltip("Use the acceleration setting for moves that set a velocity directly.")]
         public bool useAccelerationForVelocityMove = true;
         [Tooltip("A partly pushed stick walks at that fraction of top speed. Off: Unreal's turning rule, " +
                  "where anything below about 0.9 is far slower than that.")]
         public bool analogSpeedProportional = true;
 
         [Header("Turning")]
+        [Tooltip("How fast the character turns toward its target direction, in degrees per second.")]
         [AgesUnit("°/s"), Min(0)] public float turningRate = 500f;
+        [Tooltip("Extra turning speed when the target direction is far from the current one; higher turns faster.")]
         [Min(0)] public float turningBoost = 8f;
 
         [Header("Floor and steps")]
         [AgesUnit("°"), Range(0, 90), Tooltip("Steeper surfaces cannot be stood on.")]
         public float maxWalkSlopeAngle = 44.765f;
+        [Tooltip("Tallest step in meters the character can walk up.")]
         [AgesUnit("m"), Min(0)] public float maxStepHeight = 0.4f;
         [AgesUnit("m"), Min(0), Tooltip("How far below the capsule the floor is looked for.")]
         public float floorSweepDistance = 0.4f;
@@ -46,13 +56,17 @@ namespace Ages.Move
         public float perchRadiusThreshold = 0f;
         [Tooltip("Check the floor with a box, so edges of ledges and steps do not tip the capsule.")]
         public bool useFlatBaseForFloorChecks = true;
+        [Tooltip("Ignore the rotation of the surface the character stands on.")]
         public bool ignoreBaseRotation = false;
 
         [Header("Jumping")]
+        [Tooltip("Speed in meters per second the character leaves the ground with when jumping.")]
         [AgesUnit("m/s"), Min(0)] public float jumpUpwardsSpeed = 5f;
 
         [Header("Mode names")]
+        [Tooltip("Name of the mode used on the ground.")]
         public string groundMode = "walking";
+        [Tooltip("Name of the mode used in the air.")]
         public string airMode = "falling";
 
         internal unsafe void* Cook()
@@ -119,8 +133,11 @@ namespace Ages.Move
     {
         [AgesUnit("m"), Min(0.01f), Tooltip("Half the total capsule height while crouched.")]
         public float crouchHalfHeight = 0.55f;
+        [Tooltip("Eye height in meters while crouched.")]
         [AgesUnit("m"), Min(0)] public float crouchedEyeHeight = 0.5f;
+        [Tooltip("Top speed in meters per second while crouched.")]
         [AgesUnit("m/s"), Min(0)] public float crouchingMaxSpeed = 2f;
+        [Tooltip("Acceleration in meters per second squared while crouched.")]
         [AgesUnit("m/s²"), Min(0)] public float crouchingMaxAcceleration = 20f;
 
         internal unsafe void* Cook()
@@ -186,15 +203,23 @@ namespace Ages.Move
     {
         [Range(0, 1), Tooltip("How much of the ground acceleration is available in the air.")]
         public float airControl = 0.4f;
+        [Tooltip("Deceleration in meters per second squared in the air with no input.")]
         [AgesUnit("m/s²"), Min(0)] public float fallingDeceleration = 2f;
+        [Tooltip("Friction applied sideways while falling; 0 adds none.")]
         [Min(0)] public float lateralFriction = 0f;
+        [Tooltip("Remove the downward speed when the character lands.")]
         public bool cancelVerticalSpeedOnLanding = true;
 
         [Header("Terminal speeds")]
+        [Tooltip("Fastest sideways speed in meters per second while falling before it is slowed down.")]
         [AgesUnit("m/s"), Min(0)] public float terminalPlaneSpeed = 15f;
+        [Tooltip("Deceleration in meters per second squared applied while above the terminal speeds.")]
         [AgesUnit("m/s²"), Min(0)] public float overTerminalDeceleration = 8f;
+        [Tooltip("Limit the falling speed to the terminal vertical speed.")]
         public bool clampTerminalVerticalSpeed = true;
+        [Tooltip("Fastest falling speed in meters per second when clamping is on.")]
         [AgesUnit("m/s"), Min(0)] public float terminalVerticalSpeed = 20f;
+        [Tooltip("Deceleration in meters per second squared applied when falling faster than the terminal speed.")]
         [AgesUnit("m/s²"), Min(0)] public float verticalDeceleration = 40f;
 
         public AgesFallingModeSettings() => name = "falling";
@@ -233,6 +258,7 @@ namespace Ages.Move
     [Serializable]
     public sealed class AgesFlyingModeSettings : AgesModeSettings
     {
+        [Tooltip("Flying: respect the distance to walkable surfaces rather than ignoring them.")]
         public bool respectDistanceOverWalkableSurfaces = false;
 
         public AgesFlyingModeSettings() => name = "flying";
@@ -256,14 +282,23 @@ namespace Ages.Move
         public enum Projection { Closest = 0, Top = 1 }
         public enum OffNavMesh { SwitchToWalking = 0, MoveWithoutNavMesh = 1, DoNotMove = 2, RotateOnly = 3 }
 
+        [Tooltip("Check for obstacles with a sweep while walking on the NavMesh.")]
         public bool sweepWhileNavWalking = true;
+        [Tooltip("Project the character onto the collision geometry beneath the NavMesh position.")]
         public bool projectToGeometry = false;
+        [Tooltip("Scale on the character's height for how far above the NavMesh the projection searches.")]
         [Min(0)] public float projectionHeightScaleUp = 0.67f;
+        [Tooltip("Scale on the character's height for how far below the NavMesh the projection searches.")]
         [Min(0)] public float projectionHeightScaleDown = 1f;
+        [Tooltip("Seconds between projections onto the geometry.")]
         [AgesUnit("s"), Min(0)] public float projectionInterval = 0.1f;
+        [Tooltip("How fast the character follows the projected height; higher follows faster.")]
         [Min(0)] public float projectionInterpSpeed = 12f;
+        [Tooltip("Which point of the geometry is used: the closest or the top.")]
         public Projection projection = Projection.Top;
+        [Tooltip("What the character does when it leaves the NavMesh.")]
         public OffNavMesh offNavMesh = OffNavMesh.SwitchToWalking;
+        [Tooltip("Slide along the edge of the NavMesh instead of stopping at it.")]
         public bool slideAlongNavMeshEdge = false;
 
         public AgesNavWalkingModeSettings() => name = "nav walking";

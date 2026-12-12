@@ -7,7 +7,7 @@
 
 1. `Assets > Create > AGES > Audio Modulation`: a **Modulation Parameter**, a **Control Bus** that uses it, and a
    **Modulation Bank** that lists the bus.
-2. `GameObject > AGES > Audio Mod World`, and assign the bank.
+2. `GameObject > AGES > Audio Modulation > Audio Modulation World`, and assign the bank.
 3. Add **Modulation Destination** to an object, set `value` to the bus and choose the target (volume, pitch, filter
    cutoff or a mixer parameter).
 
@@ -28,7 +28,7 @@ float inputs of an Audio Graph Source.
 
 ## Audio zones
 
-`GameObject > AGES > Audio Zone`, then add **Zone Affected Source** to each AudioSource the zones should change. The
+`GameObject > AGES > Audio Modulation > Audio Zone`, then add **Zone Affected Source** to each AudioSource the zones should change. The
 listener is `AudioModWorld.listener`, or the scene's AudioListener when empty.
 
 Volume and low-pass are applied to those sources. Reverb, send and mixer override are not applied by the package: read

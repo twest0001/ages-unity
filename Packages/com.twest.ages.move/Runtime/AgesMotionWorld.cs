@@ -64,6 +64,7 @@ namespace Ages.Move
         public double AverageBatches => _ticks == 0 ? 0 : _batchSum / (double)_ticks;
         public int BudgetExceededTotal { get; private set; }
         /// <summary>Set by the debugger: keeps the last tick's queries in <see cref="Queries"/>.</summary>
+        [Tooltip("Set by the debugger: keeps the last tick's queries in Queries.")]
         public bool recordQueries;
         public readonly List<AgesQueryRecord> Queries = new List<AgesQueryRecord>();
 

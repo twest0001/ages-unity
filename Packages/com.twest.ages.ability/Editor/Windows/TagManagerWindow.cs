@@ -24,7 +24,7 @@ namespace Ages.Ability.EditorTools
 
         protected override string DocsUrl => AbilityDocs.Tools;
 
-        [MenuItem("Window/AGES/Abilities/Tag Manager", priority = 40)]
+        [MenuItem("Window/AGES/Ability/Tag Manager", priority = 40)]
         [AgesTool("com.twest.ages.ability", "Tag Manager", Description = "Add, rename and find hierarchical tags.", Order = 40)]
         public static void Open()
         {

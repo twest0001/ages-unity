@@ -12,7 +12,8 @@ namespace Ages.Gi
     /// </summary>
     [ExecuteAlways, DisallowMultipleComponent]
     [HelpURL("Packages/com.twest.ages.gi/Documentation~/index.md")]
-    [AddComponentMenu("AGES/Global Illumination/GI World")]
+    [AddComponentMenu("AGES/Dynamic Global Illumination/GI World")]
+    [UnityEngine.Icon("Packages/com.twest.ages.gi/Editor/Icons/AgesGiWorld.png")]
     public sealed unsafe partial class AgesGIWorld : MonoBehaviour, IAgesGiSource
     {
         [Tooltip("Budgets and shading. Empty: the library defaults.")] [SerializeField] AgesGIQuality quality;

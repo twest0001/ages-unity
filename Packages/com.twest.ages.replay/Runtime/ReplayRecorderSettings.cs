@@ -14,7 +14,9 @@ namespace Ages.Replay
     [Serializable]
     public struct ReplayMetadata
     {
+        [Tooltip("Name of the metadata entry.")]
         public string key;
+        [Tooltip("Value of the metadata entry.")]
         public string value;
     }
 

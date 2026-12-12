@@ -27,6 +27,7 @@ namespace Ages.Vehicles
     {
         [Tooltip("Input units per second, moving away from zero.")] public float rise;
         [Tooltip("Input units per second, moving back to zero.")] public float fall;
+        [Tooltip("Response curve applied to the smoothed input: linear, squared or a custom curve.")]
         public InputResponse response;
         [Tooltip("Custom response: |input| 0..1 (x) to output 0..1 (y).")] public AnimationCurve custom;
 

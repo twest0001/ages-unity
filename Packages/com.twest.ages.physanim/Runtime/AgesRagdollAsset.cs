@@ -12,27 +12,35 @@ namespace Ages.PhysAnim
     [Serializable]
     public sealed class RagdollShape
     {
+        [Tooltip("Shape of the collider: sphere, box, or capsule.")]
         public RagdollShapeKind kind = RagdollShapeKind.Capsule;
-        [Tooltip("Centre in the bone's space.")] public Vector3 center;
+        [Tooltip("Center in the bone's space.")] public Vector3 center;
+        [Tooltip("Rotation of the shape in the bone's space, as Euler angles in degrees.")]
         public Vector3 rotation;
         [Min(0.001f)] public float radius = 0.05f;
+        [Tooltip("Box: half size along each axis, in meters.")]
         public Vector3 halfExtents = new Vector3(0.05f, 0.05f, 0.05f);
-        [Tooltip("Capsule: half the distance between the sphere centres, along the shape's Y.")]
+        [Tooltip("Capsule: half the distance between the sphere centers, along the shape's Y.")]
         [Min(0)] public float halfHeight = 0.1f;
     }
 
     [Serializable]
     public sealed class RagdollBody
     {
+        [Tooltip("Name of the bone this body is attached to.")]
         public string bone;
         [Tooltip("Follows the animation until something makes it simulate.")] public bool kinematic;
         [Min(0), Tooltip("kg. 0: from the shapes' volume.")] public float mass = 1f;
         [Range(0, 1)] public float blendWeight = 1f;
+        [Tooltip("Multiplier of gravity on this body; 0 removes it and 1 is normal gravity.")]
         public float gravityMultiplier = 1f;
         [Min(0)] public float linearDamping = 0.01f;
         [Min(0)] public float angularDamping;
+        [Tooltip("Whether this body collides with other bodies.")]
         public bool collides = true;
+        [Tooltip("Collision shapes that make up the body.")]
         public List<RagdollShape> shapes = new List<RagdollShape>();
+        [Tooltip("Names of the sets this body belongs to; controls and profiles can target a set.")]
         public List<string> sets = new List<string>();
     }
 
@@ -40,7 +48,9 @@ namespace Ages.PhysAnim
     [Serializable]
     public sealed class RagdollJoint
     {
+        [Tooltip("Name of the bone this joint is on.")]
         public string bone;
+        [Tooltip("Name of the ancestor bone whose body this joint connects to.")]
         public string parentBone;
         [Tooltip("In the bone's space.")] public Vector3 twistAxis = Vector3.up;
         [Tooltip("In the bone's space, across the twist axis.")] public Vector3 swingAxis = Vector3.right;
@@ -56,11 +66,15 @@ namespace Ages.PhysAnim
     [Serializable]
     public sealed class RagdollControl
     {
+        [Tooltip("Name of the control, used by profiles to target it.")]
         public string name;
+        [Tooltip("Name of the bone the control drives.")]
         public string bone;
         [Tooltip("Empty: a world-space control.")] public string parentBone;
+        [Tooltip("Turn the control off to skip it without deleting it.")]
         public bool enabled = true;
         [Tooltip("Targets follow the animation.")] public bool useAnimation = true;
+        [Tooltip("Stop the controlled body from colliding with other bodies.")]
         public bool disableCollision;
         [Min(0), Tooltip("Hz.")] public float angularStrength = 6f;
         [Min(0)] public float angularDamping = 1f;
@@ -68,6 +82,7 @@ namespace Ages.PhysAnim
         [Min(0)] public float linearDamping = 1f;
         [Min(0), Tooltip("0 = unlimited.")] public float maxTorque;
         [Min(0), Tooltip("0 = unlimited.")] public float maxForce;
+        [Tooltip("Names of the sets this control belongs to; profiles can target a set.")]
         public List<string> sets = new List<string>();
     }
 
@@ -75,6 +90,7 @@ namespace Ages.PhysAnim
     public sealed class RagdollProfileEntry
     {
         [Tooltip("A control or control set name; empty: every control.")] public string target;
+        [Tooltip("Whether the target above is a set name instead of a control name.")]
         public bool targetIsSet;
         [Min(0)] public float angularStrength = 6f;
         [Min(0)] public float angularDamping = 1f;
@@ -85,14 +101,18 @@ namespace Ages.PhysAnim
     [Serializable]
     public sealed class RagdollProfile
     {
+        [Tooltip("Name of the profile, used to switch to it.")]
         public string name;
+        [Tooltip("Per-control overrides that the profile applies.")]
         public List<RagdollProfileEntry> entries = new List<RagdollProfileEntry>();
     }
 
     [Serializable]
     public struct RagdollBonePair
     {
+        [Tooltip("Name of the first bone of the pair.")]
         public string a;
+        [Tooltip("Name of the second bone of the pair.")]
         public string b;
     }
 

@@ -9,6 +9,7 @@ namespace Ages.Ability
     [Serializable]
     public struct Scalable
     {
+        [Tooltip("Base value; may be scaled by a curve at the actor's level.")]
         public float value;
         [Tooltip("Optional: the table that holds the row below.")]
         public CurveTable table;

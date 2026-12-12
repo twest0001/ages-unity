@@ -8,37 +8,54 @@ namespace Ages.Custom
     [Serializable]
     public struct CustomOption
     {
+        [Tooltip("Name of the option shown for the parameter.")]
         public string name;
+        [Tooltip("Integer value the parameter takes when this option is chosen.")]
         public int value;
     }
 
     [Serializable]
     public struct CustomParameter
     {
+        [Tooltip("Name of the parameter, used to set it from code.")]
         public string name;
         /// <summary>AGES_CUSTOM_PARAM_*.</summary>
+        [Tooltip("Numeric code for the parameter type, as compiled by the importer.")]
         public int type;
+        [Tooltip("Lowest and highest value the parameter can take.")]
         public float min, max;
+        [Tooltip("Default value for integer, option, and bool parameters.")]
         public int defaultInt;
+        [Tooltip("Default value for vector and color parameters.")]
         public Vector4 defaultVector;
+        [Tooltip("Choices offered for an option parameter.")]
         public CustomOption[] options;
     }
 
     [Serializable]
     public struct CustomMaterialRef
     {
+        [Tooltip("Identifier of the material slot in the compiled character.")]
         public long id;
+        [Tooltip("Unity material used for this slot.")]
         public Material material;
     }
 
     /// <summary>A compiled character: what the importer of an .agchar graph produces.</summary>
+    [UnityEngine.Icon("Packages/com.twest.ages.custom/Editor/Icons/AgesCustomAsset.png")]
     public sealed class CustomCharacterModel : ScriptableObject
     {
+        [Tooltip("Compiled character data produced by the importer.")]
         [SerializeField] byte[] m_Data = Array.Empty<byte>();
+        [Tooltip("Parameters of the character; filled in by the importer.")]
         [SerializeField] CustomParameter[] m_Parameters = Array.Empty<CustomParameter>();
+        [Tooltip("Names of the character's states; filled in by the importer.")]
         [SerializeField] string[] m_States = Array.Empty<string>();
+        [Tooltip("Materials the compiled character refers to.")]
         [SerializeField] CustomMaterialRef[] m_Materials = Array.Empty<CustomMaterialRef>();
+        [Tooltip("Names the compiled character uses internally; filled in by the importer.")]
         [SerializeField] string[] m_Names = Array.Empty<string>();
+        [Tooltip("Compiler messages from the last import.")]
         [SerializeField] string[] m_Messages = Array.Empty<string>();
 
         public byte[] Data => m_Data;

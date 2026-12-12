@@ -486,7 +486,7 @@ namespace Ages.EditorKit
             File.WriteAllBytes(path, tex.EncodeToPNG());
             var mid = (Color32)tex.GetPixel(tex.width / 2, tex.height / 2);
             UnityEngine.Object.DestroyImmediate(tex);
-            Debug.Log($"AGES-PASS editor.capture {name} ({s_Rt.width}x{s_Rt.height}, centre pixel {mid.r},{mid.g},{mid.b})");
+            Debug.Log($"AGES-PASS editor.capture {name} ({s_Rt.width}x{s_Rt.height}, center pixel {mid.r},{mid.g},{mid.b})");
         }
 
         static void Teardown()

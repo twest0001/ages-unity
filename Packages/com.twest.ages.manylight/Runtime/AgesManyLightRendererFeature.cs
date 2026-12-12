@@ -14,6 +14,7 @@ namespace Ages.ManyLight
 {
     [DisallowMultipleRendererFeature("AGES Many Lights")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.manylight/Editor/Icons/AgesManylightAsset.png")]
     public sealed class AgesManyLightRendererFeature : ScriptableRendererFeature
     {
         public AgesManyLightQuality quality = new AgesManyLightQuality();

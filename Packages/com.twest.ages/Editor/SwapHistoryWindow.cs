@@ -10,7 +10,7 @@ namespace Ages.EditorTools
         ScrollView _list;
         VisualElement _buttons;
 
-        [MenuItem("Tools/AGES/Swap History")]
+        [MenuItem("Window/AGES/Core/Swap History")]
         public static void Open() => GetWindow<SwapHistoryWindow>("AGES Swap History");
 
         public void CreateGUI()

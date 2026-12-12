@@ -12,9 +12,12 @@ namespace Ages.Flesh
     [AddComponentMenu("AGES/Flesh/Flesh Body")]
     [RequireComponent(typeof(SkinnedMeshRenderer))]
     [HelpURL("Packages/com.twest.ages.flesh/Documentation~/index.md")]
+    [UnityEngine.Icon("Packages/com.twest.ages.flesh/Editor/Icons/AgesFleshComponent.png")]
     public sealed unsafe class FleshBody : MonoBehaviour
     {
+        [Tooltip("Flesh asset that defines the tet mesh, material, muscles, and attachments.")]
         public FleshAsset asset;
+        [Tooltip("Run the soft body simulation; turn off to pose the mesh from the bones only.")]
         public bool simulate = true;
 
         [Header("Solver")]
@@ -27,6 +30,7 @@ namespace Ages.Flesh
         public float velocityScale = 1f;
 
         [Header("Collision")]
+        [Tooltip("Colliders the soft body collides with.")]
         public List<FleshCollider> colliders = new List<FleshCollider>();
         [Min(0f)] public float collisionThickness;
         [Range(0f, 1f)] public float friction = 0.2f;
@@ -38,12 +42,15 @@ namespace Ages.Flesh
         public float[] activations = Array.Empty<float>();
 
         [Header("Teleport")]
-        [Min(0f), Tooltip("Metres in one frame; 0 = off.")] public float teleportDistance = 1f;
+        [Min(0f), Tooltip("Meters in one frame; 0 = off.")] public float teleportDistance = 1f;
         [Min(0f), Tooltip("Degrees in one frame; 0 = off.")] public float teleportRotation = 90f;
 
         [Header("Gizmos (selected, while running)")]
+        [Tooltip("Draw the tetrahedra as gizmos when the object is selected during play.")]
         public bool drawTets;
+        [Tooltip("Draw the vertices driven by the bones as gizmos when selected during play.")]
         public bool drawKinematic;
+        [Tooltip("Draw the muscle fibers as gizmos when selected during play.")]
         public bool drawFibers;
         AgesFleshDebugLine[] _lines;
 

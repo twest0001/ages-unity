@@ -11,7 +11,7 @@ namespace Ages.Crowd.EditorTools
     {
         const string Folder = "Assets/AgesSamples/Crowd";
 
-        [MenuItem("Window/AGES/Crowd/Create Sample Scene")]
+        [MenuItem("Tools/AGES/Crowd/Create Sample Scene")]
         public static void Create()
         {
             if (!AssetDatabase.IsValidFolder("Assets/AgesSamples")) AssetDatabase.CreateFolder("Assets", "AgesSamples");

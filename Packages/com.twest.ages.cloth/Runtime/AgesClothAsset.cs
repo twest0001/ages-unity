@@ -11,8 +11,10 @@ namespace Ages.Cloth
     public sealed class ClothWeightMap
     {
         /// <summary>AGES_CLOTH_MAP_*.</summary>
+        [Tooltip("Which kind of per-vertex data this map holds, such as maximum distance.")]
         public int target;
         /// <summary>One value per sim vertex: metres (component units) for the distance maps, [0, 1] otherwise.</summary>
+        [Tooltip("One value per sim vertex: meters (component units) for the distance maps, [0, 1] otherwise.")]
         public float[] values = Array.Empty<float>();
     }
 
@@ -20,15 +22,23 @@ namespace Ages.Cloth
     [Serializable]
     public sealed class ClothSimLod
     {
+        [Tooltip("Simulation vertex positions in component space at the reference pose.")]
         public Vector3[] positions = Array.Empty<Vector3>();
+        [Tooltip("Simulation vertex normals in component space.")]
         public Vector3[] normals = Array.Empty<Vector3>();
+        [Tooltip("Triangle corner indexes into the simulation vertices, three per triangle.")]
         public int[] triangles = Array.Empty<int>();
+        [Tooltip("Number of bone influences for each simulation vertex.")]
         public byte[] influenceCounts = Array.Empty<byte>();
         /// <summary>Flat: influenceCounts[v] entries per vertex, indices into the asset's bones.</summary>
+        [Tooltip("Flat: influenceCounts[v] entries per vertex, indices into the asset's bones.")]
         public ushort[] influenceBones = Array.Empty<ushort>();
+        [Tooltip("Weight of each bone influence, in the same order as the bone indexes.")]
         public float[] influenceWeights = Array.Empty<float>();
+        [Tooltip("Painted weight maps of this simulation LOD.")]
         public List<ClothWeightMap> maps = new List<ClothWeightMap>();
         /// <summary>Vertices taking part in self-collision; empty = every vertex.</summary>
+        [Tooltip("Vertices taking part in self-collision; empty = every vertex.")]
         public int[] selfCollisionVertices = Array.Empty<int>();
 
         public int VertexCount => positions.Length;
@@ -67,23 +77,37 @@ namespace Ages.Cloth
         [Serializable]
         public sealed class Part
         {
+            [Tooltip("Index of the source mesh submesh this part draws.")]
             public int sourceSubmesh;
+            [Tooltip("Triangle corner indexes of this part into the render vertices.")]
             public int[] indices = Array.Empty<int>();
         }
 
         /// <summary>Source mesh vertex of each render vertex.</summary>
+        [Tooltip("Source mesh vertex of each render vertex.")]
         public int[] vertexMap = Array.Empty<int>();
+        [Tooltip("Render vertex positions at the reference pose.")]
         public Vector3[] positions = Array.Empty<Vector3>();
+        [Tooltip("Render vertex normals at the reference pose.")]
         public Vector3[] normals = Array.Empty<Vector3>();
+        [Tooltip("Render vertex tangents at the reference pose.")]
         public Vector4[] tangents = Array.Empty<Vector4>();
+        [Tooltip("First UV set of the render vertices.")]
         public Vector4[] uv0 = Array.Empty<Vector4>();
+        [Tooltip("Second UV set of the render vertices.")]
         public Vector4[] uv1 = Array.Empty<Vector4>();
+        [Tooltip("Vertex colors of the render vertices.")]
         public Color32[] colors = Array.Empty<Color32>();
+        [Tooltip("Number of bone influences for each render vertex.")]
         public byte[] influenceCounts = Array.Empty<byte>();
+        [Tooltip("Bone indexes of the render vertex influences.")]
         public ushort[] influenceBones = Array.Empty<ushort>();
+        [Tooltip("Weight of each render vertex bone influence.")]
         public float[] influenceWeights = Array.Empty<float>();
+        [Tooltip("Submesh parts of the render copy.")]
         public List<Part> parts = new List<Part>();
         /// <summary>The source mesh has submeshes that are not cloth: the skinned renderer keeps drawing those.</summary>
+        [Tooltip("The source mesh has submeshes that are not cloth: the skinned renderer keeps drawing those.")]
         public bool partial;
 
         public int VertexCount => vertexMap.Length;
@@ -123,7 +147,9 @@ namespace Ages.Cloth
         [Tooltip("Bone whose motion defines the reference space for inertia and teleports.")]
         public int referenceBone;
 
+        [Tooltip("Simulation mesh levels of detail, finest first.")]
         public List<ClothSimLod> lods = new List<ClothSimLod>();
+        [Tooltip("Render copy of the source mesh that the simulation deforms.")]
         public ClothRenderData render = new ClothRenderData();
 
         [SerializeField, HideInInspector] byte[] cooked = Array.Empty<byte>();
@@ -135,6 +161,7 @@ namespace Ages.Cloth
         [Serializable]
         class CookedBinding
         {
+            [Tooltip("Cooked binding data for one simulation LOD.")]
             public byte[] bytes = Array.Empty<byte>();
         }
 

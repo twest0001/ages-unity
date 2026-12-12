@@ -11,14 +11,16 @@ namespace Ages.Geometry
     /// A sphere or box that is cut out of (or added to) a target mesh when applied. The
     /// boolean runs as a job; the target shows the result when it finishes.
     /// </summary>
-    [AddComponentMenu("AGES/Geometry/Boolean Brush")]
+    [AddComponentMenu("AGES/Geometry Processing/Boolean Brush")]
     [Icon("Packages/com.twest.ages.geom/Editor/Icons/AgesBooleanBrush.png")]
     [HelpURL(GeometryDocs.Url)]
     public sealed class AgesBooleanBrush : MonoBehaviour
     {
         [Tooltip("The mesh the brush edits.")]
         public AgesMeshSource target;
+        [Tooltip("Shape of the brush: sphere or box.")]
         public BrushShape shape = BrushShape.Sphere;
+        [Tooltip("What the brush does to the target: subtract from it, add to it, or keep only the overlap.")]
         public BrushMode mode = BrushMode.Subtract;
         [Tooltip("Size (m) along the brush's axes; a sphere uses x as its diameter.")]
         public Vector3 size = Vector3.one;

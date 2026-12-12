@@ -37,15 +37,23 @@ namespace Ages.Stream
         [Serializable]
         internal sealed class Cell
         {
+            [Tooltip("Index of the cell.")]
             public int cell;
+            [Tooltip("Current load state of the cell.")]
             public int state;
+            [Tooltip("Operation currently running for the cell.")]
             public int op;
+            [Tooltip("Root object of the loaded cell content.")]
             public GameObject root;
+            [Tooltip("True once the cell content has been created.")]
             public bool hasContent;
         }
 
+        [Tooltip("only cells that are not idle-and-unloaded")]
         [SerializeField] internal List<Cell> cells = new List<Cell>(); // only cells that are not idle-and-unloaded
+        [Tooltip("Indexes of cells reported to the streaming library, kept across a script reload.")]
         [SerializeField] internal List<int> reportCells = new List<int>();
+        [Tooltip("States reported for those cells, kept across a script reload.")]
         [SerializeField] internal List<int> reportStates = new List<int>();
         [NonSerialized] Dictionary<int, Cell> _byIndex;
 

@@ -7,7 +7,7 @@ namespace Ages.Geometry
     /// Cuts this object in two with a plane. Both halves are capped, get a convex hull
     /// collider and, if this object has a Rigidbody, share its mass by volume.
     /// </summary>
-    [AddComponentMenu("AGES/Geometry/Slicer")]
+    [AddComponentMenu("AGES/Geometry Processing/Slicer")]
     [Icon("Packages/com.twest.ages.geom/Editor/Icons/AgesSlicer.png")]
     [HelpURL(GeometryDocs.Url)]
     [RequireComponent(typeof(AgesMeshSource), typeof(MeshRenderer))]

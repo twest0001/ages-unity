@@ -12,6 +12,7 @@ namespace Ages.Envq
     [Icon("Packages/com.twest.ages.envq/Editor/Icons/EnvQuery.png")]
     public sealed class AgesEnvQuery : ScriptableObject
     {
+        [Tooltip("Options tried in order; the first one that keeps at least one item gives the result.")]
         public List<EnvqOption> options = new List<EnvqOption>();
         [Tooltip("Cap on the items one run generates. 0 = the library default (4096).")]
         [Min(0)] public int maxItems;

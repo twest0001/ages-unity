@@ -57,7 +57,7 @@ namespace Ages.Tests
         {
             AgesHost.EnsureInitialized();
             AgesHost.LoaderReadyProbe = () => throw new DllNotFoundException("ages_loader gone");
-            LogAssert.Expect(UnityEngine.LogType.Error, new System.Text.RegularExpressions.Regex(@"\[ages\] the AGES loader is not initialised \(.*ages_loader gone"));
+            LogAssert.Expect(UnityEngine.LogType.Error, new System.Text.RegularExpressions.Regex(@"\[ages\] the AGES loader is not initialized \(.*ages_loader gone"));
             var e1 = Assert.Throws<AgesException>(AgesHost.EnsureInitialized);
             StringAssert.Contains("ages_loader gone", e1.Message);
             // Repeated calls within the retry window throw the same message and log nothing more.

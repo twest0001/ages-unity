@@ -21,7 +21,7 @@ calendar quarters in which the product grosses under $10,000.
 - "[Product name] uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere."
 - "Unreal® Engine, Copyright 1998 – xxxx, Epic Games, Inc. All rights reserved."
 
-`Tools/AGES/About` shows all of this and records acceptance per project (in `UserSettings/`). Until it is accepted, player
+`Window/AGES/About` shows all of this and records acceptance per project (in `UserSettings/`). Until it is accepted, player
 builds are refused (`AgesLicenseGate.blockBuildsUntilAccepted`, default on; off means a notice only).
 
 ## Use

@@ -11,6 +11,7 @@ namespace Ages.Move
     {
         [Tooltip("Replace the movement set's steepest walkable slope on these colliders.")]
         public bool overrideWalkableAngle;
+        [Tooltip("Steepest slope in degrees that counts as walkable on these colliders.")]
         [Range(0, 90)] public float walkableAngle = 45f;
         [Tooltip("Characters never step up onto these colliders.")]
         public bool refuseStepUp;

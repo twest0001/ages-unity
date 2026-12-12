@@ -11,8 +11,9 @@ namespace Ages.Vt
     /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(Renderer))]
-    [AddComponentMenu("AGES/Virtual Texture Writer")]
+    [AddComponentMenu("AGES/Virtual Texturing/Virtual Texture Writer")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.vt/Editor/Icons/AgesVtComponent.png")]
     public sealed class AgesVirtualTextureWriter : MonoBehaviour
     {
         [Tooltip("Draw order inside a page: higher values paint over lower ones.")]

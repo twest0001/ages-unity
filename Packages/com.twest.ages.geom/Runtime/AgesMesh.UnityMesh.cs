@@ -23,9 +23,13 @@ namespace Ages.Geometry
     [Serializable]
     public struct ExportOptions
     {
+        [Tooltip("Leave normals out of the exported mesh.")]
         public bool noNormals;
+        [Tooltip("Leave tangents out of the exported mesh.")]
         public bool noTangents;
+        [Tooltip("Leave vertex colors out of the exported mesh.")]
         public bool noColors;
+        [Tooltip("Leave texture coordinates out of the exported mesh.")]
         public bool noUvs;
         [Tooltip("One submesh, whatever the material ids say.")]
         public bool singleSubmesh;

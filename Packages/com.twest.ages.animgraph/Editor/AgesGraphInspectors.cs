@@ -14,7 +14,11 @@ namespace Ages.AnimGraph.EditorTools
             EditorGUILayout.Space();
             if (!string.IsNullOrEmpty(asset.CookError)) EditorGUILayout.HelpBox(asset.CookError, MessageType.Error);
             else EditorGUILayout.HelpBox(asset.IsCooked ? "Cooked." : "Not cooked.", MessageType.Info);
-            if (GUILayout.Button("Cook")) AgesGraphCooker.Cook(asset);
+            if (GUILayout.Button("Cook"))
+            {
+                Undo.RecordObject(asset, "Cook " + asset.name);
+                AgesGraphCooker.Cook(asset);
+            }
         }
     }
 

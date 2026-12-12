@@ -131,10 +131,10 @@ namespace Ages.Cloth.EditorTools
             return result;
         }
 
-        [MenuItem("CONTEXT/SkinnedMeshRenderer/Cloth: Fit Capsule Shapes To Bones")]
+        [MenuItem("CONTEXT/SkinnedMeshRenderer/AGES/Fit Cloth Capsule Shapes To Bones")]
         static void FitMenu(MenuCommand command) => FitCapsules((SkinnedMeshRenderer)command.context);
 
-        [MenuItem("CONTEXT/Transform/Cloth: Shapes From PhysX Colliders")]
+        [MenuItem("CONTEXT/Transform/AGES/Cloth Shapes From PhysX Colliders")]
         static void CollidersMenu(MenuCommand command) => FromColliders((Transform)command.context);
 
         static readonly SphereBoundsHandle s_Sphere = new SphereBoundsHandle();

@@ -48,7 +48,7 @@ namespace Ages.ScreenSpace.Editor
         {
             var p = (AgesSubsurfaceProfile)target;
             if (p.useMeanFreePath && !p.burley)
-                yield return AgesIssue.Info("Mean free path colours are used by the Burley model; the separable model reads the subsurface and falloff colours.", p).At("useMeanFreePath");
+                yield return AgesIssue.Info("Mean free path colors are used by the Burley model; the separable model reads the subsurface and falloff colors.", p).At("useMeanFreePath");
             if (p.roughness1 < p.roughness0)
                 yield return AgesIssue.Info("Second lobe roughness is below the first; the lobes are usually ordered tight to wide.", p).At("roughness1");
         }

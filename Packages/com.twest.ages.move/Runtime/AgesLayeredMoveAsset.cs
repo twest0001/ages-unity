@@ -22,21 +22,27 @@ namespace Ages.Move
     [HelpURL("Packages/com.twest.ages.move/Documentation~/index.md")]
     public sealed class AgesLayeredMoveAsset : ScriptableObject
     {
+        [Tooltip("What the move does: a velocity, a jump, a move to a place, a radial push, a launch, a multi-jump or root motion.")]
         public AgesLayeredMoveKind kind = AgesLayeredMoveKind.LinearVelocity;
 
         [AgesUnit("s"), Tooltip("Below 0: no time limit (the move ends itself).")]
         public float duration = 0.2f;
+        [Tooltip("How the move combines with the character's own movement: add to it, or override all or part of it.")]
         public AgesMixMode mixMode = AgesMixMode.OverrideVelocity;
         [Range(0, 255), Tooltip("Higher wins between overriding moves.")]
         public int priority = 5;
+        [Tooltip("What the velocity becomes when the move ends: kept, set to a value, or clamped.")]
         public AgesFinishVelocity finishVelocity = AgesFinishVelocity.KeepLast;
+        [Tooltip("Velocity in meters per second the character gets when the move ends, if finish velocity is Set Velocity.")]
         public Vector3 finishSetVelocity;
+        [Tooltip("Highest speed in meters per second kept when the move ends, if finish velocity is Clamp Velocity.")]
         [AgesUnit("m/s"), Min(0)] public float finishClampVelocity = 8f;
         [Tooltip("Cancel the move later with CancelTag (e.g. Move.Dash).")]
         public string tag;
 
         [Tooltip("Velocity in m/s. With 'relative to start', x = right, y = up, z = forward of the character.")]
         public Vector3 velocity = new Vector3(0, 0, 12f);
+        [Tooltip("Interpret the velocity relative to the character's facing at the start of the move.")]
         public bool relativeToStartFacing = true;
         [Tooltip("Follow the character's facing for the whole move.")]
         public bool alwaysRelative = false;
@@ -45,13 +51,17 @@ namespace Ages.Move
 
         [AgesUnit("m/s"), Tooltip("Upwards speed held for the duration (jump impulse), or per air jump (multi-jump).")]
         public float upwardsSpeed = 7f;
+        [Tooltip("Number of extra jumps allowed in the air, for multi-jump moves.")]
         [Min(0)] public int maximumInAirJumps = 1;
 
+        [Tooltip("Horizontal distance in meters the jump covers.")]
         [AgesUnit("m")] public float jumpDistance = 4f;
+        [Tooltip("Peak height in meters of the jump.")]
         [AgesUnit("m")] public float jumpHeight = 2f;
 
         [Tooltip("World position the move ends at.")]
         public Vector3 targetLocation;
+        [Tooltip("Limit the speed to what the path needs, so the character cannot rush ahead of it.")]
         public bool restrictSpeedToExpected = true;
         [Tooltip("Vector curve in the set offsetting the path.")]
         public string pathOffsetCurve;
@@ -60,14 +70,22 @@ namespace Ages.Move
 
         [Tooltip("World position the impulse pushes from (or pulls to).")]
         public Vector3 location;
+        [Tooltip("Distance in meters from the location within which the radial push has an effect.")]
         [AgesUnit("m"), Min(0)] public float radius = 5f;
+        [Tooltip("Strength of the radial push in meters per second.")]
         [AgesUnit("m/s")] public float magnitude = 8f;
+        [Tooltip("Push away from the location; off pulls toward it.")]
         public bool push = true;
+        [Tooltip("Remove the vertical part of the push.")]
         public bool noVerticalVelocity;
+        [Tooltip("Push along the fixed direction instead of away from the location.")]
         public bool useFixedDirection;
+        [Tooltip("Direction of the push when a fixed direction is used.")]
         public Vector3 fixedDirection = Vector3.up;
+        [Tooltip("Name of a curve in the movement set that scales the push by distance from the location.")]
         public string distanceFalloffCurve;
 
+        [Tooltip("Velocity in meters per second the character is launched with.")]
         [AgesUnit("m/s")] public Vector3 launchVelocity = new Vector3(0, 12f, 0);
         [Tooltip("Mode to switch to on launch, e.g. falling. Empty: stay.")]
         public string forceMode = "falling";

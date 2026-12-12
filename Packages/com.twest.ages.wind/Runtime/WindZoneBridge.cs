@@ -6,9 +6,10 @@ namespace Ages.Wind
     /// <summary>Drives a Wind Source on the same object from a Unity WindZone.</summary>
     [ExecuteAlways, RequireComponent(typeof(WindZone), typeof(WindSource))]
     [AddComponentMenu("AGES/Wind/Wind Zone Bridge")]
+    [UnityEngine.Icon("Packages/com.twest.ages.wind/Editor/Icons/AgesWindComponent.png")]
     public class WindZoneBridge : MonoBehaviour
     {
-        [Tooltip("Metres per second for a wind zone main strength of 1.")]
+        [Tooltip("Meters per second for a wind zone main strength of 1.")]
         [Min(0)] public float metresPerSecond = 5f;
 
         void Update()

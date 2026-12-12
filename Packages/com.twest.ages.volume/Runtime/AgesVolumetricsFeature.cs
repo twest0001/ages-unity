@@ -20,6 +20,7 @@ namespace Ages.Volumetrics
     /// URP renderer feature: relights the lighting cache, marches each volume front to
     /// back into one target and composites it over the opaque scene and sky.
     /// </summary>
+    [UnityEngine.Icon("Packages/com.twest.ages.volume/Editor/Icons/AgesVolumeAsset.png")]
     public sealed class AgesVolumetricsFeature : ScriptableRendererFeature
     {
         [Tooltip("March resolution, step counts, lighting cache and streaming budgets.")]
@@ -28,7 +29,7 @@ namespace Ages.Volumetrics
         [Tooltip("Blur the march with a 3x3 Gaussian when compositing. Off keeps edges crisp.")]
         public bool softenComposite;
 
-        [Tooltip("Smooth the cached lighting (cubic filter) and keep the ray jitter fixed from frame to frame, so edges do not shimmer. Off is the older behaviour.")]
+        [Tooltip("Smooth the cached lighting (cubic filter) and keep the ray jitter fixed from frame to frame, so edges do not shimmer. Off is the older behavior.")]
         public bool antiAlias = true;
 
         [Tooltip("Accumulate the jittered march over a few frames with a reprojected, neighbourhood-clamped history.")]

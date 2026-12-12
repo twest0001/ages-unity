@@ -9,7 +9,8 @@ namespace Ages.Gi
     /// </summary>
     [DisallowMultipleComponent]
     [HelpURL("Packages/com.twest.ages.gi/Documentation~/index.md")]
-    [AddComponentMenu("AGES/Global Illumination/GI Opt Out")]
+    [AddComponentMenu("AGES/Dynamic Global Illumination/GI Opt Out")]
+    [UnityEngine.Icon("Packages/com.twest.ages.gi/Editor/Icons/AgesGiComponent.png")]
     public sealed class AgesGIOptOut : MonoBehaviour
     {
         [Tooltip("Also exclude every renderer below this object.")]

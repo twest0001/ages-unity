@@ -7,16 +7,20 @@ namespace Ages.Hair.Components
     /// <summary>One groom simulated on this object. Put it on the mesh renderer the binding was built for.</summary>
     [AddComponentMenu("AGES/Hair/Hair")]
     [ExecuteAlways]
+    [UnityEngine.Icon("Packages/com.twest.ages.hair/Editor/Icons/AgesHairComponent.png")]
     public sealed class AgesHair : MonoBehaviour
     {
+        [Tooltip("Groom that supplies the strands.")]
         public AgesHairGroom groom;
         [Tooltip("Optional: without it the groom moves rigidly with this object.")]
         public AgesHairBinding binding;
         [Tooltip("Optional: the library defaults otherwise.")]
         public AgesHairPhysics physics;
+        [Tooltip("Wind velocity in meters per second that pushes the strands.")]
         public Vector3 wind;
         [Tooltip("Above 0 drops strands at a larger screen size; below 0 keeps them longer.")]
         [Range(-1f, 4f)] public float lodBias;
+        [Tooltip("Draw the guide strands in the Scene view.")]
         public bool drawGuides;
         [Tooltip("Strand material (shader AGES/Hair/Strands); the default one if empty.")]
         public Material material;

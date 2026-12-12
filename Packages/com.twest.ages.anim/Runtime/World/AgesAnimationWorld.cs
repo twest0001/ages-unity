@@ -15,7 +15,7 @@ namespace Ages.Anim
     /// Owns the pose buffer and runs the per-frame job chain after Mecanim's
     /// animation pass (before LateUpdate): gather, stages in order, scatter.
     /// </summary>
-    [AddComponentMenu("AGES/Animation/Animation World")]
+    [AddComponentMenu("AGES/Animation Core/Animation World")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // the player-loop hook finds live worlds here
     [Icon("Packages/com.twest.ages.anim/Editor/Icons/AgesAnimationWorld.png")]
     public sealed class AgesAnimationWorld : MonoBehaviour
@@ -43,6 +43,7 @@ namespace Ages.Anim
         /// <summary>The part of it spent waiting for (and helping with) the jobs.</summary>
         public double LastWaitMilliseconds { get; private set; }
         /// <summary>When off, call Step() yourself (tests, tools, fixed-step hosts).</summary>
+        [Tooltip("When off, call Step() yourself (tests, tools, fixed-step hosts).")]
         public bool automatic = true;
 
         /// <summary>The world new characters join: the first one, else a hidden persistent one.</summary>

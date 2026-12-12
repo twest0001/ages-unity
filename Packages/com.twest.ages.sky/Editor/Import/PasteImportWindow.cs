@@ -42,7 +42,7 @@ namespace Ages.Sky.Editor
         protected override void BuildContent(VisualElement content)
         {
             var help = new Label("Paste the copied text of a sky, fog, cloud, fog volume or directional light component. " +
-                                 "Units are converted (centimetres to metres, Z up to Y up).");
+                                 "Units are converted (centimetres to meters, Z up to Y up).");
             help.style.whiteSpace = WhiteSpace.Normal;
             help.AddToClassList("ages-muted");
             content.Add(help);
@@ -72,7 +72,7 @@ namespace Ages.Sky.Editor
             _blocks = ComponentText.Parse(text);
             _apply.SetEnabled(_blocks.Count > 0);
             _summary.text = _blocks.Count == 0
-                ? (string.IsNullOrWhiteSpace(text) ? "" : "No settings recognised in this text.")
+                ? (string.IsNullOrWhiteSpace(text) ? "" : "No settings recognized in this text.")
                 : "Found " + string.Join(", ", _blocks.Select(b => $"{ObjectNames.NicifyVariableName(b.Kind.ToString())} ({b.Values.Count})"));
         }
 

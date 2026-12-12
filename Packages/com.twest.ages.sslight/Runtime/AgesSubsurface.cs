@@ -9,10 +9,12 @@ namespace Ages.ScreenSpace
     /// profile is registered with the library, which assigns the index the shader writes.
     /// </summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // the library outlives Play sessions
-    [AddComponentMenu("AGES/Screen Space/Subsurface")]
+    [AddComponentMenu("AGES/Screen Space Lighting/Subsurface")]
     [ExecuteAlways, RequireComponent(typeof(Renderer)), DisallowMultipleComponent]
+    [UnityEngine.Icon("Packages/com.twest.ages.sslight/Editor/Icons/AgesSslightComponent.png")]
     public sealed unsafe class AgesSubsurface : MonoBehaviour
     {
+        [Tooltip("Subsurface profile that defines how light scatters in this renderer.")]
         public AgesSubsurfaceProfile profile;
         [Range(0f, 1f)] public float strength = 1f;
 

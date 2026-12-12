@@ -33,7 +33,7 @@ namespace Ages.Motion.EditorTools
         PlotView _plot;
         bool _pinned, _drawTrajectory = true;
 
-        [MenuItem("Window/AGES/Animation/Motion Matching Debugger", priority = 2202)]
+        [MenuItem("Window/AGES/Motion/Motion Matching Debugger", priority = 2202)]
         [AgesTool("com.twest.ages.motion", "Motion Matching Debugger", Description = "Candidates, costs and trajectory.", Order = 52)]
         public static void Open() => GetWindow<AgesMotionMatchingDebugger>("Motion Matching");
 

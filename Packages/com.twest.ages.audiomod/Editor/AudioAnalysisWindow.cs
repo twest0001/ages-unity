@@ -30,7 +30,7 @@ namespace Ages.AudioMod.EditorTools
             var pick = new ObjectField("Analysis") { objectType = typeof(AudioAnalysisAsset), value = _asset };
             pick.RegisterValueChangedCallback(e => { _asset = e.newValue as AudioAnalysisAsset; Replot(); });
             content.Add(pick);
-            content.Add(new Button(() => { if (_asset != null) { _asset.Analyze(); Replot(); } }) { text = "Analyze" });
+            content.Add(new Button(() => { if (_asset != null) { AgesUndo.Record(_asset, "Analyze Audio"); _asset.Analyze(); AgesUndo.Changed(_asset); Replot(); } }) { text = "Analyze" });
 
             var row = new IntegerField("Row") { value = _row };
             row.RegisterValueChangedCallback(e => { _row = e.newValue; Replot(); });

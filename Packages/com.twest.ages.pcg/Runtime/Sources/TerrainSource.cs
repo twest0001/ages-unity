@@ -11,7 +11,7 @@ namespace Ages.Pcg
     /// attributes named after the terrain layers. Sculpting and painting update
     /// only the touched area.
     /// </summary>
-    [AddComponentMenu("AGES/Procedural/Terrain Source")]
+    [AddComponentMenu("AGES/Procedural Graph/Terrain Source")]
     [UnityEngine.Icon("Packages/com.twest.ages.pcg/Editor/Icons/TerrainSource.png")]
     public sealed unsafe class TerrainSource : ProceduralSource
     {

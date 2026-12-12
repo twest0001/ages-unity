@@ -94,6 +94,78 @@ def one_line(desc, name):
     return text
 
 
+PUBLIC_DOCS = "https://github.com/twest0001/ages-unity/blob/main/Packages/"
+SAMPLE_MENU = re.compile(r'\[MenuItem\("(Tools/AGES/[^"]*(?:Sample|Demo|Test Scene)[^"]*)"')
+
+
+def plain(md):
+    """Markdown to plain text for the Hub: no code ticks, bold, links or stray angle brackets."""
+    md = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", md)
+    md = re.sub(r"[`*]", "", md)
+    md = md.replace("&gt;", ">").replace("&lt;", "<")
+    return re.sub(r"\s+", " ", md).strip()
+
+
+def quick_start(pkg_dir, fallback, system=""):
+    """The numbered steps of the README's Quick start (at most three), else the description."""
+    readme = os.path.join(pkg_dir, "README.md")
+    if os.path.exists(readme):
+        text = open(readme, encoding="utf-8").read()
+        m = re.search(r"^##\s+(?:Quick start|Getting started)\s*\n(.*?)(?=^##\s|\Z)", text, re.S | re.M | re.I)
+        if m:
+            steps, cur = [], None
+            for line in m.group(1).splitlines():
+                n = re.match(r"\s*\d+\.\s+(.*)", line)
+                if n:
+                    cur = [n.group(1)]
+                    steps.append(cur)
+                elif cur is not None and line.strip() and line.startswith("   "):
+                    cur.append(line.strip())
+                elif line.strip() == "" and cur is not None:
+                    cur = None
+            if steps:
+                out = " ".join(f"{i}. {plain(' '.join(s))}" for i, s in enumerate(steps[:3], 1))
+                return out if len(out) <= 520 else out[:517].rstrip() + "..."
+    return (fallback + ". " + menu_hint(pkg_dir, system)).strip()
+
+
+def menu_hint(pkg_dir, system):
+    """Where the system's entries are, from the menu paths in its code (docs/EDITOR-UX.md section 3)."""
+    found = {"create": False, "component": False, "window": False}
+    for dp, _, files in os.walk(pkg_dir):
+        if "Samples~" in dp:
+            continue
+        for f in files:
+            if not f.endswith(".cs"):
+                continue
+            text = open(os.path.join(dp, f), encoding="utf-8", errors="ignore").read()
+            found["create"] |= f'menuName = "AGES/{system}/' in text
+            found["component"] |= f'AddComponentMenu("AGES/{system}/' in text or f'"GameObject/AGES/{system}/' in text
+            found["window"] |= f'"Window/AGES/{system}/' in text
+    parts = []
+    if found["component"]:
+        parts.append(f"add its components from GameObject > AGES > {system} or Add Component > AGES > {system}")
+    if found["create"]:
+        parts.append(f"create its assets from Assets > Create > AGES > {system}")
+    if found["window"]:
+        parts.append(f"open its windows from Window > AGES > {system}")
+    return ("To start, " + "; ".join(parts) + ".") if parts else ""
+
+
+def sample_menu(pkg_dir):
+    """Menu path of a command that builds the package's sample scene, when it has one."""
+    for dp, _, files in os.walk(pkg_dir):
+        if "Tests" in dp.split(os.sep) and "Editor" not in dp.split(os.sep):
+            continue
+        for f in sorted(files):
+            if f.endswith(".cs") and "Samples~" not in dp:
+                for line in open(os.path.join(dp, f), encoding="utf-8", errors="ignore"):
+                    m = SAMPLE_MENU.search(line)
+                    if m:
+                        return m.group(1)
+    return ""
+
+
 def build():
     packages = []
     names = set()
@@ -110,13 +182,21 @@ def build():
         sys.exit("gen_hub_catalog: category entry without a package: " + ", ".join(stale))
     for j in sorted(infos, key=lambda j: j["name"]):
         deps = sorted(d for d in j.get("dependencies", {}) if d in names)
+        pkg_dir = os.path.join(ROOT, "Packages", j["name"])
+        desc = one_line(j.get("description", ""), j["name"])
+        docs = "Documentation~/index.md" if os.path.exists(os.path.join(pkg_dir, "Documentation~", "index.md")) else "README.md"
         packages.append({
             "name": j["name"],
             "displayName": j.get("displayName", j["name"]),
-            "description": one_line(j.get("description", ""), j["name"]),
+            "description": desc,
             "category": CATEGORY[j["name"]],
             "version": j["version"],
             "dependencies": deps,
+            "gettingStarted": quick_start(pkg_dir, desc, re.sub(r"^AGES ", "", j.get("displayName", ""))),
+            "docsPath": docs,
+            "docsUrl": PUBLIC_DOCS + j["name"] + "/" + docs,
+            "hasSamples": bool(j.get("samples")),
+            "sampleMenu": "" if j.get("samples") else sample_menu(pkg_dir),
         })
     return {"schema": 1, "packages": packages}
 

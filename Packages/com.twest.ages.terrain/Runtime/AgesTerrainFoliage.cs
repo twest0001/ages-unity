@@ -14,26 +14,31 @@ namespace Ages.Terrain
     /// </summary>
     [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(AgesTerrainComponent))]
     [AddComponentMenu("AGES/Terrain/Terrain Foliage")]
+    [UnityEngine.Icon("Packages/com.twest.ages.terrain/Editor/Icons/AgesTerrainComponent.png")]
     public sealed unsafe class AgesTerrainFoliage : MonoBehaviour
     {
         [Serializable]
         public sealed class PlantType
         {
+            [Tooltip("Mesh drawn for each plant of this type.")]
             public Mesh mesh;
             [Tooltip("Needs GPU instancing enabled")] public Material material;
             [Tooltip("Painted layer the plant needs; -1 = any ground")] public int layer = -1;
-            [Tooltip("Initial seeds per 100 square metres")] public float density = 1f;
-            [Tooltip("Collision and shade radius in metres at scale 1")] public float radius = 1f;
+            [Tooltip("Initial seeds per 100 square meters")] public float density = 1f;
+            [Tooltip("Collision and shade radius in meters at scale 1")] public float radius = 1f;
             [Tooltip("Scale from young to old")] public Vector2 scale = new Vector2(1f, 3f);
+            [Tooltip("Whether plants of this type cast shadows.")]
             public ShadowCastingMode shadows = ShadowCastingMode.On;
         }
 
         const int MaxPerDraw = 1023;
         const int BufferTooSmall = -4; // AGES_ERR_BUFFER_TOO_SMALL
 
+        [Tooltip("Plant types that are spread over the terrain.")]
         public List<PlantType> types = new List<PlantType>();
+        [Tooltip("Random seed; the same seed gives the same plant placement.")]
         public int seed = 42;
-        [Tooltip("Side of one simulated tile in metres")] public float tileSize = 100f;
+        [Tooltip("Side of one simulated tile in meters")] public float tileSize = 100f;
 
         AgesTerrainComponent _terrain;
         ulong _instance;

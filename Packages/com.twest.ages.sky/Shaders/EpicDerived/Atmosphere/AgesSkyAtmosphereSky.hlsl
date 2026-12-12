@@ -41,18 +41,26 @@ float4 AgesSkyPrepareOutput(float3 preExposedLuminance, float3 transmittance)
     return float4(min(preExposedLuminance, AGES_SKY_MAX_10BITS_FLOAT * 0.5), dot(transmittance, 1.0 / 3.0));
 }
 
-float3 AgesSkySunDisk(float3 planetCenterToCamera, float3 worldDir, uint i)
+// Returns through ages_result so the function has one return.
+void AgesSkySunDiskBody(float3 planetCenterToCamera, float3 worldDir, uint i, inout float3 ages_result)
 {
     if (AgesSky.lights.illuminance_outer_space[i].w <= 0.0)
-        return 0.0;
+        { ages_result = 0.0; return; }
     // Not behind the planet. Captures leave the disc out: the light is already
     // evaluated analytically, and it would be counted twice.
     float t = AgesSkyRaySphereIntersectNearest(planetCenterToCamera, worldDir, float3(0.0, 0.0, 0.0), AgesSkyBottomRadiusKm());
     if (t >= 0.0 || AgesSky.view.frame.w != AGES_SKY_VIEW_MAIN)
-        return 0.0;
+        { ages_result = 0.0; return; }
     const float maxLightLuminance = 64000.0;
     float3 luminance = AgesSkyLightDiskLuminance(planetCenterToCamera, worldDir, i) * AgesSkyPreExposure();
-    return min(luminance, maxLightLuminance);
+    { ages_result = min(luminance, maxLightLuminance); return; }
+}
+
+float3 AgesSkySunDisk(float3 planetCenterToCamera, float3 worldDir, uint i)
+{
+    float3 ages_result = (float3)0;
+    AgesSkySunDiskBody(planetCenterToCamera, worldDir, i, ages_result);
+    return ages_result;
 }
 
 // Ray march from `worldPos` along `worldDir` with the view's sample counts.
@@ -85,7 +93,8 @@ AgesSkyScatteringResult AgesSkyMarchView(float2 pixelPos, float3 worldPos, float
 }
 
 // The sky behind everything, for a pixel at far depth.
-float4 AgesSkyRenderSky(float2 pixelPos)
+// Returns through ages_result so the function has one return.
+void AgesSkyRenderSkyBody(float2 pixelPos, inout float4 ages_result)
 {
     float2 uv = AgesSkyPixelToViewportUv(pixelPos);
     float3 originCR, worldDir;
@@ -116,16 +125,23 @@ float4 AgesSkyRenderSky(float2 pixelPos)
         float2 lutUv = AgesSkyViewLutParamsToUv(intersectGround, viewZenithCosAngle, worldDirLocal, viewHeight);
         float3 skyLuminance = AGES_SKY_SAMPLE_LEVEL(AgesSkyViewLut, AgesSkyLinearClampSampler, lutUv, 0.0).rgb;
         preExposedL += skyLuminance * luminanceScale;
-        return AgesSkyPrepareOutput(preExposedL, 1.0);
+        { ages_result = AgesSkyPrepareOutput(preExposedL, 1.0); return; }
     }
 #endif
 
     if (!AgesSkyMoveToTopAtmosphere(worldPos, worldDir))
-        return AgesSkyPrepareOutput(preExposedL, 1.0);
+        { ages_result = AgesSkyPrepareOutput(preExposedL, 1.0); return; }
 
     AgesSkyScatteringResult ss = AgesSkyMarchView(pixelPos, worldPos, worldDir, false, 0.0, 1.0);
     preExposedL += ss.L * luminanceScale;
-    return AgesSkyPrepareOutput(preExposedL, ss.transmittance);
+    { ages_result = AgesSkyPrepareOutput(preExposedL, ss.transmittance); return; }
+}
+
+float4 AgesSkyRenderSky(float2 pixelPos)
+{
+    float4 ages_result = (float4)0;
+    AgesSkyRenderSkyBody(pixelPos, ages_result);
+    return ages_result;
 }
 
 // Aerial perspective over an opaque pixel with raw device depth `rawDepth`.

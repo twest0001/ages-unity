@@ -15,22 +15,27 @@ namespace Ages.Terrain
     /// </summary>
     [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(AgesTerrainComponent))]
     [AddComponentMenu("AGES/Terrain/Terrain Grass")]
+    [UnityEngine.Icon("Packages/com.twest.ages.terrain/Editor/Icons/AgesTerrainComponent.png")]
     public sealed unsafe class AgesTerrainGrass : MonoBehaviour
     {
         [Serializable]
         public sealed class Variety
         {
+            [Tooltip("Mesh drawn for each blade or tuft of this variety.")]
             public Mesh mesh;
             [Tooltip("Needs GPU instancing enabled")] public Material material;
             [Tooltip("Painted layer whose weight is the density")] public int layer;
-            [Tooltip("Instances per 100 square metres")] public float density = 400f;
+            [Tooltip("Instances per 100 square meters")] public float density = 400f;
+            [Tooltip("Distance in meters beyond which this variety is not drawn; lower is cheaper.")]
             public float cullDistance = 100f;
             [Tooltip("Uniform scale range")] public Vector2 scale = Vector2.one;
+            [Tooltip("Whether this variety casts shadows.")]
             public ShadowCastingMode shadows = ShadowCastingMode.Off;
         }
 
         const int MaxPerDraw = 1023;
 
+        [Tooltip("Grass varieties that are spread over the terrain.")]
         public List<Variety> varieties = new List<Variety>();
         [Tooltip("Cells built per frame; 0 = all at once")] public int cellsPerFrame = 8;
 

@@ -22,16 +22,22 @@ namespace Ages.Hsm
         [Serializable]
         public struct Parameter
         {
+            [Tooltip("Parameter name that conditions and tasks refer to.")]
             public string name;
+            [Tooltip("Whether the parameter holds a float or a whole number.")]
             public ParameterType type;
+            [Tooltip("Starting value of the parameter.")]
             public float value;
         }
 
         [Serializable]
         public struct Condition
         {
+            [Tooltip("Name of the parameter to test.")]
             public string parameter;
+            [Tooltip("How the parameter is compared with the value below.")]
             public CompareOp op;
+            [Tooltip("Value the parameter is compared against.")]
             public float value;
         }
 
@@ -47,29 +53,44 @@ namespace Ages.Hsm
         [Serializable]
         public struct Transition
         {
+            [Tooltip("What fires the transition: an event, tasks succeeding, tasks failing, a condition, or a timeout.")]
             public TransitionTrigger trigger;
+            [Tooltip("Event name that fires the transition, when the trigger is Event.")]
             public string eventName;
+            [Tooltip("Whether the transition goes to a state or ends the machine as success or failure.")]
             public TargetKind targetKind;
+            [Tooltip("Name of the state to go to, when the target is a state.")]
             public string target;
+            [Tooltip("When several transitions can fire, the higher priority is taken first.")]
             public int priority;
+            [Tooltip("Seconds in the state before a timeout trigger fires.")]
             public float seconds;
+            [Tooltip("Conditions that must all hold for the transition to be taken.")]
             public Condition[] conditions;
         }
 
         [Serializable]
         public sealed class State
         {
+            [Tooltip("Name of the state; transitions and children refer to it.")]
             public string name;
             [Tooltip("Empty for the root. Sibling order is selection priority.")]
             public string parent;
+            [Tooltip("Pick child states in random order instead of by sibling order.")]
             public bool randomChildren;
+            [Tooltip("Require every task to complete before the state completes.")]
             public bool completeAll;
+            [Tooltip("Tasks that run while the state is active.")]
             public Task[] tasks;
+            [Tooltip("Conditions that must all hold before the state can be entered.")]
             public Condition[] enterConditions;
+            [Tooltip("Transitions that can leave this state.")]
             public Transition[] transitions;
         }
 
+        [Tooltip("Named values that conditions and tasks read.")]
         public List<Parameter> parameters = new List<Parameter>();
+        [Tooltip("All states of the machine as a flat list; each names its parent.")]
         public List<State> states = new List<State>();
 
         [SerializeField, HideInInspector] ulong id;

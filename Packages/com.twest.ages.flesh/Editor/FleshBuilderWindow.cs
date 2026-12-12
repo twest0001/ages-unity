@@ -132,7 +132,7 @@ namespace Ages.Flesh.Editor
 
     static class FleshMenus
     {
-        [MenuItem("GameObject/AGES/Flesh Body", false, 10)]
+        [MenuItem("GameObject/AGES/Flesh/Flesh Body", false, 10)]
         static void AddBody(MenuCommand command)
         {
             var go = command.context as GameObject ?? Selection.activeGameObject;
@@ -141,7 +141,7 @@ namespace Ages.Flesh.Editor
             if (!skin.GetComponent<FleshBody>()) Undo.AddComponent<FleshBody>(skin.gameObject);
         }
 
-        [MenuItem("GameObject/AGES/Flesh Collider", false, 11)]
+        [MenuItem("GameObject/AGES/Flesh/Flesh Collider", false, 11)]
         static void AddCollider(MenuCommand command)
         {
             var go = new GameObject("Flesh Collider");
@@ -151,7 +151,7 @@ namespace Ages.Flesh.Editor
             Selection.activeObject = go;
         }
 
-        [MenuItem("Window/AGES/Flesh/Create Sample")]
+        [MenuItem("Tools/AGES/Flesh/Create Sample Scene")]
         static void CreateSample()
         {
             var skin = FleshSampleRig.Create();

@@ -7,9 +7,9 @@ Status: see the package `README.md`.
 
 ## Set up a day cycle
 
-**GameObject > AGES > Day Cycle** adds a world (`AgesEphemWorld`) with a sun and a moon light. Settings that belong to
+**GameObject > AGES > Ephem** adds a world (`AgesEphemWorld`) with a sun and a moon light. Settings that belong to
 the level (place, date, clock, daylight saving, channels) live in a day profile asset
-(**Assets > Create > AGES > Day Profile**).
+(**Assets > Create > AGES > Ephem > Day Profile**).
 
 | World field | What it does |
 |---|---|
@@ -20,14 +20,14 @@ the level (place, date, clock, daylight saving, channels) live in a day profile 
 
 ## Day Cycle window
 
-**Window > AGES > Day Cycle**: pick a world, apply a city preset, scrub the timeline (marked with sunrise, noon and
+**Window > AGES > Ephem**: pick a world, apply a city preset, scrub the timeline (marked with sunrise, noon and
 sunset), see sun and moon elevation over the day, edit the profile and fix listed problems. Scrubbing sets the preview
 hour in Edit mode and the clock in Play mode.
 
 In the Scene view, the **AGES Day Cycle** overlay has a time slider, and selecting a world draws the sun and moon paths
 and a north arrow.
 
-**Window > AGES > Day Cycle Debugger** shows the live Julian date, sidereal time, every body and the modifier weights.
+**Window > AGES > Ephem Debugger** shows the live Julian date, sidereal time, every body and the modifier weights.
 
 ## Channels
 

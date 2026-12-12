@@ -134,11 +134,11 @@ Validation: handles by generation, `size`/`version`, finite floats, ranges clamp
 
 | Window or command | Path | Content |
 |---|---|---|
-| Screen-Space Debugger | `Window/AGES/Screen Space/Debugger` | Views of Hi-Z mips, AO, shadow factor, SSR rays and confidence, SSS diffuse and profile ids; pass timings; native sizes |
-| Profile Editor | `Window/AGES/Screen Space/Subsurface Profile` | Profile fields, kernel curve plot, sphere preview |
-| Set Up Scene | `Tools/AGES/Screen Space/Set Up Scene` | Adds the renderer feature and a Volume |
-| Validate All | `Tools/AGES/Screen Space/Validate All` | `Validate(Object)` issues: SSAO also active, missing prepass, profile id overflow |
-| Create | `Assets/Create/AGES/Screen Space/Subsurface Profile` | |
+| Screen-Space Debugger | `Window/AGES/Screen Space Lighting/Debugger` | Views of Hi-Z mips, AO, shadow factor, SSR rays and confidence, SSS diffuse and profile ids; pass timings; native sizes |
+| Profile Editor | `Window/AGES/Screen Space Lighting/Subsurface Profile` | Profile fields, kernel curve plot, sphere preview |
+| Set Up Scene | `Tools/AGES/Screen Space Lighting/Set Up Scene` | Adds the renderer feature and a Volume |
+| Validate All | `Tools/AGES/Screen Space Lighting/Validate All` | `Validate(Object)` issues: SSAO also active, missing prepass, profile id overflow |
+| Create | `Assets/Create/AGES/Screen Space Lighting/Subsurface Profile` | |
 
 ## 6. Dependencies on `main`
 

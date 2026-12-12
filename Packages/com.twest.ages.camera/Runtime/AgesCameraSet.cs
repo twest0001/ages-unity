@@ -20,11 +20,14 @@ namespace Ages.Cameras
     [Serializable]
     public sealed class BlendData
     {
+        [Tooltip("How the blend moves between rigs: pop, linear, smooth, easing, separate location and rotation, or orbit.")]
         public BlendType type = BlendType.Smooth;
+        [Tooltip("Easing curve used when the blend type is Easing.")]
         public EasingType easing = EasingType.CubicInOut;
         [Tooltip("Location/rotation blend: location easing. Orbit blend: the driving blend type")] public int subLocation;
         [Tooltip("Location/rotation blend: rotation easing")] public int subRotation;
         [Tooltip("seconds")] [Min(0)] public float duration = 0.5f;
+        [Tooltip("Play the blend backwards.")]
         public bool reverse;
 
         public AgesCameraBlend Cook() => new AgesCameraBlend
@@ -38,62 +41,88 @@ namespace Ages.Cameras
     public sealed class TransitionData
     {
         [Tooltip("Empty = any")] public string fromRig, toRig, fromTag, toTag;
+        [Tooltip("Hold the previous rig's last pose during the blend instead of letting it keep updating.")]
         public bool freezePrevious;
+        [Tooltip("Replace the rig's own orientation setting with the one below for this transition.")]
         public bool overrideOrientation;
+        [Tooltip("How the new rig picks its starting orientation when it takes over.")]
         public RigOrientation orientation;
+        [Tooltip("Blend used for this transition.")]
         public BlendData blend = new BlendData();
     }
 
     [Serializable]
     public sealed class RigData
     {
+        [Tooltip("Rig name that rules and transitions refer to.")]
         public string name = "Rig";
+        [Tooltip("Layer the rig runs on, so base, main, global and visual rigs combine in order.")]
         public RigLayer layer = RigLayer.Main;
+        [Tooltip("How the rig picks its starting orientation when it becomes active.")]
         public RigOrientation orientation = RigOrientation.PreviousYawPitch;
         [Tooltip("At most 4")] public List<string> tags = new List<string>();
+        [Tooltip("Camera nodes the rig runs in order, each one adjusting the camera pose or lens.")]
         [SerializeReference] public List<CameraNodeData> nodes = new List<CameraNodeData>();
+        [Tooltip("Transitions used when this rig becomes active; they take priority over shared ones.")]
         public List<TransitionData> enterTransitions = new List<TransitionData>();
+        [Tooltip("Transitions used when this rig stops being active; they take priority over shared ones.")]
         public List<TransitionData> exitTransitions = new List<TransitionData>();
     }
 
     [Serializable]
     public struct OscillatorData
     {
+        [Tooltip("Which camera property this oscillator moves: a position axis, rotation axis or field of view.")]
         public ShakeChannel channel;
+        [Tooltip("Wave repeats a regular pattern; Perlin gives smooth random motion.")]
         public OscillatorKind kind;
-        [Tooltip("metres, or degrees for rotation and field of view")] public float amplitude;
+        [Tooltip("meters, or degrees for rotation and field of view")] public float amplitude;
         [Tooltip("Hz")] public float frequency;
+        [Tooltip("Start at a random point in the pattern instead of the beginning, so repeated shakes differ.")]
         public bool randomStart;
     }
 
     [Serializable]
     public sealed class ShakeData
     {
+        [Tooltip("Shake name that nodes and emitters refer to.")]
         public string name = "Shake";
+        [Tooltip("Space the shake moves in: camera local, world, or a user-defined space.")]
         public ShakePlaySpace playSpace;
         [Tooltip("seconds; 0 = until stopped")] public float duration = 0.4f;
         [Tooltip("seconds")] public float blendIn = 0.05f, blendOut = 0.2f;
+        [Tooltip("Allow only one copy of this shake at a time; playing it again restarts it.")]
         public bool singleInstance = true;
+        [Tooltip("Oscillators that make up the shake; their motions add together.")]
         public List<OscillatorData> oscillators = new List<OscillatorData>();
     }
 
     [Serializable]
     public struct RuleData
     {
+        [Tooltip("When several rules match, the highest priority picks the rig.")]
         public int priority;
         [Tooltip("Empty = no condition")] public string requiredTag, blockedTag, boolVariable;
+        [Tooltip("Name of the rig this rule selects.")]
         public string rig;
     }
 
     [CreateAssetMenu(menuName = "AGES/Camera/Camera Set", fileName = "CameraSet")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.camera/Editor/Icons/AgesCameraAsset.png")]
     public sealed unsafe class AgesCameraSet : ScriptableObject
     {
+        [Tooltip("Rigs available in this set.")]
         public List<RigData> rigs = new List<RigData>();
+        [Tooltip("Transitions used between any rigs that have no transition of their own.")]
         public List<TransitionData> sharedTransitions = new List<TransitionData>();
+        [Tooltip("Shakes that nodes and emitters can play by name.")]
         public List<ShakeData> shakes = new List<ShakeData>();
+        [Tooltip("Rules that choose the active rig from subject tags and variables.")]
         public List<RuleData> rules = new List<RuleData>();
+        [Tooltip("Rig used when no rule matches.")]
         public string defaultRig = "Rig";
+        [Tooltip("Whether field of view values apply to the vertical or horizontal axis.")]
         public FovAxis fovAxis;
         [SerializeField, HideInInspector] ulong assetId;
 

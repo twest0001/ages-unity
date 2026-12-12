@@ -19,7 +19,9 @@ namespace Ages.Motion
     {
         [Tooltip("IK foot bone the warp moves.")]
         public string ikFoot;
+        [Tooltip("Foot bone of this leg.")]
         public string foot;
+        [Tooltip("Thigh bone of this leg.")]
         public string thigh;
     }
 
@@ -27,42 +29,62 @@ namespace Ages.Motion
     /// Turns the lower body toward the direction of travel and lengthens or
     /// shortens the stride, on top of whatever the character is playing.
     /// </summary>
-    [AddComponentMenu("AGES/Animation/Pose Warping")]
+    [AddComponentMenu("AGES/Motion/Pose Warping")]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(AgesCharacter))]
     [Icon("Packages/com.twest.ages.motion/Editor/Icons/AgesPoseWarping.png")]
     public sealed unsafe class AgesPoseWarping : MonoBehaviour, IAgesRootMotionModifier
     {
         [Header("Bones")]
+        [Tooltip("Name of the root bone of the skeleton.")]
         public string rootBone = "";
+        [Tooltip("Name of the pelvis bone, which turns with the lower body.")]
         public string pelvisBone = "";
+        [Tooltip("Names of the spine bones that share the turn, from the pelvis upward.")]
         public List<string> spineBones = new List<string>();
+        [Tooltip("Names of the IK foot bones that the stride warp moves.")]
         public List<string> ikFootBones = new List<string>();
+        [Tooltip("Foot, thigh and IK foot bones of each leg.")]
         public List<AgesLegBones> legs = new List<AgesLegBones>();
 
         [Header("Orientation")]
+        [Tooltip("Turn the lower body toward the direction of travel.")]
         public bool orientation = true;
         [Range(0, 1), Tooltip("Share of the turn taken by the spine.")]
         public float distributedBoneOrientationAlpha = 0.5f;
+        [Tooltip("How fast the body turns toward the target direction; higher turns faster.")]
         public float rotationInterpSpeed = 10f;
+        [Tooltip("How fast the correction is removed when root motion already turns the character; higher is faster.")]
         public float counterCompensateInterpSpeed = 45f;
+        [Tooltip("Largest turn in degrees the warp may apply.")]
         [Range(0, 180)] public float maxCorrection = 180f;
+        [Tooltip("Largest root motion turn in degrees per frame that the warp compensates for.")]
         [Range(0, 180)] public float maxRootMotionDeltaToCompensate = 45f;
         [Tooltip("Below this speed (m/s) nothing is turned.")]
         public float minRootMotionSpeed = 0.1f;
+        [Tooltip("Angle in degrees between the movement and facing directions above which locomotion counts as moving sideways or backward.")]
         [Range(0, 180)] public float locomotionAngleDeltaThreshold = 90f;
+        [Tooltip("Reduce the turn by the turn that root motion already makes.")]
         public bool counterCompensateByRootMotion = true;
 
         [Header("Stride")]
+        [Tooltip("Lengthen or shorten the stride to match the wanted speed.")]
         public bool stride = true;
+        [Tooltip("Smallest and largest stride scale allowed.")]
         public Vector2 strideScaleClamp = new Vector2(0f, 10f);
+        [Tooltip("Tilt the feet to match the floor normal.")]
         public bool orientToFloor = true;
+        [Tooltip("Adjust the IK feet using the thigh bones.")]
         public bool compensateIkByThigh = true;
+        [Tooltip("Keep the IK feet within what the animated legs can reach.")]
         public bool clampIkByFk = true;
+        [Tooltip("Skip warping while the animation has no root motion.")]
         public bool disableWithoutRootMotion = true;
 
         [Header("Input")]
+        [Tooltip("Manual: you give the orientation angle and stride scale. From Velocity: they are derived from the wanted velocity.")]
         public AgesPoseWarpMode mode = AgesPoseWarpMode.FromVelocity;
+        [Tooltip("Strength of the warp, 0 to 1; 0 leaves the animation as it is.")]
         [Range(0, 1)] public float weight = 1f;
         [Range(-180, 180), Tooltip("Manual: degrees about up.")]
         public float orientationAngle;
@@ -70,6 +92,7 @@ namespace Ages.Motion
         public float strideScale = 1f;
         [Tooltip("From Velocity: the world velocity (m/s) the character should move at.")]
         public Vector3 locomotionVelocity;
+        [Tooltip("Direction of the floor surface normal, used to tilt the feet.")]
         public Vector3 floorNormal = Vector3.up;
 
         public AgesCharacter Character { get; private set; }

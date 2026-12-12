@@ -6,7 +6,7 @@ Library `ages_geom`, system name `geom`, namespace `Ages.Geometry`.
 
 ### Geometry Tools
 
-`Window/AGES/Geometry/Geometry Tools` works on the selected object or mesh asset.
+`Window/AGES/Geometry Processing/Geometry Tools` works on the selected object or mesh asset.
 
 1. Pick an operation on the left; its settings are in the middle.
 2. **Run**. Large meshes run as a job with a progress bar and **Cancel**; the target is not changed yet.

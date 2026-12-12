@@ -50,9 +50,11 @@ namespace Ages.Envq
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public sealed class AgesPerception : MonoBehaviour
     {
+        [Tooltip("Senses this listener has and how it treats old stimuli.")]
         public AgesSenseSettings settings;
         [Tooltip("Where it sees from and which way it looks. Empty: this transform, raised by Eye height.")]
         public Transform eye;
+        [Tooltip("Height in meters above this transform where it sees from, when no eye transform is set.")]
         public float eyeHeight = 1.6f;
 
         public event Action<AgesPercept> PerceptionUpdated;

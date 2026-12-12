@@ -27,6 +27,7 @@ namespace Ages.Replay
     [Ages.EditorKit.AgesDefaultAsset("Replay")]
     public sealed class ReplayProxyCatalog : ScriptableObject
     {
+        [Tooltip("Entries that map a recorded class key to the proxy prefab shown during playback.")]
         public List<ReplayProxyEntry> entries = new List<ReplayProxyEntry>();
 
         [Tooltip("Used for classes without an entry. Empty: a capsule.")]

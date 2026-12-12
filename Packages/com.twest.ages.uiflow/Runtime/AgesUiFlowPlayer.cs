@@ -24,14 +24,20 @@ namespace Ages.UiFlow
     [DefaultExecutionOrder(-500)]
     [AddComponentMenu("AGES/UI Flow/Player")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.uiflow/Editor/Icons/AgesUiflowComponent.png")]
     public unsafe class AgesUiFlowPlayer : MonoBehaviour
     {
+        [Tooltip("UI Toolkit document whose root holds the layers and screens.")]
         public UIDocument document;
+        [Tooltip("Action set that lists the actions screens can bind and their keys.")]
         public UiActionSet actions;
+        [Tooltip("Glyph set that supplies the button images for the action bar.")]
         public UiGlyphSet glyphs;
+        [Tooltip("Layer setup that defines the layers screens are pushed onto.")]
         public UiLayerSetup layerSetup;
         [Tooltip("Action bound by every screen that handles back.")]
         public string backAction = "Back";
+        [Tooltip("Input mode used when no screen sets its own: menu, game, or all.")]
         public UiInputMode defaultInputMode = UiInputMode.Game;
         [Tooltip("Apply the input config to the cursor.")]
         public bool controlCursor = true;

@@ -2,16 +2,16 @@
 
 *Follows `docs/EDITOR-UX.md`; built on `com.twest.ages.editor`. Data and contracts: `docs/systems/pcg/DESIGN.md` §13, which stays authoritative for behaviour; this file fixes the look, places and order. UI name: "Procedural Graph" (never the UE product name).*
 
-Menu roots: `Window/AGES/Procedural/…`, `Tools/AGES/Procedural/…` (Validate All, Regenerate All in Scene), `Assets/Create/AGES/Procedural/Procedural Graph`, `GameObject/AGES/Procedural/Generator`, `Component/AGES/Procedural/…`.
+Menu roots: `Window/AGES/Procedural Graph/…`, `Tools/AGES/Procedural Graph/…` (Validate All, Regenerate All in Scene), `Assets/Create/AGES/Procedural Graph/Procedural Graph`, `GameObject/AGES/Procedural Graph/Generator`, `Component/AGES/Procedural/…`.
 
 ## 1. Workflow
 
-1. `Create > AGES > Procedural > Procedural Graph` → double-click opens the Graph Toolkit window.
+1. `Create > AGES > Procedural Graph > Procedural Graph` → double-click opens the Graph Toolkit window.
 2. Add nodes (Add menu by family: Input/Output, Samplers, Spatial, Points, Attributes, Control Flow, Spawners), wire them, expose parameters on the Blackboard.
-3. **Drag the graph asset into the Scene** → a `ProceduralGenerator` GameObject with a box volume (drop handler); or `GameObject > AGES > Procedural > Generator`.
+3. **Drag the graph asset into the Scene** → a `ProceduralGenerator` GameObject with a box volume (drop handler); or `GameObject > AGES > Procedural Graph > Generator`.
 4. Generate from the generator inspector or the graph toolbar; tweak; it regenerates incrementally.
 5. Inspect: toggle a node's inspect flag → points appear in the Scene overlay and the Data Inspector.
-6. Profile: `Window/AGES/Procedural/Profiler`.
+6. Profile: `Window/AGES/Procedural Graph/Profiler`.
 
 ## 2. Graph editor (Graph Toolkit, `[Graph("procgraph", GraphOptions.SupportsSubgraphs)]`)
 
@@ -45,7 +45,7 @@ Menu roots: `Window/AGES/Procedural/…`, `Tools/AGES/Procedural/…` (Validate 
 
 ## 4. Windows
 
-### 4.1 Data Inspector (`Window/AGES/Procedural/Data Inspector`)
+### 4.1 Data Inspector (`Window/AGES/Procedural Graph/Data Inspector`)
 Data: `inspect_data`, `inspect_attributes`, `inspect_points`, `inspect_values`.
 ```
 ┌ Data Inspector  [Generator: Forest ▾] [Node: Density Filter ▾] [Pin: Out ▾] [Cell: (3,-2) ▾] [?] ┐
@@ -58,7 +58,7 @@ Data: `inspect_data`, `inspect_attributes`, `inspect_points`, `inspect_values`.
 └───────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 4.2 Profiler (`Window/AGES/Procedural/Profiler`)
+### 4.2 Profiler (`Window/AGES/Procedural Graph/Profiler`)
 `node_stats` table: node, executions, cache hits, culled, time (bar in cell), elements in/out. Click a row → selects and frames the node in the graph window. A `PlotView` of total generation ms per frame on top.
 
 ## 5. Scene view
@@ -97,4 +97,4 @@ Built: the graph editor with every node kind, importer and cooker with diagnosti
 - Clicking a point in the Scene does not select its Data Inspector row (the other direction works).
 - Point colouring in the overlay: density, seed or own colour only, not an arbitrary attribute.
 - Grid radius and default grid size cannot be authored in the graph; nodes inside a subgraph have no live debug.
-- `Forest.procgraph` is built by `Tools/AGES/Procedural/Build Forest Graph`, not committed.
+- `Forest.procgraph` is built by `Tools/AGES/Procedural Graph/Build Forest Graph`, not committed.

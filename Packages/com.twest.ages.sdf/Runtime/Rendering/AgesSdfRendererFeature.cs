@@ -14,11 +14,12 @@ using UnityEngine.Rendering.Universal;
 namespace Ages.Sdf.Rendering
 {
     [DisallowMultipleRendererFeature("AGES Distance Fields")]
+    [UnityEngine.Icon("Packages/com.twest.ages.sdf/Editor/Icons/AgesSdfAsset.png")]
     public sealed class AgesSdfRendererFeature : ScriptableRendererFeature
     {
         [SerializeField] ComputeShader upload;
         [SerializeField] ComputeShader globalField;
-        [Tooltip("Half extent of the outermost clipmap in metres. 0 uses the library default (200).")]
+        [Tooltip("Half extent of the outermost clipmap in meters. 0 uses the library default (200).")]
         [Min(0)] public float viewDistance;
         [Tooltip("Voxels per clipmap edge. 0 uses the library default (128).")]
         [Min(0)] public int clipmapResolution;

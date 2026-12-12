@@ -2,15 +2,15 @@
 
 *Follows `docs/EDITOR-UX.md`; built on `com.twest.ages.editor` (`Ages.EditorKit`). Source of truth for the data: `docs/systems/animation/DESIGN.md` §9. This file says what each tool looks like and in what order to build it.*
 
-Menu roots: `Window/AGES/Animation/…`, `Tools/AGES/Animation/…`, `Assets/Create/AGES/Animation/…`, `Component/AGES/Animation/…`. Docs: `Packages/<pkg>/Documentation~/`.
+Menu roots: `Window/AGES/Animation Core/…`, `Tools/AGES/Animation Core/…`, `Assets/Create/AGES/Animation Core/…`, `Component/AGES/Animation/…`. Docs: `Packages/<pkg>/Documentation~/`.
 
 ## 1. Workflow
 
-1. **Import**: select a model prefab or Humanoid Avatar → right-click `Create > AGES > Animation > Skeleton from Selection`; select clips → `Create > AGES > Animation > Clips from Selection` (one `AgesClip` per `AnimationClip`, skeleton auto-picked). Cooking runs on save.
-2. **Rig**: `Create > AGES > Animation > Rig` (or "Create from Humanoid Avatar" / "Auto-create" in the rig inspector), adjust chains and goals with Scene handles.
-3. **Retarget**: `Window/AGES/Animation/Retargeter`, drop a source and target rig, auto-map, fix the retarget pose, scrub, **Bake**.
-4. **Motion matching**: schema + database assets, `Window/AGES/Animation/Motion Database` to build, then add `AgesMotionMatcher` to a character.
-5. **Debug in Play mode**: `Window/AGES/Animation/Motion Matching Debugger`, `Inertialization Debugger`, Scene overlay.
+1. **Import**: select a model prefab or Humanoid Avatar → right-click `Create > AGES > Animation Core > Skeleton from Selection`; select clips → `Create > AGES > Animation Core > Clips from Selection` (one `AgesClip` per `AnimationClip`, skeleton auto-picked). Cooking runs on save.
+2. **Rig**: `Create > AGES > Animation Core > Rig` (or "Create from Humanoid Avatar" / "Auto-create" in the rig inspector), adjust chains and goals with Scene handles.
+3. **Retarget**: `Window/AGES/Animation Core/Retargeter`, drop a source and target rig, auto-map, fix the retarget pose, scrub, **Bake**.
+4. **Motion matching**: schema + database assets, `Window/AGES/Animation Core/Motion Database` to build, then add `AgesMotionMatcher` to a character.
+5. **Debug in Play mode**: `Window/AGES/Animation Core/Motion Matching Debugger`, `Inertialization Debugger`, Scene overlay.
 
 ## 2. Assets and inspectors
 
@@ -42,7 +42,7 @@ Drag window edges to resize, drag the body to move, Delete removes; every edit r
 
 ## 3. Windows
 
-### 3.1 Retargeter (`Window/AGES/Animation/Retargeter`)
+### 3.1 Retargeter (`Window/AGES/Animation Core/Retargeter`)
 
 Opens on an `AgesRetargeter` (double-click the asset or the inspector button). Data: `retarget` tools `chain_auto_map`, `pose_auto_align`, `bake_clip`; runtime path for the preview.
 
@@ -67,7 +67,7 @@ Opens on an `AgesRetargeter` (double-click the asset or the inspector button). D
 - **Bake tab**: output kind (`AnimationClip` on target hierarchy / `AgesClip`), clips list (drop many), output folder, **Bake** (background `Progress` task, cancellable); results listed with "Ping" buttons and the planted-foot error per clip.
 - Issues: unmapped required chains, goals without solvers, retarget pose with a chain inverted, each with a fix.
 
-### 3.2 Motion Database (`Window/AGES/Animation/Motion Database`)
+### 3.2 Motion Database (`Window/AGES/Animation Core/Motion Database`)
 
 ```
 ┌ Motion Database: Locomotion  [● motion gen 1]                 [Build] [?]  ┐
@@ -82,7 +82,7 @@ Opens on an `AgesRetargeter` (double-click the asset or the inspector button). D
 └──────────────────────────────┴─────────────────────────────────────────────┘
 ```
 
-### 3.3 Motion Matching Debugger (`Window/AGES/Animation/Motion Matching Debugger`, Play mode)
+### 3.3 Motion Matching Debugger (`Window/AGES/Animation Core/Motion Matching Debugger`, Play mode)
 
 Target: `HandlePicker` over live `AgesMotionMatcher` characters, following the selection. Data: `mm_debug_candidates`, character state.
 
@@ -101,7 +101,7 @@ Target: `HandlePicker` over live `AgesMotionMatcher` characters, following the s
 ```
 Clicking a candidate draws its pose ghost and trajectory in the Scene view.
 
-### 3.4 Inertialization Debugger (`Window/AGES/Animation/Inertialization Debugger`, optional)
+### 3.4 Inertialization Debugger (`Window/AGES/Animation Core/Inertialization Debugger`, optional)
 
 Per-bone diff decay plot (`PlotView`, log Y), active request list with remaining time (`TimelineStrip` ranges), bone filter.
 

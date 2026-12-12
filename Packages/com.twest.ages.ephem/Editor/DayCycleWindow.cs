@@ -29,7 +29,7 @@ namespace Ages.Ephem.Editor
         string _issueKey;
         readonly DayPath _path = new DayPath();
 
-        [MenuItem("Window/AGES/Day Cycle")]
+        [MenuItem("Window/AGES/Ephem/Day Cycle")]
         [AgesTool(EphemSystem.Package, "Day Cycle", Description = "Time of day, place, date and sun path")]
         public static DayCycleWindow Open()
         {

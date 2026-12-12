@@ -48,7 +48,7 @@ namespace Ages.Facerig.EditorTests
             }
         }
 
-        [MenuItem("Window/AGES/Face Rig/Run Validator")]
+        [MenuItem("Tools/AGES/Face Rig/Validate")]
         public static void Run()
         {
             int failed = Checks();

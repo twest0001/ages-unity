@@ -34,7 +34,7 @@ namespace Ages.Ability.EditorTools
         protected override string DocsUrl => AbilityDocs.Tools;
         protected override int RefreshMs => 50;
 
-        [MenuItem("Window/AGES/Abilities/Effect Simulator", priority = 20)]
+        [MenuItem("Window/AGES/Ability/Effect Simulator", priority = 20)]
         [AgesTool("com.twest.ages.ability", "Effect Simulator", Description = "Apply effects and play time without entering Play mode.", Order = 20)]
         public static void Open() => Open(Selection.activeObject as EffectDefinition);
 

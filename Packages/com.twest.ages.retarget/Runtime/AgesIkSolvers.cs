@@ -34,6 +34,7 @@ namespace Ages.Retarget
     [Serializable]
     public struct AgesAxisLimits
     {
+        [Tooltip("Whether motion about the bone's local x, y, and z axes is free, limited, or locked.")]
         public AgesFbikLimit x, y, z;
     }
 
@@ -64,9 +65,11 @@ namespace Ages.Retarget
         [AgesBone] public string bone;
         [Range(0, 1)] public float rotationStiffness;
         [Range(0, 1)] public float positionStiffness;
+        [Tooltip("Whether motion about each local axis of the bone is free, limited, or locked.")]
         public AgesAxisLimits limitType;
         [AgesDegrees] public Vector3 limitMin;
         [AgesDegrees] public Vector3 limitMax;
+        [Tooltip("Pull the bone toward the preferred angles below.")]
         public bool usePreferredAngles;
         [AgesDegrees] public Vector3 preferredAngles;
     }
@@ -79,16 +82,22 @@ namespace Ages.Retarget
         public override Type NativeType => typeof(AgesFbikSettings);
 
         [AgesBone] public string rootBone;
+        [Tooltip("Goals the solver pulls the bones toward.")]
         public List<AgesFbikGoal> goals = new List<AgesFbikGoal>();
+        [Tooltip("Per-bone settings, such as stiffness and rotation limits.")]
         public List<AgesFbikBone> bones = new List<AgesFbikBone>();
         [Min(0)] public int iterations = 20;
         [Min(0)] public int subIterations;
         [Min(0)] public float massMultiplier = 1f;
+        [Tooltip("Allow bones to stretch to reach their goals.")]
         public bool allowStretch;
+        [Tooltip("How the root bone is treated: pulled before solving, pinned to its input pose, or free.")]
         public AgesFbikRoot rootBehavior = AgesFbikRoot.PrePull;
         [Range(0, 1)] public float prepullRotationAlpha;
+        [Tooltip("Share of the pre-pull rotation applied on each axis, from 0 to 1.")]
         public Vector3 prepullRotationAxisAlpha = Vector3.one;
         [Range(0, 1)] public float prepullPositionAlpha = 1f;
+        [Tooltip("Share of the pre-pull position applied on each axis, from 0 to 1.")]
         public Vector3 prepullPositionAxisAlpha = Vector3.one;
         [Range(0, 1)] public float pullChainAlpha = 1f;
         [AgesDegrees, Range(0, 180)] public float maxAngle = 30f;
@@ -106,14 +115,19 @@ namespace Ages.Retarget
         [AgesBone] public string endBone;
         [AgesGoal] public string goal;
         [Min(0)] public float reachPrecision = 0.0001f;
+        [Tooltip("Local axis the chain hinges about; none lets it bend freely.")]
         public AgesBoneAxis hingeAxis = AgesBoneAxis.None;
         [Min(1)] public int maxIterations = 12;
+        [Tooltip("Turn on the minimum rotation angle limit below.")]
         public bool enableLimit;
         [AgesDegrees, Range(0, 180)] public float minRotationAngle = 15f;
+        [Tooltip("Average the pull of the chain's bones instead of using only the end bone.")]
         public bool averagePull = true;
         [Range(0, 1)] public float pullDistribution = 0.5f;
         [Range(0, 1)] public float reachStepAlpha = 0.7f;
+        [Tooltip("Correct twist along the chain after solving.")]
         public bool enableTwistCorrection;
+        [Tooltip("Local bone axis that points forward when twist is corrected.")]
         public AgesBoneAxis twistForwardAxis = AgesBoneAxis.Y;
     }
 
@@ -145,11 +159,15 @@ namespace Ages.Retarget
         public override Type NativeType => typeof(AgesBodyMoverSettings);
 
         [AgesBone] public string startBone;
+        [Tooltip("Goals whose average motion moves the bone.")]
         public List<AgesMoverGoal> goals = new List<AgesMoverGoal>();
         [Range(0, 1)] public float positionAlpha = 1f;
+        [Tooltip("Share of positive motion applied on each axis, from 0 to 1.")]
         public Vector3 positionAlphaPositive = Vector3.one;
+        [Tooltip("Share of negative motion applied on each axis, from 0 to 1.")]
         public Vector3 positionAlphaNegative = Vector3.one;
         [Range(0, 1)] public float rotationAlpha = 1f;
+        [Tooltip("Share of the rotation applied on each axis, from 0 to 1.")]
         public Vector3 rotationAxisAlpha = Vector3.one;
     }
 
@@ -165,6 +183,7 @@ namespace Ages.Retarget
         [Range(0, 1)] public float positionAlpha = 1f;
         [Range(0, 1)] public float rotationAlpha = 1f;
         [Range(0, 1)] public float alpha = 1f;
+        [Tooltip("Move the child bones along with the bone.")]
         public bool propagateToChildren = true;
     }
 
@@ -191,12 +210,15 @@ namespace Ages.Retarget
         [AgesBone] public string startBone;
         [AgesBone] public string endBone;
         [AgesGoal] public string goal;
+        [Tooltip("Allow the limb to grow longer to reach its goal.")]
         public bool enableStretching = true;
-        [Tooltip("Metres; negative = unlimited.")] public float maxStretchDistance = -1f;
+        [Tooltip("Meters; negative = unlimited.")] public float maxStretchDistance = -1f;
         [Range(0, 1)] public float stretchStartPercent = 0.95f;
+        [Tooltip("Whether the end of the limb turns to face the goal.")]
         public AgesStretchRotation rotationMode = AgesStretchRotation.OrientToGoal;
         [Range(0, 1)] public float rotateEndBoneWithGoal = 1f;
         [Min(1)] public int iterations = 8;
+        [Tooltip("How the limb thickens as it shortens: none, uniform, or bulge.")]
         public AgesSquashMode squashMode = AgesSquashMode.Uniform;
         [Min(0)] public float squashStrength = 50f;
         [Tooltip("Bone-local; zero = each bone's current bend direction.")] public Vector3 squashDirection;

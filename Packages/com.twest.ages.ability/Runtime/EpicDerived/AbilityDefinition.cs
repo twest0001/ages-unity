@@ -20,18 +20,21 @@ namespace Ages.Ability
     public struct TriggerDef
     {
         [Ages.EditorKit.AgesTag] public string tag;
+        [Tooltip("What causes the trigger to fire: a gameplay event, or an owned tag being added or present.")]
         public TriggerSource source;
     }
 
     [Serializable]
     public struct ActivateEffectDef
     {
+        [Tooltip("Effect applied when the ability activates.")]
         public EffectDefinition effect;
+        [Tooltip("Who receives the effect: the owner, the event target, or the event instigator.")]
         public AbilityTarget target;
     }
 
     /// <summary>What an actor can do: policies, tags, cost, cooldown, triggers and an optional script.</summary>
-    [CreateAssetMenu(menuName = "AGES/Abilities/Ability Definition")]
+    [CreateAssetMenu(menuName = "AGES/Ability/Ability Definition")]
     [Icon("Packages/com.twest.ages.ability/Editor/Icons/AbilityDefinition.png")]
     public sealed class AbilityDefinition : AbilityAsset
     {

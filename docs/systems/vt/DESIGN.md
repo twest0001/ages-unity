@@ -210,7 +210,7 @@ UE assumes Z-up. Here the volume carries its own axes (§4), so the library uses
 ## 9. Unity binding (`com.twest.ages.vt`)
 
 **Authoring**
-- `AgesVirtualTexture` (ScriptableObject, `Create > AGES > Virtual Texture`): material type, size in pages, page size, border, compression, low mips removed, priority, continuous update.
+- `AgesVirtualTexture` (ScriptableObject, `Create > AGES > Virtual Texturing`): material type, size in pages, page size, border, compression, low mips removed, priority, continuous update.
 - `AgesVirtualTextureVolume` (component): the box. Fields: asset, writer layer mask. "Fit to terrain or selection" button. Gizmo shows bounds and the UV origin.
 - `AgesVirtualTextureWriter` (component): marks a renderer or terrain as written into a volume; adding, moving or removing it invalidates its bounds.
 - `AgesVirtualTextureQuality` (ScriptableObject): the quality block and pool sizes.
@@ -233,7 +233,7 @@ UE assumes Z-up. Here the volume carries its own axes (§4), so the library uses
 
 ## 10. Editor (`docs/EDITOR-UX.md`)
 
-Details in `EDITOR.md`. In short: inspectors derived from `AgesInspector` with inline validation and fixes; a Scene overlay and gizmos for volumes; `Window/AGES/Virtual Texture/Virtual Texture Debugger` (`AgesWindow`): pool atlas with a residency overlay, page table per mip, produce and fault plots, mip bias, hot-swap status; a mip-colour view mode; `Tools/AGES/Virtual Texture/Validate All` and `Rebuild Pages`.
+Details in `EDITOR.md`. In short: inspectors derived from `AgesInspector` with inline validation and fixes; a Scene overlay and gizmos for volumes; `Window/AGES/Virtual Texturing/Virtual Texture Debugger` (`AgesWindow`): pool atlas with a residency overlay, page table per mip, produce and fault plots, mip bias, hot-swap status; a mip-colour view mode; `Tools/AGES/Virtual Texturing/Validate All` and `Rebuild Pages`.
 
 ---
 

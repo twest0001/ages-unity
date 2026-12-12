@@ -9,18 +9,24 @@ namespace Ages.AudioMod
     /// Set throttle, brake and boost from the vehicle controller.
     /// </summary>
     [AddComponentMenu("AGES/Audio Modulation/Motor Sound")]
+    [UnityEngine.Icon("Packages/com.twest.ages.audiomod/Editor/Icons/AgesAudiomodComponent.png")]
     public sealed unsafe class MotorSound : MonoBehaviour
     {
         [Serializable]
         public class Loop
         {
+            [Tooltip("Looping audio source whose volume and pitch follow the engine RPM.")]
             public AudioSource source;
+            [Tooltip("Volume of the loop over the engine RPM.")]
             public AnimationCurve volumeByRpm = AnimationCurve.Constant(0f, 1f, 1f);
+            [Tooltip("Pitch of the loop over the engine RPM.")]
             public AnimationCurve pitchByRpm = AnimationCurve.Linear(0f, 0.7f, 1f, 1.5f);
         }
 
+        [Tooltip("Motor model that simulates the engine, gears, and drivetrain.")]
         public MotorModel model;
         [Tooltip("Speeds come from this body; empty = from `speed`")] public Rigidbody body;
+        [Tooltip("Looping sounds driven by the engine RPM.")]
         public Loop[] loops = Array.Empty<Loop>();
         [Tooltip("Empty = the first active world")] public AudioModWorld world;
         [Tooltip("A Control Bus, Patch or Generator that scales every loop; empty = full volume")]
@@ -28,10 +34,14 @@ namespace Ages.AudioMod
 
         [Range(-1f, 1f)] public float throttle;
         [Range(0f, 1f)] public float brake;
+        [Tooltip("Boost amount; 0 is none. Set this from your vehicle controller.")]
         public float boost;
         [Tooltip("m/s, used without a body")] public float speed;
+        [Tooltip("Friction of the surface under the vehicle; 1 is the default.")]
         public float surfaceFriction = 1f;
+        [Tooltip("Friction of the motor; 1 is the default.")]
         public float motorFriction = 1f;
+        [Tooltip("Whether the vehicle is driven, on the ground, able to shift gears, or has the clutch pressed.")]
         public bool driving = true, grounded = true, canShift = true, clutch;
 
         AgesAmMotor _motor;

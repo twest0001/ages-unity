@@ -53,7 +53,7 @@ namespace Ages.Anim.EditorTools
             return clip;
         }
 
-        [MenuItem("Assets/AGES/Animation/Create Skeleton From Model")]
+        [MenuItem("Assets/AGES/Animation Core/Create Skeleton From Model")]
         static void SkeletonFromSelection()
         {
             var skeleton = CreateSkeleton(SelectedModel());
@@ -61,10 +61,10 @@ namespace Ages.Anim.EditorTools
             EditorGUIUtility.PingObject(skeleton);
         }
 
-        [MenuItem("Assets/AGES/Animation/Create Skeleton From Model", true)]
+        [MenuItem("Assets/AGES/Animation Core/Create Skeleton From Model", true)]
         static bool CanCreateSkeleton() => SelectedModel() != null;
 
-        [MenuItem("Assets/AGES/Animation/Create AGES Clips")]
+        [MenuItem("Assets/AGES/Animation Core/Create AGES Clips")]
         static void ClipsFromSelection()
         {
             var skeleton = Selected<AgesSkeleton>().First();
@@ -72,10 +72,10 @@ namespace Ages.Anim.EditorTools
             Selection.objects = made;
         }
 
-        [MenuItem("Assets/AGES/Animation/Create AGES Clips", true)]
+        [MenuItem("Assets/AGES/Animation Core/Create AGES Clips", true)]
         static bool CanCreateClips() => Selected<AgesSkeleton>().Count() == 1 && Selected<AnimationClip>().Any();
 
-        [MenuItem("GameObject/AGES/Animation/Animation World", false, 10)]
+        [MenuItem("GameObject/AGES/Animation Core/Animation World", false, 10)]
         static void CreateWorld(MenuCommand command)
         {
             var go = new GameObject("AGES Animation World", typeof(AgesAnimationWorld));
@@ -88,7 +88,7 @@ namespace Ages.Anim.EditorTools
             .Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<AgesCookedAsset>).Where(a => a != null);
 
         /// <summary>Cooks every stale asset; returns how many failed.</summary>
-        [MenuItem("Tools/AGES/Animation/Cook All")]
+        [MenuItem("Tools/AGES/Animation Core/Cook All")]
         [AgesTool(Package, "Cook All", Description = "Cook every stale animation asset in the project.", Order = 10)]
         public static void CookAll()
         {
@@ -107,7 +107,7 @@ namespace Ages.Anim.EditorTools
             Debug.Log($"[ages] cooked {cooked} of {assets.Count} animation assets, {failed} failed");
         }
 
-        [MenuItem("Tools/AGES/Animation/Validate All")]
+        [MenuItem("Tools/AGES/Animation Core/Validate All")]
         [AgesTool(Package, "Validate All", Description = "Report stale, uncooked and failed animation assets.", Order = 11)]
         public static void ValidateAll()
         {

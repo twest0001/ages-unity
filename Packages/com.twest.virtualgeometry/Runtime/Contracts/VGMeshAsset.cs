@@ -13,16 +13,24 @@ namespace VirtualGeometry
     ///  - at least one root exists, so the coarsest cut is always drawable;
     ///  - <see cref="bounds"/> encloses every cluster AABB of every LOD level (instance culling relies on it).
     /// </summary>
+    [UnityEngine.Icon("Packages/com.twest.virtualgeometry/Editor/Icons/AgesVirtualgeometryAsset.png")]
     public sealed class VGMeshAsset : ScriptableObject
     {
         public const int CurrentFormatVersion = 1;
 
+        [Tooltip("Version of the cluster data layout; the loader rejects versions it does not know.")]
         public int formatVersion = CurrentFormatVersion;
+        [Tooltip("mesh-local AABB enclosing every cluster AABB at every LOD level")]
         public Bounds bounds;                 // mesh-local AABB enclosing every cluster AABB at every LOD level
+        [Tooltip("Number of levels of detail in the cluster hierarchy; 0 is the finest.")]
         public int lodLevelCount;
+        [Tooltip("Number of material slots the clusters use.")]
         public int materialSlotCount = 1;
+        [Tooltip("Triangle clusters of every level of detail, with their bounds and simplification errors.")]
         public VGCluster[] clusters = System.Array.Empty<VGCluster>();
+        [Tooltip("Vertices of all clusters.")]
         public VGVertex[] vertices = System.Array.Empty<VGVertex>();
+        [Tooltip("Triangle corner indexes of all clusters, local to each cluster's vertices.")]
         public uint[] triangles = System.Array.Empty<uint>();
 
         [Tooltip("Optional coarse ordinary Mesh (e.g. a DAG root cut) for shadows and the no-VG fallback.")]

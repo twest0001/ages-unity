@@ -247,6 +247,18 @@ namespace Ages.EditorKit
                 l.AddToClassList("ages-muted");
                 main.Add(l);
             }
+            if (!string.IsNullOrEmpty(e.gettingStarted))
+            {
+                var started = new Foldout { text = "Getting started", value = false, name = "getting-started-" + e.name };
+                started.AddToClassList("ages-sys__started");
+                var steps = new Label(e.gettingStarted);
+                steps.AddToClassList("ages-sys__desc");
+                steps.style.whiteSpace = WhiteSpace.Normal;
+                started.Add(steps);
+                if (!string.IsNullOrEmpty(e.docsUrl))
+                    started.Add(new Button(() => Application.OpenURL(e.docsUrl)) { text = "Open the package docs", name = "docs-" + e.name, tooltip = e.docsUrl });
+                main.Add(started);
+            }
             row.Add(main);
 
             var actions = new VisualElement();
@@ -268,6 +280,13 @@ namespace Ages.EditorKit
             }
             else
             {
+                if (AgesSamples.Available(e, inst))
+                {
+                    var s = new Button(() => { _message = AgesSamples.Import(e, inst); Rebuild(); })
+                    { text = "Samples", name = "samples-" + e.name, tooltip = "Import the " + e.displayName + " sample scene into the project and open it." };
+                    s.SetEnabled(!Busy);
+                    actions.Add(s);
+                }
                 if (update)
                 {
                     var u = new Button(() => Run(AgesInstaller.PlanInstall(_catalog, new[] { e.name }, _installed, _source, _packagesDir, reinstall: true)))

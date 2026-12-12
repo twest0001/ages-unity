@@ -7,24 +7,31 @@ using UnityEngine;
 namespace Ages.AnimGraph
 {
     /// <summary>Clips placed on one or two axes and blended by an input point.</summary>
-    [CreateAssetMenu(menuName = "AGES/Animation/Blend Space", fileName = "BlendSpace")]
+    [CreateAssetMenu(menuName = "AGES/Animation Graph/Blend Space", fileName = "BlendSpace")]
+    [UnityEngine.Icon("Packages/com.twest.ages.animgraph/Editor/Icons/AgesAnimgraphAsset.png")]
     public sealed class AgesBlendSpace : AgesCookedAsset
     {
         [Serializable]
         public struct Axis
         {
+            [Tooltip("Axis name shown in the editor, such as Speed or Direction.")]
             public string label;
+            [Tooltip("Lowest input value on this axis.")]
             public float min;
+            [Tooltip("Highest input value on this axis.")]
             public float max;
             [Min(0f)] public float smoothingTime;
             [Min(0f)] public float snapDivisions;
+            [Tooltip("Treat the axis as circular, so the highest value joins back to the lowest, as for angles.")]
             public bool wrap;
         }
 
         [Serializable]
         public struct Sample
         {
+            [Tooltip("Clip played at this sample point.")]
             public AgesClip clip;
+            [Tooltip("Where the clip sits on the blend space axes.")]
             public Vector2 position;
             [Min(0f)] public float rate;
         }

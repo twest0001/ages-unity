@@ -7,17 +7,23 @@ using UnityEngine;
 namespace Ages.AnimGraph
 {
     /// <summary>Clip segments with named sections, played on demand into a graph's slot.</summary>
-    [CreateAssetMenu(menuName = "AGES/Animation/Montage", fileName = "Montage")]
+    [CreateAssetMenu(menuName = "AGES/Animation Graph/Montage", fileName = "Montage")]
+    [UnityEngine.Icon("Packages/com.twest.ages.animgraph/Editor/Icons/AgesAnimgraphAsset.png")]
     public sealed class AgesMontage : AgesCookedAsset
     {
         [Serializable]
         public struct Segment
         {
+            [Tooltip("Clip played by this segment.")]
             public AgesClip clip;
             [Tooltip("Index into Slots.")] public int slot;
+            [Tooltip("Montage time in seconds where this segment begins.")]
             public float startTime;
+            [Tooltip("Time in seconds inside the clip where playback begins.")]
             public float clipStart;
+            [Tooltip("Time in seconds inside the clip where playback ends.")]
             public float clipEnd;
+            [Tooltip("Playback speed multiplier; 1 is normal speed, 0.5 is half speed.")]
             public float rate;
             [Min(1)] public int loops;
         }
@@ -25,7 +31,9 @@ namespace Ages.AnimGraph
         [Serializable]
         public struct Section
         {
+            [Tooltip("Section name that gameplay can jump to.")]
             public string name;
+            [Tooltip("Montage time in seconds where the section starts.")]
             public float startTime;
             [Tooltip("Section played after this one; empty ends the montage.")] public string next;
         }
@@ -33,7 +41,9 @@ namespace Ages.AnimGraph
         [Serializable]
         public struct Event
         {
+            [Tooltip("Event name raised during playback.")]
             public string name;
+            [Tooltip("Montage time in seconds where the event fires.")]
             public float startTime;
             [Tooltip("Same as the start for an instant event.")] public float endTime;
         }

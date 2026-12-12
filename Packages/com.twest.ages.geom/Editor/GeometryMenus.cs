@@ -11,11 +11,11 @@ namespace Ages.Geometry.EditorTools
     {
         const string MeshFolder = "Assets/AgesGeometry/Meshes";
 
-        [MenuItem("Tools/AGES/Geometry/Lightmap UVs")]
+        [MenuItem("Tools/AGES/Geometry Processing/Lightmap UVs")]
         static void LightmapUvsCommand() => ApplyToSelection(new UnwrapStep { uvChannel = 1, resolution = 1024, padding = 3 },
                                                              "Lightmap UVs");
 
-        [MenuItem("Tools/AGES/Geometry/Lightmap UVs", true)]
+        [MenuItem("Tools/AGES/Geometry Processing/Lightmap UVs", true)]
         static bool HasMesh() => MeshTarget.Selected().Count > 0;
 
         /// <summary>
@@ -53,7 +53,7 @@ namespace Ages.Geometry.EditorTools
             return changed;
         }
 
-        [MenuItem("GameObject/AGES/Geometry/Sliceable Cube", false, 10)]
+        [MenuItem("GameObject/AGES/Geometry Processing/Sliceable Cube", false, 10)]
         static void SliceableCube(MenuCommand command)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -64,7 +64,7 @@ namespace Ages.Geometry.EditorTools
             Place(go, command);
         }
 
-        [MenuItem("GameObject/AGES/Geometry/Boolean Brush", false, 11)]
+        [MenuItem("GameObject/AGES/Geometry Processing/Boolean Brush", false, 11)]
         static void BooleanBrush(MenuCommand command)
         {
             var selected = Selection.activeGameObject;
@@ -88,7 +88,7 @@ namespace Ages.Geometry.EditorTools
             Selection.activeGameObject = go;
         }
 
-        [MenuItem("CONTEXT/MeshFilter/AGES Mesh Report")]
+        [MenuItem("CONTEXT/MeshFilter/AGES/Mesh Report")]
         static void Report(MenuCommand command) => MeshReportWindow.Open().SetTarget(command.context);
     }
 }

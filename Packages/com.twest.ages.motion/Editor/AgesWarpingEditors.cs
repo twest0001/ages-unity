@@ -27,13 +27,13 @@ namespace Ages.Motion.EditorTools
             var c = (AgesMotionWarping)target;
             bool native = c.TryGetComponent(out AgesCharacter character) && !character.PoseFromTransforms;
             if (!native && !c.TryGetComponent<Animator>(out _))
-                yield return AgesIssue.Error("Needs an AGES Animator, a Motion Matcher or an Animator on this object.", c);
+                yield return AgesIssue.Warning("Needs an AGES Animator, a Motion Matcher or an Animator on this object.", c);
             if (!native && c.mecanimClips.Count == 0)
                 yield return AgesIssue.Warning("List the AGES clips that match the Animator's states, or nothing is warped.", c);
             foreach (var clip in c.mecanimClips)
                 if (clip != null && !clip.IsCooked)
                     yield return AgesIssue.Error($"{clip.name} is not cooked.", clip)
-                        .WithFix("Cook", () => { AgesCooker.Cook(clip); Revalidate(); });
+                        .WithFix("Cook", () => { AgesUndo.Record(clip, "Cook Clip"); AgesCooker.Cook(clip); Revalidate(); });
         }
     }
 

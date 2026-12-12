@@ -6,6 +6,7 @@ namespace Ages.Hair
 {
     /// <summary>Source strands, cook settings and the cooked groom blob.</summary>
     [CreateAssetMenu(menuName = "AGES/Hair/Groom", fileName = "HairGroom")]
+    [UnityEngine.Icon("Packages/com.twest.ages.hair/Editor/Icons/AgesHairAsset.png")]
     public sealed class AgesHairGroom : ScriptableObject
     {
         // Strand i is positions[curveOffsets[i] .. curveOffsets[i+1]), root first.
@@ -15,6 +16,7 @@ namespace Ages.Hair
 
         public enum GuidePoints { Four = 4, Eight = 8, Sixteen = 16, ThirtyTwo = 32 }
 
+        [Tooltip("Number of points on each simulated guide strand; more points bend smoother but cost more.")]
         public GuidePoints pointsPerGuide = GuidePoints.Eight;
         [Tooltip("Resample render strands to this many points; 0 keeps them.")]
         [Range(0, 256)] public int pointsPerStrand;
@@ -25,8 +27,11 @@ namespace Ages.Hair
         [Range(0f, 1f)] public float strandSmoothing = 0.2f;
         [Tooltip("Strand diameter when the source has no radii.")]
         [Min(0.001f)] public float thicknessMm = 0.1f;
+        [Tooltip("Pick guide strands at random instead of evenly spread.")]
         public bool randomizeGuides;
+        [Tooltip("Use one guide strand per rendered strand, so no strands are interpolated.")]
         public bool oneGuidePerStrand;
+        [Tooltip("Random seed; the same seed gives the same guide selection.")]
         public int seed = 1;
 
         [SerializeField, HideInInspector] byte[] cooked;

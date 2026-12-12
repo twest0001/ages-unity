@@ -8,6 +8,7 @@ namespace Ages.Water
     [Serializable]
     public struct BuoyancySettings
     {
+        [Tooltip("Switches that turn on parts of the buoyancy model, such as drag, river forces, and waves.")]
         public bool centerOnCenterOfMass, drag, riverForces, alwaysLateralPush, currentWhenFastUpstream, turnDownstream, waves, simpleWaves;
         [Min(0)] public int riverPontoon;
         [Min(0f), Tooltip("N per m^3 submerged.")] public float coefficient;
@@ -20,6 +21,7 @@ namespace Ages.Water
         [Min(0f)] public float maxShorePush, waterVelocityStrength, maxWaterAcceleration;
         [Range(0f, 1f)] public float downstreamStrength;
         [Min(0f)] public float downstreamStiffness, downstreamDamping, downstreamMaxAcceleration;
+        [Tooltip("Direction of the downstream force in the body's local space.")]
         public Vector3 downstreamAxis;
 
         public static BuoyancySettings Default => new BuoyancySettings
@@ -63,8 +65,10 @@ namespace Ages.Water
 
     [CreateAssetMenu(menuName = "AGES/Water/Buoyancy Preset", fileName = "Buoyancy")]
     [Ages.EditorKit.AgesDefaultAsset("Water")]
+    [UnityEngine.Icon("Packages/com.twest.ages.water/Editor/Icons/AgesWaterAsset.png")]
     public sealed class AgesBuoyancyPreset : ScriptableObject
     {
+        [Tooltip("Buoyancy settings that this preset applies.")]
         public BuoyancySettings settings = BuoyancySettings.Default;
         public int Version { get; private set; }
         void OnValidate() => Version++;

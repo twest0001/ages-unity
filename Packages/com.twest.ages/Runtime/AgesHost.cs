@@ -56,7 +56,7 @@ namespace Ages
             catch (Exception e)
             {
                 string reason = e is AgesException ae ? ae.Message : $"{e.GetType().Name}: {e.Message}";
-                s_FailMessage = "the AGES loader is not initialised (" + reason + ")";
+                s_FailMessage = "the AGES loader is not initialized (" + reason + ")";
                 s_RetryAt = now + RetryMs;
                 if (s_LoggedFailure != s_FailMessage)
                 {

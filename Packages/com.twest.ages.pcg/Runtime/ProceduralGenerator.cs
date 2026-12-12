@@ -10,11 +10,15 @@ namespace Ages.Pcg
     [Serializable]
     public sealed class ParameterOverride
     {
+        [Tooltip("Name of the graph parameter this value overrides.")]
         public string name;
         [Tooltip("AGES_PCG_ATTR_*")]
         public int type;
+        [Tooltip("Turn the override off to use the graph's own value.")]
         public bool enabled = true;
+        [Tooltip("Value used for number, vector, and bool parameters; x is used for single numbers.")]
         public Vector4 number;
+        [Tooltip("Value used for text parameters.")]
         public string text;
     }
 
@@ -24,10 +28,11 @@ namespace Ages.Pcg
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    [AddComponentMenu("AGES/Procedural/Generator")]
+    [AddComponentMenu("AGES/Procedural Graph/Generator")]
     [UnityEngine.Icon("Packages/com.twest.ages.pcg/Editor/Icons/ProceduralGenerator.png")]
     public sealed class ProceduralGenerator : MonoBehaviour
     {
+        [Tooltip("Procedural graph this generator runs.")]
         public ProceduralGraphAsset graph;
         [AgesUnit("m")] public Vector3 size = new Vector3(100, 100, 100);
         [Tooltip("Combined with every node's seed.")]
@@ -36,12 +41,13 @@ namespace Ages.Pcg
         [Header("Cells")]
         [Tooltip("Split into world-anchored cells, so edits and runtime generation only touch some of them.")]
         public bool partitioned;
-        [AgesUnit("m"), Tooltip("Cell size in metres (a power of two); 0 uses the graph's default.")]
+        [AgesUnit("m"), Tooltip("Cell size in meters (a power of two); 0 uses the graph's default.")]
         public int gridSize;
         [Tooltip("Cells are also split along the up axis.")]
         public bool grid3D;
 
         [Header("Generation")]
+        [Tooltip("Generate as soon as the scene loads.")]
         public bool generateOnLoad = true;
         [Tooltip("Regenerate the cells an edit touches.")]
         public bool autoRefresh = true;
@@ -51,6 +57,7 @@ namespace Ages.Pcg
         [Min(0.01f)] public float cleanupRadiusScale = 1;
 
         [Header("Graph parameters")]
+        [Tooltip("Graph parameter values that replace the graph's defaults for this generator.")]
         public List<ParameterOverride> overrides = new List<ParameterOverride>();
 
         [SerializeField, HideInInspector] ulong _id;

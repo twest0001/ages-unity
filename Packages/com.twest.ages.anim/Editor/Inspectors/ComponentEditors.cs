@@ -41,7 +41,7 @@ namespace Ages.Anim.EditorTools
             if (!skeleton.IsCooked)
             {
                 yield return AgesIssue.Error($"{skeleton.name} is not cooked.", skeleton)
-                    .WithFix("Cook", () => { AgesCooker.Cook(skeleton); Revalidate(); });
+                    .WithFix("Cook", () => { AgesUndo.Record(skeleton, "Cook Skeleton"); AgesCooker.Cook(skeleton); Revalidate(); });
                 yield break;
             }
             var bones = skeleton.Bind(character.Root);

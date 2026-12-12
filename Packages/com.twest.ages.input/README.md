@@ -12,12 +12,12 @@ Unity Input System. **Status:** built and tested on Linux (native tests and the 
 
 The project's **Active Input Handling** (Player settings) must be **Input System Package** or **Both**; with the old Input Manager alone no device input arrives.
 
-1. `Assets > Create > AGES > Input > Action` for each thing a player can do.
-2. `Assets > Create > AGES > Input > Mapping Context`: bind keys to actions, with optional modifiers and triggers.
-3. `GameObject > AGES > Input > Input Player`, add contexts with priorities, then react through its events,
+1. `Assets > Create > AGES > Input Mapping > Action` for each thing a player can do.
+2. `Assets > Create > AGES > Input Mapping > Mapping Context`: bind keys to actions, with optional modifiers and triggers.
+3. `GameObject > AGES > Input Mapping > Input Player`, add contexts with priorities, then react through its events,
    `ActionEvent`, or `ReadValue<T>(action)`.
 
-`Window > AGES > Input > Input Debugger` shows resolved mappings and values in Play mode.
+`Window > AGES > Input Mapping > Input Debugger` shows resolved mappings and values in Play mode.
 
 ## Licence
 

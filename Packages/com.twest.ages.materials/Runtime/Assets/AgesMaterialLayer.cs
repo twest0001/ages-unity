@@ -24,29 +24,40 @@ namespace Ages.Materials
     [Serializable]
     public struct LayerValue
     {
+        [Tooltip("Material attribute this value sets.")]
         public LayerAttribute attribute;
-        [Tooltip("Colours in linear space; scalar attributes use X.")]
+        [Tooltip("Colors in linear space; scalar attributes use X.")]
         public Vector4 value;
     }
 
     [Serializable]
     public struct LayerTexture
     {
+        [Tooltip("Material attribute this texture drives.")]
         public LayerAttribute attribute;
+        [Tooltip("Texture that supplies the attribute.")]
         public Texture2D texture;
+        [Tooltip("Which channels of the texture are read.")]
         public TextureChannels channels;
+        [Tooltip("UV set the texture uses, 0 or 1.")]
         [Range(0, 1)] public int uvSet;
     }
 
     /// <summary>One slab: a single BSDF's attributes and textures.</summary>
     [CreateAssetMenu(menuName = "AGES/Materials/Layer", fileName = "Layer")]
+    [UnityEngine.Icon("Packages/com.twest.ages.materials/Editor/Icons/AgesMaterialsAsset.png")]
     public sealed class AgesMaterialLayer : ScriptableObject, IMaterialDocument
     {
         [SerializeField, HideInInspector] uint id;
+        [Tooltip("Optional surface features of the layer, such as anisotropy, fuzz, thin film or subsurface.")]
         public LayerFeatures features = LayerFeatures.Metallic;
+        [Tooltip("Constant attribute values of the layer.")]
         public List<LayerValue> values = new List<LayerValue>();
+        [Tooltip("Textures that drive attributes of the layer.")]
         public List<LayerTexture> textures = new List<LayerTexture>();
+        [Tooltip("Tiling of the layer's textures along U and V.")]
         public Vector2 uvScale = Vector2.one;
+        [Tooltip("Offset of the layer's textures along U and V.")]
         public Vector2 uvOffset;
 
         public uint Id => id;

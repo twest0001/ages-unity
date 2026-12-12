@@ -11,12 +11,16 @@ using UnityEngine.Rendering.Universal;
 namespace Ages.Post
 {
     [Serializable, VolumeComponentMenu("AGES/Lens Flares"), SupportedOnRenderPipeline(typeof(UniversalRenderPipelineAsset))]
+    [UnityEngine.Icon("Packages/com.twest.ages.post/Editor/Icons/AgesPostAsset.png")]
     public sealed class AgesLensFlares : VolumeComponent
     {
+        [Tooltip("Turn lens flares on.")]
         public BoolParameter enable = new BoolParameter(false);
+        [Tooltip("Strength of the flares; 0 turns them off.")]
         public MinFloatParameter intensity = new MinFloatParameter(0.25f, 0f);
+        [Tooltip("Color the flares are multiplied by.")]
         public ColorParameter tint = new ColorParameter(Color.white, false, false, true);
-        [Tooltip("Only pixels brighter than this make flares. Measured on the exposed scene colour, the sum of its three channels: 8 is a very bright light or sun glint in an auto-exposed scene.")]
+        [Tooltip("Only pixels brighter than this make flares. Measured on the exposed scene color, the sum of its three channels: 8 is a very bright light or sun glint in an auto-exposed scene.")]
         public MinFloatParameter threshold = new MinFloatParameter(8f, 0f);
         [Tooltip("Percent of the view width. This is the soft halo around each bright pixel.")]
         public ClampedFloatParameter bokehSize = new ClampedFloatParameter(1.5f, 0f, 32f);

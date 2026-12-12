@@ -5,6 +5,7 @@ namespace Ages.Water
 {
     /// <summary>Water inside a closed outline.</summary>
     [AddComponentMenu("AGES/Water/Lake")]
+    [UnityEngine.Icon("Packages/com.twest.ages.water/Editor/Icons/AgesWaterComponent.png")]
     public sealed class AgesLake : AgesWaterVolume
     {
         public AgesWaterWavesAsset waves;

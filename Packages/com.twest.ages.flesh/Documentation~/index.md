@@ -5,7 +5,7 @@
 
 Soft bodies on skinned characters.
 
-1. `Window > AGES > Flesh > Create Sample` makes a two-bone tube with flesh on it.
+1. `Tools > AGES > Flesh > Create Sample Scene` makes a two-bone tube with flesh on it.
 2. For your own character, open `Window > AGES > Flesh > Flesh Builder`, pick a closed skinned mesh and create the asset.
 3. A `Flesh Body` component simulates it in Play mode. Add `Flesh Collider` components and list them on the body.
 4. `Tools > AGES > Flesh > Validate` cooks and steps the sample and logs `AGES-PASS` / `AGES-FAIL`.

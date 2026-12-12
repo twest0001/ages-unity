@@ -16,7 +16,7 @@ namespace Ages.Wind.Editor
     {
         const string Folder = "Assets/AgesSamples/Wind";
 
-        [MenuItem("Window/AGES/Wind/Create Sample Scene")]
+        [MenuItem("Tools/AGES/Wind/Create Sample Scene")]
         public static void Create()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

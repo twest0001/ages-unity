@@ -23,10 +23,14 @@ namespace Ages.Replay
     [Serializable]
     public struct ReplayChannel
     {
+        [UnityEngine.Tooltip("Name of the channel, used to match recorded data to playback.")]
         public string name;
+        [UnityEngine.Tooltip("What the channel stores: a transform, fixed-size bytes, or variable-size bytes.")]
         public ReplayChannelKind kind;
         /// <summary>Transform: 48. Bytes: exact size. VarBytes: the largest value.</summary>
+        [UnityEngine.Tooltip("Transform: 48. Bytes: exact size. VarBytes: the largest value.")]
         public int size;
+        [UnityEngine.Tooltip("How playback fills in values between two recorded samples: hold, transform blend, or float blend.")]
         public ReplayInterp interp;
 
         public static ReplayChannel Transform(string name = "transform") =>

@@ -7,18 +7,25 @@ namespace Ages.Destruct
 {
     /// <summary>A fractured mesh: the source, the recipe and what building it produced.</summary>
     [CreateAssetMenu(menuName = "AGES/Destruction/Collection", fileName = "Collection")]
+    [UnityEngine.Icon("Packages/com.twest.ages.destruct/Editor/Icons/AgesDestructAsset.png")]
     public sealed class DestructCollectionAsset : ScriptableObject
     {
         [Serializable]
         public struct Hull
         {
+            [Tooltip("cooked phys convex, in the node's rest frame")]
             public byte[] blob; // cooked phys convex, in the node's rest frame
         }
 
+        [Tooltip("Mesh that is fractured into pieces.")]
         public Mesh sourceMesh;
+        [Tooltip("Material for the outer surface of the pieces.")]
         public Material material;
+        [Tooltip("Material for the newly cut inside faces of the pieces.")]
         public Material interiorMaterial;
+        [Tooltip("Ordered fracture steps that turn the source mesh into pieces.")]
         public FractureRecipe recipe = new FractureRecipe();
+        [Tooltip("Overrides of the default cook settings for density, break thresholds and debris removal.")]
         public DestructCookSettings settings = new DestructCookSettings();
 
         [HideInInspector] public byte[] cooked;

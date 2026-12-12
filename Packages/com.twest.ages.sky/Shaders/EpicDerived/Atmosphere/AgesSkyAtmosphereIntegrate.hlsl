@@ -125,9 +125,9 @@ float AgesSkySampleShadow(float3 shadowPosKm, uint lightIndex)
 }
 
 // All positions are relative to the planet centre.
-AgesSkyScatteringResult AgesSkyIntegrateScatteredLuminance(AgesSkyRay ray)
+// Single-return wrapper: the body below returns early through the out parameter.
+void AgesSkyIntegrateScatteredLuminanceBody(AgesSkyRay ray, inout AgesSkyScatteringResult result)
 {
-    AgesSkyScatteringResult result;
     result.L = 0.0;
     result.opticalDepth = 0.0;
     result.transmittance = 1.0;
@@ -139,7 +139,7 @@ AgesSkyScatteringResult AgesSkyIntegrateScatteredLuminance(AgesSkyRay ray)
     float topRadius = AgesSkyTopRadiusKm();
 
     if (dot(worldPos, worldPos) <= bottomRadius * bottomRadius)
-        return result; // inside the planet
+        return; // inside the planet
 
     // Trace to the ground, or else to the far side of the atmosphere.
     float3 planetO = float3(0.0, 0.0, 0.0);
@@ -151,7 +151,7 @@ AgesSkyScatteringResult AgesSkyIntegrateScatteredLuminance(AgesSkyRay ray)
     bool noBottomIntersection = all(solB < 0.0);
     bool noTopIntersection = all(solT < 0.0);
     if (noTopIntersection)
-        return result;
+        return;
     if (noBottomIntersection)
     {
         tMax = max(solT.x, solT.y);
@@ -172,7 +172,7 @@ AgesSkyScatteringResult AgesSkyIntegrateScatteredLuminance(AgesSkyRay ray)
             tMax = tDepth;
         // The surface is in front of the atmosphere boundary the ray starts on.
         if (dot(worldDir, traceStartToSurfaceKm) < 0.0)
-            return result;
+            return;
     }
     tMax = min(tMax, ray.tMaxMax);
 
@@ -329,7 +329,15 @@ AgesSkyScatteringResult AgesSkyIntegrateScatteredLuminance(AgesSkyRay ray)
     result.L = L;
     result.opticalDepth = opticalDepth;
     result.transmittance = throughput;
+    return;
+}
+
+AgesSkyScatteringResult AgesSkyIntegrateScatteredLuminance(AgesSkyRay ray)
+{
+    AgesSkyScatteringResult result = (AgesSkyScatteringResult)0;
+    AgesSkyIntegrateScatteredLuminanceBody(ray, result);
     return result;
 }
+
 
 #endif

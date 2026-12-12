@@ -6,20 +6,25 @@ using UnityEngine;
 namespace Ages.InputMapping
 {
     /// <summary>One thing a player can do ("Jump", "Move"). Mapping contexts bind keys to it.</summary>
-    [CreateAssetMenu(menuName = "AGES/Input/Action", fileName = "InputAction")]
+    [CreateAssetMenu(menuName = "AGES/Input Mapping/Action", fileName = "InputAction")]
+    [UnityEngine.Icon("Packages/com.twest.ages.input/Editor/Icons/AgesInputAsset.png")]
     public sealed class AgesInputAction : ScriptableObject
     {
         [SerializeField, HideInInspector] uint id;
 
+        [Tooltip("Kind of value the action produces: on or off, or a value with one, two or three axes.")]
         public InputValueType valueType = InputValueType.Bool;
         [Tooltip("How several keys mapped to this action combine")]
         public InputAccumulation accumulation = InputAccumulation.HighestAbsolute;
+        [Tooltip("Keep the action working while the game is paused.")]
         public bool triggerWhenPaused;
         [Tooltip("Its keys are hidden from lower-priority contexts")]
         public bool consumeInput = true;
         [Tooltip("Its keys can never be remapped over")]
         public bool reserveAllMappings;
+        [Tooltip("Changes applied to the input value, in order, such as dead zones or scaling.")]
         [SerializeReference] public List<InputModifierSettings> modifiers = new List<InputModifierSettings>();
+        [Tooltip("Conditions that decide when the action fires, such as pressed, held or tapped.")]
         [SerializeReference] public List<InputTriggerSettings> triggers = new List<InputTriggerSettings>();
 
         /// <summary>The id the library knows this action by.</summary>

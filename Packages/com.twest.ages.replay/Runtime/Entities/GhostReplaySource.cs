@@ -28,7 +28,9 @@ namespace Ages.Replay.Entities
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // sources register while recording
     public sealed class GhostReplaySource : MonoBehaviour, IReplayClockSource
     {
+        [Tooltip("Record the server world, which is what happened, or the client world, which is what this client saw.")]
         public GhostReplayWorld world = GhostReplayWorld.Server;
+        [Tooltip("Config that lists the ghost types and components to record.")]
         public GhostReplayConfig config;
 
         static List<GhostReplaySource> s_Clocked;

@@ -36,7 +36,7 @@ float Contrast(float v, float low, float high)
 // PCG3 of a lattice cell that wraps every `period` cells.
 uint3 HashCell(int3 cell, int period, uint key)
 {
-    return AgesSkyPcg3(uint3((cell + period) % period) + key * uint3(1u, 3u, 5u));
+    return AgesSkyPcg3(uint3(cell + period) % (uint)period + key * uint3(1u, 3u, 5u));
 }
 
 float Gradient(int3 cell, int period, uint key, float3 d)

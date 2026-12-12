@@ -5,13 +5,14 @@ namespace Ages.Ability
 {
     /// <summary>Owns an ability world in a scene. Actors without their own reference use the first one.</summary>
     [DefaultExecutionOrder(-200)]
-    [AddComponentMenu("AGES/Abilities/Ability World")]
+    [AddComponentMenu("AGES/Ability/Ability World")]
     [Icon("Packages/com.twest.ages.ability/Editor/Icons/AbilityWorld.png")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // set and cleared by OnEnable and OnDisable
     public sealed class AbilityWorldHost : MonoBehaviour
     {
         [Tooltip("Abilities, effects, schemas, tags and cues registered when the world starts.")]
         public AbilityDatabase database;
+        [Tooltip("Simulation settings for this ability world, such as seed and actor capacity.")]
         public AbilityWorldSettings settings = AbilityWorldSettings.Default;
 
         AbilityWorld _world;

@@ -7,6 +7,7 @@ namespace Ages.Wind
     /// <summary>A force volume. Instances it reaches are simulated on their own.</summary>
     [ExecuteAlways, AddComponentMenu("AGES/Wind/Wind Force")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // OnEnable and OnDisable keep it current
+    [UnityEngine.Icon("Packages/com.twest.ages.wind/Editor/Icons/AgesWindComponent.png")]
     public class WindForce : MonoBehaviour
     {
         public enum Basis { Radial, Directional, Swirl, Cone }
@@ -14,6 +15,7 @@ namespace Ages.Wind
 
         internal static readonly List<WindForce> Active = new List<WindForce>();
 
+        [Tooltip("Shape of the force: radial, directional, swirl, or cone.")]
         public Basis basis = Basis.Radial;
         [Tooltip("Only apply pressure through events (Fire).")]
         public bool eventOnly;
@@ -29,7 +31,9 @@ namespace Ages.Wind
         [Min(0)] public float turbulenceRate = 1f;
 
         [Header("Event (Fire)")]
+        [Tooltip("Kind of event pressure: blast, pulse, or burst.")]
         public EventType eventType = EventType.Blast;
+        [Tooltip("Peak pressure of the event in pascals.")]
         public float eventPressure = 100f;
         [Min(0.01f)] public float duration = 0.12f;
         [Min(0)] public float suction = 1f;

@@ -42,7 +42,6 @@ namespace Ages.Vehicles.EditorTools
         readonly List<string[]> _rows = new List<string[]>();
 
         [MenuItem("Window/AGES/Vehicles/Telemetry", priority = 2200)]
-        [MenuItem("Tools/AGES/Vehicle Telemetry", priority = 2200)]
         [AgesTool(VehicleSystem.Package, "Vehicle Telemetry", Description = "Live speed, RPM and wheel state", Order = 1)]
         public static void Open() => GetWindow<VehicleTelemetryWindow>("Vehicle Telemetry").minSize = new Vector2(560, 420);
 

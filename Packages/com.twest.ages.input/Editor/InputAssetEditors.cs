@@ -68,7 +68,7 @@ namespace Ages.InputMapping.EditorTools
                     yield return AgesIssue.Error("A chord trigger needs its chord action.", owner);
         }
 
-        [MenuItem("Tools/AGES/Input/Validate All")]
+        [MenuItem("Tools/AGES/Input Mapping/Validate All")]
         public static void ValidateAll()
         {
             int problems = 0;
@@ -85,7 +85,7 @@ namespace Ages.InputMapping.EditorTools
             Debug.Log($"[ages] input: validated, {problems} problem(s).");
         }
 
-        [MenuItem("GameObject/AGES/Input/Input Player", false, 10)]
+        [MenuItem("GameObject/AGES/Input Mapping/Input Player", false, 10)]
         static void CreatePlayer(MenuCommand command)
         {
             var go = new GameObject("Input Player");

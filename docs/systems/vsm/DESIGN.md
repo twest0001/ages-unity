@@ -269,7 +269,7 @@ Shape follows ARCHITECTURE §2: one exported `ages_plugin_get`, `ages_plugin_des
 | `Camera` (Game and Scene view) | `ages_vsm_view_desc` | origin = position, rotation and projection from `worldToCameraMatrix` / `projectionMatrix` (column-major), viewport in pixels; preview/reflection cameras: `TRANSIENT`, or skipped (they keep URP shadows) |
 | `MeshRenderer` / `SkinnedMeshRenderer` (shadow casting ≠ Off) | mesh caster | 1 instance per renderer (current LOD of a `LODGroup`), `localToWorld`, mesh bounds; ShadowsOnly → cast but hidden; skinned → `DEFORMABLE` + `ALWAYS` |
 | VG instances (`VGScene.Instances`) | clustered caster | 1 instance per VG instance, `user0` = VG instance index, local bounds from `VGInstance` |
-| Static editor flags (`BatchingStatic`) | `AgesShadowCaster.invalidation = Static` hint | written by the editor import tool `Tools/AGES/Shadows/Set Up Scene`, not read at runtime |
+| Static editor flags (`BatchingStatic`) | `AgesShadowCaster.invalidation = Static` hint | written by the editor import tool `Tools/AGES/Virtual Shadow Maps/Set Up Scene`, not read at runtime |
 | `transform.hasChanged`, renderer enable/disable | `caster_update` / `caster_notify` / destroy | polled once per frame per registered renderer (batched); VG: diff of `VGScene.Version` + per-instance transform |
 
 Terrain, particles and other renderers are not casters in v1.

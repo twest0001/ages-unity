@@ -9,7 +9,7 @@ namespace Ages.Geometry
     /// What to do to models when they are imported: the first enabled rule whose folder
     /// and label match is applied. One asset per project.
     /// </summary>
-    [CreateAssetMenu(menuName = "AGES/Geometry/Import Rules", fileName = "GeometryImportRules")]
+    [CreateAssetMenu(menuName = "AGES/Geometry Processing/Import Rules", fileName = "GeometryImportRules")]
     [Icon("Packages/com.twest.ages.geom/Editor/Icons/GeometryImportRules.png")]
     [HelpURL(GeometryDocs.Url)]
     public sealed class GeometryImportRules : ScriptableObject
@@ -17,7 +17,9 @@ namespace Ages.Geometry
         [Serializable]
         public sealed class Rule
         {
+            [Tooltip("Name of the rule, shown in the rule list.")]
             public string name = "Rule";
+            [Tooltip("Turn the rule off to skip it without deleting it.")]
             public bool enabled = true;
             [Tooltip("Models in this folder (and below), e.g. Assets/Models. Empty: any folder.")]
             public string folder = "";
@@ -25,6 +27,7 @@ namespace Ages.Geometry
             public string label = "";
             [Tooltip("Operations run on every mesh of the model.")]
             public GeometryRecipe recipe;
+            [Tooltip("Options for how imported meshes are read before the recipe runs.")]
             public ImportOptions importOptions;
             [Tooltip("Add an LODGroup with these simplified levels. Empty: none.")]
             public List<LodLevel> lods = new List<LodLevel>();
@@ -39,6 +42,7 @@ namespace Ages.Geometry
             }
         }
 
+        [Tooltip("Rules checked in order; the first one that matches a model is used.")]
         public List<Rule> rules = new List<Rule>();
 
         public Rule Match(string assetPath, string[] labels)

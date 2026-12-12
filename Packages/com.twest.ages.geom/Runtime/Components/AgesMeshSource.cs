@@ -9,7 +9,7 @@ namespace Ages.Geometry
     /// with operations, then Apply() to show the result (and update the collider). The
     /// source asset is never modified.
     /// </summary>
-    [AddComponentMenu("AGES/Geometry/Mesh Source")]
+    [AddComponentMenu("AGES/Geometry Processing/Mesh Source")]
     [Icon("Packages/com.twest.ages.geom/Editor/Icons/AgesMeshSource.png")]
     [HelpURL(GeometryDocs.Url)]
     [RequireComponent(typeof(MeshFilter))]
@@ -20,6 +20,7 @@ namespace Ages.Geometry
         Mesh source;
         [SerializeField, Tooltip("Give the MeshCollider the result after each change.")]
         bool updateCollider = true;
+        [Tooltip("Options for how the source mesh is read into the editable mesh, such as welding.")]
         [SerializeField] ImportOptions importOptions;
 
         MeshFilter _filter;

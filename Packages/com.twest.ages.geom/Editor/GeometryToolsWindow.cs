@@ -83,8 +83,7 @@ namespace Ages.Geometry.EditorTools
         protected override string DocsUrl => GeometryDocs.Url;
         protected override int RefreshMs => 100;
 
-        [MenuItem("Window/AGES/Geometry/Geometry Tools", priority = 3000)]
-        [MenuItem("Tools/AGES/Geometry/Tools")]
+        [MenuItem("Window/AGES/Geometry Processing/Geometry Tools", priority = 3000)]
         [AgesTool("com.twest.ages.geom", "Geometry Tools", Description = "Booleans, cuts, simplify, remesh, UVs and voxel tools")]
         public static GeometryToolsWindow Open()
         {
@@ -96,13 +95,13 @@ namespace Ages.Geometry.EditorTools
         [Shortcut("AGES/Geometry/Open Tools")]
         static void OpenShortcut() => Open();
 
-        [MenuItem("CONTEXT/MeshFilter/AGES Geometry Tools")]
+        [MenuItem("CONTEXT/MeshFilter/AGES/Geometry Tools")]
         static void FromContext(MenuCommand command) => Open().SetTarget(command.context);
 
-        [MenuItem("Assets/AGES/Geometry/Open in Geometry Tools")]
+        [MenuItem("Assets/AGES/Geometry Processing/Open in Geometry Tools")]
         static void FromAsset() => Open().SetTarget(Selection.activeObject);
 
-        [MenuItem("Assets/AGES/Geometry/Open in Geometry Tools", true)]
+        [MenuItem("Assets/AGES/Geometry Processing/Open in Geometry Tools", true)]
         static bool FromAssetValid() => MeshTarget.From(Selection.activeObject) != null;
 
         void OnEnable()

@@ -21,6 +21,7 @@ namespace Ages.Netcode
         public const ushort ServerInitiated = 1;
         public short Current;
         /// <summary>The key this one depends on, 0 for none.</summary>
+        [UnityEngine.Tooltip("The key this one depends on, 0 for none.")]
         public short Base;
         public ushort Flags;
         ushort _pad;

@@ -7,7 +7,12 @@
       "description": "Native loader binding, hot-swap, host services and the binding framework",
       "category": "Core",
       "version": "0.1.0",
-      "dependencies": []
+      "dependencies": [],
+      "gettingStarted": "Native loader binding, hot-swap, host services and the binding framework. To start, create its assets from Assets > Create > AGES > Core; open its windows from Window > AGES > Core.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.ability",
@@ -18,7 +23,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "1. Create > AGES > Core > Tag Registry, then Create > AGES > Ability > Attribute Schema (add Health). 2. Create > AGES > Ability > Effect Definition and add a modifier. 3. Create > AGES > Ability > Ability Definition, and put the effect under Effects on activate.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.ability/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.ability.netcode",
@@ -30,7 +40,12 @@
         "com.twest.ages",
         "com.twest.ages.ability",
         "com.twest.ages.netcode"
-      ]
+      ],
+      "gettingStarted": "Multiplayer for AGES Ability over Netcode for GameObjects: server authority, client prediction with rollback, and replicated actor state.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.ability.netcode/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.anim",
@@ -41,7 +56,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Skeletons, clips, pose sampling and layered batch playback, evaluated in a native library. To start, add its components from GameObject > AGES > Animation Core or Add Component > AGES > Animation Core; create its assets from Assets > Create > AGES > Animation Core; open its windows from Window > AGES > Animation Core.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.anim/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.animgraph",
@@ -53,7 +73,12 @@
         "com.twest.ages",
         "com.twest.ages.anim",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Animation graphs, state machines, blend spaces, montages and sync groups. To start, add its components from GameObject > AGES > Animation Graph or Add Component > AGES > Animation Graph; create its assets from Assets > Create > AGES > Animation Graph.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.animgraph/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.audiograph",
@@ -64,7 +89,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Procedural audio graphs: block-based, sample-accurate DSP that plays on Unity's audio thread and hot-swaps without a click. To start, add its components from GameObject > AGES > Audio Graph or Add Component > AGES > Audio Graph; create its assets from Assets > Create > AGES > Audio Graph; open its windows from Window > AGES > Audio Graph.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.audiograph/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.audiomod",
@@ -75,7 +105,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Audio modulation, audio zones, layered ambience, motor sound simulation and audio analysis. To start, add its components from GameObject > AGES > Audio Modulation or Add Component > AGES > Audio Modulation; create its assets from Assets > Create > AGES > Audio Modulation; open its windows from Window > AGES > Audio Modulation.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.audiomod/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.camera",
@@ -86,7 +121,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Gameplay cameras: camera rigs made of nodes, a blend stack with transitions, a director, collision push, framing and camera shakes. To start, add its components from GameObject > AGES > Camera or Add Component > AGES > Camera; create its assets from Assets > Create > AGES > Camera; open its windows from Window > AGES > Camera.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.camera/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.cine",
@@ -97,7 +137,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Cinematic sequences: keyed tracks, blending, nested sequences, events, camera cuts and state restore. To start, add its components from GameObject > AGES > Cinematics or Add Component > AGES > Cinematics; create its assets from Assets > Create > AGES > Cinematics; open its windows from Window > AGES > Cinematics.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.cine/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.cloth",
@@ -108,7 +153,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Skinned-mesh cloth simulation with collision, wind, weight painting and live preview. To start, add its components from GameObject > AGES > Cloth or Add Component > AGES > Cloth; create its assets from Assets > Create > AGES > Cloth; open its windows from Window > AGES > Cloth.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.cloth/Documentation~/index.md",
+      "hasSamples": true,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.crowd",
@@ -119,7 +169,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "1. Tools > AGES > Crowd > Create Sample Scene, or by hand: 2. Create a Lane Profile asset (Create > AGES > Crowd > Lane Profile). 3. GameObject > AGES > Crowd > Lane Graph, add Lane Shape children, assign the profile, edit points with the Lane Shape tool.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.crowd/README.md",
+      "hasSamples": false,
+      "sampleMenu": "Tools/AGES/Crowd/Create Sample Scene"
     },
     {
       "name": "com.twest.ages.custom",
@@ -130,7 +185,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Customizable characters: the runtime builds meshes and textures from a compiled model and parameters. To start, add its components from GameObject > AGES > Custom Characters or Add Component > AGES > Custom Characters; open its windows from Window > AGES > Custom Characters.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.custom/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.deform",
@@ -141,7 +201,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "GPU mesh deformer graphs: compute kernels over skinned and static meshes. To start, add its components from GameObject > AGES > Deform or Add Component > AGES > Deform; create its assets from Assets > Create > AGES > Deform.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.deform/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.destruct",
@@ -153,7 +218,12 @@
         "com.twest.ages",
         "com.twest.ages.editor",
         "com.twest.ages.physics"
-      ]
+      ],
+      "gettingStarted": "Destruction: fracture collections, strain-based cluster breaking, anchoring, fields and debris removal, driving AGES Physics bodies. To start, add its components from GameObject > AGES > Destruction or Add Component > AGES > Destruction; create its assets from Assets > Create > AGES > Destruction.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.destruct/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": "Tools/AGES/Destruction/Create Demo Scene"
     },
     {
       "name": "com.twest.ages.dialog",
@@ -164,7 +234,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Branching conversations: lines, player choices, requirements, effects, linked dialogues and returns. To start, add its components from GameObject > AGES > Dialogue or Add Component > AGES > Dialogue; create its assets from Assets > Create > AGES > Dialogue; open its windows from Window > AGES > Dialogue.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.dialog/README.md",
+      "hasSamples": true,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.editor",
@@ -174,7 +249,12 @@
       "version": "0.1.0",
       "dependencies": [
         "com.twest.ages"
-      ]
+      ],
+      "gettingStarted": "Shared editor UI for AGES packages: base window and inspector, the AGES stylesheet (light and dark), common controls. To start, open its windows from Window > AGES > Editor Kit.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.editor/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.envq",
@@ -185,7 +265,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Spatial environment queries (generate, test and score points or objects) and AI perception (sight, hearing, touch, damage, team, prediction). To start, add its components from GameObject > AGES > Environment Queries or Add Component > AGES > Environment Queries; create its assets from Assets > Create > AGES > Environment Queries; open its windows from Window > AGES > Environment Queries.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.envq/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.ephem",
@@ -196,7 +281,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Sun, moon and planet positions for any place and time, and a day cycle with daylight saving, keyframed channels and blend modifiers. To start, add its components from GameObject > AGES > Ephem or Add Component > AGES > Ephem; create its assets from Assets > Create > AGES > Ephem; open its windows from Window > AGES > Ephem.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.ephem/Documentation~/index.md",
+      "hasSamples": true,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.facerig",
@@ -207,7 +297,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Face rig evaluation: control values to joints, blend shapes and material maps. To start, add its components from GameObject > AGES > Face Rig or Add Component > AGES > Face Rig; create its assets from Assets > Create > AGES > Face Rig; open its windows from Window > AGES > Face Rig.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.facerig/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": "Tools/AGES/Face Rig/Create Sample Scene"
     },
     {
       "name": "com.twest.ages.flesh",
@@ -218,7 +313,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Soft bodies (muscle and flesh) simulated on a tetrahedral mesh with corotated XPBD, skinned-bone attachments, simple colliders. To start, add its components from GameObject > AGES > Flesh or Add Component > AGES > Flesh; create its assets from Assets > Create > AGES > Flesh; open its windows from Window > AGES > Flesh.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.flesh/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": "Tools/AGES/Flesh/Create Sample Scene"
     },
     {
       "name": "com.twest.ages.geom",
@@ -229,7 +329,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Editable meshes, spatial queries, booleans, plane cuts, simplification, remeshing, UVs and voxel operations. To start, add its components from GameObject > AGES > Geometry Processing or Add Component > AGES > Geometry Processing; create its assets from Assets > Create > AGES > Geometry Processing; open its windows from Window > AGES > Geometry Processing.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.geom/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.gi",
@@ -240,7 +345,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Dynamic diffuse global illumination for URP: screen-space probes, a world radiance cache and a surface cache. To start, add its components from GameObject > AGES > Dynamic Global Illumination or Add Component > AGES > Dynamic Global Illumination; create its assets from Assets > Create > AGES > Dynamic Global Illumination; open its windows from Window > AGES > Dynamic Global Illumination.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.gi/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.gplay",
@@ -251,7 +361,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "World conditions, targeting, smart object interactions and property binding batches. To start, add its components from GameObject > AGES > Gameplay or Add Component > AGES > Gameplay; create its assets from Assets > Create > AGES > Gameplay.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.gplay/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.hair",
@@ -262,7 +377,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Strand hair and fur: groom cooking, binding to skinned meshes and guide simulation. To start, add its components from GameObject > AGES > Hair or Add Component > AGES > Hair; create its assets from Assets > Create > AGES > Hair.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.hair/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.hsm",
@@ -273,7 +393,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Hierarchical state machines evaluated in batch, with host-run tasks. To start, add its components from GameObject > AGES > State Machines or Add Component > AGES > State Machines; create its assets from Assets > Create > AGES > State Machines; open its windows from Window > AGES > State Machines.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.hsm/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.input",
@@ -284,7 +409,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Actions, prioritised mapping contexts, modifiers, triggers, chords and key remapping on top of the Input System. To start, add its components from GameObject > AGES > Input Mapping or Add Component > AGES > Input Mapping; create its assets from Assets > Create > AGES > Input Mapping; open its windows from Window > AGES > Input Mapping.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.input/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.manylight",
@@ -295,7 +425,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Many shadowed lights by stochastic sampling for URP deferred. To start, add its components from GameObject > AGES > Many Lights or Add Component > AGES > Many Lights; open its windows from Window > AGES > Many Lights.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.manylight/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.materials",
@@ -306,7 +441,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Layered materials, layer blends and material instances for URP. To start, add its components from GameObject > AGES > Materials or Add Component > AGES > Materials; create its assets from Assets > Create > AGES > Materials; open its windows from Window > AGES > Materials.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.materials/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.motion",
@@ -318,7 +458,12 @@
         "com.twest.ages",
         "com.twest.ages.anim",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Inertialization, motion matching, motion warping and pose warping. To start, add its components from GameObject > AGES > Motion or Add Component > AGES > Motion; create its assets from Assets > Create > AGES > Motion; open its windows from Window > AGES > Motion.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.motion/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.move",
@@ -329,7 +474,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Kinematic character movement (walking, falling, flying, nav walking), layered moves, moving platforms and a motion debugger. To start, add its components from GameObject > AGES > Movement or Add Component > AGES > Movement; create its assets from Assets > Create > AGES > Movement; open its windows from Window > AGES > Movement.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.move/Documentation~/index.md",
+      "hasSamples": true,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.move.netcode",
@@ -340,7 +490,12 @@
       "dependencies": [
         "com.twest.ages.move",
         "com.twest.ages.netcode"
-      ]
+      ],
+      "gettingStarted": "Client prediction for AGES movement over Netcode for GameObjects or any AGES net link: server authority, reconciliation.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.move.netcode/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.music",
@@ -351,7 +506,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Interactive music: MIDI songs, a beat-synced music clock, quantized commands, step sequencers. To start, add its components from GameObject > AGES > Music or Add Component > AGES > Music; create its assets from Assets > Create > AGES > Music; open its windows from Window > AGES > Music.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.music/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.nav",
@@ -362,7 +522,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Tiled navigation meshes, path, point and ray queries, off-mesh links and moving agents with local avoidance. To start, add its components from GameObject > AGES > Navigation or Add Component > AGES > Navigation; create its assets from Assets > Create > AGES > Navigation; open its windows from Window > AGES > Navigation.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.nav/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.netcode",
@@ -370,7 +535,12 @@
       "description": "Shared networking base for AGES systems with client prediction (abilities, character movement): link abstraction, Netcode for GameObjects adapter",
       "category": "Netcode",
       "version": "0.1.0",
-      "dependencies": []
+      "dependencies": [],
+      "gettingStarted": "Shared networking base for AGES systems with client prediction (abilities, character movement): link abstraction, Netcode for GameObjects adapter.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.netcode/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.pcg",
@@ -381,7 +551,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Procedural generation from a node graph: deterministic, incremental, cell-partitioned, with instanced rendering and prefab spawning. To start, add its components from GameObject > AGES > Procedural Graph or Add Component > AGES > Procedural Graph; create its assets from Assets > Create > AGES > Procedural Graph; open its windows from Window > AGES > Procedural Graph.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.pcg/README.md",
+      "hasSamples": true,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.physanim",
@@ -394,7 +569,12 @@
         "com.twest.ages.anim",
         "com.twest.ages.editor",
         "com.twest.ages.physics"
-      ]
+      ],
+      "gettingStarted": "Physics-driven animation: ragdolls, active ragdoll controls and hit reactions on top of AGES Physics. To start, add its components from GameObject > AGES > Physics Animation or Add Component > AGES > Physics Animation; create its assets from Assets > Create > AGES > Physics Animation; open its windows from Window > AGES > Physics Animation.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.physanim/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.physics",
@@ -405,7 +585,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Rigid-body physics as a second physics world beside Unity's: bodies, shapes, joints, scene queries and events. To start, add its components from GameObject > AGES > Physics or Add Component > AGES > Physics; create its assets from Assets > Create > AGES > Physics; open its windows from Window > AGES > Physics.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.physics/Documentation~/index.md",
+      "hasSamples": true,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.post",
@@ -416,7 +601,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Histogram auto exposure, local exposure and lens flares for URP. To start, add its components from GameObject > AGES > Post or Add Component > AGES > Post; create its assets from Assets > Create > AGES > Post.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.post/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.replay",
@@ -427,7 +617,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Record a networked match, play it back, scrub and spectate: transforms and state, Netcode for GameObjects and Netcode for Entities adapters. To start, add its components from GameObject > AGES > Replay or Add Component > AGES > Replay; create its assets from Assets > Create > AGES > Replay; open its windows from Window > AGES > Replay.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.replay/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.retarget",
@@ -439,7 +634,12 @@
         "com.twest.ages",
         "com.twest.ages.anim",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Rigs, retargeters, full-body IK and offline bake to AnimationClip. To start, add its components from GameObject > AGES > Retargeting and IK or Add Component > AGES > Retargeting and IK; create its assets from Assets > Create > AGES > Retargeting and IK; open its windows from Window > AGES > Retargeting and IK.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.retarget/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.rigvm",
@@ -451,7 +651,12 @@
         "com.twest.ages",
         "com.twest.ages.anim",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "A rigging graph virtual machine: procedural bone animation from node graphs. To start, create its assets from Assets > Create > AGES > Rig Graph; open its windows from Window > AGES > Rig Graph.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.rigvm/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.sdf",
@@ -462,7 +667,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Mesh and global signed distance fields for URP. To start, add its components from GameObject > AGES > Distance Fields or Add Component > AGES > Distance Fields; create its assets from Assets > Create > AGES > Distance Fields; open its windows from Window > AGES > Distance Fields.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.sdf/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.shadows",
@@ -473,7 +683,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Paged virtual shadow maps for URP: 16k virtual shadow maps for directional (clipmap) and local lights, with page caching and invalidation. To start, add its components from GameObject > AGES > Virtual Shadow Maps or Add Component > AGES > Virtual Shadow Maps; create its assets from Assets > Create > AGES > Virtual Shadow Maps; open its windows from Window > AGES > Virtual Shadow Maps.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.shadows/README.md",
+      "hasSamples": true,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.sky",
@@ -484,7 +699,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Physically based sky and atmosphere, height fog, volumetric fog, volumetric clouds and local fog volumes for URP. To start, add its components from GameObject > AGES > Sky or Add Component > AGES > Sky; create its assets from Assets > Create > AGES > Sky; open its windows from Window > AGES > Sky.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.sky/Documentation~/index.md",
+      "hasSamples": true,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.smartobjects",
@@ -495,7 +715,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "World objects that advertise slots agents find, claim, use and release. To start, add its components from GameObject > AGES > Smart Objects or Add Component > AGES > Smart Objects; create its assets from Assets > Create > AGES > Smart Objects; open its windows from Window > AGES > Smart Objects.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.smartobjects/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.sslight",
@@ -506,7 +731,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Screen-space ambient occlusion, reflections, shadows and subsurface scattering for URP. To start, add its components from GameObject > AGES > Screen Space Lighting or Add Component > AGES > Screen Space Lighting; create its assets from Assets > Create > AGES > Screen Space Lighting.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.sslight/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.stream",
@@ -517,7 +747,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Grid-based world streaming: cells loaded as additive scenes around streaming sources, runtime layers and proxy (hierarchical LOD) switching. To start, add its components from GameObject > AGES > World Streaming or Add Component > AGES > World Streaming; create its assets from Assets > Create > AGES > World Streaming; open its windows from Window > AGES > World Streaming.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.stream/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.terrain",
@@ -528,7 +763,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Heightfield terrain with continuous level of detail, painted layers, holes, runtime edits, grass and foliage for URP. To start, add its components from GameObject > AGES > Terrain or Add Component > AGES > Terrain; create its assets from Assets > Create > AGES > Terrain.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.terrain/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.texgraph",
@@ -539,7 +779,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Node-based procedural textures evaluated on the GPU, with a native planner and cache. To start, add its components from GameObject > AGES > Texture Graph or Add Component > AGES > Texture Graph; create its assets from Assets > Create > AGES > Texture Graph; open its windows from Window > AGES > Texture Graph.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.texgraph/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": "Tools/AGES/Texture Graph/Create Sample Graph"
     },
     {
       "name": "com.twest.ages.uiflow",
@@ -550,7 +795,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Screen stacks, input routing, hold actions and button prompts for UI Toolkit. To start, add its components from GameObject > AGES > UI Flow or Add Component > AGES > UI Flow; create its assets from Assets > Create > AGES > UI Flow; open its windows from Window > AGES > UI Flow.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.uiflow/README.md",
+      "hasSamples": true,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.vehicles",
@@ -561,7 +811,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Wheeled vehicle simulation (tyres, suspension, drivetrain, aerodynamics) driving any rigid body. To start, add its components from GameObject > AGES > Vehicles or Add Component > AGES > Vehicles; create its assets from Assets > Create > AGES > Vehicles; open its windows from Window > AGES > Vehicles.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.vehicles/Documentation~/index.md",
+      "hasSamples": true,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.vfx",
@@ -572,7 +827,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Particle effects for URP: analytic emitters simulated on CPU or GPU, drawn as sprites or meshes. To start, add its components from GameObject > AGES > VFX or Add Component > AGES > VFX; create its assets from Assets > Create > AGES > VFX; open its windows from Window > AGES > VFX.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.vfx/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.volume",
@@ -583,7 +843,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Sparse volume textures and ray-marched volumes (smoke, fire, clouds as objects) for URP. To start, add its components from GameObject > AGES > Volumetrics or Add Component > AGES > Volumetrics; create its assets from Assets > Create > AGES > Volumetrics; open its windows from Window > AGES > Volumetrics.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.volume/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.vt",
@@ -594,7 +859,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Runtime virtual texturing for URP: very large textures over a world volume, rendered into a page cache on demand. To start, add its components from GameObject > AGES > Virtual Texturing or Add Component > AGES > Virtual Texturing; create its assets from Assets > Create > AGES > Virtual Texturing; open its windows from Window > AGES > Virtual Texturing.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.vt/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.water",
@@ -605,7 +875,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Oceans, lakes and rivers with Gerstner waves, water queries, buoyancy for URP. To start, add its components from GameObject > AGES > Water or Add Component > AGES > Water; create its assets from Assets > Create > AGES > Water; open its windows from Window > AGES > Water.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.water/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     },
     {
       "name": "com.twest.ages.wind",
@@ -616,7 +891,12 @@
       "dependencies": [
         "com.twest.ages",
         "com.twest.ages.editor"
-      ]
+      ],
+      "gettingStarted": "Wind sources and forces, bone wind for instanced skinned foliage, and a procedural foliage ecosystem simulation for URP. To start, add its components from GameObject > AGES > Wind or Add Component > AGES > Wind; create its assets from Assets > Create > AGES > Wind; open its windows from Window > AGES > Wind.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.wind/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": "Tools/AGES/Wind/Create Sample Scene"
     },
     {
       "name": "com.twest.virtualgeometry",
@@ -624,7 +904,12 @@
       "description": "Virtualized geometry for URP: cluster/LOD-DAG builder, GPU cluster culling, software + hardware visibility-buffer raster",
       "category": "Rendering",
       "version": "0.1.0",
-      "dependencies": []
+      "dependencies": [],
+      "gettingStarted": "Virtualized geometry for URP: cluster/LOD-DAG builder, GPU cluster culling, software + hardware visibility-buffer raster.",
+      "docsPath": "README.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.virtualgeometry/README.md",
+      "hasSamples": false,
+      "sampleMenu": ""
     }
   ]
 }

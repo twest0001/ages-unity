@@ -9,7 +9,9 @@ namespace Ages.Hsm
     [Icon("Packages/com.twest.ages.hsm/Editor/Icons/StateMachineRunner.png")]
     public sealed class StateMachineRunner : MonoBehaviour
     {
+        [Tooltip("Host that schedules and updates the state machines.")]
         public StateMachineHost host;
+        [Tooltip("State machine this agent runs.")]
         public StateMachineAsset asset;
 
         ulong _id; // survives a script reload, never saved

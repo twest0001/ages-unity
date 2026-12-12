@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Ages.Pcg
 {
     /// <summary>String tags on a source object; "get sources" nodes select by them.</summary>
-    [AddComponentMenu("AGES/Procedural/Source Tags")]
+    [AddComponentMenu("AGES/Procedural Graph/Source Tags")]
     [UnityEngine.Icon("Packages/com.twest.ages.pcg/Editor/Icons/ProceduralSourceTags.png")]
     public sealed class ProceduralSourceTags : MonoBehaviour
     {

@@ -61,8 +61,11 @@ namespace Ages.Hsm
         [Serializable]
         class Entry
         {
+            [Tooltip("Identifier of the saved state machine asset.")]
             public ulong id;
+            [Tooltip("Saved state machine data stored as base64 text.")]
             public string blob; // base64
+            [Tooltip("Names of the states in the saved asset, in order.")]
             public string[] stateNames;
         }
 

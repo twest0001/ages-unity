@@ -15,6 +15,7 @@ namespace Ages.Vt.Rendering
     /// needs.
     /// </summary>
     [DisallowMultipleRendererFeature("AGES Virtual Texturing")]
+    [UnityEngine.Icon("Packages/com.twest.ages.vt/Editor/Icons/AgesVtAsset.png")]
     public sealed class AgesVtRendererFeature : ScriptableRendererFeature
     {
         [Tooltip("Feedback target size as a fraction of the screen.")]

@@ -12,19 +12,27 @@ namespace Ages.Stream
     [Serializable]
     public struct QueuedCommand
     {
+        [Tooltip("Operation the command performs, as a library code.")]
         public uint op;
+        [Tooltip("Index of the cell the command applies to.")]
         public int index;
+        [Tooltip("Option flags of the command.")]
         public uint flags;
     }
 
     [Serializable]
     public struct ExecutorStats
     {
+        [Tooltip("Milliseconds spent executing commands in the last frame.")]
         public float milliseconds;
+        [Tooltip("Number of commands executed in the last frame.")]
         public int executed;
+        [Tooltip("Number of cell activations in the last frame.")]
         public int activations;
+        [Tooltip("Number of commands held back by the budget in the last frame.")]
         public int deferred;
         /// <summary>True if a blocking command ran, so the budget did not apply to it.</summary>
+        [Tooltip("True if a blocking command ran, so the budget did not apply to it.")]
         public bool blocking;
     }
 

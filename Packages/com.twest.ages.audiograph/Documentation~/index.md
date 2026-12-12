@@ -11,7 +11,7 @@
 3. Wire the sound into an **Audio Output** node. **On Play** fires when a voice starts; a trigger into **On Finished**
    ends it.
 4. Save. The importer compiles the file into an `AgesAudioGraph` asset; problems show on the nodes and in the Console.
-5. `GameObject > AGES > Audio Graph Source`, assign the graph, enter Play mode.
+5. `GameObject > AGES > Audio Graph > Audio Graph Source`, assign the graph, enter Play mode.
 
 ## From code
 

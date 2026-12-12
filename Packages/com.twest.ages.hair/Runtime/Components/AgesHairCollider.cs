@@ -10,15 +10,19 @@ namespace Ages.Hair.Components
     [AddComponentMenu("AGES/Hair/Hair Collider")]
     [ExecuteAlways]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.hair/Editor/Icons/AgesHairComponent.png")]
     public sealed class AgesHairCollider : MonoBehaviour
     {
         public enum Shape { Sphere = 1, Capsule = 2, Box = 3 }
 
+        [Tooltip("Shape of the collider: sphere, capsule, or box.")]
         public Shape shape = Shape.Sphere;
+        [Tooltip("Center of the shape in the local space of this transform, in meters.")]
         public Vector3 center;
         [Min(0f)] public float radius = 0.1f;
-        [Tooltip("Capsule: length between the cap centres along local Y.")]
+        [Tooltip("Capsule: length between the cap centers along local Y.")]
         [Min(0f)] public float height = 0.2f;
+        [Tooltip("Box: half size along each local axis, in meters.")]
         public Vector3 halfExtents = new Vector3(0.1f, 0.1f, 0.1f);
 
         internal static readonly List<AgesHairCollider> Active = new List<AgesHairCollider>();

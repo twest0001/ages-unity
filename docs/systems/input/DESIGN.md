@@ -158,9 +158,9 @@ Depends on `com.twest.ages`, `com.twest.ages.editor`, `com.unity.inputsystem`, B
 
 - Inspectors for both assets (`AgesInspector`): type-picker lists for modifiers and triggers, a key picker with search and **Listen**, per-mapping conflict issues with fixes, cook status.
 - Previews: dead-zone and response-curve plots (`PlotView`); a trigger timing diagram on `TimelineStrip` for Hold, Tap and Pulse.
-- `Window/AGES/Input/Input Debugger` (`AgesWindow`, `[AgesTool]`): player picker, context stack with priorities, resolved mappings in evaluation order with trigger state, action values, event timeline, key state, native log.
-- `Assets/Create/AGES/Input/Action` and `…/Mapping Context`; `GameObject/AGES/Input/Input Player`.
-- `Tools/AGES/Input/Validate All`; `Tools/AGES/Input/Import Input Actions Asset` (creates actions and a context from an `.inputactions` file; M5, optional).
+- `Window/AGES/Input Mapping/Input Debugger` (`AgesWindow`, `[AgesTool]`): player picker, context stack with priorities, resolved mappings in evaluation order with trigger state, action values, event timeline, key state, native log.
+- `Assets/Create/AGES/Input Mapping/Action` and `…/Mapping Context`; `GameObject/AGES/Input Mapping/Input Player`.
+- `Tools/AGES/Input Mapping/Validate All`; `Tools/AGES/Input Mapping/Import Input Actions Asset` (creates actions and a context from an `.inputactions` file; M5, optional).
 
 Sample: `Assets/AgesSamples/Input/` (move and look, a hold-to-interact, a chord, a rebind screen).
 

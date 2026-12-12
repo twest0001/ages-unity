@@ -9,6 +9,14 @@ using Object = UnityEngine.Object;
 
 namespace Ages.Cameras.Editor
 {
+    /// <summary>Default content for the Create fixes of the camera inspectors.</summary>
+    static class AgesCameraEditorDefaults
+    {
+        /// <summary>A saved camera set with one empty rig, so a subject that uses it has something to activate.</summary>
+        public static AgesCameraSet NewCameraSet() =>
+            AgesFixes.CreateAsset<AgesCameraSet>("Camera", "Camera Set", set => set.rigs.Add(new RigData()));
+    }
+
     /// <summary>The subject of a camera rig: set, brain, pivot and framing targets, with a pivot handle in the Scene view.</summary>
     [CustomEditor(typeof(AgesCameraSubject)), CanEditMultipleObjects]
     public sealed class AgesCameraSubjectInspector : AgesInspector
@@ -46,7 +54,8 @@ namespace Ages.Cameras.Editor
         {
             var s = (AgesCameraSubject)target;
             if (!s.set)
-                yield return AgesIssue.Error("No camera set assigned: the subject has no rigs to activate.", s).At("set");
+                yield return AgesIssue.Warning("No camera set assigned: the subject has no rigs to activate.", s).At("set")
+                    .WithFix("Create camera set", () => AgesFixes.Assign(s, "set", AgesCameraEditorDefaults.NewCameraSet()));
             if (!s.brain)
             {
                 var brain = Object.FindAnyObjectByType<AgesCameraBrain>();
@@ -140,8 +149,9 @@ namespace Ages.Cameras.Editor
         protected override IEnumerable<AgesIssue> Validate(Object target)
         {
             var e = (AgesCameraShakeEmitter)target;
-            if (!e.set) yield return AgesIssue.Error("No camera set assigned: the shake is looked up by name in a set.", e).At("set");
-            if (string.IsNullOrEmpty(e.shake)) yield return AgesIssue.Error("Shake name is empty.", e).At("shake");
+            if (!e.set) yield return AgesIssue.Warning("No camera set assigned: the shake is looked up by name in a set.", e).At("set")
+                .WithFix("Create camera set", () => AgesFixes.Assign(e, "set", AgesCameraEditorDefaults.NewCameraSet()));
+            if (string.IsNullOrEmpty(e.shake)) yield return AgesIssue.Warning("Shake name is empty.", e).At("shake");
             if (e.innerRadius > e.outerRadius)
                 yield return AgesIssue.Error("Inner radius is larger than outer radius.", e).At("innerRadius")
                     .WithFix("Set inner to outer", () => AgesUndo.Modify(e, "Fix shake radii", () => e.innerRadius = e.outerRadius));

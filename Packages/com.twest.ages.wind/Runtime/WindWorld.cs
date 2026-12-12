@@ -15,6 +15,7 @@ namespace Ages.Wind
     /// </summary>
     [ExecuteAlways, DefaultExecutionOrder(-50), AddComponentMenu("AGES/Wind/Wind World")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // OnEnable and OnDisable keep it current
+    [UnityEngine.Icon("Packages/com.twest.ages.wind/Editor/Icons/AgesWindWorld.png")]
     public unsafe class WindWorld : MonoBehaviour, IHotSwapParticipant
     {
         const uint TracksPerJob = 4;
@@ -31,9 +32,13 @@ namespace Ages.Wind
         [Min(0.01f)] public float maxFlutterHz = 12f;
         [Min(0)] public float rampStartSpeed = 3f;
         [Min(0)] public float rampEndSpeed = 20f;
+        [Tooltip("Scale applied to the flutter frequency at the ramp start speed.")]
         public float frequencyScaleStart = 0.25f;
+        [Tooltip("Scale applied to the flutter frequency at the ramp end speed.")]
         public float frequencyScaleEnd = 1f;
+        [Tooltip("Scale applied to the flutter amplitude at the ramp start speed.")]
         public float amplitudeScaleStart = 1f;
+        [Tooltip("Scale applied to the flutter amplitude at the ramp end speed.")]
         public float amplitudeScaleEnd = 1f;
 
         AgesWindWorld m_World;

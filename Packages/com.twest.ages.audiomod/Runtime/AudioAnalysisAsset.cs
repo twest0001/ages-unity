@@ -10,9 +10,12 @@ namespace Ages.AudioMod
     /// The clip must load as Decompress On Load.
     /// </summary>
     [CreateAssetMenu(menuName = "AGES/Audio Modulation/Audio Analysis", fileName = "Analysis")]
+    [UnityEngine.Icon("Packages/com.twest.ages.audiomod/Editor/Icons/AgesAudiomodAsset.png")]
     public sealed class AudioAnalysisAsset : ScriptableObject
     {
+        [Tooltip("Audio clip to analyze; it must load as Decompress On Load.")]
         public AudioClip clip;
+        [Tooltip("What to measure, such as level, spectrum, or onsets.")]
         public AnalyzerKind kind = AnalyzerKind.Onset;
         [Tooltip("Meter: 0 mean squared, 1 RMS, 2 peak. Spectrum: 0 linear, 1 mel, 2 constant-Q.")]
         public int mode = 1;
@@ -20,7 +23,9 @@ namespace Ages.AudioMod
         [Tooltip("Mel and constant-Q bands; 0 = default")] public int bands;
 
         [SerializeField, HideInInspector] float[] _values = Array.Empty<float>();
+        [Tooltip("Stored size of the analysis result; filled in by Analyze.")]
         [SerializeField] int _entries, _rows, _stride;
+        [Tooltip("Stored timing of the analysis result in seconds; filled in by Analyze.")]
         [SerializeField] double _entrySeconds, _firstTime;
 
         public int Entries => _entries;

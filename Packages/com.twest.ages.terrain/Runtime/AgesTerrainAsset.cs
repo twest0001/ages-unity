@@ -9,16 +9,21 @@ namespace Ages.Terrain
     /// and a hole mask. Runtime edits live in the instance, not here.
     /// </summary>
     [CreateAssetMenu(menuName = "AGES/Terrain/Terrain Asset", fileName = "Terrain")]
+    [UnityEngine.Icon("Packages/com.twest.ages.terrain/Editor/Icons/AgesTerrainAsset.png")]
     public sealed class AgesTerrainAsset : ScriptableObject
     {
         [SerializeField, HideInInspector] long m_Id;
 
+        [Tooltip("Number of terrain components along X.")]
         [Min(1)] public int componentsX = 4;
+        [Tooltip("Number of terrain components along Y.")]
         [Min(1)] public int componentsY = 4;
+        [Tooltip("Subsections per component side, 1 or 2; each subsection is drawn and culled on its own.")]
         [Range(1, 2)] public int subsections = 1;
         [Tooltip("Power of two, 8..256")] public int subsectionVerts = 64;
-        [Tooltip("Metres between samples")] public float spacing = 1f;
-        [Tooltip("Metres per 16-bit step")] public float heightStep = 1f / 128f;
+        [Tooltip("Meters between samples")] public float spacing = 1f;
+        [Tooltip("Meters per 16-bit step")] public float heightStep = 1f / 128f;
+        [Tooltip("Paintable surface layers of the terrain.")]
         public AgesTerrainLayer[] layers = Array.Empty<AgesTerrainLayer>();
 
         [SerializeField, HideInInspector] byte[] m_Heights;    // 16-bit little-endian

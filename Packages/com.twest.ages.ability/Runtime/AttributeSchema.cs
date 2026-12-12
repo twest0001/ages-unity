@@ -10,7 +10,9 @@ namespace Ages.Ability
     [Serializable]
     public struct AttributeBound
     {
+        [Tooltip("How the limit is defined: none, a fixed number, or another attribute's value.")]
         public BoundKind kind;
+        [Tooltip("The fixed number used when the limit is a constant.")]
         public float value;
         [AttributeName] public string attribute;
 
@@ -19,17 +21,20 @@ namespace Ages.Ability
     }
 
     /// <summary>The attributes an actor has, their defaults and clamps, and the rules for meta attributes.</summary>
-    [CreateAssetMenu(menuName = "AGES/Abilities/Attribute Schema")]
+    [CreateAssetMenu(menuName = "AGES/Ability/Attribute Schema")]
     [Icon("Packages/com.twest.ages.ability/Editor/Icons/AttributeSchema.png")]
     public sealed class AttributeSchema : AbilityAsset
     {
         [Serializable]
         public struct Attribute
         {
+            [Tooltip("Attribute name used by effects and abilities to refer to this attribute.")]
             public string name;
             [Tooltip("Evaluated at the actor's level when it is created.")]
             public Scalable defaultValue;
+            [Tooltip("Lowest value the attribute can reach.")]
             public AttributeBound min;
+            [Tooltip("Highest value the attribute can reach.")]
             public AttributeBound max;
             [Tooltip("Sent to every peer.")] public bool replicated;
             [Tooltip("Sent to the owning client only.")] public bool ownerOnly;
@@ -42,6 +47,7 @@ namespace Ages.Ability
             [AttributeName] public string metaAttribute;
             [Tooltip("Simple rule: target += scale × meta.")]
             [AttributeName] public string targetAttribute;
+            [Tooltip("Multiplier applied to the meta attribute before it is added to the target.")]
             public float scale;
             [Tooltip("Or a meta-rule formula (then target and scale are ignored).")]
             public CalcFormula formula;

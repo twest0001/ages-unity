@@ -6,11 +6,16 @@ namespace Ages.Crowd
 {
     /// <summary>Opens and closes every lane of one shape, e.g. a crossing behind a traffic light.</summary>
     [AddComponentMenu("AGES/Crowd/Lane Gate")]
+    [UnityEngine.Icon("Packages/com.twest.ages.crowd/Editor/Icons/AgesCrowdComponent.png")]
     public sealed unsafe class LaneGate : MonoBehaviour
     {
+        [Tooltip("Crowd world whose lanes this gate opens and closes.")]
         public CrowdWorld world;
+        [Tooltip("Lane graph builder that owns the lane shape.")]
         public LaneGraphBuilder builder;
+        [Tooltip("Lane shape whose lanes this gate controls.")]
         public LaneShape shape;
+        [Tooltip("Whether the lanes are open for agents to walk.")]
         public bool open = true;
         [Tooltip("Seconds between toggles; 0 = no automatic cycle.")] [Min(0)] public float cycle;
 

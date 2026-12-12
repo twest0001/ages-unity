@@ -49,7 +49,8 @@ struct AgesSkyCloudShadowTraceContext
     float sampleCount;
 };
 
-float4 AgesSkyCloudTraceShadow(float2 uv, AgesSkyCloudShadowTraceContext context)
+// Returns through ages_result so the function has one return.
+void AgesSkyCloudTraceShadowBody(float2 uv, AgesSkyCloudShadowTraceContext context, inout float4 ages_result)
 {
     AgesSkyCloudLayer layer = AgesSkyCloudGetLayer();
     float worldToKm = AgesSkyWorldToKm();
@@ -62,15 +63,15 @@ float4 AgesSkyCloudTraceShadow(float2 uv, AgesSkyCloudShadowTraceContext context
 
     float2 tTop2 = 0.0;
     float2 tBottom2 = 0.0;
-    float tMin, tMax;
+    float tMin = 0.0, tMax = 0.0;
     if (!layer.enabled || !AgesSkyCloudRaySphere(originKm, context.direction, layer.topRadius * worldToKm, tTop2))
-        return float4(context.farDepthKm, 0.0, 0.0, 0.0);
+        { ages_result = float4(context.farDepthKm, 0.0, 0.0, 0.0); return; }
     if (AgesSkyCloudRaySphere(originKm, context.direction, layer.bottomRadius * worldToKm, tBottom2))
     {
         float tempTop = all(tTop2 > 0.0) ? min(tTop2.x, tTop2.y) : max(tTop2.x, tTop2.y);
         float tempBottom = all(tBottom2 > 0.0) ? min(tBottom2.x, tBottom2.y) : max(tBottom2.x, tBottom2.y);
         if (!all(tBottom2 > 0.0))
-            return 0.0; // under the layer: no shadow to evaluate
+            { ages_result = 0.0; return; } // under the layer: no shadow to evaluate
         tempTop = max(0.0, min(tTop2.x, tTop2.y));
         tMin = min(tempBottom, tempTop);
         tMax = max(tempBottom, tempTop);
@@ -118,7 +119,14 @@ float4 AgesSkyCloudTraceShadow(float2 uv, AgesSkyCloudShadowTraceContext context
     float maxGreyOpticalDepth = context.strength * dot(maxOpticalDepth, 1.0 / 3.0);
     bool noHit = nearDepth == defaultFarDepth;
     float frontDepthKm = noHit ? tMax * worldToKm : (tMin + nearDepth) * worldToKm;
-    return float4(max(0.0, frontDepthKm + context.depthBiasKm), meanGreyExtinction, maxGreyOpticalDepth, 0.0);
+    { ages_result = float4(max(0.0, frontDepthKm + context.depthBiasKm), meanGreyExtinction, maxGreyOpticalDepth, 0.0); return; }
+}
+
+float4 AgesSkyCloudTraceShadow(float2 uv, AgesSkyCloudShadowTraceContext context)
+{
+    float4 ages_result = (float4)0;
+    AgesSkyCloudTraceShadowBody(uv, context, ages_result);
+    return ages_result;
 }
 
 void AgesSkyCloudShadowTrace(uint2 pixel, uint lightIndex)
@@ -264,7 +272,7 @@ void AgesSkyCloudShadowTemporal(uint2 coord, uint lightIndex)
 
     float4 scaleOffset = AgesSky.clouds.shadow_map_tracing_scale_offset[lightIndex];
     int2 scale = max(int2(scaleOffset.xy), 1);
-    int2 tracedCoord = int2(coord) / scale;
+    int2 tracedCoord = int2(uint2(coord) / uint2(scale));
     int2 newDataCoord = tracedCoord * scale + int2(scaleOffset.zw);
     float3 current = AGES_SKY_LOAD(AgesSkyCloudShadowSource, int3(tracedCoord, 0)).rgb;
     float3 filtered = current;

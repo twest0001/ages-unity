@@ -90,7 +90,7 @@ namespace Ages.Vt.Editor
             SetBox(transform, (min + max) * 0.5f, size, "Fit Virtual Texture Volume");
         }
 
-        [MenuItem("GameObject/AGES/Virtual Texture/Volume", false, 10)]
+        [MenuItem("GameObject/AGES/Virtual Texturing/Volume", false, 10)]
         static void CreateVolume(MenuCommand command)
         {
             var go = new GameObject("Virtual Texture Volume", typeof(AgesVirtualTextureVolume));
@@ -147,7 +147,7 @@ namespace Ages.Vt.Editor
     /// <summary>What the last update did.</summary>
     public sealed class AgesVtDebuggerWindow : EditorWindow
     {
-        [MenuItem("Window/AGES/Virtual Texture/Virtual Texture Debugger")]
+        [MenuItem("Window/AGES/Virtual Texturing/Virtual Texture Debugger")]
         public static void Open() => GetWindow<AgesVtDebuggerWindow>("VT Debugger");
 
         void OnInspectorUpdate() => Repaint();
@@ -159,7 +159,7 @@ namespace Ages.Vt.Editor
                 EditorGUILayout.HelpBox("No virtual texture volume is active.", MessageType.Info);
                 return;
             }
-            AgesVtWorld.ShowMipLevels = EditorGUILayout.Toggle(new GUIContent("Colour by mip level", "Tints AGES/Virtual Texture/Lit surfaces by the level of the page they show."), AgesVtWorld.ShowMipLevels);
+            AgesVtWorld.ShowMipLevels = EditorGUILayout.Toggle(new GUIContent("Color by mip level", "Tints AGES/Virtual Texture/Lit surfaces by the level of the page they show."), AgesVtWorld.ShowMipLevels);
             var s = AgesVtWorld.Statistics;
             EditorGUILayout.LabelField("Update", AgesVtWorld.Frame.ToString());
             EditorGUILayout.LabelField("Pages requested", s.requested_pages.ToString());

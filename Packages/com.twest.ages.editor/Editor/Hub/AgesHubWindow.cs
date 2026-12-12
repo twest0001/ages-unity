@@ -234,7 +234,7 @@ namespace Ages.EditorKit
             _licence.Set(accepted ? AgesStatus.Ok : AgesStatus.Warn,
                 accepted ? "EULA accepted for this project" : "EULA not accepted",
                 accepted ? "Player builds are allowed." : AgesLicenseGate.blockBuildsUntilAccepted ? AgesLicenseGate.Refusal : "Builds only log a notice.");
-            _accept.text = accepted ? "Review licence…" : "Review and accept…";
+            _accept.text = accepted ? "Review license…" : "Review and accept…";
             _accept.EnableInClassList("ages-primary", !accepted);
             _loader.Set(AgesHost.IsReady ? AgesStatus.Ok : AgesStatus.Off, AgesHost.IsReady ? "Loader ready" : "Loader not started",
                 AgesHost.IsReady ? $"Staging: {AgesHost.StagingDirectory}" : "The loader starts when the first system library is opened.");

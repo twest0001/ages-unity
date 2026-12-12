@@ -12,11 +12,17 @@ namespace Ages.Sky.Components
         [Tooltip("The built-in look these values started from.")]
         public SkyPresetKind basedOn;
 
+        [Tooltip("Apply the atmosphere settings of this preset.")]
         public bool includeAtmosphere = true;
+        [Tooltip("Atmosphere values of the preset.")]
         public SkyAtmosphereSettings atmosphere = new SkyAtmosphereSettings();
+        [Tooltip("Apply the height fog settings of this preset.")]
         public bool includeFog = true;
+        [Tooltip("Height fog values of the preset.")]
         public SkyHeightFogSettings fog = new SkyHeightFogSettings();
+        [Tooltip("Apply the cloud settings of this preset.")]
         public bool includeClouds = true;
+        [Tooltip("Cloud values of the preset.")]
         public SkyCloudSettings clouds = new SkyCloudSettings();
 
         [SerializeField, HideInInspector] bool _filled;

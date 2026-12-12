@@ -1,4 +1,5 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+using System;
 using UnityEditor;
 using UnityEditor.EditorTools;
 using UnityEngine;
@@ -7,7 +8,8 @@ namespace Ages.Terrain.Editor
 {
     /// <summary>
     /// Scene view brush for the selected AGES terrain. Shift inverts raise, paint
-    /// and hole. A finished stroke is written back to the terrain asset. No undo yet.
+    /// and hole. A finished stroke is written back to the terrain asset; Undo restores the
+    /// asset from before the stroke and rebuilds the terrain from it.
     /// </summary>
     [EditorTool("AGES Terrain Brush", typeof(AgesTerrainComponent))]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -20,6 +22,25 @@ namespace Ages.Terrain.Editor
 
         bool _stroke;
         float _flattenHeight;
+
+        void OnEnable() => Undo.undoRedoPerformed += OnUndoRedo;
+
+        void OnDisable() => Undo.undoRedoPerformed -= OnUndoRedo;
+
+        // Undo restores the asset's stored planes; the native terrain is rebuilt when it no longer matches them.
+        void OnUndoRedo()
+        {
+            var terrain = target as AgesTerrainComponent;
+            if (terrain == null || !terrain.IsCreated || terrain.Asset == null) return;
+            var asset = terrain.Asset;
+            Read(terrain, out var heights, out var weights, out var visibility);
+            bool same = asset.Heights.AsSpan().SequenceEqual(heights) &&
+                        asset.Weights.AsSpan().SequenceEqual(weights ?? Array.Empty<byte>()) &&
+                        (asset.Visibility.Length == 0 || asset.Visibility.AsSpan().SequenceEqual(visibility));
+            if (same) return;
+            terrain.SetAsset(null);
+            terrain.SetAsset(asset);
+        }
 
         public override void OnToolGUI(EditorWindow window)
         {
@@ -44,6 +65,7 @@ namespace Ages.Terrain.Editor
                 if (e.button == 0 && e.type == EventType.MouseDown)
                 {
                     _stroke = true;
+                    Undo.RegisterCompleteObjectUndo(terrain.Asset, "Sculpt Terrain");
                     _flattenHeight = point.y - terrain.transform.position.y;
                     GUIUtility.hotControl = control;
                 }
@@ -121,23 +143,29 @@ namespace Ages.Terrain.Editor
         static void Store(AgesTerrainComponent terrain)
         {
             var asset = terrain.Asset;
+            Read(terrain, out var heights, out var weights, out var visibility);
+            asset.SetData(heights, weights, visibility);
+            EditorUtility.SetDirty(asset);
+        }
+
+        static void Read(AgesTerrainComponent terrain, out ushort[] heights, out byte[] weights, out byte[] visibility)
+        {
+            var asset = terrain.Asset;
             var all = new AgesTerrainRect { width = (uint)asset.GridX, height = (uint)asset.GridY };
             int samples = asset.GridX * asset.GridY;
 
             var bytes = terrain.ReadRegion(AgesTerrainH.AGES_TERRAIN_REGION_HEIGHTS, 0, all);
-            var heights = new ushort[samples];
+            heights = new ushort[samples];
             System.Buffer.BlockCopy(bytes, 0, heights, 0, bytes.Length);
 
-            byte[] weights = null;
+            weights = null;
             if (asset.LayerCount > 0)
             {
                 weights = new byte[samples * asset.LayerCount];
                 for (int l = 0; l < asset.LayerCount; l++)
                     terrain.ReadRegion(AgesTerrainH.AGES_TERRAIN_REGION_WEIGHTS, (uint)l, all).CopyTo(weights, l * samples);
             }
-            var visibility = terrain.ReadRegion(AgesTerrainH.AGES_TERRAIN_REGION_VISIBILITY, 0, all);
-            asset.SetData(heights, weights, visibility);
-            EditorUtility.SetDirty(asset);
+            visibility = terrain.ReadRegion(AgesTerrainH.AGES_TERRAIN_REGION_VISIBILITY, 0, all);
         }
     }
 }

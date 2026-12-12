@@ -24,14 +24,14 @@ calendar quarters in which the product grosses under $10,000.
 - "[Product name] uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere."
 - "Unreal® Engine, Copyright 1998 – xxxx, Epic Games, Inc. All rights reserved."
 
-`Tools/AGES/About` shows all of this and records acceptance per project.
+`Window/AGES/About` shows all of this and records acceptance per project.
 
 ## Use
 
-1. `Tools/AGES/Shadows/Set Up Scene`: adds the renderer feature to the active URP renderer, an **AGES Shadow Light** to the main
+1. `Tools/AGES/Virtual Shadow Maps/Set Up Scene`: adds the renderer feature to the active URP renderer, an **AGES Shadow Light** to the main
    light, "Static" caster hints from static flags, and turns on the URP asset's *Use Rendering Layers* (one undo step).
-2. Optional: **Create > AGES > Shadows > Shadow Settings** and assign it on the feature.
-3. `Window/AGES/Shadows/Virtual Shadow Maps Debugger`: pages, cache, pool and the library's dump.
+2. Optional: **Create > AGES > Virtual Shadow Maps > Shadow Settings** and assign it on the feature.
+3. `Window/AGES/Virtual Shadow Maps/Virtual Shadow Maps Debugger`: pages, cache, pool and the library's dump.
    Scene view overlay **AGES Shadows**: debug views (shadow mask, clipmap level, virtual / cached / dirty / invalidated /
    merged pages, static vs dynamic, page age, clipmap space, physical pool), caching and static separation toggles, level rings.
 
@@ -41,7 +41,7 @@ calendar quarters in which the product grosses under $10,000.
 | `AGES Shadow Light` | Opts the main directional light, and spot and point lights, in; resolution bias, sun angle or source radius, invalidate. |
 | `AGES Shadow Caster` | Optional per-renderer invalidation mode (Auto / Always / Rigid / Static). |
 | Shadow Settings | Pool size (with memory estimate), clipmap radii, quality, bias, caching, and experimental prefiltered distant shadows (off by default; limits the pool to 4096 pages). |
-| Debugger window | `Window/AGES/Shadows/Virtual Shadow Maps Debugger`: pick a camera, watch its pages and the pool; click a caster to find it. |
+| Debugger window | `Window/AGES/Virtual Shadow Maps/Virtual Shadow Maps Debugger`: pick a camera, watch its pages and the pool; click a caster to find it. |
 
 ## Limits (v1)
 
@@ -63,7 +63,7 @@ calendar quarters in which the product grosses under $10,000.
 
 `-executeMethod Ages.Shadows.Editor.Tests.VsmValidator.Run` (graphics on; prints `AGES-PASS` / `AGES-FAIL` / `AGES-SKIP`).
 Every batch check in one run: `-executeMethod Ages.Shadows.Editor.Tests.VsmAcceptance.Run` (the page pipeline validator `Ages.Shadows.Tests.Gpu.VsmGpuValidator`, the caster validator `Ages.Shadows.Tests.Casters.CasterValidator`, then the acceptance validator; the caster checks need a scene without other VG instances, so they run before the acceptance scene loads).
-The test scene is `Assets/AgesVsmTest/VsmTest.unity` (`Tools/AGES/Shadows/Build Test Scene` rebuilds it).
+The test scene is `Assets/AgesVsmTest/VsmTest.unity` (`Tools/AGES/Virtual Shadow Maps/Build Test Scene` rebuilds it).
 
 ---
 

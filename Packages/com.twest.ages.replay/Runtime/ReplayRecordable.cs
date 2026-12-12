@@ -21,6 +21,7 @@ namespace Ages.Replay
         [Tooltip("Identifies what this is (baked from the prefab asset). The proxy catalog maps it to a proxy.")]
         public ulong classKey;
 
+        [Tooltip("Fields and properties of components on this object that are recorded.")]
         public List<ReplayChannelBinding> bindings = new List<ReplayChannelBinding>();
 
         [Tooltip("Record every parameter of this Animator (floats, ints, bools).")]

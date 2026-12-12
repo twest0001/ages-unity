@@ -9,6 +9,7 @@ namespace Ages.Retarget
     [Serializable]
     public sealed class AgesRigGoal
     {
+        [Tooltip("Name of the goal.")]
         public string name;
         [AgesBone] public string bone;
     }
@@ -16,6 +17,7 @@ namespace Ages.Retarget
     [Serializable]
     public sealed class AgesRigChain
     {
+        [Tooltip("Name of the chain.")]
         public string name;
         [AgesBone] public string startBone;
         [AgesBone] public string endBone;
@@ -23,7 +25,7 @@ namespace Ages.Retarget
     }
 
     /// <summary>One skeleton described for IK and retargeting: chains, goals and solvers.</summary>
-    [CreateAssetMenu(menuName = "AGES/Animation/Rig", fileName = "Rig", order = 310)]
+    [CreateAssetMenu(menuName = "AGES/Retargeting and IK/Rig", fileName = "Rig", order = 310)]
     [Icon("Packages/com.twest.ages.retarget/Editor/Icons/AgesRig.png")]
     public sealed class AgesRig : AgesCookedAsset
     {

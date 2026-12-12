@@ -23,9 +23,12 @@ namespace Ages.Motion
     [Serializable]
     public sealed class AgesMotionEntry
     {
+        [Tooltip("Clip that motion matching can pick poses from.")]
         public AgesClip clip;
         [Min(0), Tooltip("Both zero = the whole clip.")] public float sampleStart;
+        [Tooltip("Time in seconds where the searchable part of the clip ends; with the start at zero too, the whole clip is used.")]
         [Min(0)] public float sampleEnd;
+        [Tooltip("Search the original clip, a mirrored copy, or both.")]
         public AgesMirrorMode mirror = AgesMirrorMode.Original;
         [Tooltip("Never picked again while it is already playing.")] public bool disableReselection;
         [Tooltip("Treat as looping even if the clip is not.")] public bool loop;
@@ -33,7 +36,7 @@ namespace Ages.Motion
     }
 
     /// <summary>The clips motion matching searches, with their schema.</summary>
-    [CreateAssetMenu(menuName = "AGES/Animation/Motion Database", fileName = "Motion Database", order = 321)]
+    [CreateAssetMenu(menuName = "AGES/Motion/Motion Database", fileName = "Motion Database", order = 321)]
     [Icon("Packages/com.twest.ages.motion/Editor/Icons/AgesMotionDatabase.png")]
     public sealed class AgesMotionDatabase : AgesCookedAsset
     {

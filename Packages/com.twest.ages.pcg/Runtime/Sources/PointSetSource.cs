@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Ages.Pcg
 {
     /// <summary>Points from a point set asset and/or from this object's child transforms.</summary>
-    [AddComponentMenu("AGES/Procedural/Point Set Source")]
+    [AddComponentMenu("AGES/Procedural Graph/Point Set Source")]
     [UnityEngine.Icon("Packages/com.twest.ages.pcg/Editor/Icons/PointSetSource.png")]
     public sealed unsafe class PointSetSource : ProceduralSource
     {

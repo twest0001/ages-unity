@@ -63,8 +63,11 @@ namespace Ages.Retarget
     [Serializable]
     public struct AgesOffset
     {
+        [Tooltip("Position offset in meters.")]
         public Vector3 position;
+        [Tooltip("Rotation offset in degrees.")]
         public Vector3 rotation;
+        [Tooltip("Scale multiplier on each axis; 1 keeps the size.")]
         public Vector3 scale;
 
         public static AgesOffset Identity => new AgesOffset { scale = Vector3.one };

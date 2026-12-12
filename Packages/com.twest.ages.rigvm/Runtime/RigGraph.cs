@@ -7,11 +7,14 @@ namespace Ages.Rigvm
     /// Runs a rig program on this character after animation. Bones are matched by
     /// name below this object; the skeleton root must be a direct child of it.
     /// </summary>
-    [AddComponentMenu("AGES/Animation/Rig Graph")]
+    [AddComponentMenu("AGES/Animation Core/Rig Graph")]
     [DisallowMultipleComponent]
+    [UnityEngine.Icon("Packages/com.twest.ages.rigvm/Editor/Icons/AgesRigvmComponent.png")]
     public sealed unsafe class RigGraph : MonoBehaviour
     {
+        [Tooltip("Rig program this component runs on the bones below this object.")]
         public RigGraphAsset graph;
+        [Tooltip("Random seed for the rig program; the same seed gives the same random results.")]
         public uint seed = 1;
 
         internal AgesRigvmInstance Instance;

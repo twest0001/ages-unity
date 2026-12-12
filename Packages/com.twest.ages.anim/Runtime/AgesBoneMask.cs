@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Ages.Anim
 {
     /// <summary>Per-bone blend weights, from an AvatarMask or set by hand.</summary>
-    [CreateAssetMenu(menuName = "AGES/Animation/Bone Mask", fileName = "BoneMask")]
+    [CreateAssetMenu(menuName = "AGES/Animation Core/Bone Mask", fileName = "BoneMask")]
     [Icon("Packages/com.twest.ages.anim/Editor/Icons/AgesBoneMask.png")]
     public sealed class AgesBoneMask : AgesCookedAsset
     {

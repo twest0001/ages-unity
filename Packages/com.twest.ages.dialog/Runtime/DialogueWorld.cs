@@ -93,7 +93,9 @@ namespace Ages.Dialog
         [Serializable]
         class Stored
         {
+            [Tooltip("Identifier of the dialogue asset this saved data belongs to.")]
             public ulong id;
+            [Tooltip("Saved dialogue data stored as base64 text.")]
             public string blob; // base64
         }
 

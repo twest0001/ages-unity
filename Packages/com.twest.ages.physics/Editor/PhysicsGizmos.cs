@@ -249,7 +249,7 @@ namespace Ages.Physics.EditorTools
         {
             var root = new VisualElement();
             root.Add(Toggle("All shapes", PhysicsDraw.AllShapes, v => PhysicsDraw.AllShapes = v));
-            root.Add(Toggle("Centre of mass", PhysicsDraw.CentreOfMass, v => PhysicsDraw.CentreOfMass = v));
+            root.Add(Toggle("Center of mass", PhysicsDraw.CentreOfMass, v => PhysicsDraw.CentreOfMass = v));
             root.Add(Toggle("Joints", PhysicsDraw.Joints, v => PhysicsDraw.Joints = v));
             root.Add(Toggle("Contacts", PhysicsDraw.Contacts, v => PhysicsDraw.Contacts = v));
             root.Add(Toggle("Islands", PhysicsDraw.Islands, v => PhysicsDraw.Islands = v));

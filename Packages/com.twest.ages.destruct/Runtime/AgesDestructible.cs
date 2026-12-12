@@ -8,10 +8,13 @@ namespace Ages.Destruct
     /// <summary>A collection in the scene. Draws all its pieces as one mesh.</summary>
     [AddComponentMenu("AGES/Destruction/AGES Destructible")]
     [DisallowMultipleComponent]
+    [UnityEngine.Icon("Packages/com.twest.ages.destruct/Editor/Icons/AgesDestructComponent.png")]
     public sealed unsafe class AgesDestructible : MonoBehaviour
     {
+        [Tooltip("Destruction collection asset this object breaks into.")]
         public DestructCollectionAsset collection;
         [Tooltip("Stays in place until broken; only anchored pieces stay after.")] public bool anchored;
+        [Tooltip("Start with the pieces asleep, so they do not simulate until something disturbs them.")]
         public bool startAsleep;
         [Tooltip("Collisions do not damage it; only strain and fields do.")] public bool ignoreImpacts;
         [Tooltip("Debris is never removed.")] public bool keepDebris;

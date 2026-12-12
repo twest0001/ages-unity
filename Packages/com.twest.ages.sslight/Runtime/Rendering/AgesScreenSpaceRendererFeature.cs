@@ -10,6 +10,7 @@ namespace Ages.ScreenSpace
     /// scattering for URP (compute-capable platforms). Settings come from the
     /// AGES/Screen Space Lighting volume override.
     /// </summary>
+    [UnityEngine.Icon("Packages/com.twest.ages.sslight/Editor/Icons/AgesSslightAsset.png")]
     public sealed class AgesScreenSpaceRendererFeature : ScriptableRendererFeature
     {
         public ComputeShader hzb, ao, shadows, reflections, reflectionTemporal, subsurface;

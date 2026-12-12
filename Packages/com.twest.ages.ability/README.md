@@ -9,13 +9,13 @@ Attributes, effects, abilities, tags and cues for Unity: a native library (`ages
 
 ## Quick start
 
-1. **Create > AGES > Tag Registry**, then **Create > AGES > Abilities > Attribute Schema** (add `Health`).
-2. **Create > AGES > Abilities > Effect Definition** and add a modifier.
-3. **Create > AGES > Abilities > Ability Definition**, and put the effect under *Effects on activate*.
-4. **GameObject > AGES > Abilities > Ability World**, then **Ability Actor**. Give the actor the schema and the ability.
+1. **Create > AGES > Core > Tag Registry**, then **Create > AGES > Ability > Attribute Schema** (add `Health`).
+2. **Create > AGES > Ability > Effect Definition** and add a modifier.
+3. **Create > AGES > Ability > Ability Definition**, and put the effect under *Effects on activate*.
+4. **GameObject > AGES > Ability > Ability World**, then **Ability Actor**. Give the actor the schema and the ability.
 5. In code: `actor.TryActivate(ability)`.
 
-Try effects without Play mode in **Window > AGES > Abilities > Effect Simulator**. Watch live actors in **Ability Debugger**. **Tools > AGES > Abilities > Validate All** cooks and links every asset.
+Try effects without Play mode in **Window > AGES > Ability > Effect Simulator**. Watch live actors in **Ability Debugger**. **Tools > AGES > Ability > Validate All** cooks and links every asset.
 
 The sample scene `Assets/AgesSamples/AbilityArena` shows a scripted fight, a 10 000 actor crowd and a hot swap in the middle of it.
 

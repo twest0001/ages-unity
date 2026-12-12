@@ -62,7 +62,7 @@ namespace Ages.EditorKit
                     AgesLicense.Accepted ? "EULA accepted for this project" : "EULA not accepted");
                 Update();
                 root.Add(chip);
-                root.Add(new Button(() => AboutWindow.Open()) { text = "Review licence…" });
+                root.Add(new Button(() => AboutWindow.Open()) { text = "Review license…" });
                 var gate = new Toggle("Block player builds until accepted") { value = AgesLicenseGate.blockBuildsUntilAccepted };
                 gate.RegisterValueChangedCallback(e => AgesLicenseGate.blockBuildsUntilAccepted = e.newValue);
                 root.Add(gate);

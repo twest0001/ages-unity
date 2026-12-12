@@ -32,7 +32,7 @@ namespace Ages.Ability.EditorTools
         protected override string DocsUrl => AbilityDocs.Tools;
         protected override int RefreshMs => 100;
 
-        [MenuItem("Window/AGES/Abilities/Ability Debugger", priority = 10)]
+        [MenuItem("Window/AGES/Ability/Ability Debugger", priority = 10)]
         [AgesTool("com.twest.ages.ability", "Ability Debugger", Description = "Attributes, tags, effects and abilities of live actors.", Order = 10)]
         public static void Open() => Open(null);
 

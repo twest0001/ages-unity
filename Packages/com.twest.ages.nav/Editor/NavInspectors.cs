@@ -45,7 +45,18 @@ namespace Ages.Nav.Editor
     sealed class NavLinkInspector : AgesInspector { }
 
     [CustomEditor(typeof(NavInvoker)), CanEditMultipleObjects]
-    sealed class NavInvokerInspector : AgesInspector { }
+    sealed class NavInvokerInspector : AgesInspector
+    {
+        void OnSceneGUI()
+        {
+            var t = (NavInvoker)target;
+            Handles.color = new Color(0.2f, 0.6f, 0.9f, 0.9f);
+            EditorGUI.BeginChangeCheck();
+            float value = Handles.RadiusHandle(Quaternion.identity, t.transform.position, t.radius);
+            if (EditorGUI.EndChangeCheck())
+                AgesUndo.Modify(t, "Change Nav Invoker Radius", () => t.radius = Mathf.Max(0f, value));
+        }
+    }
 
     [CustomEditor(typeof(NavAgentType)), CanEditMultipleObjects]
     sealed class NavAgentTypeInspector : AgesInspector { }

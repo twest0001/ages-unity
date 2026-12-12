@@ -7,19 +7,26 @@ namespace Ages.Crowd
 {
     /// <summary>One street: a curve through local-space points, with a lane profile.</summary>
     [AddComponentMenu("AGES/Crowd/Lane Shape")]
+    [UnityEngine.Icon("Packages/com.twest.ages.crowd/Editor/Icons/AgesCrowdComponent.png")]
     public sealed class LaneShape : MonoBehaviour
     {
         [Serializable]
         public struct Point
         {
+            [Tooltip("Position of the point in the shape's local space, in meters.")]
             public Vector3 position;
             [Tooltip("Smooth points use the two handles.")] public bool smooth;
+            [Tooltip("Curve handle before the point, relative to it; used when the point is smooth.")]
             public Vector3 inHandle;
+            [Tooltip("Curve handle after the point, relative to it; used when the point is smooth.")]
             public Vector3 outHandle;
         }
 
+        [Tooltip("Lane profile that describes the lanes across the street.")]
         public LaneProfile profile;
+        [Tooltip("Join the last point back to the first to form a loop.")]
         public bool closed;
+        [Tooltip("Flip the profile so its lanes run the other way.")]
         public bool reverseProfile;
         [Tooltip("Tag bits added to every lane of this shape.")] public uint tags;
         public List<Point> points = new List<Point>

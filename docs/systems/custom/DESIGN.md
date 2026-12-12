@@ -158,10 +158,10 @@ Follows `docs/EDITOR-UX.md` and depends on `com.twest.ages` and `com.twest.ages.
 
 **Editor**
 - Inspector (`AgesInspector`) with a parameter panel generated from the model, state picker, randomise, and the build's time and memory.
-- `Window/AGES/Characters/Character Preview` (orbit preview and parameters) and `Window/AGES/Characters/Character Debugger` (builds, timings, memory, library status).
+- `Window/AGES/Custom Characters/Character Preview` (orbit preview and parameters) and `Window/AGES/Custom Characters/Character Debugger` (builds, timings, memory, library status).
 - Scene gizmo and handles for projector parameters (M2).
 - Validation with fix buttons: unreadable mesh or texture (fix: enable Read/Write), mismatched UV set, missing bone, graph errors mapped from compiler diagnostics to nodes.
-- `Tools/AGES/Characters/Validate All` and `Cook All`.
+- `Tools/AGES/Custom Characters/Validate All` and `Cook All`.
 
 Material parameters map by name id to shader properties of the material that the host reference id names. Textures set on a surface carry the property name id.
 

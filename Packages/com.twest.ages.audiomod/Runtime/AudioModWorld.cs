@@ -11,14 +11,19 @@ namespace Ages.AudioMod
     /// Nothing here allocates in Update once the source count is stable.
     /// </summary>
     [DefaultExecutionOrder(-50)]
-    [AddComponentMenu("AGES/Audio Modulation/Audio Mod World")]
+    [AddComponentMenu("AGES/Audio Modulation/Audio Modulation World")]
+    [UnityEngine.Icon("Packages/com.twest.ages.audiomod/Editor/Icons/AgesAudiomodWorld.png")]
     public sealed unsafe class AudioModWorld : MonoBehaviour
     {
+        [Tooltip("Bank of buses, generators, patches, mixes, and palettes this world runs.")]
         public ModulationBank bank;
+        [Tooltip("Random seed; the same seed gives the same random results.")]
         public uint seed = 1;
+        [Tooltip("Run on real time, ignoring Time.timeScale, instead of scaled game time.")]
         public bool unscaledTime;
         [Tooltip("Where the zones and the ambience listen from; empty = the AudioListener")]
         public Transform listener;
+        [Tooltip("Bus mixes that become active as soon as the world starts.")]
         public List<BusMix> startMixes = new List<BusMix>();
 
         /// <summary>The first enabled world.</summary>

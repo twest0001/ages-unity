@@ -28,26 +28,29 @@ float ages_sky_sample_cloud_shadow(float3 positionCR, uint lightIndex)
 {
     uint i = min(lightIndex, 1u);
     float4 params = AgesSky.clouds.shadow_map_params[i];
-    if (!(params.y > 0.0)) // no map for this light
-        return 1.0;
-
-    float opticalDepth;
-    if (i == 0u)
+    float transmittance = 1.0; // no map for this light
+    float opticalDepth = 0.0;
+    if (!(params.y > 0.0))
+        opticalDepth = 0.0;
+    else if (i == 0u)
         opticalDepth = AgesSkyCloudShadowOpticalDepth(positionCR, AgesSky.clouds.shadow_map_cr_to_light_clip[0],
                                                       params.x, AgesSkyCloudShadow0);
     else
         opticalDepth = AgesSkyCloudShadowOpticalDepth(positionCR, AgesSky.clouds.shadow_map_cr_to_light_clip[1],
                                                       params.x, AgesSkyCloudShadow1);
-    return saturate(exp(-opticalDepth));
+    if (params.y > 0.0)
+        transmittance = saturate(exp(-opticalDepth));
+    return transmittance;
 }
 
 // Visibility of the sky above a position through the clouds.
 float ages_sky_sample_cloud_sky_ao(float3 positionCR)
 {
-    if (!(AgesSky.clouds.sky_ao.w > 0.0))
-        return 1.0;
-    return saturate(exp(-AgesSkyCloudShadowOpticalDepth(positionCR, AgesSky.clouds.sky_ao_cr_to_clip,
-                                                        AgesSky.clouds.sky_ao.x, AgesSkyCloudSkyAo)));
+    float visibility = 1.0;
+    if (AgesSky.clouds.sky_ao.w > 0.0)
+        visibility = saturate(exp(-AgesSkyCloudShadowOpticalDepth(positionCR, AgesSky.clouds.sky_ao_cr_to_clip,
+                                                                  AgesSky.clouds.sky_ao.x, AgesSkyCloudSkyAo)));
+    return visibility;
 }
 
 #endif

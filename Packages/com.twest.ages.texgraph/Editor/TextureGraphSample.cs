@@ -7,7 +7,7 @@ namespace Ages.Texgraph.Editor
     /// <summary>Creates an example graph: noisy bricks with a colour and a normal map.</summary>
     public static class TextureGraphSample
     {
-        [MenuItem("Window/AGES/Texture Graph/Create Sample Graph")]
+        [MenuItem("Tools/AGES/Texture Graph/Create Sample Graph")]
         public static void Create()
         {
             var asset = ScriptableObject.CreateInstance<TextureGraphAsset>();

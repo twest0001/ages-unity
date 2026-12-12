@@ -122,7 +122,7 @@ namespace Ages.Envq.EditorTools
         public static List<AgesIssue> Problems(AgesEnvQuery query)
         {
             var issues = new List<AgesIssue>();
-            if (query.options.Count == 0) issues.Add(AgesIssue.Error("Add at least one option.", query));
+            if (query.options.Count == 0) issues.Add(AgesIssue.Warning("Add at least one option.", query));
             if (query.options.Count > AgesEnvqDefsH.AGES_ENVQ_MAX_OPTIONS)
                 issues.Add(AgesIssue.Error($"At most {AgesEnvqDefsH.AGES_ENVQ_MAX_OPTIONS} options.", query));
             int tests = 0;
@@ -130,7 +130,7 @@ namespace Ages.Envq.EditorTools
             {
                 if (option.generator == null)
                 {
-                    issues.Add(AgesIssue.Error($"{option.name}: pick a generator.", query));
+                    issues.Add(AgesIssue.Warning($"{option.name}: pick a generator.", query));
                     continue;
                 }
                 foreach (var p in option.generator.Problems())

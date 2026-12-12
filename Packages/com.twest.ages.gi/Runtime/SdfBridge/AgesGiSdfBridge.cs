@@ -11,16 +11,17 @@ namespace Ages.Gi.Sdf
 {
     [ExecuteAlways, DisallowMultipleComponent]
     [HelpURL("Packages/com.twest.ages.gi/Documentation~/index.md")]
-    [AddComponentMenu("AGES/Global Illumination/Distance Field Bridge")]
+    [AddComponentMenu("AGES/Dynamic Global Illumination/Distance Field Bridge")]
+    [UnityEngine.Icon("Packages/com.twest.ages.gi/Editor/Icons/AgesGiComponent.png")]
     public sealed class AgesGiSdfBridge : MonoBehaviour
     {
         [Tooltip("The GI World to feed. Empty: the GI World on this object, or the active one.")]
         [SerializeField] AgesGIWorld world;
         [Tooltip("Voxels per edge of the volume.")]
         [Range(16, 128)] public int resolution = 64;
-        [Tooltip("Metres added around the occluders.")]
+        [Tooltip("Meters added around the occluders.")]
         [Min(0)] public float padding = 8;
-        [Tooltip("Distances are clamped to this many metres.")]
+        [Tooltip("Distances are clamped to this many meters.")]
         [Min(1)] public float maxDistance = 64;
 
         AgesGIWorld _hooked;

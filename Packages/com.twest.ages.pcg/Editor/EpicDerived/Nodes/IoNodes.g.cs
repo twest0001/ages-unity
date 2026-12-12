@@ -137,7 +137,7 @@ namespace Ages.Pcg.Editor
 
         protected override void DefineSettings(IOptionDefinitionContext context)
         {
-            Option(context, "grid_extents", "Grid extents", new Vector3(5f, 0.5f, 5f), true, "Metres. X, Y, Z in Unity axes.");
+            Option(context, "grid_extents", "Grid extents", new Vector3(5f, 0.5f, 5f), true, "Meters. X, Y, Z in Unity axes.");
             Option(context, "cell_size", "Cell size", new Vector3(1f, 1f, 1f), true, "Metres.");
             Option(context, "point_steepness", "Point steepness", 0.5f, false, "");
             Option(context, "coordinate_space", "Coordinate space", PcgSpace.World, false, "");

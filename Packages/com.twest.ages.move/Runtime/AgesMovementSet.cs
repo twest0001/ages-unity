@@ -17,9 +17,13 @@ namespace Ages.Move
         public string name = "curve";
         [Tooltip("Three curves (x, y, z) instead of one.")]
         public bool vector;
+        [Tooltip("Curve for the X axis over the move's normalized time.")]
         public AnimationCurve x = AnimationCurve.Linear(0, 0, 1, 1);
+        [Tooltip("Curve for the Y axis over the move's normalized time.")]
         public AnimationCurve y = AnimationCurve.Linear(0, 0, 1, 0);
+        [Tooltip("Curve for the Z axis over the move's normalized time.")]
         public AnimationCurve z = AnimationCurve.Linear(0, 0, 1, 0);
+        [Tooltip("Number of evenly spaced samples the curve is baked to; more is smoother but larger.")]
         [Range(2, 256)] public int samples = 32;
     }
 
@@ -35,14 +39,18 @@ namespace Ages.Move
     {
         [Tooltip("The mode a character starts in.")]
         public string defaultMode = "walking";
+        [Tooltip("Settings shared by every mode, such as speed, acceleration, floor and jumping.")]
         public AgesCommonSettings common = new AgesCommonSettings();
+        [Tooltip("Crouch height, speed and acceleration.")]
         public AgesStanceSettings stance = new AgesStanceSettings();
         [SerializeReference]
+        [Tooltip("Movement modes of the character, such as walking and falling, each with its own settings.")]
         public List<AgesModeSettings> modes = new List<AgesModeSettings>
         {
             new AgesWalkingModeSettings(),
             new AgesFallingModeSettings(),
         };
+        [Tooltip("Curves that layered moves can refer to by name.")]
         public List<AgesSetCurve> curves = new List<AgesSetCurve>();
 
         [SerializeField, HideInInspector] ulong assetId;

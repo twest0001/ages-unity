@@ -44,6 +44,7 @@ namespace Ages.Envq
     public sealed unsafe class AgesQueryWorld : MonoBehaviour
     {
         [Header("Queries")]
+        [Tooltip("Size in meters of the spatial grid cells used to look up entities; larger cells hold more entities each.")]
         [Min(0.1f)] public float cellSize = 4f;
         [Tooltip("Host requests one query may make per round.")] [Min(1)] public int requestCapacity = 256;
         [Tooltip("Item evaluations one query may make per frame. 0 = unlimited.")] [Min(0)] public int itemBudget = 4096;
@@ -53,6 +54,7 @@ namespace Ages.Envq
         [Tooltip("Seed of the random-best picks.")] public long seed = 1;
 
         [Header("Perception")]
+        [Tooltip("Team table that says which teams are friendly, neutral or hostile to each other.")]
         public AgesTeamTable teams;
         [Tooltip("What blocks sight.")] public LayerMask sightLayers = Physics.DefaultRaycastLayers;
         [Tooltip("Line-of-sight checks per update.")] [Min(1)] public int maxSightChecks = 32;

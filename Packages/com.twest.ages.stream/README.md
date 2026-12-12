@@ -12,7 +12,7 @@
 | C# binding in this package | MIT (`LICENSE.md`). If it is ever distributed, EULA section 4 requires it to be free, in source. |
 | The `ages_stream` native library, which contains code from `epic/` folders | Unreal Engine EULA only (`LICENSE-UnrealEngine-EULA.md`, shipped here) |
 
-Royalties and credits are as for the other AGES system packages; `Tools/AGES/About` shows them.
+Royalties and credits are as for the other AGES system packages; `Window/AGES/About` shows them.
 
 ## Runtime
 

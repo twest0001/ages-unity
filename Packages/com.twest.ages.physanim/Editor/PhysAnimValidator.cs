@@ -27,7 +27,7 @@ namespace Ages.PhysAnim.EditorTools
             if (!ok) s_Failures++;
         }
 
-        [MenuItem("Window/AGES/Physics Animation/Validate", false, 3200)]
+        [MenuItem("Tools/AGES/Physics Animation/Validate", false, 3200)]
         public static void Run()
         {
             bool ok = Validate();

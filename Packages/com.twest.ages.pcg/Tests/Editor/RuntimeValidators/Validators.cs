@@ -23,7 +23,7 @@ namespace Ages.Pcg.Tests
     public static partial class Validators
     {
         const string SampleScene = "Assets/AgesPcgSample/Forest.unity";
-        const string SetupMenu = "Tools/AGES/Procedural/Set Up Forest Sample";
+        const string SetupMenu = "Tools/AGES/Procedural Graph/Set Up Forest Sample";
         const float CellSize = 64;
 
         static int s_Failures;

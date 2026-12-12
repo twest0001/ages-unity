@@ -15,10 +15,13 @@ namespace Ages.Cloth
     [HelpURL("Packages/com.twest.ages.cloth/Documentation~/index.md")]
     public sealed class AgesClothWind : MonoBehaviour
     {
+        [Tooltip("Whether the wind blows everywhere or only inside a box.")]
         public ClothWindShape shape = ClothWindShape.Global;
+        [Tooltip("Wind speed in meters per second; higher pushes the cloth harder.")]
         [Min(0), AgesUnit("m/s")] public float speed = 5f;
         [Range(0, 1), Tooltip("How much the speed and direction vary over time.")]
         public float gustStrength = 0.5f;
+        [Tooltip("How often the gusts vary, in Hz; higher gives faster flutter.")]
         [Min(0), AgesUnit("Hz")] public float gustFrequency = 0.4f;
         [AgesUnit("m"), Tooltip("Box wind: size of the zone, in the transform's frame.")]
         public Vector3 size = new Vector3(5, 3, 5);

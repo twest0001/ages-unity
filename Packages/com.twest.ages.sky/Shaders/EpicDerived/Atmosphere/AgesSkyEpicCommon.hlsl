@@ -35,7 +35,7 @@ float2 AgesSkyRayIntersectSphere(float3 rayOrigin, float3 rayDirection, float4 s
     if (discriminant >= 0.0)
     {
         float sqrtDiscriminant = sqrt(discriminant);
-        intersections = (-b + float2(-1.0, 1.0) * sqrtDiscriminant) / (2.0 * a);
+        intersections = (-b + float2(-1.0, 1.0) * sqrtDiscriminant) / max(2.0 * a, 1.0e-30);
     }
     return intersections;
 }

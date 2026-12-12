@@ -212,7 +212,7 @@ namespace Ages.Shadows.Editor
             return summary;
         }
 
-        [MenuItem("Tools/AGES/Shadows/Set Up Scene")]
+        [MenuItem("Tools/AGES/Virtual Shadow Maps/Set Up Scene")]
         static void SetUpSceneMenu()
         {
             var summary = SetUpScene();
@@ -221,7 +221,7 @@ namespace Ages.Shadows.Editor
                 SceneView.lastActiveSceneView.ShowNotification(new GUIContent("Virtual shadow maps: " + summary));
         }
 
-        [MenuItem("GameObject/AGES/Shadows/Shadowed Sun", false, 10)]
+        [MenuItem("GameObject/AGES/Virtual Shadow Maps/Shadowed Sun", false, 10)]
         static void CreateSun(MenuCommand command)
         {
             var go = new GameObject("Sun", typeof(Light));
@@ -235,7 +235,7 @@ namespace Ages.Shadows.Editor
             Selection.activeGameObject = go;
         }
 
-        [MenuItem("Tools/AGES/Shadows/Validate")]
+        [MenuItem("Tools/AGES/Virtual Shadow Maps/Validate")]
         static void ValidateMenu()
         {
             var issues = Validate();

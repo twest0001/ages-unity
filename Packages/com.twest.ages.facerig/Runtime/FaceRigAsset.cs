@@ -11,11 +11,17 @@ namespace Ages.Facerig
     public sealed class FaceRigAsset : ScriptableObject
     {
         [SerializeField, HideInInspector] byte[] blob = Array.Empty<byte>();
+        [Tooltip("Number of levels of detail in the rig, and number of corrective shapes.")]
         public int lodCount, correctiveCount;
+        [Tooltip("Names of the rig's GUI controls.")]
         public string[] guiNames = Array.Empty<string>();
+        [Tooltip("Names of the rig's raw controls.")]
         public string[] rawNames = Array.Empty<string>();
+        [Tooltip("Names of the bones the rig drives.")]
         public string[] jointNames = Array.Empty<string>();
+        [Tooltip("Names of the blend shapes the rig drives.")]
         public string[] blendShapeNames = Array.Empty<string>();
+        [Tooltip("Names of the animation maps the rig drives.")]
         public string[] animMapNames = Array.Empty<string>();
 
         [NonSerialized] ulong _id;

@@ -139,7 +139,7 @@ namespace Ages.Facerig.EditorTools
             return (rig, HeadMesh());
         }
 
-        [MenuItem("Window/AGES/Face Rig/Create Sample")]
+        [MenuItem("Tools/AGES/Face Rig/Create Sample Scene")]
         static void CreateSample()
         {
             if (!AssetDatabase.IsValidFolder("Assets/AgesSamples")) AssetDatabase.CreateFolder("Assets", "AgesSamples");

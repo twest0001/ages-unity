@@ -93,9 +93,9 @@ float AgesSkyCloudRemap(float v, float low, float high)
 #ifndef AGES_SKY_CLOUD_MODEL
 // positionCR: camera-relative host position. heightFraction: 0 at the bottom of
 // the cloud layer, 1 at the top.
-AgesSkyCloudMedium AgesSkyCloudSample(float3 positionCR, float heightFraction, AgesSkyCloudModelParams params)
+// Single-return wrapper: the body below returns early through the out parameter.
+void AgesSkyCloudSampleBody(float3 positionCR, float heightFraction, AgesSkyCloudModelParams params, inout AgesSkyCloudMedium medium)
 {
-    AgesSkyCloudMedium medium;
     medium.extinction = 0.0;
     medium.albedo = params.albedo;
     medium.emissive = 0.0;
@@ -125,13 +125,13 @@ AgesSkyCloudMedium AgesSkyCloudSample(float3 positionCR, float heightFraction, A
     // The shape noise is at most 1, so nothing exists where this is 0.
     medium.conservativeDensity = saturate(profile - (1.0 - coverage));
     if (medium.conservativeDensity <= 0.0)
-        return medium;
+        return;
 
     float shape = AGES_SKY_SAMPLE_LEVEL(AgesSkyCloudShapeNoise, AgesSkyLinearRepeatSampler,
                                         samplePos * params.shapeTiles, 0.0).r;
     float density = AgesSkyCloudRemap(shape * profile, 1.0 - coverage, 1.0);
     if (density <= 0.0)
-        return medium;
+        return;
 
     float detail = AGES_SKY_SAMPLE_LEVEL(AgesSkyCloudDetailNoise, AgesSkyLinearRepeatSampler,
                                          samplePos * params.detailTiles, 0.0).r;
@@ -141,8 +141,16 @@ AgesSkyCloudMedium AgesSkyCloudSample(float3 positionCR, float heightFraction, A
 
     medium.extinction = params.densityPerMeter * density;
     medium.emissive = density > 0.0 ? params.emissive : float3(0.0, 0.0, 0.0);
+    return;
+}
+
+AgesSkyCloudMedium AgesSkyCloudSample(float3 positionCR, float heightFraction, AgesSkyCloudModelParams params)
+{
+    AgesSkyCloudMedium medium = (AgesSkyCloudMedium)0;
+    AgesSkyCloudSampleBody(positionCR, heightFraction, params, medium);
     return medium;
 }
+
 #endif
 
 #endif

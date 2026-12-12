@@ -10,16 +10,16 @@ One bounce and more of dynamic diffuse lighting for URP: a surface cache of mesh
 
 1. Add **AGES Global Illumination** to the URP renderer asset. The renderer must
    be Deferred for the result to be composited.
-2. **GameObject > AGES > Global Illumination > GI World** (one per scene).
+2. **GameObject > AGES > Dynamic Global Illumination > GI World** (one per scene).
 3. Nothing else is needed: a new GI World has **Automatic objects** on, so every
    enabled mesh renderer in the scene takes part and stays current as objects are
    added, removed or changed. Put **GI Opt Out** on a renderer (or a parent) to leave
    it out; use the layer mask, the minimum size and **Static only** (editor) to narrow
    the set. With Automatic objects off, add GI Objects by hand with
-   **Tools > AGES > Global Illumination > Add Selection** or **Add All Scene Meshes**.
-   **Tools > AGES > Global Illumination > Set Up All Scenes** adds a GI World to every
+   **Tools > AGES > Dynamic Global Illumination > Add Selection** or **Add All Scene Meshes**.
+   **Tools > AGES > Dynamic Global Illumination > Set Up All Scenes** adds a GI World to every
    scene of the project.
-4. Open **Window > AGES > Global Illumination > Debugger** to see what is missing. Each
+4. Open **Window > AGES > Dynamic Global Illumination > Debugger** to see what is missing. Each
    problem has a button that fixes it (add the renderer feature, switch to Deferred,
    create the quality asset, set up distance fields); **Fix all** runs every fix of
    errors and warnings as one undo step.
@@ -30,7 +30,7 @@ belongs to one scene, to a folder next to that scene. The root is set in
 
 ## Assets
 
-- **GI Card Set** (Assets > Create > AGES > Global Illumination): the baked
+- **GI Card Set** (Assets > Create > AGES > Dynamic Global Illumination): the baked
   capture boxes of one mesh. Optional in the editor; needed in players when the
   mesh is not readable.
 - **GI Quality**: memory and per-frame budgets and the shading settings.

@@ -30,10 +30,12 @@ namespace Ages.Physics
         [Range(1, 64)] public int positionIterations = 8;
         [Range(0, 32)] public int velocityIterations = 1;
         [Range(0, 32)] public int projectionIterations = 1;
+        [Tooltip("Where gravity comes from: Unity's physics settings, the custom value below, or none.")]
         public AgesGravity gravityMode = AgesGravity.UnityGravity;
         [Tooltip("m/s², with Gravity Mode = Custom.")] public Vector3 customGravity = new Vector3(0, -9.81f, 0);
         [Min(0), Tooltip("Fastest the solver pushes overlapping bodies apart, m/s. 0 = unlimited.")] public float maxDepenetrationSpeed;
         [Tooltip("Resting bodies stop simulating until something touches them.")] public bool allowSleeping = true;
+        [Tooltip("Sweep fast bodies so they cannot tunnel through thin walls.")]
         public bool continuousCollision = true;
         [Tooltip("Never fan the step out over worker threads.")] public bool serial;
         [Min(0), Tooltip("Contact Begin needs at least this normal impulse, kg·m/s.")] public float contactImpulseThreshold;

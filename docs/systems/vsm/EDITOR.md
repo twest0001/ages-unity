@@ -2,15 +2,15 @@
 
 *Follows `docs/EDITOR-UX.md`; built on `com.twest.ages.editor`. Data: `docs/systems/vsm/DESIGN.md` §9. A rendering system: most of its editor value is in the settings inspector, the debug views and the debugger window.*
 
-Menu roots: `Window/AGES/Shadows/Virtual Shadow Maps Debugger` (DESIGN's `Window/AGES/Virtual Shadow Maps` moves under the system folder), `Tools/AGES/Shadows/Set Up Scene`, `Tools/AGES/Shadows/Validate`, `Assets/Create/AGES/Shadows/Shadow Settings`, `Component/AGES/Shadows/…`.
+Menu roots: `Window/AGES/Virtual Shadow Maps/Virtual Shadow Maps Debugger` (DESIGN's `Window/AGES/Virtual Shadow Maps` moves under the system folder), `Tools/AGES/Virtual Shadow Maps/Set Up Scene`, `Tools/AGES/Virtual Shadow Maps/Validate`, `Assets/Create/AGES/Virtual Shadow Maps/Shadow Settings`, `Component/AGES/Shadows/…`.
 
 ## 1. Workflow
 
 1. Add `AgesShadowsRendererFeature` to the URP renderer (the settings inspector offers **"Add to active renderer"** when it's missing, with Undo).
 2. Create `AgesShadowSettings` (or start from a preset: Low / Medium / High / Epic-quality presets are named by quality, not product).
-3. `Tools/AGES/Shadows/Set Up Scene`: adds `AgesShadowLight` to the main directional light and `AgesShadowCaster(Static)` hints from static flags; shows a summary of what it changed (undoable as one group).
+3. `Tools/AGES/Virtual Shadow Maps/Set Up Scene`: adds `AgesShadowLight` to the main directional light and `AgesShadowCaster(Static)` hints from static flags; shows a summary of what it changed (undoable as one group).
 4. Look at the Scene/Game view; switch debug views from the overlay.
-5. `Window/AGES/Shadows/Virtual Shadow Maps Debugger` for pages, cache and pool.
+5. `Window/AGES/Virtual Shadow Maps/Virtual Shadow Maps Debugger` for pages, cache and pool.
 
 ## 2. Inspectors
 
@@ -34,7 +34,7 @@ Menu roots: `Window/AGES/Shadows/Virtual Shadow Maps Debugger` (DESIGN's `Window
 - `AgesShadowLight` on a `Light`: resolution bias (slider with "sharper/softer" end labels), source radius / sun angle (`[AgesUnit("°")]`), force-invalidate button, dither scale; a note when the light isn't the main light (M3 for locals).
 - `AgesShadowCaster`: invalidation mode with a one-line explanation of each choice; "often moving" toggle.
 
-## 3. Debugger window (`Window/AGES/Shadows/Virtual Shadow Maps Debugger`)
+## 3. Debugger window (`Window/AGES/Virtual Shadow Maps/Virtual Shadow Maps Debugger`)
 
 Data: `get_stats`, `debug_dump`; buttons call the existing invalidate/caching API.
 ```

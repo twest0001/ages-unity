@@ -8,6 +8,7 @@ namespace Ages.Cameras
     [RequireComponent(typeof(Camera))]
     [DisallowMultipleComponent]
     [AddComponentMenu("AGES/Camera/Camera Brain")]
+    [UnityEngine.Icon("Packages/com.twest.ages.camera/Editor/Icons/AgesCameraComponent.png")]
     public sealed class AgesCameraBrain : MonoBehaviour
     {
         [Tooltip("Seeds random shake offsets")] public uint seed = 1;

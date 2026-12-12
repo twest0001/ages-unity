@@ -5,15 +5,22 @@ namespace Ages.Nav
 {
     /// <summary>A jump, ladder or door between two places on the navmesh.</summary>
     [AddComponentMenu("AGES/Navigation/Nav Link")]
+    [UnityEngine.Icon("Packages/com.twest.ages.nav/Editor/Icons/AgesNavComponent.png")]
     public sealed unsafe class NavLink : MonoBehaviour
     {
+        [Tooltip("Nav world this link belongs to.")]
         public NavWorld world;
+        [Tooltip("Start of the link in this object's local space, in meters.")]
         public Vector3 start = new Vector3(0f, 0f, -1f);
+        [Tooltip("End of the link in this object's local space, in meters.")]
         public Vector3 end = new Vector3(0f, 0f, 1f);
+        [Tooltip("Radius in meters within which an agent can use the link end points.")]
         [Min(0.01f)] public float radius = 0.5f;
+        [Tooltip("Agents may cross in both directions; off allows only start to end.")]
         public bool bidirectional = true;
         [Tooltip("Agents pause at the entry and raise an event; call FinishLink when across.")]
         public bool smart;
+        [Tooltip("Area type of the link, 1 to 63; it sets the path cost of crossing.")]
         [Range(1, 63)] public int area = 1;
         [Tooltip("Smart links: agents crossing at once. 0 is unlimited.")]
         [Min(0)] public int capacity = 1;

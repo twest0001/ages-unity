@@ -17,7 +17,7 @@ namespace Ages.Pcg.Samples
 
         const float Column = 330, Row = 220;
 
-        [MenuItem("Tools/AGES/Procedural/Build Forest Graph")]
+        [MenuItem("Tools/AGES/Procedural Graph/Build Forest Graph")]
         static void Menu()
         {
             var asset = Build();

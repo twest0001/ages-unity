@@ -10,54 +10,81 @@ namespace Ages.Texgraph
     [Serializable]
     public sealed class TextureGraphPinSetting
     {
+        [Tooltip("Name of the node input this setting is for.")]
         public string key;
+        [Tooltip("Where the input value comes from: the default, another node, a fixed value, or a graph parameter.")]
         public TextureGraphBind bind = TextureGraphBind.Value;
+        [Tooltip("node id, when bind is Node")]
         public int source;               // node id, when bind is Node
+        [Tooltip("Fixed value used when the input is bound to a value.")]
         public Vector4 value;
+        [Tooltip("when bind is Parameter")]
         public string parameter;         // when bind is Parameter
+        [Tooltip("Image used when the input takes a texture.")]
         public Texture2D image;
+        [Tooltip("Material used when the input takes a material.")]
         public Material material;
+        [Tooltip("Gradient used when the input takes a gradient.")]
         public Gradient gradient;
+        [Tooltip("Curve used when the input takes a curve.")]
         public AnimationCurve curve;
     }
 
     [Serializable]
     public sealed class TextureGraphNode
     {
+        [Tooltip("nonzero and unique in the graph")]
         public int id = 1;               // nonzero and unique in the graph
+        [Tooltip("Name of the operation the node performs; the default is a constant.")]
         public string op = "ages.tg.constant";
+        [Tooltip("Size mode, width and height as powers of two, and pixel format of the node's result.")]
         public int sizeMode, log2Width, log2Height, format;
+        [Tooltip("Random seed of the node; the same seed gives the same result.")]
         public uint seed;
+        [Tooltip("Settings for each input of the node.")]
         public List<TextureGraphPinSetting> pins = new List<TextureGraphPinSetting>();
     }
 
     [Serializable]
     public sealed class TextureGraphParameter
     {
+        [Tooltip("Name of the parameter, used to override it from a component or code.")]
         public string name = "Parameter";
+        [Tooltip("Numeric code for the parameter type, as compiled by the importer.")]
         public int type = 2;             // AGES_TG_TYPE_*
+        [Tooltip("Default value of the parameter; integer, bool, and enum parameters use x.")]
         public Vector4 value;
+        [Tooltip("Smallest and largest values the parameter can take.")]
         public float min, max;
     }
 
     [Serializable]
     public sealed class TextureGraphOutput
     {
+        [Tooltip("Name of the output, used to find it from a component or code.")]
         public string name = "BaseColor";
+        [Tooltip("Id of the node whose result is this output.")]
         public int node = 1;
+        [Tooltip("Treat the output as color data in sRGB, and as a normal map.")]
         public bool sRGB = true, normalMap;
     }
 
     /// <summary>A texture graph: nodes, exposed parameters and named outputs.</summary>
-    [CreateAssetMenu(menuName = "AGES/Texture Graph", fileName = "TextureGraph")]
+    [CreateAssetMenu(menuName = "AGES/Texture Graph/Texture Graph", fileName = "TextureGraph")]
+    [UnityEngine.Icon("Packages/com.twest.ages.texgraph/Editor/Icons/AgesTexgraphAsset.png")]
     public sealed class TextureGraphAsset : ScriptableObject
     {
         [Range(2, 13)] public int log2Width = 10, log2Height = 10;
+        [Tooltip("Pixel format used by nodes that do not set their own.")]
         public int defaultFormat;
+        [Tooltip("Nodes that make up the graph.")]
         public List<TextureGraphNode> nodes = new List<TextureGraphNode>();
+        [Tooltip("Parameters the graph exposes for overrides.")]
         public List<TextureGraphParameter> parameters = new List<TextureGraphParameter>();
+        [Tooltip("Named outputs that components can apply to materials.")]
         public List<TextureGraphOutput> outputs = new List<TextureGraphOutput>();
         /// <summary>The kernels a player build needs. Filled by the editor.</summary>
+        [Tooltip("The kernels a player build needs. Filled by the editor.")]
         public ComputeShader[] kernels = Array.Empty<ComputeShader>();
 
         /// <summary>The graph blob. `images` and `materials` receive what the ids in it stand for.</summary>

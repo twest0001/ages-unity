@@ -7,19 +7,27 @@ namespace Ages.ScreenSpace
     /// One subsurface profile. The fields and defaults are those of
     /// ages_sslight_profile_desc; lengths are centimetres so values carry over.
     /// </summary>
-    [CreateAssetMenu(menuName = "AGES/Screen Space/Subsurface Profile", fileName = "AgesSubsurfaceProfile")]
+    [CreateAssetMenu(menuName = "AGES/Screen Space Lighting/Subsurface Profile", fileName = "AgesSubsurfaceProfile")]
     [Ages.EditorKit.AgesDefaultAsset("Subsurface")]
+    [UnityEngine.Icon("Packages/com.twest.ages.sslight/Editor/Icons/AgesSslightAsset.png")]
     public sealed class AgesSubsurfaceProfile : ScriptableObject
     {
+        [Tooltip("Color of the surface after light has scattered under it.")]
         public Color surfaceAlbedo = new Color(0.91058f, 0.338275f, 0.2718f);
+        [Tooltip("Color of how far light travels under the surface for each color channel.")]
         public Color meanFreePathColor = new Color(1f, 0.1983f / 2.229f, 0.1607f / 2.229f);
         [Range(0.1f, 50f)] public float meanFreePathDistanceCm = 1.2f * 2.229f;
         [Range(0.1f, 50f)] public float worldUnitScale = 0.1f;
         [Range(0.1f, 1000f)] public float scatterRadiusCm = 1.2f;
+        [Tooltip("Tint multiplied with the scattered light.")]
         public Color tint = Color.white;
+        [Tooltip("Color of the light that scatters under the surface.")]
         public Color subsurfaceColor = new Color(0.48f, 0.41f, 0.28f);
+        [Tooltip("Color of how scattered light fades out with distance.")]
         public Color falloffColor = new Color(1f, 0.37f, 0.3f);
+        [Tooltip("Color of the light that bleeds at boundaries.")]
         public Color boundaryColorBleed = Color.white;
+        [Tooltip("Tint of light that passes through thin parts.")]
         public Color transmissionTint = Color.white;
         [Range(0.01f, 100f)] public float extinctionScale = 1f;
         [Range(0.01f, 1f)] public float normalScale = 0.08f;
@@ -28,8 +36,9 @@ namespace Ages.ScreenSpace
         [Range(0.5f, 2f)] public float roughness0 = 0.75f;
         [Range(0.5f, 2f)] public float roughness1 = 1.3f;
         [Range(0.1f, 0.9f)] public float lobeMix = 0.85f;
+        [Tooltip("Use the Burley model for the scattering instead of the simpler one.")]
         public bool burley = true;
-        [Tooltip("Use albedo and mean free path instead of the colours.")]
+        [Tooltip("Use albedo and mean free path instead of the colors.")]
         public bool useMeanFreePath;
 
         /// <summary>This asset in the library's terms.</summary>

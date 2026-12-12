@@ -339,6 +339,7 @@ namespace Ages.Flesh
     [DefaultExecutionOrder(1000)]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // s_World is checked for destruction
     [AddComponentMenu("")]
+    [UnityEngine.Icon("Packages/com.twest.ages.flesh/Editor/Icons/AgesFleshWorld.png")]
     public sealed class FleshWorld : MonoBehaviour
     {
         static FleshWorld s_World;

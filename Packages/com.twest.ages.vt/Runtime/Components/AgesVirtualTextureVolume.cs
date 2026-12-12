@@ -9,9 +9,11 @@ namespace Ages.Vt
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    [AddComponentMenu("AGES/Virtual Texture Volume")]
+    [AddComponentMenu("AGES/Virtual Texturing/Virtual Texture Volume")]
+    [UnityEngine.Icon("Packages/com.twest.ages.vt/Editor/Icons/AgesVtComponent.png")]
     public sealed class AgesVirtualTextureVolume : MonoBehaviour
     {
+        [Tooltip("Virtual texture asset this volume shows.")]
         public AgesVirtualTexture virtualTexture;
         [Tooltip("Surfaces drawn with AGES/Virtual Texture/Lit sample the volume with the highest priority.")]
         public int samplePriority;

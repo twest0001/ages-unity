@@ -13,14 +13,18 @@ namespace Ages.AudioMod
     /// does not allocate, and is fenced while the library is swapped.
     /// </summary>
     [AddComponentMenu("AGES/Audio Modulation/Audio Analyzer Tap")]
+    [UnityEngine.Icon("Packages/com.twest.ages.audiomod/Editor/Icons/AgesAudiomodComponent.png")]
     public sealed unsafe class AudioAnalyzerTap : MonoBehaviour, IHotSwapParticipant, IHotSwapFence
     {
+        [Tooltip("What to measure on the audio that passes through, such as level or spectrum.")]
         public AnalyzerKind kind = AnalyzerKind.Meter;
         [Tooltip("Meter: 0 mean squared, 1 RMS, 2 peak. Spectrum: 0 linear, 1 mel, 2 constant-Q.")]
         public int mode = 1;
         [Tooltip("0 = the kind's default")] public int fftSize;
         [Tooltip("Mel and constant-Q bands; 0 = default")] public int bands;
+        [Tooltip("Smoothing time in milliseconds when the reading rises; higher is slower.")]
         public float attackMs = 300f;
+        [Tooltip("Smoothing time in milliseconds when the reading falls; higher is slower.")]
         public float releaseMs = 300f;
 
         AgesAmAnalyzer _analyzer;

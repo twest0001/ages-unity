@@ -206,9 +206,9 @@ namespace Ages.Cloth.Editor
             if (values[0] != 1 || values[2] != 0) return "the gradient does not run from the first value to the second";
             ClothPaint.Smooth(lod, drag, 1);
             if (!(values.Length == 4 && lod.FindMap(drag).values[0] < 1 && lod.FindMap(drag).values[2] > 0))
-                return "smoothing does not pull neighbours together";
+                return "smoothing does not pull neighbors together";
             ClothPaint.Brush(lod, drag, new Vector3(0, 1, 0), 0.5f, 0, 1);
-            return lod.FindMap(drag).values[0] == 0 ? null : "the brush centre does not reach the value";
+            return lod.FindMap(drag).values[0] == 0 ? null : "the brush center does not reach the value";
         }
 
         static string ShapeFitting()
@@ -223,7 +223,7 @@ namespace Ages.Cloth.Editor
             if (!ClothShapeTools.TryFit(points, Vector3.up, out var fit)) return "no fit";
             if (Mathf.Abs(fit.radius - 0.1f) > 0.002f || Mathf.Abs(fit.length - 0.8f) > 0.005f ||
                 (fit.center - new Vector3(0, 0.5f, 0)).magnitude > 0.005f)
-                return $"wrong capsule: centre {fit.center}, radius {fit.radius}, length {fit.length}";
+                return $"wrong capsule: center {fit.center}, radius {fit.radius}, length {fit.length}";
             using (var sheet = new Sheet())
             {
                 sheet.Renderer.bones[0].gameObject.AddComponent<BoxCollider>();
@@ -257,7 +257,7 @@ namespace Ages.Cloth.Editor
                     if (asset.defaultSettings.bendingStiffness.low != 0.5f) return "the stiffness was not copied";
                     ClothImport.FromVertexColors(asset, 0, AgesClothConfigH.AGES_CLOTH_MAP_DRAG, 1);
                     var drag = asset.lods[0].FindMap(AgesClothConfigH.AGES_CLOTH_MAP_DRAG).values;
-                    return drag.Min() == 0 && drag.Max() == 1 ? null : "the vertex colour map is wrong";
+                    return drag.Min() == 0 && drag.Max() == 1 ? null : "the vertex color map is wrong";
                 }
                 finally
                 {

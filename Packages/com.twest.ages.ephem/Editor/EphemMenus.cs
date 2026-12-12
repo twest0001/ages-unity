@@ -6,7 +6,7 @@ namespace Ages.Ephem.Editor
 {
     static class EphemMenus
     {
-        [MenuItem("GameObject/AGES/Day Cycle", false, 10)]
+        [MenuItem("GameObject/AGES/Ephem/Day Cycle", false, 10)]
         static void CreateFromMenu(MenuCommand command) => CreateDayCycle(command.context as GameObject);
 
         public static AgesEphemWorld CreateDayCycle(GameObject parent)

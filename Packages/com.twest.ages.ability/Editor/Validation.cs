@@ -38,7 +38,7 @@ namespace Ages.Ability.EditorTools
             Debug.Log($"{(ok ? "AGES-PASS" : "AGES-FAIL")} {what}");
         }
 
-        [MenuItem("Tools/AGES/Abilities/Validate All")]
+        [MenuItem("Tools/AGES/Ability/Validate All")]
         public static void ValidateAllAssets()
         {
             s_Failures = 0;

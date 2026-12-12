@@ -639,5 +639,5 @@ Ported from UE 5.9 under Epic's EULA (data model and nodes, `epic/`); the runtim
 **Unity editor** (details in `EDITOR.md` §8)
 - Grid radius and default grid size cannot be authored in the graph; nodes inside a subgraph have no live debug.
 - Not built from `EDITOR.md`: a spawner node from a mesh dropped on empty canvas; the "Add default input", "Insert conversion node" and "Rename duplicate parameter" fixes; framing (not only highlighting) a node from the profiler; selecting a Data Inspector row by clicking its point in the Scene; colouring points by an arbitrary attribute (density, seed or own colour only).
-- `Forest.procgraph` is built from the menu (`Tools/AGES/Procedural/Build Forest Graph`), not committed.
+- `Forest.procgraph` is built from the menu (`Tools/AGES/Procedural Graph/Build Forest Graph`), not committed.
 - The package's icons are now drawn by `scripts/gen_editor_icons.py` in the house style. Same file names and GUIDs as before, so every `[Icon]` path still resolves.

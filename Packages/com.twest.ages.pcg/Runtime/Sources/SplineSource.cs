@@ -9,7 +9,7 @@ using UnityEngine.Splines;
 namespace Ages.Pcg
 {
     /// <summary>One spline of a spline container (rivers, roads, fences).</summary>
-    [AddComponentMenu("AGES/Procedural/Spline Source")]
+    [AddComponentMenu("AGES/Procedural Graph/Spline Source")]
     [RequireComponent(typeof(SplineContainer))]
     [UnityEngine.Icon("Packages/com.twest.ages.pcg/Editor/Icons/SplineSource.png")]
     public sealed unsafe class SplineSource : ProceduralSource

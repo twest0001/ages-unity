@@ -95,12 +95,13 @@ uint AgesSkyUnityMainLight;
 
 float ages_sky_sample_light_shadow(float3 positionCR, uint lightIndex)
 {
-    if (lightIndex != AgesSkyUnityMainLight)
+    float shadow = 1.0;
+    if (lightIndex == AgesSkyUnityMainLight)
     {
-        return 1.0;
+        float3 positionWS = positionCR + AgesSky.view.camera_position.xyz;
+        shadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(positionWS));
     }
-    float3 positionWS = positionCR + AgesSky.view.camera_position.xyz;
-    return MainLightRealtimeShadow(TransformWorldToShadowCoord(positionWS));
+    return shadow;
 }
 #endif
 

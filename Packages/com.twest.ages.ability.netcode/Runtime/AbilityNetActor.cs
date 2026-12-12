@@ -11,7 +11,8 @@ namespace Ages.Ability.Netcode
     /// </summary>
     [RequireComponent(typeof(AbilityActor))]
     [DisallowMultipleComponent]
-    [AddComponentMenu("AGES/Abilities/Ability Net Actor")]
+    [AddComponentMenu("AGES/Ability/Ability Net Actor")]
+    [UnityEngine.Icon("Packages/com.twest.ages.ability.netcode/Editor/Icons/AgesAbilityNetcodeComponent.png")]
     public sealed class AbilityNetActor : NetActor, IAbilityActorRegistrar
     {
         AbilityNetDriver _driver;

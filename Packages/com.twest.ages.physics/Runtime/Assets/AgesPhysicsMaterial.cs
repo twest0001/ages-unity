@@ -25,7 +25,9 @@ namespace Ages.Physics
         [Tooltip("Friction that holds a resting contact. 0 uses Friction."), Min(0)] public float staticFriction;
         [Tooltip("Bounciness, 0 to 1."), Range(0, 1)] public float restitution = 0.1f;
         [Tooltip("Mass per volume, kg/m³ (water is 1000)."), Min(0.001f)] public float density = 1000f;
+        [Tooltip("How the friction of two touching shapes is combined: average, minimum, multiply, or maximum.")]
         public AgesCombineMode frictionCombine = AgesCombineMode.Average;
+        [Tooltip("How the bounciness of two touching shapes is combined: average, minimum, multiply, or maximum.")]
         public AgesCombineMode restitutionCombine = AgesCombineMode.Average;
         [Tooltip("Linear drag added to bodies using this material, per second."), Min(0)] public float linearDrag;
         [Tooltip("Angular drag, per second."), Min(0)] public float angularDrag;

@@ -246,6 +246,7 @@ namespace Ages.Dialog.EditorTools
 
         void Cook()
         {
+            AgesUndo.Record(Asset, "Cook Dialogue");
             try { Asset.Cook(); }
             catch (InvalidOperationException) { } // shown by the cook view and the issue list
             EditorUtility.SetDirty(Asset);

@@ -28,7 +28,7 @@ namespace Ages.Ephem.Editor
         StatsPanel _time, _bodies, _modifiers;
         string _modifierKey;
 
-        [MenuItem("Window/AGES/Day Cycle Debugger")]
+        [MenuItem("Window/AGES/Ephem/Day Cycle Debugger")]
         [AgesTool(EphemSystem.Package, "Day Cycle Debugger", Description = "Julian date, bodies and modifier weights")]
         public static DayCycleDebuggerWindow Open()
         {

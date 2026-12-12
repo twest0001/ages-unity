@@ -13,6 +13,7 @@ namespace Ages.Terrain
     /// </summary>
     [ExecuteAlways, RequireComponent(typeof(AgesTerrainComponent))]
     [AddComponentMenu("AGES/Terrain/Terrain Collider")]
+    [UnityEngine.Icon("Packages/com.twest.ages.terrain/Editor/Icons/AgesTerrainComponent.png")]
     public sealed unsafe class AgesTerrainCollider : MonoBehaviour
     {
         [Tooltip("Collision level of detail: 0 = full resolution")] public int lod;

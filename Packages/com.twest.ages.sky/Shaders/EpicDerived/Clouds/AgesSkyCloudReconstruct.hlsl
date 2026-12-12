@@ -124,12 +124,12 @@ AgesSkyCloudSampleSet AgesSkyCloudClearSet()
 // AGES addition (see the top of the file): the fresh sample `newData`, traced at
 // `centerSample`, blended into `history` after clamping the history to the box
 // of the 3x3 traced neighbourhood. Depths stay those of the fresh sample.
-AgesSkyCloudSampleSet AgesSkyCloudAccumulate(AgesSkyCloudSampleSet newData, AgesSkyCloudSampleSet history,
-                                             int2 centerSample)
+// Returns through ages_result so the function has one return.
+void AgesSkyCloudAccumulateBody(AgesSkyCloudSampleSet newData, AgesSkyCloudSampleSet history, int2 centerSample, inout AgesSkyCloudSampleSet ages_result)
 {
 #if AGES_SKY_CLOUD_TEMPORAL_ACCUMULATION
     if (!AgesSkyCloudIsFiniteSet(history))
-        return newData;
+        { ages_result = newData; return; }
     float4 colorMin = newData.color;
     float4 colorMax = newData.color;
     float4 secondaryMin = newData.secondary;
@@ -146,13 +146,21 @@ AgesSkyCloudSampleSet AgesSkyCloudAccumulate(AgesSkyCloudSampleSet newData, Ages
     result.color = lerp(clamp(history.color, colorMin, colorMax), newData.color, AGES_SKY_CLOUD_NEW_SAMPLE_WEIGHT);
     result.secondary =
         lerp(clamp(history.secondary, secondaryMin, secondaryMax), newData.secondary, AGES_SKY_CLOUD_NEW_SAMPLE_WEIGHT);
-    return result;
+    { ages_result = result; return; }
 #else
-    return newData;
+    { ages_result = newData; return; }
 #endif
 }
 
-AgesSkyCloudSampleSet AgesSkyCloudReconstruct(uint2 pixel)
+AgesSkyCloudSampleSet AgesSkyCloudAccumulate(AgesSkyCloudSampleSet newData, AgesSkyCloudSampleSet history, int2 centerSample)
+{
+    AgesSkyCloudSampleSet ages_result = (AgesSkyCloudSampleSet)0;
+    AgesSkyCloudAccumulateBody(newData, history, centerSample, ages_result);
+    return ages_result;
+}
+
+// Returns through ages_result so the function has one return.
+void AgesSkyCloudReconstructBody(uint2 pixel, inout AgesSkyCloudSampleSet ages_result)
 {
     uint mode = AgesSky.clouds.render.x;
     uint downsample = max(AgesSky.clouds.tracing_pixel.z, 1u); // AGES-AXIS-OK: downsample factor
@@ -160,7 +168,7 @@ AgesSkyCloudSampleSet AgesSkyCloudReconstruct(uint2 pixel)
     float2 screenUv = (pixel + 0.5) * AgesSky.clouds.reconstruct_size.zw;
 
     if (AgesSky.clouds.render.w == 0u)
-        return AgesSkyCloudSampleTrace(screenUv); // no history
+        { ages_result = AgesSkyCloudSampleTrace(screenUv); return; } // no history
 
     bool useNewSample = all(pixel - uint2(centerSample) * downsample == AgesSky.clouds.tracing_pixel.xy);
 
@@ -196,7 +204,7 @@ AgesSkyCloudSampleSet AgesSkyCloudReconstruct(uint2 pixel)
             result = AgesSkyCloudSampleTrace(screenUv + offset * AgesSky.clouds.reconstruct_size.zw);
         }
         result.secondary = result.color;
-        return result;
+        { ages_result = result; return; }
     }
 
     AgesSkyCloudSampleSet newData = AgesSkyCloudFixupDepth(AgesSkyCloudLoadTrace(centerSample));
@@ -309,7 +317,14 @@ AgesSkyCloudSampleSet AgesSkyCloudReconstruct(uint2 pixel)
         result = AgesSkyCloudSampleTrace(screenUv);
     }
 #endif
-    return result;
+    { ages_result = result; return; }
+}
+
+AgesSkyCloudSampleSet AgesSkyCloudReconstruct(uint2 pixel)
+{
+    AgesSkyCloudSampleSet ages_result = (AgesSkyCloudSampleSet)0;
+    AgesSkyCloudReconstructBody(pixel, ages_result);
+    return ages_result;
 }
 
 [numthreads(8, 8, 1)]

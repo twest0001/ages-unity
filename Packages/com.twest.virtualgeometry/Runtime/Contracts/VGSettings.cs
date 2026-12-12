@@ -43,6 +43,7 @@ namespace VirtualGeometry
         [Tooltip("Use the CPU stub culler even when the GPU culler exists (debug).")]
         public bool forceStubCulling;
 
+        [Tooltip("Debug view that colors the output by clusters, triangles, level of detail, raster path or depth; None draws normally.")]
         public VGDebugView debugView = VGDebugView.None;
     }
 }

@@ -16,6 +16,7 @@ namespace Ages.Water
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-50)]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // kept by OnEnable/OnDisable
+    [UnityEngine.Icon("Packages/com.twest.ages.water/Editor/Icons/AgesWaterComponent.png")]
     public sealed unsafe class AgesWaterManager : MonoBehaviour
     {
         public static AgesWaterManager Instance { get; private set; }

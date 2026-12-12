@@ -51,7 +51,7 @@ namespace Ages.Sdf.Editor
             return occluder;
         }
 
-        [MenuItem("CONTEXT/Mesh/Create Mesh Distance Field")]
+        [MenuItem("CONTEXT/Mesh/AGES/Create Mesh Distance Field")]
         static void CreateFromMesh(MenuCommand command) => EditorGUIUtility.PingObject(AssetFor((Mesh)command.context));
 
         /// <summary>The asset that bakes `mesh`, created (next to the mesh, if it is a project asset) when missing.</summary>

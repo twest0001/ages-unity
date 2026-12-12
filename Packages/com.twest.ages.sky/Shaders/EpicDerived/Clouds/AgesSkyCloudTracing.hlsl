@@ -257,16 +257,16 @@ struct AgesSkyCloudRayResult
     float4 depthKm;
 };
 
-AgesSkyCloudRayResult AgesSkyCloudMarch(AgesSkyCloudRay ray)
+// Single-return wrapper: the body below returns early through the out parameter.
+void AgesSkyCloudMarchBody(AgesSkyCloudRay ray, inout AgesSkyCloudRayResult result)
 {
-    AgesSkyCloudRayResult result;
     result.color = float4(0.0, 0.0, 0.0, 1.0);
     result.closestColor = float4(0.0, 0.0, 0.0, 1.0);
     result.depthKm = AGES_SKY_CLOUD_MAX_DEPTH_KM;
 
     AgesSkyCloudLayer layer = AgesSkyCloudGetLayer();
     if (!layer.enabled)
-        return result;
+        return;
 
     const float worldToKm = AgesSkyWorldToKm();
     const float kmToWorld = AgesSkyKmToWorld();
@@ -279,7 +279,7 @@ AgesSkyCloudRayResult AgesSkyCloudMarch(AgesSkyCloudRay ray)
     float2 tBottom2 = -1.0;
     float tMin, tMax;
     if (!AgesSkyCloudRaySphere(originKm, ray.direction, layer.topRadius * worldToKm, tTop2))
-        return result;
+        return;
     if (AgesSkyCloudRaySphere(originKm, ray.direction, layer.bottomRadius * worldToKm, tBottom2))
     {
         // Both intersections in front: the closest, otherwise the furthest.
@@ -300,7 +300,7 @@ AgesSkyCloudRayResult AgesSkyCloudMarch(AgesSkyCloudRay ray)
     tMax = max(0.0, tMax) * kmToWorld;
 
     if (tMax <= tMin || tMin > AgesSky.clouds.tracing.y)
-        return result;
+        return;
 
     // ---- the scene ----
 
@@ -313,7 +313,7 @@ AgesSkyCloudRayResult AgesSkyCloudMarch(AgesSkyCloudRay ray)
     if (ray.testSceneDistance)
     {
         if (sceneDistance < tMin)
-            return result;
+            return;
         tMax = min(tMax, sceneDistance);
     }
 
@@ -339,7 +339,7 @@ AgesSkyCloudRayResult AgesSkyCloudMarch(AgesSkyCloudRay ray)
             tMax = min(tMax, tracingMaxDistance);
         }
         if (tMax - tMin <= 0.0)
-            return result;
+            return;
     }
 
     tMin = max(tMin, AgesSky.clouds.tracing.x);
@@ -611,8 +611,16 @@ AgesSkyCloudRayResult AgesSkyCloudMarch(AgesSkyCloudRay ray)
     result.color = float4(luminance * AgesSkyPreExposure(), grayTransmittance);
     result.closestColor = float4(closestLuminance * AgesSkyPreExposure(), closestGrayTransmittance);
     result.depthKm.x = min((grayTransmittance > 0.99 ? tMax : tAP) * worldToKm, AGES_SKY_CLOUD_MAX_DEPTH_KM);
+    return;
+}
+
+AgesSkyCloudRayResult AgesSkyCloudMarch(AgesSkyCloudRay ray)
+{
+    AgesSkyCloudRayResult result = (AgesSkyCloudRayResult)0;
+    AgesSkyCloudMarchBody(ray, result);
     return result;
 }
+
 
 // ---- the trace kernel --------------------------------------------------------------
 

@@ -20,6 +20,7 @@ namespace Ages.Envq
     [Serializable]
     public sealed class AgesSenseOptions
     {
+        [Tooltip("Turn this sense on.")]
         public bool enabled;
         [Tooltip("Who this sense detects.")] public AgesAffiliation affiliation = AgesAffiliation.Enemies;
         [Tooltip("Seconds until a stimulus expires. 0 = never.")] [Min(0)] public float maxAge;
@@ -31,28 +32,40 @@ namespace Ages.Envq
     [Ages.EditorKit.AgesDefaultAsset("Environment Query")]
     public sealed class AgesSenseSettings : ScriptableObject
     {
+        [Tooltip("Sense that wins when several senses report the same entity.")]
         public AgesSense dominantSense = AgesSense.Sight;
         [Tooltip("Forget an entity once every stimulus about it has expired.")] public bool forgetStale;
 
         [Header("Sight")]
+        [Tooltip("Sight sense options.")]
         public AgesSenseOptions sight = new AgesSenseOptions { enabled = true };
+        [Tooltip("How far in meters the listener can first see a target.")]
         [Min(0)] public float sightRadius = 30f;
         [Tooltip("A seen target is lost beyond this distance.")] [Min(0)] public float loseSightRadius = 35f;
         [Tooltip("Half of the view cone, in degrees.")] [Range(0, 180)] public float peripheralVisionHalfAngle = 90f;
         [Tooltip("Seen again without a check within this distance of where it was last seen. Negative = off.")]
         public float autoSuccessRange = -1f;
+        [Tooltip("Meters the view cone's origin is moved behind the eye, so targets close behind the eye are still seen.")]
         [Min(0)] public float pointOfViewBackwardOffset;
+        [Tooltip("Targets closer than this many meters are seen regardless of the view cone.")]
         [Min(0)] public float nearClippingRadius;
 
         [Header("Hearing")]
+        [Tooltip("Hearing sense options.")]
         public AgesSenseOptions hearing = new AgesSenseOptions { enabled = true };
+        [Tooltip("How far in meters the listener can hear a noise.")]
         [Min(0)] public float hearingRange = 30f;
 
         [Header("Other senses")]
+        [Tooltip("Touch sense options.")]
         public AgesSenseOptions touch = new AgesSenseOptions { enabled = true, affiliation = AgesAffiliation.All };
+        [Tooltip("Damage sense options.")]
         public AgesSenseOptions damage = new AgesSenseOptions { enabled = true, affiliation = AgesAffiliation.All };
+        [Tooltip("Team sense options, for stimuli shared by teammates.")]
         public AgesSenseOptions team = new AgesSenseOptions { enabled = true, affiliation = AgesAffiliation.All };
+        [Tooltip("Prediction sense options.")]
         public AgesSenseOptions prediction = new AgesSenseOptions { enabled = true, affiliation = AgesAffiliation.All };
+        [Tooltip("Host sense options, for stimuli reported by game code.")]
         public AgesSenseOptions host = new AgesSenseOptions { affiliation = AgesAffiliation.All };
 
         static AgesEnvqSenseConfig Config(AgesSenseOptions o) => new AgesEnvqSenseConfig

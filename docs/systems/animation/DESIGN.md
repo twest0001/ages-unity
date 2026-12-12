@@ -274,7 +274,7 @@ Measured Z-up density in the 5.9 files to port (assumption sites per file): Root
 
 ## 9. Unity binding
 
-Packages: `com.twest.ages.anim`, `com.twest.ages.retarget` and `com.twest.ages.motion`, with namespaces `Ages.Anim`, `Ages.Retarget` and `Ages.Motion`. Each depends on `com.twest.ages`; retarget and motion also depend on anim (for the shared authoring assets and importer). Generated code goes in `Runtime/Generated/*.g.cs`. Menus live under `Tools/AGES/Animation/…`. Retarget and motion load EULA-covered binaries, so they carry the §1a package notices and `LICENSE-UnrealEngine-EULA.md`. The C# binding code is ours and is published as source (EULA §4). No C# is ported, so there are no `EpicDerived/` folders.
+Packages: `com.twest.ages.anim`, `com.twest.ages.retarget` and `com.twest.ages.motion`, with namespaces `Ages.Anim`, `Ages.Retarget` and `Ages.Motion`. Each depends on `com.twest.ages`; retarget and motion also depend on anim (for the shared authoring assets and importer). Generated code goes in `Runtime/Generated/*.g.cs`. Menus live under `Tools/AGES/Animation Core/…`. Retarget and motion load EULA-covered binaries, so they carry the §1a package notices and `LICENSE-UnrealEngine-EULA.md`. The C# binding code is ours and is published as source (EULA §4). No C# is ported, so there are no `EpicDerived/` folders.
 
 ### 9.1 Spike 0 (first task )
 

@@ -10,7 +10,9 @@ namespace Ages.Ephem
     [Serializable]
     public struct DayOverride
     {
+        [Tooltip("Name of the day profile channel to override.")]
         public string channel;
+        [Tooltip("Value the channel takes while this modifier applies.")]
         public float value;
     }
 
@@ -21,15 +23,21 @@ namespace Ages.Ephem
     [ExecuteAlways]
     [AddComponentMenu("AGES/Ephem/Day Modifier")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.ephem/Editor/Icons/AgesEphemComponent.png")]
     public sealed class AgesDayModifier : MonoBehaviour
     {
         [Tooltip("Empty = every world.")] public AgesEphemWorld world;
+        [Tooltip("Global applies everywhere; Volume applies while the viewer is inside this object's volume.")]
         public DayModifierMode mode = DayModifierMode.Volume;
+        [Tooltip("When several modifiers apply, the higher priority wins.")]
         public int priority;
-        [Min(0), Tooltip("Metres inside the surface over which the weight reaches 1.")] public float blendDistance = 2;
+        [Min(0), Tooltip("Meters inside the surface over which the weight reaches 1.")] public float blendDistance = 2;
         [Min(0), Tooltip("Seconds; 0 = no ramp.")] public float blendTime;
+        [Tooltip("Freeze the time of day at the held hour while this modifier applies.")]
         public bool holdTime;
+        [Tooltip("Hour of the day the clock is held at, when hold time is on.")]
         [Min(0)] public float heldHour = 12;
+        [Tooltip("Channels to override and the values they take.")]
         public List<DayOverride> overrides = new List<DayOverride>();
 
         static readonly List<AgesDayModifier> s_All = new List<AgesDayModifier>();

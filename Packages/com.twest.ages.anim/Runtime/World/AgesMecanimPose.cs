@@ -8,7 +8,7 @@ namespace Ages.Anim
     /// supplies the pose; AGES modifiers on the same object then change it, after
     /// the animation pass and before LateUpdate.
     /// </summary>
-    [AddComponentMenu("AGES/Animation/Mecanim Pose")]
+    [AddComponentMenu("AGES/Animation Core/Mecanim Pose")]
     [Icon("Packages/com.twest.ages.anim/Editor/Icons/AgesMecanimPose.png")]
     public sealed class AgesMecanimPose : AgesCharacter
     {

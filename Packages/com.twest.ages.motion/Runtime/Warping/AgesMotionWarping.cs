@@ -12,7 +12,7 @@ namespace Ages.Motion
     /// it. Works on AGES Animator and Motion Matcher; on a Mecanim Animator list
     /// the AGES clips that match its states.
     /// </summary>
-    [AddComponentMenu("AGES/Animation/Motion Warping")]
+    [AddComponentMenu("AGES/Motion/Motion Warping")]
     [DisallowMultipleComponent]
     [Icon("Packages/com.twest.ages.motion/Editor/Icons/AgesMotionWarping.png")]
     public sealed unsafe class AgesMotionWarping : MonoBehaviour, IAgesRootMotionModifier

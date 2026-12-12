@@ -13,7 +13,7 @@ namespace Ages.Sky
     {
         [InspectorName("Ground at world origin")] TopAtOrigin = AgesSkyH.AGES_SKY_PLANET_TOP_AT_ORIGIN,
         [InspectorName("Ground at this transform")] TopAtTransform = AgesSkyH.AGES_SKY_PLANET_TOP_AT_POSITION,
-        [InspectorName("Planet centre at this transform")] CentreAtTransform = AgesSkyH.AGES_SKY_PLANET_CENTER_AT_POSITION,
+        [InspectorName("Planet center at this transform")] CentreAtTransform = AgesSkyH.AGES_SKY_PLANET_CENTER_AT_POSITION,
     }
 
     [Flags]
@@ -28,39 +28,51 @@ namespace Ages.Sky
     {
         [Tooltip("Where the planet sits relative to the scene.")]
         public PlanetPlacement placement;
+        [Tooltip("Atmosphere options: render as a holdout, or only in the main view.")]
         public AtmosphereFlags flags;
         [Header("Planet"), AgesUnit("km"), Tooltip("Planet radius at ground level.")]
         public float groundRadiusKm;
         [AgesUnit("km"), Tooltip("Thickness of the atmosphere above the ground.")]
         public float atmosphereHeightKm;
-        [Tooltip("Ground colour that bounces light back into the sky.")]
+        [Tooltip("Ground color that bounces light back into the sky.")]
         public Color groundAlbedo;
         [Header("Rayleigh (air molecules)")]
-        [Tooltip("Colour of molecular scattering; multiplied by the scale.")]
+        [Tooltip("Color of molecular scattering; multiplied by the scale.")]
         public Color rayleighScattering;
         [AgesUnit("1/km")]
+        [Tooltip("Strength of molecular scattering per kilometre; higher gives a denser, bluer sky.")]
         public float rayleighScatteringScalePerKm;
         [AgesUnit("km"), Tooltip("Altitude at which density falls to 1/e.")]
         public float rayleighExponentialDistributionKm;
         [Header("Mie (haze and aerosols)")]
+        [Tooltip("Color of haze scattering; multiplied by the scale below.")]
         public Color mieScattering;
         [AgesUnit("1/km")]
+        [Tooltip("Strength of haze scattering per kilometre; higher gives a hazier sky.")]
         public float mieScatteringScalePerKm;
+        [Tooltip("Color of haze absorption; multiplied by the scale below.")]
         public Color mieAbsorption;
         [AgesUnit("1/km")]
+        [Tooltip("Strength of haze absorption per kilometre; higher darkens the haze.")]
         public float mieAbsorptionScalePerKm;
         [Tooltip("Forward-scattering bias of haze (Henyey-Greenstein g).")]
         public float mieAnisotropy;
         [AgesUnit("km")]
+        [Tooltip("Altitude in kilometres at which haze density falls to 1/e; lower keeps haze closer to the ground.")]
         public float mieExponentialDistributionKm;
         [Header("Absorption (ozone layer)")]
+        [Tooltip("Color the ozone layer absorbs; multiplied by the scale below.")]
         public Color absorption;
         [AgesUnit("1/km")]
+        [Tooltip("Strength of ozone absorption per kilometre.")]
         public float absorptionScalePerKm;
         [AgesUnit("km")]
+        [Tooltip("Altitude in kilometres where the ozone layer is densest.")]
         public float absorptionTipAltitudeKm;
+        [Tooltip("Ozone density at the layer's peak.")]
         public float absorptionTipValue;
         [AgesUnit("km")]
+        [Tooltip("Width in kilometres of the ozone layer.")]
         public float absorptionWidthKm;
         [Header("Art direction")]
         [Tooltip("Multiplies the sky's luminance only.")]
@@ -78,6 +90,7 @@ namespace Ages.Sky
         [Header("Quality")]
         [Tooltip("Energy kept by multiple scattering (1 = physical).")]
         public float multiScatteringFactor;
+        [Tooltip("Multiplier on the number of samples used to trace the atmosphere; higher is smoother but slower.")]
         public float traceSampleCountScale;
     }
 
@@ -97,6 +110,7 @@ namespace Ages.Sky
     [Serializable]
     public sealed class SkyHeightFogSettings
     {
+        [Tooltip("Height fog options: volumetric fog, holdout, main view only, visibility in reflections and sky captures, and light overrides.")]
         public HeightFogFlags flags;
         [Header("First layer")]
         [AgesUnit("1/m"), Tooltip("Fog density at the fog's height (UE-style FogDensity is this × 10).")]
@@ -105,25 +119,31 @@ namespace Ages.Sky
         public float heightFalloffPerM;
         [Header("Second layer")]
         [AgesUnit("1/m")]
+        [Tooltip("Density of the second fog layer per meter.")]
         public float secondDensityPerM;
         [AgesUnit("1/m")]
+        [Tooltip("How fast the second fog layer thins with altitude, per meter.")]
         public float secondHeightFalloffPerM;
         [AgesUnit("m"), Tooltip("Height of the second layer above the first.")]
         public float secondHeightOffsetM;
         [Header("Colour")]
-        [Tooltip("In-scattered colour of the fog.")]
+        [Tooltip("In-scattered color of the fog.")]
         public Color inscatteringLuminance;
         [Tooltip("Largest opacity the fog may reach.")]
         public float maxOpacity;
-        [Tooltip("How much the atmosphere colours the fog.")]
+        [Tooltip("How much the atmosphere colors the fog.")]
         public Color skyAtmosphereAmbientContributionColorScale;
         [Header("Directional in-scattering (toward the sun)")]
+        [Tooltip("Color of fog light scattered toward the sun.")]
         public Color directionalInscatteringLuminance;
+        [Tooltip("How tightly the sun's fog glow focuses toward the sun; higher gives a smaller glow.")]
         public float directionalInscatteringExponent;
         [AgesUnit("m")]
+        [Tooltip("Distance in meters from the camera at which the sun glow starts.")]
         public float directionalInscatteringStartDistanceM;
         [Header("Distances")]
         [AgesUnit("m")]
+        [Tooltip("Distance in meters from the camera at which fog starts.")]
         public float startDistanceM;
         [AgesUnit("m"), Tooltip("0 = no end.")]
         public float endDistanceM;
@@ -131,27 +151,40 @@ namespace Ages.Sky
         public float cutoffDistanceM;
         [Header("Inscattering cubemap")]
         [AgesUnit("°")]
+        [Tooltip("Angle in degrees by which the in-scattering cubemap is rotated.")]
         public float inscatteringTextureAngleDeg;
+        [Tooltip("Color multiplied with the in-scattering cubemap.")]
         public Color inscatteringTextureTint;
         [AgesUnit("m")]
+        [Tooltip("Distance in meters beyond which in-scattering follows the cubemap fully.")]
         public float fullyDirectionalInscatteringDistanceM;
         [AgesUnit("m")]
+        [Tooltip("Distance in meters below which in-scattering ignores the cubemap direction.")]
         public float nonDirectionalInscatteringDistanceM;
         [Header("Sky light")]
+        [Tooltip("How strongly the sky light's color affects the fog.")]
         public float skyLightAffectsFogStrength;
+        [Tooltip("How blurred the sky light reflection is when it colors the fog.")]
         public float skyLightAffectsFogRoughness;
         [Header("Volumetric fog")]
         [Tooltip("Phase g of the volumetric fog: positive scatters toward the viewer looking at the light.")]
         public float volumetricScatteringDistribution;
+        [Tooltip("Color the volumetric fog reflects, its albedo.")]
         public Color volumetricAlbedo;
+        [Tooltip("Light the volumetric fog emits on its own.")]
         public Color volumetricEmissive;
+        [Tooltip("Multiplier on the volumetric fog's density.")]
         public float volumetricExtinctionScale;
         [AgesUnit("m")]
+        [Tooltip("Distance in meters from the camera covered by volumetric fog; farther fog uses the normal height fog.")]
         public float volumetricDistanceM;
         [AgesUnit("m")]
+        [Tooltip("Distance in meters from the camera at which volumetric fog starts.")]
         public float volumetricStartDistanceM;
         [AgesUnit("m")]
+        [Tooltip("Distance in meters over which volumetric fog fades in near the camera.")]
         public float volumetricNearFadeInDistanceM;
+        [Tooltip("Strength of scattering from static lighting inside the volumetric fog.")]
         public float volumetricStaticLightingScatteringIntensity;
     }
 
@@ -178,65 +211,102 @@ namespace Ages.Sky
         [AgesUnit("1/m"), Tooltip("Extinction at full density.")]
         public float densityPerM;
         [AgesUnit("tiles/km")]
+        [Tooltip("How many times the cloud shape noise repeats per kilometre; higher gives smaller cloud shapes.")]
         public float shapeNoiseTilesPerKm;
         [AgesUnit("tiles/km")]
+        [Tooltip("How many times the cloud detail noise repeats per kilometre; higher gives finer detail.")]
         public float detailNoiseTilesPerKm;
+        [Tooltip("How strongly the detail noise erodes the cloud shapes; higher gives more ragged edges.")]
         public float detailErosion;
         [AgesUnit("tiles/km")]
+        [Tooltip("How many times the coverage map repeats per kilometre; higher gives smaller patterns of cover.")]
         public float coverageMapTilesPerKm;
+        [Tooltip("How softly the clouds fade out at their bottom.")]
         public float bottomSoftness;
+        [Tooltip("How softly the clouds fade out at their top.")]
         public float topSoftness;
+        [Tooltip("Bias that widens cloud tops into an anvil shape.")]
         public float anvilBias;
         [AgesUnit("m/s")]
+        [Tooltip("Speed in meters per second at which the cloud noise drifts, which moves the clouds.")]
         public Vector3 windVelocityMPerS;
+        [Tooltip("Color the clouds reflect, their albedo.")]
         public Color albedo;
+        [Tooltip("Light the clouds emit on their own.")]
         public Color emissive;
+        [Tooltip("Main phase anisotropy of cloud scattering, -1 to 1; positive scatters toward the light.")]
         public float phaseG;
+        [Tooltip("Second phase anisotropy of cloud scattering, -1 to 1; usually backward scattering.")]
         public float phaseG2;
+        [Tooltip("Blend between the two phase values; 0 uses the first and 1 uses the second.")]
         public float phaseBlend;
+        [Tooltip("Scale on the scattering of the multiple scattering approximation.")]
         public float msScatteringFactor;
+        [Tooltip("Scale on the extinction of the multiple scattering approximation.")]
         public float msExtinctionFactor;
+        [Tooltip("Scale on the phase function of the multiple scattering approximation.")]
         public float msPhaseFactor;
+        [Tooltip("Random seed for the cloud noise; a different seed gives a different cloud pattern.")]
         public uint seed;
     }
 
     [Serializable]
     public sealed class SkyCloudSettings
     {
+        [Tooltip("Cloud options: per-sample light transmittance, holdout, main view only, and visibility in sky captures.")]
         public CloudFlags flags;
         [Header("Layer")]
         [AgesUnit("km")]
+        [Tooltip("Altitude in kilometres of the bottom of the cloud layer.")]
         public float layerBottomAltitudeKm;
         [AgesUnit("km")]
+        [Tooltip("Thickness in kilometres of the cloud layer.")]
         public float layerHeightKm;
+        [Tooltip("Look of the clouds: coverage, density, noise, color and scattering.")]
         public SkyCloudModelSettings model = new SkyCloudModelSettings();
         [Header("Tracing")]
         [AgesUnit("km")]
+        [Tooltip("Largest distance in kilometres from the camera at which cloud tracing may start.")]
         public float tracingStartMaxDistanceKm;
         [AgesUnit("km")]
+        [Tooltip("Distance in kilometres from the camera at which cloud tracing starts.")]
         public float tracingStartDistanceFromCameraKm;
+        [Tooltip("Whether the maximum tracing distance is measured from where the view ray enters the cloud layer or from the camera.")]
         public CloudMaxDistanceMode tracingMaxDistanceMode;
         [AgesUnit("km")]
+        [Tooltip("Longest distance in kilometres a view ray is traced through the clouds; lower is cheaper.")]
         public float tracingMaxDistanceKm;
         [AgesUnit("km"), Tooltip("Used only without an atmosphere.")]
         public float planetRadiusKm;
+        [Tooltip("Ground color that bounces light back up into the clouds.")]
         public Color groundAlbedo;
+        [Tooltip("How much the sky light is darkened by the bottom of the clouds.")]
         public float skyLightCloudBottomOcclusion;
+        [Tooltip("Multiplier on the number of samples per view ray; higher is smoother but slower.")]
         public float viewSampleCountScale;
+        [Tooltip("Multiplier on the samples per view ray for sky captures and reflections.")]
         public float reflectionViewSampleCountScale;
+        [Tooltip("Multiplier on the samples per view ray for cloud shadows.")]
         public float shadowViewSampleCountScale;
+        [Tooltip("Multiplier on the samples per ray for cloud shadows in reflections.")]
         public float shadowReflectionViewSampleCountScale;
         [AgesUnit("km")]
+        [Tooltip("Distance in kilometres that shadow rays are traced through the clouds.")]
         public float shadowTracingDistanceKm;
+        [Tooltip("Tracing stops once the remaining transmittance falls below this; higher is cheaper but cuts detail.")]
         public float stopTracingTransmittanceThreshold;
         [Header("Aerial perspective on clouds")]
         [AgesUnit("km")]
+        [Tooltip("Distance in kilometres where Rayleigh aerial perspective starts on the clouds.")]
         public float apRayleighStartDistanceKm;
         [AgesUnit("km")]
+        [Tooltip("Distance in kilometres over which Rayleigh aerial perspective fades in on the clouds.")]
         public float apRayleighFadeDistanceKm;
         [AgesUnit("km")]
+        [Tooltip("Distance in kilometres where haze aerial perspective starts on the clouds.")]
         public float apMieStartDistanceKm;
         [AgesUnit("km")]
+        [Tooltip("Distance in kilometres over which haze aerial perspective fades in on the clouds.")]
         public float apMieFadeDistanceKm;
     }
 
@@ -253,23 +323,33 @@ namespace Ages.Sky
     [Serializable]
     public sealed class SkyLightSettings
     {
+        [Tooltip("Sky light options: enabled, cloud shadows, per-pixel transmittance, cloud shadow map and fog in-scattering.")]
         public SkyLightFlags flags;
         [AgesUnit("lx"), Tooltip("Illuminance above the atmosphere. 10 matches the default URP exposure; a physical sun is about 120 000.")]
         public float illuminanceLux;
-        [Tooltip("Colour of the light outside the atmosphere.")]
+        [Tooltip("Color of the light outside the atmosphere.")]
         public Color color;
         [AgesUnit("°"), Tooltip("Half the apparent diameter of the disc (the sun: 0.2679).")]
         public float discHalfApexAngleDeg;
+        [Tooltip("Color multiplier for the visible disc of the light, such as the sun.")]
         public Color discColorScale;
         [Header("Cloud shadows")]
+        [Tooltip("Strength of the shadows the clouds cast; 0 turns them off and 1 is full strength.")]
         public float cloudShadowStrength;
+        [Tooltip("Strength of cloud shadows on the atmosphere.")]
         public float cloudShadowOnAtmosphereStrength;
+        [Tooltip("Strength of cloud shadows on surfaces.")]
         public float cloudShadowOnSurfaceStrength;
         [AgesUnit("km")]
+        [Tooltip("Size in kilometres of the area covered by the cloud shadow map; larger covers more but has less detail.")]
         public float cloudShadowExtentKm;
+        [Tooltip("Scale on the resolution of the cloud shadow map; higher is sharper but slower.")]
         public float cloudShadowMapResolutionScale;
+        [Tooltip("Scale on the number of samples per ray in the cloud shadow map; higher is smoother but slower.")]
         public float cloudShadowRaySampleCountScale;
+        [Tooltip("Bias that keeps surfaces from shadowing themselves with cloud shadows.")]
         public float cloudShadowDepthBias;
+        [Tooltip("Color multiplier for light scattered by the clouds.")]
         public Color cloudScatteredLuminanceScale;
     }
 
@@ -280,13 +360,18 @@ namespace Ages.Sky
         public float radialDensity;
         [Tooltip("Extinction of the height-fog part, relative to the volume.")]
         public float heightDensity;
+        [Tooltip("How fast the height-fog part of the volume thins with height.")]
         public float heightFalloff;
         [Tooltip("Height of the height-fog part's base, in unit-sphere units (-2..2).")]
         public float heightOffset;
+        [Tooltip("Phase anisotropy of the fog, -1 to 1; positive scatters toward the light.")]
         public float phaseG;
+        [Tooltip("Color the fog volume reflects, its albedo.")]
         public Color albedo;
+        [Tooltip("Light the fog volume emits on its own.")]
         public Color emissive;
         [AgesUnit("m")]
+        [Tooltip("Distance in meters from the camera at which the fog volume starts.")]
         public float startDistanceM;
         [Tooltip("Higher draws later (-127..127).")]
         public int sortPriority;

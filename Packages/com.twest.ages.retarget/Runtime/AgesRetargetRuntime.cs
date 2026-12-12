@@ -10,7 +10,7 @@ namespace Ages.Retarget
     /// source is any AGES character in the same world (AGES Animator, Mecanim
     /// Pose); this object's transforms are the target rig's skeleton.
     /// </summary>
-    [AddComponentMenu("AGES/Animation/Retarget")]
+    [AddComponentMenu("AGES/Retargeting and IK/Retarget")]
     [Icon("Packages/com.twest.ages.retarget/Editor/Icons/AgesRetargetRuntime.png")]
     public sealed unsafe class AgesRetargetRuntime : AgesCharacter
     {

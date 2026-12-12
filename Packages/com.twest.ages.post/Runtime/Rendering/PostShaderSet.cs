@@ -8,7 +8,9 @@ namespace Ages.Post.Rendering
     [Serializable]
     public sealed class PostShaderSet
     {
+        [Tooltip("Compute shader that calculates auto exposure.")]
         public ComputeShader exposure;
+        [Tooltip("Shader that draws lens flares.")]
         public Shader lensFlares;
 
         public bool IsComplete => exposure != null;

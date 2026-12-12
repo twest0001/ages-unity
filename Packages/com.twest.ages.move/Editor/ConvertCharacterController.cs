@@ -26,7 +26,7 @@ namespace Ages.Move.EditorTools
         [MenuItem(ToolMenu, true)]
         static bool CanConvert() => Selection.activeGameObject != null && Selection.activeGameObject.GetComponent<CharacterController>() != null;
 
-        [MenuItem("CONTEXT/CharacterController/Convert to AGES Character Motor")]
+        [MenuItem("CONTEXT/CharacterController/AGES/Convert To Character Motor")]
         static void ConvertContext(MenuCommand command)
         {
             using (AgesUndo.Group("Convert CharacterController"))

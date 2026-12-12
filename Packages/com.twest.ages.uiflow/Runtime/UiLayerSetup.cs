@@ -14,17 +14,21 @@ namespace Ages.UiFlow
     [Serializable]
     public class UiLayer
     {
+        [Tooltip("Name of the layer, used to push screens onto it.")]
         public string name;
         [Tooltip("Higher is in front.")]
         public int z;
+        [Tooltip("How the layer holds screens: a stack shows the newest, a queue shows them one after another.")]
         public UiLayerKind kind;
         [Tooltip("Seconds; pointer input to the layer is blocked meanwhile."), Min(0)]
         public float transitionDuration;
     }
 
     [CreateAssetMenu(menuName = "AGES/UI Flow/Layer Setup", fileName = "UiLayers")]
+    [UnityEngine.Icon("Packages/com.twest.ages.uiflow/Editor/Icons/AgesUiflowAsset.png")]
     public class UiLayerSetup : ScriptableObject
     {
+        [Tooltip("Layers screens can be pushed onto, ordered by their z value.")]
         public List<UiLayer> layers = Default();
 
         public static List<UiLayer> Default() => new List<UiLayer>

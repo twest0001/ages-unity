@@ -256,10 +256,10 @@ namespace Ages.Audiograph.EditorTools
 
     internal static class AudioGraphMenus
     {
-        [MenuItem("GameObject/AGES/Audio Graph Source", false, 10)]
+        [MenuItem("GameObject/AGES/Audio Graph/Audio Graph Source", false, 10)]
         static void Source(MenuCommand command) => Create<AgesAudioGraphSource>(command, "Audio Graph Source");
 
-        [MenuItem("GameObject/AGES/Audio Graph Bus", false, 11)]
+        [MenuItem("GameObject/AGES/Audio Graph/Audio Graph Bus", false, 11)]
         static void Bus(MenuCommand command) => Create<AgesAudioGraphBus>(command, "Audio Graph Bus");
 
         static void Create<T>(MenuCommand command, string name) where T : Component

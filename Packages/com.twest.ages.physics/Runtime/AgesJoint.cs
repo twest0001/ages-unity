@@ -25,6 +25,7 @@ namespace Ages.Physics
     [Icon("Packages/com.twest.ages.physics/Editor/Icons/Joint.png")]
     public sealed class AgesJoint : MonoBehaviour
     {
+        [Tooltip("Joint type: fixed, hinge, ball, slider, cone twist, or custom; it sets the motion defaults.")]
         public AgesJointPreset preset = AgesJointPreset.Hinge;
         [Tooltip("The other body. None: joined to the world.")] public AgesBody connectedBody;
         [Tooltip("Joint position in this object's space.")] public Vector3 anchor;
@@ -34,26 +35,32 @@ namespace Ages.Physics
         [Tooltip("Joint position in the connected body's space (world space with no body).")] public Vector3 connectedAnchor;
 
         [Tooltip("Hinge and slider: stop at the limits.")] public bool useLimits;
+        [Tooltip("Whether motion along each axis is locked, limited, or free.")]
         public AgesJointMotion xMotion = AgesJointMotion.Locked, yMotion = AgesJointMotion.Locked, zMotion = AgesJointMotion.Locked;
+        [Tooltip("Whether twist and each swing rotation is locked, limited, or free.")]
         public AgesJointMotion twistMotion = AgesJointMotion.Free, swing1Motion = AgesJointMotion.Free, swing2Motion = AgesJointMotion.Free;
         [Min(0), Tooltip("m")] public float linearLimit = 0.5f;
         [Range(0, 180), Tooltip("Degrees either side of the rest angle.")] public float twistLimit = 45f;
         [Range(0, 180), Tooltip("Degrees, about frame Z.")] public float swing1Limit = 45f;
         [Range(0, 180), Tooltip("Degrees, about frame Y.")] public float swing2Limit = 45f;
-        [Tooltip("Twist angle, relative to the starting pose, that the twist limits are centred on (degrees).")]
+        [Tooltip("Twist angle, relative to the starting pose, that the twist limits are centered on (degrees).")]
         public float twistCenter;
+        [Tooltip("Let limits give under load like a spring instead of stopping hard.")]
         public bool softLimits;
         [Min(0)] public float limitStiffness = 100f;
         [Min(0)] public float limitDamping = 10f;
         [Range(0, 1)] public float limitBounce;
 
         [Tooltip("Spring and damper pulling along the frame axes towards Target Position.")] public bool linearDrive;
+        [Tooltip("Position the linear drive pulls toward, in meters along the frame axes.")]
         public Vector3 targetPosition;
+        [Tooltip("Velocity the linear drive aims for, in meters per second along the frame axes.")]
         public Vector3 targetVelocity;
         [Min(0)] public float linearSpring = 100f;
         [Min(0)] public float linearDamper = 10f;
         [Min(0), Tooltip("0 = unlimited.")] public float linearMaxForce;
 
+        [Tooltip("Rotation drive mode: none, slerp toward the target, or separate twist and swing.")]
         public AgesAngularDrive angularDrive = AgesAngularDrive.None;
         [Tooltip("Target rotation of the child frame relative to the parent frame, degrees.")] public Vector3 targetRotation;
         [Tooltip("rad/s about the frame axes (X = twist: a hinge motor).")] public Vector3 targetAngularVelocity;
@@ -67,6 +74,7 @@ namespace Ages.Physics
         [Tooltip("Snap drifted joints back each step.")] public bool projection = true;
         [Tooltip("The two bodies collide with each other.")] public bool enableCollision;
 
+        [Tooltip("Raised when the joint breaks.")]
         public UnityEvent onBroken = new UnityEvent();
         /// <summary>Raised when the joint breaks; it stays in place, disabled.</summary>
         public event Action<AgesJoint> broken;

@@ -11,8 +11,8 @@ follows them as far as the painted max distance allows.
 1. Select a `SkinnedMeshRenderer` and open **Window > AGES > Cloth > Create Cloth Asset**.
 2. Pick how vertices are pinned (top band, vertex colour, uniform or none) and a settings preset, then **Create and cook**.
    The component is added to the renderer.
-3. Add collision: right-click the body's `SkinnedMeshRenderer` > **Cloth: Fit Capsule Shapes To Bones**, or right-click a
-   transform > **Cloth: Shapes From PhysX Colliders**.
+3. Add collision: right-click the body's `SkinnedMeshRenderer` > **AGES > Fit Cloth Capsule Shapes To Bones**, or right-click a
+   transform > **AGES > Cloth Shapes From PhysX Colliders**.
 4. Press Play, or try it without play mode with **Window > AGES > Cloth > Preview**.
 
 ## Components
@@ -55,7 +55,7 @@ A convex mesh collider needs a readable mesh.
 
 ## Coming from Unity Cloth
 
-Right-click the `Cloth` component > **AGES: Convert To AgesCloth**. Max distance, collision-sphere distance, colliders,
+Right-click the `Cloth` component > **AGES > Convert To AGES Cloth**. Max distance, collision-sphere distance, colliders,
 stretching and bending stiffness, damping, friction, gravity and self-collision are carried over. The two solvers differ,
 so treat stiffness values as a starting point. The Unity component is disabled, not removed.
 

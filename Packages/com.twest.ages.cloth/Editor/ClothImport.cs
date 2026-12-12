@@ -131,8 +131,8 @@ namespace Ages.Cloth.EditorTools
         {
             if (!asset) throw new ArgumentException("pick a cloth asset");
             var colors = asset.render.colors;
-            if (colors.Length == 0) throw new InvalidOperationException("the mesh has no vertex colours");
-            Undo.RecordObject(asset, "Import vertex colours");
+            if (colors.Length == 0) throw new InvalidOperationException("the mesh has no vertex colors");
+            Undo.RecordObject(asset, "Import vertex colors");
             foreach (var lod in asset.lods)
             {
                 var values = lod.GetOrAddMap(target, 0).values;
@@ -161,7 +161,7 @@ namespace Ages.Cloth.EditorTools
             return best;
         }
 
-        [MenuItem("CONTEXT/Cloth/AGES: Convert To AgesCloth")]
+        [MenuItem("CONTEXT/Cloth/AGES/Convert To AGES Cloth")]
         static void Convert(MenuCommand command)
         {
             var source = (UnityEngine.Cloth)command.context;
@@ -191,7 +191,7 @@ namespace Ages.Cloth.EditorTools
             }
         }
 
-        [MenuItem("CONTEXT/AgesClothAsset/Max Distance From Vertex Colour (R)")]
+        [MenuItem("CONTEXT/AgesClothAsset/AGES/Max Distance From Vertex Color (R)")]
         static void ColorsMenu(MenuCommand command)
         {
             var asset = (AgesClothAsset)command.context;

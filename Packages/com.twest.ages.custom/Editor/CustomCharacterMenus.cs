@@ -6,7 +6,7 @@ namespace Ages.Custom.EditorTools
 {
     static class CustomCharacterMenus
     {
-        [MenuItem("GameObject/AGES/Characters/Custom Character", false, 10)]
+        [MenuItem("GameObject/AGES/Custom Characters/Custom Character", false, 10)]
         static void Create(MenuCommand command)
         {
             var go = new GameObject("Custom Character");

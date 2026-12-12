@@ -19,24 +19,33 @@ namespace Ages.Envq
         [Serializable]
         public struct Parameter
         {
+            [Tooltip("Run parameter name that the query reads.")]
             public string name;
+            [Tooltip("Value the query reads for this parameter.")]
             public float value;
         }
 
         [Serializable]
         public struct Context
         {
+            [Tooltip("Named context asset this entry supplies values for.")]
             public AgesQueryContext context;
+            [Tooltip("Transforms that make up the context's locations.")]
             public Transform[] values;
         }
 
+        [Tooltip("Query asset to run from this object.")]
         public AgesEnvQuery query;
+        [Tooltip("Whether the run returns the single best item, a random pick from the best, or every matching item.")]
         public EnvqRunMode mode = EnvqRunMode.SingleBest;
+        [Tooltip("Values for the run parameters that the query uses.")]
         public List<Parameter> parameters = new List<Parameter>();
         [Tooltip("Values for named contexts. Others come from the context's own provider.")]
         public List<Context> contexts = new List<Context>();
         [Tooltip("Run again whenever something in the scene changes.")] public bool live = true;
+        [Tooltip("Show each item's score as text in the Scene view.")]
         public bool drawLabels = true;
+        [Tooltip("Size in meters of the item markers in the Scene view.")]
         [Min(0.02f)] public float itemRadius = 0.15f;
 
         /// <summary>What the last run did.</summary>

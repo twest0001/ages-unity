@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Ages.Ability
 {
     /// <summary>Sets parameters on the target actor's Animator.</summary>
-    [AddComponentMenu("AGES/Abilities/Cues/Animator Trigger Cue")]
+    [AddComponentMenu("AGES/Ability/Cues/Animator Trigger Cue")]
     [Icon("Packages/com.twest.ages.ability/Editor/Icons/Cue.png")]
     public sealed class AnimatorTriggerCue : CueHandler
     {

@@ -17,6 +17,7 @@ namespace Ages.Gi
 {
     [DisallowMultipleRendererFeature("AGES Global Illumination")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.gi/Editor/Icons/AgesGiAsset.png")]
     public sealed class AgesGIRendererFeature : ScriptableRendererFeature
     {
         public AgesGiRenderSettings settings = new AgesGiRenderSettings();
@@ -305,7 +306,7 @@ namespace Ages.Gi
                 var resources = frame.Get<UniversalResourceData>();
                 if (resources.isActiveTargetBackBuffer) return; // the back buffer cannot be sampled
                 var history = rg.ImportTexture(Source.State.Resources.HistoryColorHandle);
-                rg.AddBlitPass(resources.activeColorTexture, history, Vector2.one, Vector2.zero, passName: "AGES GI History Colour");
+                rg.AddBlitPass(resources.activeColorTexture, history, Vector2.one, Vector2.zero, passName: "AGES GI History Color");
             }
         }
 

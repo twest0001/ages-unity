@@ -7,7 +7,7 @@ namespace Ages.Shadows
     /// Optional per-renderer overrides read by the caster backends. Without it a
     /// renderer is drawn when it moves (Auto).
     /// </summary>
-    [AddComponentMenu("AGES/Shadows/Shadow Caster")]
+    [AddComponentMenu("AGES/Virtual Shadow Maps/Shadow Caster")]
     [DisallowMultipleComponent]
     [Icon("Packages/com.twest.ages.shadows/Editor/Icons/AgesShadowCaster.png")]
     [HelpURL("https://github.com/twest0001/ages-unity/blob/main/docs/systems/vsm/EDITOR.md")]

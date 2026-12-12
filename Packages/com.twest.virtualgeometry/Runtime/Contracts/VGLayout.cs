@@ -21,7 +21,9 @@ namespace VirtualGeometry
     {
         public Vector3 boundsCenter;    // mesh-local AABB centre (culling)
         public uint vertexOffset;       // first vertex in the vertex buffer. In VGMeshAsset: mesh-relative. On GPU: absolute (VGScene rebases).
+        [Tooltip("mesh-local AABB half size")]
         public Vector3 boundsExtents;   // mesh-local AABB half size
+        [Tooltip("first triangle in the triangle buffer. Mesh-relative in asset, absolute on GPU.")]
         public uint triangleOffset;     // first triangle in the triangle buffer. Mesh-relative in asset, absolute on GPU.
         public Vector4 lodSphere;       // xyz centre, w radius: bounds of the simplification step that PRODUCED this cluster (leaf: own bounds)
         public Vector4 parentLodSphere; // bounds of the simplification step that CONSUMED this cluster (root: == lodSphere)
@@ -81,17 +83,23 @@ namespace VirtualGeometry
     [Serializable, StructLayout(LayoutKind.Sequential)]
     public struct VGInstance
     {
+        [Tooltip("rows of the 3x4 affine matrix")]
         public Vector4 localToWorld0; // rows of the 3x4 affine matrix
         public Vector4 localToWorld1;
         public Vector4 localToWorld2;
+        [Tooltip("rows of the inverse 3x4 affine matrix")]
         public Vector4 worldToLocal0; // rows of the inverse 3x4 affine matrix
         public Vector4 worldToLocal1;
         public Vector4 worldToLocal2;
+        [Tooltip("mesh-local AABB of the whole mesh")]
         public Vector3 localBoundsCenter;  // mesh-local AABB of the whole mesh
+        [Tooltip("absolute index of the mesh's first cluster in _VGClusters")]
         public uint firstCluster;          // absolute index of the mesh's first cluster in _VGClusters
         public Vector3 localBoundsExtents;
+        [Tooltip("all clusters of the mesh, every LOD level")]
         public uint clusterCount;          // all clusters of the mesh, every LOD level
         public float maxScale;             // max axis scale of localToWorld (scales errors and sphere radii)
+        [Tooltip("index into _VGMaterials; material = materialBase + cluster.materialSlot")]
         public uint materialBase;          // index into _VGMaterials; material = materialBase + cluster.materialSlot
         public uint meshIndex;             // VGScene mesh index (debug)
         public uint flags;                 // reserved (0)
@@ -105,14 +113,17 @@ namespace VirtualGeometry
     [Serializable, StructLayout(LayoutKind.Sequential)]
     public struct VGMaterial
     {
+        [Tooltip("linear RGBA; alpha multiplies the base map alpha for the alpha test")]
         public Vector4 baseColor;      // linear RGBA; alpha multiplies the base map alpha for the alpha test
         public float metallic;         // used when there is no mask map (with one: mask R, as URP Lit with a metallic map)
+        [Tooltip("multiplies mask A when there is a mask map")]
         public float smoothness;       // multiplies mask A when there is a mask map
         public uint baseMapSlice;      // slice in VGGpuRaster.BaseMaps (sRGB albedo, alpha = coverage), InvalidIndex = none
         public uint flags;             // VGConstants.MaterialTwoSided | MaterialAlphaClip, bits [15:8] alpha cutoff; other bits reserved (0)
         public Vector4 uvScaleOffset;  // xy scale, zw offset applied to UV0 for every map (URP _BaseMap_ST); scale (0,0) is read as (1,1)
         public uint normalMapSlice;    // slice in VGGpuRaster.NormalMaps (tangent space, Unity normal-map encoding), InvalidIndex = none
         public uint maskMapSlice;      // slice in VGGpuRaster.MaskMaps (linear: R metallic, G occlusion, A smoothness), InvalidIndex = none
+        [Tooltip("URP _BumpScale")]
         public float normalScale;      // URP _BumpScale
         public float occlusionStrength;// URP _OcclusionStrength (mask G)
         public uint reserved0;
@@ -189,7 +200,9 @@ namespace VirtualGeometry
     [Serializable, StructLayout(LayoutKind.Sequential)]
     public struct VGVisibleCluster
     {
+        [Tooltip("index into _VGInstances")]
         public uint instanceIndex; // index into _VGInstances
+        [Tooltip("absolute index into _VGClusters")]
         public uint clusterIndex;  // absolute index into _VGClusters
     }
 
@@ -199,6 +212,7 @@ namespace VirtualGeometry
     {
         /// <summary>Mesh-local: largest |sphere centre - bounds centre| + radius over every cluster's lod and parent
         /// sphere. Every LOD-rule sphere of an instance lies within lodReach * maxScale of its bounds centre.</summary>
+        [Tooltip("Mesh-local: largest |sphere center - bounds center| + radius over every cluster's lod and parent sphere. Every LOD-rule sphere of an instance lies within lodReach * maxScale of its bounds center.")]
         public float lodReach;
         public uint flags;      // VGMeshInfo.SortedByParentError: clusters ascend by parentLodError (lets the culler skip a prefix)
         public uint reserved0;

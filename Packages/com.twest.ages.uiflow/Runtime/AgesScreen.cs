@@ -7,13 +7,20 @@ namespace Ages.UiFlow
     /// <summary>A screen authored in the scene.</summary>
     [DefaultExecutionOrder(-400)]
     [AddComponentMenu("AGES/UI Flow/Screen")]
+    [UnityEngine.Icon("Packages/com.twest.ages.uiflow/Editor/Icons/AgesUiflowComponent.png")]
     public class AgesScreen : MonoBehaviour
     {
+        [Tooltip("UI flow player that owns the layers and input for this screen.")]
         public AgesUiFlowPlayer player;
+        [Tooltip("Screen asset that defines how this screen behaves.")]
         public UiScreenAsset screen;
+        [Tooltip("Name of the layer the screen is pushed onto when it opens.")]
         public string layer = "Menu";
+        [Tooltip("Open the screen as soon as the scene starts.")]
         public bool openOnStart;
+        [Tooltip("Raised when the screen becomes the active one.")]
         public UnityEvent onActivated = new UnityEvent();
+        [Tooltip("Raised when the screen stops being the active one.")]
         public UnityEvent onDeactivated = new UnityEvent();
         [Tooltip("Raised when the asset says the screen handles back itself.")]
         public UnityEvent onBackRequested = new UnityEvent();

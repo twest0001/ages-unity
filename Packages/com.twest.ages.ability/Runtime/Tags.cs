@@ -22,6 +22,7 @@ namespace Ages.Ability
     [Serializable]
     public struct Tag : IEquatable<Tag>
     {
+        [Tooltip("Full dotted name of the gameplay tag, such as Status.Burning.")]
         public string name;
         public Tag(string name) => this.name = name;
         public uint Id => AgesTagId.Of(name);
@@ -37,6 +38,7 @@ namespace Ages.Ability
     [Serializable]
     public sealed class TagContainer
     {
+        [Tooltip("Gameplay tags in this container.")]
         public List<string> tags = new List<string>();
 
         public TagContainer() { }

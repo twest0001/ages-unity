@@ -5,7 +5,7 @@
 
 ## Quick start
 
-1. `Window > AGES > Face Rig > Create Sample` makes a generated head with a small rig.
+1. `Tools > AGES > Face Rig > Create Sample Scene` makes a generated head with a small rig.
 2. Open `Window > AGES > Face Rig > Control Board`, pick the face, turn on **Preview**, move the sliders.
 3. In Play mode the face is evaluated every frame after animation.
 

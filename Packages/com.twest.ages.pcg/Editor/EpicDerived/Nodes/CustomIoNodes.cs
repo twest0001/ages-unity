@@ -145,8 +145,8 @@ namespace Ages.Pcg.Editor
         partial void DefineCustomSettings(IOptionDefinitionContext context)
         {
             context.AddOption<string>("points").WithDisplayName("Points").WithDefaultValue("0 0 0")
-                   .WithTooltip("One point per line: x y z, in metres.").AsTextArea(2, 10).Delayed().Build();
-            Option(context, "point_extents", "Point extents", new Vector3(0.5f, 0.5f, 0.5f), false, "Half size of each point's bounds, metres.");
+                   .WithTooltip("One point per line: x y z, in meters.").AsTextArea(2, 10).Delayed().Build();
+            Option(context, "point_extents", "Point extents", new Vector3(0.5f, 0.5f, 0.5f), false, "Half size of each point's bounds, meters.");
         }
 
         partial void WriteCustom(GraphCook cook, ref AgesPcgCreatePointsSettings s)

@@ -12,8 +12,10 @@ namespace Ages.ManyLight
     [ExecuteAlways]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     [AddComponentMenu("AGES/Many Lights/Light Source")]
+    [UnityEngine.Icon("Packages/com.twest.ages.manylight/Editor/Icons/AgesManylightComponent.png")]
     public sealed class AgesManyLightSource : MonoBehaviour
     {
+        [Tooltip("Kind of light: point, spot, or rectangle.")]
         public AgesManyLightType type = AgesManyLightType.Point;
         [ColorUsage(false)] public Color color = Color.white;
         [Min(0f), Tooltip("Candela")] public float intensity = 10f;
@@ -22,7 +24,9 @@ namespace Ages.ManyLight
         [Range(1f, 89f), Tooltip("Half angle, degrees")] public float outerAngle = 30f;
         [Min(0f)] public float sourceRadius = 0.05f;
         [Min(0f)] public float sourceLength;
+        [Tooltip("Width (x) and height (y) of the rectangle light in meters.")]
         public Vector2 rectSize = new Vector2(1f, 1f);
+        [Tooltip("Whether this light casts shadows.")]
         public bool castShadows = true;
 
         public static readonly List<AgesManyLightSource> All = new List<AgesManyLightSource>();

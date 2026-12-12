@@ -18,7 +18,7 @@ namespace Ages.Ability.EditorTools
         protected override string SystemPackage => "com.twest.ages.ability";
         protected override string DocsUrl => AbilityDocs.Formulas;
 
-        [MenuItem("Window/AGES/Abilities/Formula Editor", priority = 30)]
+        [MenuItem("Window/AGES/Ability/Formula Editor", priority = 30)]
         [AgesTool("com.twest.ages.ability", "Formula Editor", Description = "Write and try magnitude and execution formulas.", Order = 30)]
         public static void Open() => Open(Selection.activeObject as CalcFormula);
 

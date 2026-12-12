@@ -48,7 +48,7 @@ namespace Ages.EditorKit
         double _t;
         int _frame;
 
-        [MenuItem("Window/AGES/Developer/Controls Gallery", false, 1000)]
+        [MenuItem("Window/AGES/Editor Kit/Controls Gallery", false, 1000)]
         [AgesTool(AgesStyles.PackageName, "Controls Gallery", Description = "Every shared AGES control, live", Order = 10)]
         public static ControlsGalleryWindow Open()
         {

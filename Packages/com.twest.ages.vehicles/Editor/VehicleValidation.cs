@@ -57,7 +57,7 @@ namespace Ages.Vehicles.EditorTools
                         .WithFix($"Spring to {wanted:F0} N/m", () => AgesUndo.Modify(setup, "Stiffen Spring", () => { setup.springRate = Mathf.Ceil(wanted / 100) * 100; setup.NotifyEdited(); })));
                 }
                 if (w.SprungMass < 0)
-                    issues.Add(AgesIssue.Warning($"{w.Component.name} would need a negative load: the centre of mass is outside the wheels.", vehicle));
+                    issues.Add(AgesIssue.Warning($"{w.Component.name} would need a negative load: the center of mass is outside the wheels.", vehicle));
             }
             foreach (var w in model.Wheels.Where(w => w.Setup != null).Select(w => w.Setup).Distinct())
                 issues.AddRange(WheelSetup(w));
@@ -72,15 +72,15 @@ namespace Ages.Vehicles.EditorTools
             float top = model.Wheels.Max(w => w.Position.y + (w.Setup != null ? w.Setup.radius : 0));
             float height = model.CentreOfMass.y - centre;
             if (model.CentreOfMass.y <= centre) return;
-            void Lower() => AgesUndo.Modify(vehicle, "Lower Centre of Mass", () =>
+            void Lower() => AgesUndo.Modify(vehicle, "Lower Center of Mass", () =>
             {
                 vehicle.centreOfMass = new Vector3(model.CentreOfMass.x, centre, model.CentreOfMass.z);
                 vehicle.overrideCentreOfMass = true;
             });
-            string text = $"The centre of mass is {height * 100:F0} cm above the wheel centres";
+            string text = $"The center of mass is {height * 100:F0} cm above the wheel centers";
             issues.Add((model.CentreOfMass.y > top
                 ? AgesIssue.Warning(text + " and above the wheels: expect roll-overs.", vehicle)
-                : AgesIssue.Info(text + "; lower it if the vehicle rolls too easily.", vehicle)).WithFix("Lower to wheel centres", Lower));
+                : AgesIssue.Info(text + "; lower it if the vehicle rolls too easily.", vehicle)).WithFix("Lower to wheel centers", Lower));
         }
 
         static void Axles(VehicleModel model, List<AgesIssue> issues)
@@ -106,7 +106,7 @@ namespace Ages.Vehicles.EditorTools
             if (w.mass <= 0) yield return AgesIssue.Error($"{w.name}: mass must be above zero.", w);
             if (w.maxDrop > w.radius && w.radius > 0)
                 yield return AgesIssue.Warning($"{w.name}: the suspension drops {w.maxDrop * 100:F0} cm, more than the " +
-                                               $"{w.radius * 100:F0} cm wheel radius. Are the units metres?", w);
+                                               $"{w.radius * 100:F0} cm wheel radius. Are the units meters?", w);
         }
 
         public static IEnumerable<AgesIssue> Engine(EngineSetupAsset e)

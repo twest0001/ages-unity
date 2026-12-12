@@ -12,16 +12,13 @@ namespace Ages.EditorTools
     {
         Label _status;
 
-        [MenuItem("Tools/AGES/About")]
+        [MenuItem("Window/AGES/About")]
         public static AboutWindow Open()
         {
             var w = GetWindow<AboutWindow>("About AGES");
             w.minSize = new Vector2(520, 480);
             return w;
         }
-
-        [MenuItem("Window/AGES/About")]
-        static void OpenFromWindowMenu() => Open();
 
         static string Royalties =>
             "Royalties (EULA sections 21-22): a product you build with these packages is a Royalty Product. Epic is owed 5% of its " +

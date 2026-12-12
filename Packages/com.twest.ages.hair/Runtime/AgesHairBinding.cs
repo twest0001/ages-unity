@@ -6,9 +6,12 @@ namespace Ages.Hair
 {
     /// <summary>Attaches the roots of a groom to a mesh. Rebuild it when either changes.</summary>
     [CreateAssetMenu(menuName = "AGES/Hair/Binding", fileName = "HairBinding")]
+    [UnityEngine.Icon("Packages/com.twest.ages.hair/Editor/Icons/AgesHairAsset.png")]
     public sealed class AgesHairBinding : ScriptableObject
     {
+        [Tooltip("Groom whose strand roots are attached to the mesh.")]
         public AgesHairGroom groom;
+        [Tooltip("Mesh surface the roots are attached to; it needs Read/Write enabled.")]
         public Mesh mesh;
         [Tooltip("A root farther than this from the surface fails the cook. 0: no limit.")]
         [Min(0f)] public float maxDistance;

@@ -7,15 +7,17 @@ namespace Ages.Wind
     /// <summary>A directional (transform forward) or point wind source added to the global wind.</summary>
     [ExecuteAlways, AddComponentMenu("AGES/Wind/Wind Source")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // OnEnable and OnDisable keep it current
+    [UnityEngine.Icon("Packages/com.twest.ages.wind/Editor/Icons/AgesWindComponent.png")]
     public class WindSource : MonoBehaviour
     {
         public enum SourceType { Directional, Point }
 
         internal static readonly List<WindSource> Active = new List<WindSource>();
 
+        [Tooltip("Whether the wind blows in one direction everywhere or outward from a point.")]
         public SourceType type = SourceType.Point;
         [Min(0)] public float strength = 1f;
-        [Tooltip("Metres per second.")]
+        [Tooltip("Meters per second.")]
         [Min(0)] public float speed = 5f;
         [Min(0)] public float minGust = 0.1f;
         [Min(0)] public float maxGust = 0.2f;

@@ -72,6 +72,7 @@ namespace Ages.Geometry
         [Range(1, 100)] public int passes = 20;
         [Tooltip("How strongly vertices are relaxed each pass.")]
         [Range(0, 1)] public float smoothing = 0.1f;
+        [Tooltip("How vertices are relaxed: uniform, cotangent, or mean value weights.")]
         public RemeshSmoothing smoothType = RemeshSmoothing.Uniform;
         [Tooltip("Keep vertices on the input surface.")]
         public bool reproject = true;
@@ -96,9 +97,11 @@ namespace Ages.Geometry
     [Serializable]
     public sealed class NormalsStep : GeometryStep
     {
+        [Tooltip("How normals are rebuilt: keep, per vertex, per triangle, split by angle, or split by group.")]
         public NormalsMode mode = NormalsMode.SplitByAngle;
         [Tooltip("Edges sharper than this stay hard (Split By Angle).")]
         [AgesUnit("°"), Range(0, 180)] public float splitAngle = 60;
+        [Tooltip("Flip the direction of the normals.")]
         public bool invert;
 
         public override string Title => "Normals";
@@ -114,6 +117,7 @@ namespace Ages.Geometry
     [Serializable]
     public sealed class TangentsStep : GeometryStep
     {
+        [Tooltip("How tangents are calculated: MikkTSpace, averaged, or per triangle.")]
         public TangentMethod method = TangentMethod.MikkTSpace;
         [Tooltip("UV channel the tangents follow.")]
         [Range(0, 7)] public int uvChannel;
@@ -132,6 +136,7 @@ namespace Ages.Geometry
     [Serializable]
     public sealed class UnwrapStep : GeometryStep
     {
+        [Tooltip("How the mesh is unwrapped to UVs: atlas, patches, conformal, spectral, or box.")]
         public UnwrapMethod method = UnwrapMethod.Atlas;
         [Tooltip("Channel to write. Unity bakes lightmaps from channel 1.")]
         [Range(0, 7)] public int uvChannel = 1;
@@ -179,6 +184,7 @@ namespace Ages.Geometry
     [Serializable]
     public sealed class FillHolesStep : GeometryStep
     {
+        [Tooltip("How holes are filled: minimal area, fan, ear clip, planar, or smooth.")]
         public FillMethod method = FillMethod.MinimalArea;
         [Tooltip("Leave holes with more edges than this open. 0 = fill all.")]
         [Min(0)] public int maxHoleEdges;
@@ -248,6 +254,7 @@ namespace Ages.Geometry
     [Serializable]
     public sealed class OffsetStep : GeometryStep
     {
+        [Tooltip("How the surface is offset: dilate, contract, close, or open.")]
         public OffsetKind kind = OffsetKind.Dilate;
         [AgesUnit("m"), Min(1e-5f)] public float distance = 0.05f;
         [Tooltip("Voxel size. 0 = distance / 4.")]

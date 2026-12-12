@@ -12,12 +12,14 @@ namespace Ages.Ability.Netcode
     /// </summary>
     [RequireComponent(typeof(NetworkManager))]
     [DisallowMultipleComponent]
-    [AddComponentMenu("AGES/Abilities/Ability Net Driver")]
+    [AddComponentMenu("AGES/Ability/Ability Net Driver")]
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+    [UnityEngine.Icon("Packages/com.twest.ages.ability.netcode/Editor/Icons/AgesAbilityNetcodeComponent.png")]
     public sealed class AbilityNetDriver : MonoBehaviour
     {
         [Tooltip("Content registered on every peer; it must be the same everywhere.")]
         public AbilityDatabase database;
+        [Tooltip("Settings used when this driver creates its ability world, such as seed, network mode and auto-stepping.")]
         public AbilityWorldSettings settings = AbilityWorldSettings.Default;
 
         static readonly List<AbilityNetDriver> s_Drivers = new List<AbilityNetDriver>();

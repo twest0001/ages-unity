@@ -76,7 +76,9 @@ namespace Ages.Move
         [Serializable]
         class Entry
         {
+            [Tooltip("Identifier of the saved movement asset.")]
             public ulong id;
+            [Tooltip("Saved movement asset data stored as base64 text.")]
             public string blob; // base64
         }
 

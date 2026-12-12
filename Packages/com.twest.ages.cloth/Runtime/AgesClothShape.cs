@@ -15,7 +15,9 @@ namespace Ages.Cloth
     [HelpURL("Packages/com.twest.ages.cloth/Documentation~/index.md")]
     public sealed class AgesClothShape : MonoBehaviour
     {
+        [Tooltip("Kind of collision shape: sphere, capsule, box or convex mesh.")]
         public ClothShapeType type = ClothShapeType.Capsule;
+        [Tooltip("Shape center in meters, in the transform's local space.")]
         [AgesUnit("m")] public Vector3 center;
         [Tooltip("Rotation of the shape in the transform's frame, degrees.")]
         public Vector3 rotation;
@@ -23,7 +25,7 @@ namespace Ages.Cloth
         public float radius = 0.08f;
         [Min(0.001f), AgesUnit("m"), Tooltip("Tapered capsule: radius at the end.")]
         public float endRadius = 0.05f;
-        [Min(0), AgesUnit("m"), Tooltip("Capsules: distance between the two end centres, along the shape's Y axis.")]
+        [Min(0), AgesUnit("m"), Tooltip("Capsules: distance between the two end centers, along the shape's Y axis.")]
         public float length = 0.3f;
         [AgesUnit("m"), Tooltip("Box half size.")]
         public Vector3 halfExtents = new Vector3(0.1f, 0.1f, 0.1f);

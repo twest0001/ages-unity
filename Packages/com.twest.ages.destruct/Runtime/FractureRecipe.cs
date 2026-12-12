@@ -21,21 +21,34 @@ namespace Ages.Destruct
     [Serializable]
     public sealed class FractureStep
     {
+        [Tooltip("What the step does: fracture pieces, group them into clusters, delete nodes, or anchor them.")]
         public FractureStepKind kind = FractureStepKind.Fracture;
+        [Tooltip("Fracture pattern used by fracture steps: Voronoi, clustered, radial, brick, planes or slices.")]
         public FractureMethod method = FractureMethod.Voronoi;
+        [Tooltip("Random seed; the same seed on the same mesh gives the same pieces.")]
         public int seed = 1;
         [Tooltip("Node indices. Empty: every leaf (fracture) or the root (cluster).")] public int[] targets = Array.Empty<int>();
+        [Tooltip("Number of pieces to make; more pieces are smaller and cost more to simulate.")]
         [Range(2, 1024)] public int pieces = 20;
+        [Tooltip("Number of clusters the pieces are grouped into.")]
         [Min(1)] public int clusters = 5;
-        [Tooltip("Clustered: how far sites stray from their cluster centre.")] public float clusterRadius = 0.25f;
-        [Tooltip("Radial: centre of the rings, in mesh space.")] public Vector3 center;
+        [Tooltip("Clustered: how far sites stray from their cluster center.")] public float clusterRadius = 0.25f;
+        [Tooltip("Radial: center of the rings, in mesh space.")] public Vector3 center;
+        [Tooltip("Axis the radial rings are built around, in mesh space.")]
         public Vector3 axis = Vector3.up;
+        [Tooltip("Radial: radius of the outermost ring, in mesh space units.")]
         public float radius = 1f;
+        [Tooltip("Radial: number of rings from the center outward.")]
         public int radialSteps = 4;
+        [Tooltip("Radial: number of sectors around the axis.")]
         public int angularSteps = 8;
+        [Tooltip("Random offset applied to the cut positions, 0 to 1; higher is less regular.")]
         [Range(0, 1)] public float jitter = 0.1f;
+        [Tooltip("Brick: size of one brick in each axis, in mesh space units.")]
         public Vector3 brickSize = new Vector3(0.4f, 0.2f, 0.2f);
+        [Tooltip("Brick: offset alternate rows so the bricks overlap like a wall.")]
         public bool stackBond;
+        [Tooltip("Slices: number of cuts along each axis.")]
         public Vector3Int slices = new Vector3Int(2, 2, 2);
     }
 
@@ -46,6 +59,7 @@ namespace Ages.Destruct
     [Serializable]
     public sealed class FractureRecipe
     {
+        [Tooltip("Fracture, cluster, delete and anchor operations, applied in order.")]
         public List<FractureStep> steps = new List<FractureStep> { new FractureStep() };
     }
 
@@ -57,7 +71,9 @@ namespace Ages.Destruct
         [Tooltip("Impulse (N·s) that releases a piece, from the first level down. Empty: the 5.9 defaults.")]
         public float[] thresholds = Array.Empty<float>();
         [Tooltip("Share of the excess passed to connected pieces. Negative: the default.")] public float breakFactor = -1f;
+        [Tooltip("Remove pieces after they have fallen asleep.")]
         public bool removeOnSleep;
+        [Tooltip("Remove pieces a while after they break off.")]
         public bool removeOnBreak;
         [Tooltip("Seconds asleep before removal, min and max.")] public Vector2 sleepTime = new Vector2(5, 10);
         [Tooltip("Seconds after breaking before removal, min and max.")] public Vector2 breakTime = new Vector2(5, 10);

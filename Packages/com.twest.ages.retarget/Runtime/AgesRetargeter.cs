@@ -9,6 +9,7 @@ namespace Ages.Retarget
     [Serializable]
     public sealed class AgesBoneRotation
     {
+        [Tooltip("Name of the bone this rotation offset applies to.")]
         public string bone;
         [Tooltip("Applied in the bone's local space on top of the reference pose.")]
         public Quaternion offset = Quaternion.identity;
@@ -18,8 +19,11 @@ namespace Ages.Retarget
     [Serializable]
     public sealed class AgesRetargetPose
     {
+        [Tooltip("Name of the retarget pose.")]
         public string name = "Default";
+        [Tooltip("Translation in meters added to the root in this pose.")]
         public Vector3 rootTranslationOffset;
+        [Tooltip("Rotation offsets of individual bones that make up the pose.")]
         public List<AgesBoneRotation> rotations = new List<AgesBoneRotation>();
     }
 
@@ -31,7 +35,7 @@ namespace Ages.Retarget
     }
 
     /// <summary>How poses of one rig become poses of another.</summary>
-    [CreateAssetMenu(menuName = "AGES/Animation/Retargeter", fileName = "Retargeter", order = 311)]
+    [CreateAssetMenu(menuName = "AGES/Retargeting and IK/Retargeter", fileName = "Retargeter", order = 311)]
     [Icon("Packages/com.twest.ages.retarget/Editor/Icons/AgesRetargeter.png")]
     public sealed class AgesRetargeter : AgesCookedAsset
     {

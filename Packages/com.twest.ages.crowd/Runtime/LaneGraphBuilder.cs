@@ -7,8 +7,10 @@ namespace Ages.Crowd
 {
     /// <summary>Cooks the Lane Shapes under this object into a Lane Graph asset.</summary>
     [AddComponentMenu("AGES/Crowd/Lane Graph Builder")]
+    [UnityEngine.Icon("Packages/com.twest.ages.crowd/Editor/Icons/AgesCrowdComponent.png")]
     public sealed class LaneGraphBuilder : MonoBehaviour
     {
+        [Tooltip("Lane graph asset that the build writes its result to.")]
         public LaneGraphAsset output;
         [Tooltip("0 uses the library's default.")] [Min(0)] public float tessellationTolerance;
         [Min(0)] public float snapDistance;

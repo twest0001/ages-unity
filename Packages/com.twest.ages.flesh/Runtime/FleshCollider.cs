@@ -14,13 +14,17 @@ namespace Ages.Flesh
     /// <summary>A shape that flesh bodies collide with. A plane pushes along this transform's up axis.</summary>
     [AddComponentMenu("AGES/Flesh/Flesh Collider")]
     [HelpURL("Packages/com.twest.ages.flesh/Documentation~/index.md")]
+    [UnityEngine.Icon("Packages/com.twest.ages.flesh/Editor/Icons/AgesFleshComponent.png")]
     public sealed class FleshCollider : MonoBehaviour
     {
+        [Tooltip("Shape of the collider: sphere, capsule, box, or plane.")]
         public FleshColliderType type = FleshColliderType.Capsule;
+        [Tooltip("Center of the shape in the local space of this transform, in meters.")]
         public Vector3 center;
         [Min(0f)] public float radius = 0.1f;
         [Min(0f), Tooltip("Capsule: distance between the two end points, along the local Y axis.")]
         public float height = 0.3f;
+        [Tooltip("Box: full size along each local axis, in meters.")]
         public Vector3 size = new Vector3(0.2f, 0.2f, 0.2f);
 
         public void Segment(out Vector3 a, out Vector3 b)

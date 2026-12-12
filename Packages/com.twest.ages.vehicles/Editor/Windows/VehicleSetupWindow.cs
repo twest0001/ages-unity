@@ -55,7 +55,7 @@ namespace Ages.Vehicles.EditorTools
             }
             var model = VehicleModel.Of(_vehicle);
             var com = model.CentreOfMass;
-            _summary.text = $"{_vehicle.name}: {model.Mass:F0} kg, {model.Wheels.Count} wheels, centre of mass " +
+            _summary.text = $"{_vehicle.name}: {model.Mass:F0} kg, {model.Wheels.Count} wheels, center of mass " +
                             $"({com.x:F2}, {com.y:F2}, {com.z:F2}) m";
             _wheels.Set(model.Wheels.Select(w => new[]
             {

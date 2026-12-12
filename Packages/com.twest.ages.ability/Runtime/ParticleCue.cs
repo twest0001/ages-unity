@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Ages.Ability
 {
     /// <summary>Plays the particle systems under the prefab; stops them when the cue is removed.</summary>
-    [AddComponentMenu("AGES/Abilities/Cues/Particle Cue")]
+    [AddComponentMenu("AGES/Ability/Cues/Particle Cue")]
     [Icon("Packages/com.twest.ages.ability/Editor/Icons/Cue.png")]
     public sealed class ParticleCue : CueHandler
     {

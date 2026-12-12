@@ -15,7 +15,7 @@ namespace Ages.Custom.EditorTools
         protected override string SystemPackage => CustomLibrary.PackageName;
         protected override int RefreshMs => 250;
 
-        [MenuItem("Window/AGES/Characters/Character Debugger")]
+        [MenuItem("Window/AGES/Custom Characters/Character Debugger")]
         [AgesTool("com.twest.ages.custom", "Character Debugger", Description = "Queued and built characters, build times and memory")]
         static void Open() => GetWindow<CustomCharacterDebuggerWindow>("Character Debugger");
 

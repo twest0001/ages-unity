@@ -21,7 +21,7 @@ namespace Ages.Shadows
     /// Virtual shadow map settings: ages_vsm_config in metres and degrees. Level
     /// <i>L</i> of the clipmap covers a radius of 2^(L+1) m around the camera.
     /// </summary>
-    [CreateAssetMenu(menuName = "AGES/Shadows/Shadow Settings", fileName = "AgesShadowSettings")]
+    [CreateAssetMenu(menuName = "AGES/Virtual Shadow Maps/Shadow Settings", fileName = "AgesShadowSettings")]
     [Icon("Packages/com.twest.ages.shadows/Editor/Icons/AgesShadowSettings.png")]
     [HelpURL("https://github.com/twest0001/ages-unity/blob/main/docs/systems/vsm/EDITOR.md")]
     [Ages.EditorKit.AgesDefaultAsset("Shadows")]

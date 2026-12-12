@@ -11,21 +11,26 @@ namespace Ages.Materials
     {
         [Tooltip("Entry indices from the root material down, for example 1 for the second layer.")]
         public int[] path;
+        [Tooltip("Material attribute this override changes.")]
         public LayerAttribute attribute;
+        [Tooltip("New value; colors are in linear space and scalar attributes use X.")]
         public Vector4 value;
     }
 
     /// <summary>Gives a renderer its own instance of a layered material.</summary>
     [ExecuteAlways, RequireComponent(typeof(Renderer))]
-    [AddComponentMenu("AGES/Material Binder")]
+    [AddComponentMenu("AGES/Materials/Material Binder")]
+    [UnityEngine.Icon("Packages/com.twest.ages.materials/Editor/Icons/AgesMaterialsComponent.png")]
     public sealed unsafe class AgesMaterialBinder : MonoBehaviour
     {
         static readonly int s_Base = Shader.PropertyToID("_AgesMatParamBase");
         static readonly int[] s_Textures = TextureIds();
 
+        [Tooltip("Layered material this renderer gets its own instance of.")]
         public AgesLayeredMaterial material;
         [Tooltip("Optional. Its material replaces the one above; its overrides apply before the ones below.")]
         public AgesMaterialInstanceAsset instanceAsset;
+        [Tooltip("Attribute values that replace those of the material for this renderer only.")]
         public List<MaterialOverride> overrides = new List<MaterialOverride>();
 
         internal AgesMatInstance Instance;

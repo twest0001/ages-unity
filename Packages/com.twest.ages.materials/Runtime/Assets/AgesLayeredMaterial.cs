@@ -16,9 +16,13 @@ namespace Ages.Materials
     {
         [Tooltip("Set a layer, or a layered material to nest it.")]
         public AgesMaterialLayer layer;
+        [Tooltip("Layered material nested as this entry instead of a single layer.")]
         public AgesLayeredMaterial subMaterial;
+        [Tooltip("Mask that decides where this entry shows over the entries below it.")]
         public AgesMaterialBlend blend;
+        [Tooltip("How this entry combines with the entries below it: blend, side by side horizontally or vertically, or add.")]
         public LayerOperator op;
+        [Tooltip("Skip this entry without removing it.")]
         public bool disabled;
     }
 
@@ -26,18 +30,25 @@ namespace Ages.Materials
     [Serializable]
     public struct MaterialVariant
     {
+        [Tooltip("Hash of the layer arrangement this shader was compiled for.")]
         public ulong topologyHash;
+        [Tooltip("Shader compiled for that layer arrangement.")]
         public Shader shader;
     }
 
     /// <summary>A stack of layers, base first.</summary>
     [CreateAssetMenu(menuName = "AGES/Materials/Layered Material", fileName = "LayeredMaterial")]
+    [UnityEngine.Icon("Packages/com.twest.ages.materials/Editor/Icons/AgesMaterialsAsset.png")]
     public sealed class AgesLayeredMaterial : ScriptableObject, IMaterialDocument
     {
         [SerializeField, HideInInspector] uint id;
+        [Tooltip("Whether the surface is opaque, alpha cutout, or translucent.")]
         public SurfaceMode surface;
+        [Tooltip("Draw both sides of each triangle.")]
         public bool twoSided;
+        [Tooltip("Alpha value below which pixels are cut away, 0 to 1; used by masked surfaces.")]
         [Range(0, 1)] public float alphaCutoff = 0.5f;
+        [Tooltip("Layers and nested materials of the stack, base first.")]
         public List<LayerEntry> entries = new List<LayerEntry>();
 
         // Written by the editor compiler.

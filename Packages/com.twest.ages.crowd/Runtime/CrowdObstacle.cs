@@ -9,6 +9,7 @@ namespace Ages.Crowd
     /// <summary>Something the library does not drive (player, vehicle) that agents avoid.</summary>
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // OnDisable empties the list
     [AddComponentMenu("AGES/Crowd/Crowd Obstacle")]
+    [UnityEngine.Icon("Packages/com.twest.ages.crowd/Editor/Icons/AgesCrowdComponent.png")]
     public sealed unsafe class CrowdObstacle : MonoBehaviour
     {
         [Min(0)] public float radius = 0.5f;
@@ -24,6 +25,15 @@ namespace Ages.Crowd
         }
 
         void OnDisable() => s_Live.Remove(this);
+
+        void OnDrawGizmosSelected()
+        {
+            var c = transform.position;
+            Gizmos.color = new Color(1f, 0.6f, 0.2f, 0.08f);
+            Gizmos.DrawSphere(c, radius);
+            Gizmos.color = new Color(1f, 0.6f, 0.2f, 0.9f);
+            Gizmos.DrawWireSphere(c, radius);
+        }
 
         void Update()
         {

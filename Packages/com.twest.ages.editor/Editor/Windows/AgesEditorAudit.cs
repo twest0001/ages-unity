@@ -88,7 +88,7 @@ namespace Ages.EditorKit
         }
 
         static bool IsEditorTooling(Type t) =>
-            typeof(Editor).IsAssignableFrom(t) || typeof(EditorWindow).IsAssignableFrom(t) ||
+            typeof(Editor).IsAssignableFrom(t) || typeof(EditorWindow).IsAssignableFrom(t) || typeof(UnityEditor.EditorTools.EditorTool).IsAssignableFrom(t) ||
             typeof(UnityEditor.AssetImporters.ScriptedImporter).IsAssignableFrom(t) ||
             (t.BaseType != null && t.BaseType.IsGenericType && t.BaseType.GetGenericTypeDefinition() == typeof(ScriptableSingleton<>));
 

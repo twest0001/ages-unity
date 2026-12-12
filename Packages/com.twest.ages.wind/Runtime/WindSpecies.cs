@@ -8,9 +8,11 @@ namespace Ages.Wind
     [Serializable]
     public class WindGroup
     {
+        [Tooltip("Name of the simulation group.")]
         public string name = "Branches";
         [Tooltip("Bones whose name contains this text join the group. Empty matches every bone.")]
         public string boneNamePattern = "";
+        [Tooltip("Treat the group as a tree trunk.")]
         public bool trunk;
         [Min(0)] public float baseFrequencyScale = 1f;
         [Min(0)] public float tipFrequencyScale = 1f;
@@ -18,9 +20,13 @@ namespace Ages.Wind
         [Min(0)] public float tipSettlingScale = 1f;
         [Tooltip("Whole-chain bend budget in degrees. Negative = class default.")]
         public float baseMaxBendDegrees = -1f;
+        [Tooltip("Largest bend of the tip in degrees; negative uses the default for the group type.")]
         public float tipMaxBendDegrees = -1f;
+        [Tooltip("How quickly bending falls off toward the tip; negative uses the default.")]
         public float tipFalloffPower = -1f;
+        [Tooltip("How much the frequency varies with branch length; negative uses the default.")]
         public float lengthFrequencyVariation = -1f;
+        [Tooltip("Frequency of leaf flutter; negative uses the default.")]
         public float flutterFrequency = -1f;
         [Min(0)] public float windResponseScale = 1f;
         [Min(0)] public float stiffnessCompensationScale = 1f;
@@ -50,6 +56,7 @@ namespace Ages.Wind
     /// skeleton the library simulates. Cook it from the inspector.
     /// </summary>
     [CreateAssetMenu(menuName = "AGES/Wind/Wind Species", fileName = "WindSpecies")]
+    [UnityEngine.Icon("Packages/com.twest.ages.wind/Editor/Icons/AgesWindAsset.png")]
     public class WindSpecies : ScriptableObject
     {
         [Header("Source")]
@@ -72,10 +79,15 @@ namespace Ages.Wind
 
         [Header("Cooked (read only)")]
         [HideInInspector] public byte[] skeletonBlob;
+        [Tooltip("Mesh drawn for each instance; set by cooking.")]
         public Mesh renderMesh;
+        [Tooltip("Identifier of the cooked species; set by cooking.")]
         public ulong assetId;
+        [Tooltip("Number of bones in the cooked skeleton; set by cooking.")]
         public int boneCount;
+        [Tooltip("Radius in meters that holds the whole plant; set by cooking.")]
         public float boundsRadius;
+        [Tooltip("Result of the last cook; set by cooking.")]
         public string cookStatus = "Not cooked";
 
         public bool IsCooked => skeletonBlob != null && skeletonBlob.Length > 0 && renderMesh != null && boneCount > 0;

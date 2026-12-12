@@ -46,7 +46,7 @@ namespace Ages.Motion.EditorTools
                 yield return AgesIssue.Error(character ? "The character on this object has no skeleton." : "Assign a skeleton.", c);
             else if (!skeleton.IsCooked)
                 yield return AgesIssue.Error($"{skeleton.name} is not cooked.", skeleton)
-                    .WithFix("Cook", () => { AgesCooker.Cook(skeleton); Revalidate(); });
+                    .WithFix("Cook", () => { AgesUndo.Record(skeleton, "Cook Skeleton"); AgesCooker.Cook(skeleton); Revalidate(); });
             else
                 foreach (string bone in c.excludedBones)
                     if (skeleton.FindBone(bone) < 0)

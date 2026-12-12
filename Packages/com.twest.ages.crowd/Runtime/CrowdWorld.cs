@@ -16,12 +16,15 @@ namespace Ages.Crowd
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     [DefaultExecutionOrder(-50)]
     [AddComponentMenu("AGES/Crowd/Crowd World")]
+    [UnityEngine.Icon("Packages/com.twest.ages.crowd/Editor/Icons/AgesCrowdWorld.png")]
     public sealed unsafe class CrowdWorld : MonoBehaviour
     {
         const int BatchSize = 64;
 
+        [Tooltip("Lane graph the agents walk on.")]
         public LaneGraphAsset graph;
         [Min(1)] public int capacity = 2048;
+        [Tooltip("Random seed; the same seed gives the same crowd behavior.")]
         public ulong seed = 1;
         [Tooltip("Distances (m) where the Medium, Low and Off levels begin. Zero keeps the library's value.")]
         public Vector3 lodDistances;

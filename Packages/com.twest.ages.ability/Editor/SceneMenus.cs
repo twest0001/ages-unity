@@ -8,7 +8,7 @@ namespace Ages.Ability.EditorTools
 {
     static class SceneMenus
     {
-        [MenuItem("GameObject/AGES/Abilities/Ability World", false, 10)]
+        [MenuItem("GameObject/AGES/Ability/Ability World", false, 10)]
         internal static void CreateWorld(MenuCommand command)
         {
             var go = new GameObject("Ability World");
@@ -19,7 +19,7 @@ namespace Ages.Ability.EditorTools
             Selection.activeGameObject = go;
         }
 
-        [MenuItem("GameObject/AGES/Abilities/Ability Actor", false, 11)]
+        [MenuItem("GameObject/AGES/Ability/Ability Actor", false, 11)]
         static void CreateActor(MenuCommand command)
         {
             // A new actor works at once: it needs a world in the scene and an attribute schema.

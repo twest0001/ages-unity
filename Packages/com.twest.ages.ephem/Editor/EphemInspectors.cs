@@ -38,7 +38,7 @@ namespace Ages.Ephem.Editor
             var dome = (AgesSkyDome)target;
             if (dome.pointMaterial == null)
                 yield return AgesIssue.Warning("No point material: stars and planets are not drawn.", dome);
-            if (dome.catalog == null) yield return AgesIssue.Info("No star catalogue assigned.", dome);
+            if (dome.catalog == null) yield return AgesIssue.Info("No star catalog assigned.", dome);
         }
     }
 

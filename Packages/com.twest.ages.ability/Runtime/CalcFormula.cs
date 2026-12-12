@@ -15,7 +15,7 @@ namespace Ages.Ability
     }
 
     /// <summary>A formula (or a host method) the library runs for magnitudes, executions and rules.</summary>
-    [CreateAssetMenu(menuName = "AGES/Abilities/Calc Formula")]
+    [CreateAssetMenu(menuName = "AGES/Ability/Calc Formula")]
     [Icon("Packages/com.twest.ages.ability/Editor/Icons/CalcFormula.png")]
     public sealed class CalcFormula : AbilityAsset
     {

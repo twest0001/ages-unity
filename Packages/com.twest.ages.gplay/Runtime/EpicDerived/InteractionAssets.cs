@@ -17,32 +17,45 @@ namespace Ages.Gameplay
     {
         [Tooltip("The state machine's host task kind; unique in this interaction.")]
         public string taskKind = "task";
+        [Tooltip("What the task does with a slot: change its tags, send or listen for an event, enable it, sync tag state, or find a slot.")]
         public InteractionTaskType type = InteractionTaskType.ModifySlotTag;
         [Tooltip("Modify policy, or for Send Slot Event the trigger.")]
         public int policy;
+        [Tooltip("Remove the tag instead of adding it.")]
         public bool removeTag;
+        [Tooltip("Treat the task being stopped from outside as a failure.")]
         public bool externalStopIsFailure = true;
+        [Tooltip("Whether the task turns the slot on or off.")]
         public bool enable = true;
+        [Tooltip("Tag the task adds, removes, syncs or looks for.")]
         public string tag;
+        [Tooltip("Tag the state moves to, for tag transitions.")]
         public string tagTo;
+        [Tooltip("Name of the event the task sends or listens for.")]
         public string eventId;
+        [Tooltip("Look slots up by their link tag instead of by their own tags.")]
         public bool byLinkTag;
         [Tooltip("Act on the slot a Find Slot task found; empty for the session's own slot.")]
         public string targetFindKind;
+        [Tooltip("Index of the output parameter the task writes its result to.")]
         public int outParameter;
     }
 
     [Serializable]
     public class SlotLink
     {
+        [Tooltip("Tag that selects this link.")]
         public string tag;
+        [Tooltip("Index of the slot this link points to.")]
         public int slot;
     }
 
     [Serializable]
     public class ObjectSlot
     {
+        [Tooltip("Activity tags this slot offers.")]
         public string[] activityTags = new string[0];
+        [Tooltip("Links from tags to other slots.")]
         public List<SlotLink> links = new List<SlotLink>();
     }
 

@@ -19,9 +19,13 @@ namespace Ages.Stream
     [Icon("Packages/com.twest.ages.stream/Editor/Icons/StreamLayer.png")]
     public sealed class StreamLayer : ScriptableObject
     {
+        [Tooltip("Layer name that gameplay code uses to switch the layer.")]
         public string layerName;
+        [Tooltip("Parent layer; this layer is never more active than its parent allows.")]
         public StreamLayer parent;
+        [Tooltip("State the layer starts in: unloaded, loaded or activated.")]
         public StreamLayerState initialState = StreamLayerState.Activated;
+        [Tooltip("When layers compete, higher priority wins.")]
         public int priority;
 
         /// <summary>ages_name_id of <see cref="layerName"/>.</summary>

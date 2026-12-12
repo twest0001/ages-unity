@@ -13,14 +13,19 @@ namespace Ages.AudioMod
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
     [AddComponentMenu("AGES/Audio Modulation/Wave Table Player")]
+    [UnityEngine.Icon("Packages/com.twest.ages.audiomod/Editor/Icons/AgesAudiomodComponent.png")]
     public sealed unsafe class WaveTablePlayer : MonoBehaviour, IHotSwapParticipant, IHotSwapFence
     {
         const int MaxFrames = 8192;
 
+        [Tooltip("Wave table that is played.")]
         public WaveTableAsset table;
+        [Tooltip("Pitch of the played note in Hz.")]
         public float frequency = 220f;
         [Range(0f, 1f)] public float amplitude = 0.5f;
+        [Tooltip("How samples between table entries are blended: none, linear, or cubic.")]
         public WaveTableInterpolation interpolation = WaveTableInterpolation.Linear;
+        [Tooltip("Play once and stop instead of looping.")]
         public bool oneShot;
 
         readonly float[] _mono = new float[MaxFrames];

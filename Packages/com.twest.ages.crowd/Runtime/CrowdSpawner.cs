@@ -6,11 +6,15 @@ namespace Ages.Crowd
 {
     /// <summary>Places agents at random distances along random lanes of the world's graph.</summary>
     [AddComponentMenu("AGES/Crowd/Crowd Spawner")]
+    [UnityEngine.Icon("Packages/com.twest.ages.crowd/Editor/Icons/AgesCrowdComponent.png")]
     public sealed unsafe class CrowdSpawner : MonoBehaviour
     {
+        [Tooltip("Crowd world that receives the spawned agents.")]
         public CrowdWorld world;
+        [Tooltip("Agent type that describes how the spawned agents walk.")]
         public CrowdAgentType agentType;
         [Min(0)] public int count = 200;
+        [Tooltip("Random seed; the same seed gives the same spawn placement.")]
         public int seed = 1;
         public AgesCrowdAgent[] Agents { get; private set; }
 

@@ -6,6 +6,7 @@ namespace Ages.Water
 {
     /// <summary>A Gerstner wave set: generated from a seed, or listed wave by wave.</summary>
     [CreateAssetMenu(menuName = "AGES/Water/Wave Set", fileName = "Waves")]
+    [UnityEngine.Icon("Packages/com.twest.ages.water/Editor/Icons/AgesWaterAsset.png")]
     public sealed class AgesWaterWavesAsset : ScriptableObject
     {
         [Serializable]
@@ -17,11 +18,14 @@ namespace Ages.Water
             [Range(0f, 1f)] public float steepness;
         }
 
+        [Tooltip("Use the waves listed below instead of generating them.")]
         public bool useExplicitWaves;
+        [Tooltip("Waves used when explicit waves are on.")]
         public Wave[] waves = Array.Empty<Wave>();
 
         [Header("Generator")]
         [Range(1, 128)] public int count = 16;
+        [Tooltip("Random seed; the same seed gives the same generated waves.")]
         public int seed;
         [Min(0f)] public float randomness;
         [Min(0.001f)] public float minWavelength = 5.21f;
@@ -30,6 +34,7 @@ namespace Ages.Water
         [Min(0f)] public float minAmplitude = 0.04f;
         [Min(0f)] public float maxAmplitude = 0.8f;
         [Min(0f)] public float amplitudeFalloff = 2f;
+        [Tooltip("Direction of the wind in degrees; generated waves lean toward it.")]
         public float windDegrees;
         [Min(0f)] public float directionSpreadDegrees = 1325f;
         [Range(0f, 1f)] public float smallSteepness = 0.4f;

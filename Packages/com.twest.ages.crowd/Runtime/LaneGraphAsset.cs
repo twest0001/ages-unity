@@ -5,6 +5,7 @@ namespace Ages.Crowd
 {
     /// <summary>A cooked lane graph.</summary>
     [CreateAssetMenu(menuName = "AGES/Crowd/Lane Graph")]
+    [UnityEngine.Icon("Packages/com.twest.ages.crowd/Editor/Icons/AgesCrowdAsset.png")]
     public sealed class LaneGraphAsset : ScriptableObject
     {
         [SerializeField, HideInInspector] byte[] blob = new byte[0];

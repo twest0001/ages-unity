@@ -52,8 +52,11 @@ namespace Ages.Motion
     [Serializable]
     public sealed class AgesMotionBone
     {
+        [Tooltip("Bone whose pose is compared.")]
         public string bone;
+        [Tooltip("Which bone values are compared: position, rotation, velocity or phase.")]
         public AgesPoseFeatures features = AgesPoseFeatures.Position | AgesPoseFeatures.Velocity;
+        [Tooltip("Importance of this bone in the search; higher makes it count more, 0 ignores it.")]
         [Min(0)] public float weight = 1f;
     }
 
@@ -61,7 +64,9 @@ namespace Ages.Motion
     public sealed class AgesMotionTrajectoryPoint
     {
         [Tooltip("Seconds from now; negative = the past.")] public float offset;
+        [Tooltip("Which trajectory values are compared at this point, such as position, velocity or facing.")]
         public AgesTrajectoryFeatures features = AgesTrajectoryFeatures.PositionHorizontal | AgesTrajectoryFeatures.FacingHorizontal;
+        [Tooltip("Importance of this trajectory point in the search; higher makes it count more.")]
         [Min(0)] public float weight = 1f;
     }
 
@@ -69,12 +74,17 @@ namespace Ages.Motion
     [Serializable]
     public sealed class AgesMotionChannel
     {
+        [Tooltip("What this channel compares: position, velocity, heading, trajectory, pose, curve, phase or distance.")]
         public AgesChannelKind kind = AgesChannelKind.Pose;
+        [Tooltip("Importance of this channel in the search; higher makes it count more, 0 ignores it.")]
         [Min(0)] public float weight = 1f;
+        [Tooltip("Keep only part of the compared value: none, only the vertical part, or only the horizontal part.")]
         public AgesChannelStripping stripping;
         [Tooltip("Empty = the root.")] public string bone;
         [Tooltip("Measured relative to this bone; empty = the root.")] public string originBone;
+        [Tooltip("Seconds from the current time at which the compared value is sampled.")]
         public float sampleTimeOffset;
+        [Tooltip("Seconds from the current time at which the origin bone is sampled.")]
         public float originTimeOffset;
         [Tooltip("Velocity and heading: use the direction only.")] public bool directionOnly;
         [Tooltip("Curve name (Curve) or event name (Distance).")] public string curveOrEvent;
@@ -83,7 +93,7 @@ namespace Ages.Motion
     }
 
     /// <summary>What motion matching compares: the channels of the pose and the trajectory.</summary>
-    [CreateAssetMenu(menuName = "AGES/Animation/Motion Schema", fileName = "Motion Schema", order = 320)]
+    [CreateAssetMenu(menuName = "AGES/Motion/Motion Schema", fileName = "Motion Schema", order = 320)]
     [Icon("Packages/com.twest.ages.motion/Editor/Icons/AgesMotionSchema.png")]
     public sealed partial class AgesMotionSchema : AgesCookedAsset
     {

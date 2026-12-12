@@ -13,6 +13,7 @@ namespace Ages.Music
     [AddComponentMenu("AGES/Music/Music Clock")]
     public sealed class AgesMusicClock : MonoBehaviour
     {
+        [Tooltip("Music player whose position this clock reports.")]
         public AgesMusicPlayer player;
         [Tooltip("Added to the audio buffer latency, in milliseconds.")]
         public float latencyOffsetMs;

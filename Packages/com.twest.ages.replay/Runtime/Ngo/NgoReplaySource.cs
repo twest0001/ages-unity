@@ -21,7 +21,7 @@ namespace Ages.Replay.Ngo
         [Tooltip("Empty: NetworkManager.Singleton.")]
         public NetworkManager networkManager;
 
-        [Tooltip("The largest NetworkVariable block one behaviour may record."), Min(16)]
+        [Tooltip("The largest NetworkVariable block one behavior may record."), Min(16)]
         public int maxVarBytes = 1024;
 
         [Tooltip("A position jump larger than this in one tick is not interpolated; 0 = never."), Min(0)]

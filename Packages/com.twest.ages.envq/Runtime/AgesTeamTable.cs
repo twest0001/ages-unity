@@ -19,8 +19,11 @@ namespace Ages.Envq
         [Serializable]
         public struct Override
         {
+            [Tooltip("Team whose view of another team is being set.")]
             [Range(0, 254)] public int team;
+            [Tooltip("Team being judged by the first team.")]
             [Range(0, 254)] public int regards;
+            [Tooltip("How the first team regards the second: friendly, neutral or hostile.")]
             public AgesAttitude attitude;
         }
 

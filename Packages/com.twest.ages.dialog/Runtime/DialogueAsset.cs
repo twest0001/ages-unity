@@ -54,7 +54,9 @@ namespace Ages.Dialog
         [Serializable]
         public struct Variable
         {
+            [Tooltip("Variable name that requirements and effects refer to.")]
             public string name;
+            [Tooltip("Variable type: Bool, Int or Float.")]
             public DialogueVariableType type;
             [Tooltip("Default. For a bool, 0 is false.")] public float value;
         }
@@ -62,8 +64,11 @@ namespace Ages.Dialog
         [Serializable]
         public struct Requirement
         {
+            [Tooltip("Name of the variable to test.")]
             public string variable;
+            [Tooltip("How the variable is compared with the value below.")]
             public DialogueCompare op;
+            [Tooltip("Value the variable is compared against; for a bool, 0 is false.")]
             public float value;
             [Tooltip("What the player sees when this fails.")] public DialogueFailMode onFail;
         }
@@ -71,8 +76,10 @@ namespace Ages.Dialog
         [Serializable]
         public struct Effect
         {
+            [Tooltip("What the effect does: set a variable, add to it, or run a host task.")]
             public DialogueEffectKind kind;
             [Tooltip("Set and Add only.")] public string variable;
+            [Tooltip("Value to set or add; for a bool, 0 is false.")]
             public float value;
             [Tooltip("Task only: the host code to run.")] public DialogueTask task;
             [Tooltip("Task only: passed to the task.")] public int data;
@@ -83,9 +90,11 @@ namespace Ages.Dialog
         {
             [Tooltip("What the player picks.")] public string text;
             [Tooltip("Optional localisation key; the text is the fallback.")] public string textKey;
+            [Tooltip("Optional label on the choice for the game to read, for example to style it.")]
             public string tag;
             [Tooltip("Int variable: the number of times this choice is listed (0 hides it).")]
             public string repeatVariable;
+            [Tooltip("Number the game can read back for this choice.")]
             public int userData;
         }
 
@@ -93,31 +102,43 @@ namespace Ages.Dialog
         public sealed class Node
         {
             [Tooltip("Stable id; saved games and links refer to it. Never reused.")] public uint id;
+            [Tooltip("What the node does, such as showing a line, offering choices, branching or running an action.")]
             public DialogueNodeKind kind = DialogueNodeKind.Line;
+            [Tooltip("Name of the speaker shown with the line.")]
             public string speaker = "";
+            [Tooltip("Text of the line shown to the player.")]
             [TextArea(2, 6)] public string text = "";
             [Tooltip("Optional localisation key; the text is the fallback.")] public string textKey = "";
             [Tooltip("Action nodes: the host code to run.")] public DialogueTask task;
             [Tooltip("Link nodes: the entry point to run, in any registered dialogue.")] public string linkEntry = "";
+            [Tooltip("How a branch node picks among its passing links: at random, the first, or the last.")]
             public DialogueBranchOrder branchOrder;
+            [Tooltip("When advancing from this node, skip the requirement checks on the next one.")]
             public bool ignoreRequirementsOnAdvance;
             [Tooltip("Destination node ids, left to right.")] public List<uint> links = new List<uint>();
+            [Tooltip("Conditions on variables that must hold for this node to be available.")]
             public List<Requirement> requirements = new List<Requirement>();
+            [Tooltip("Changes to variables or host tasks run when this node is reached.")]
             public List<Effect> effects = new List<Effect>();
             [Tooltip("The player choices that lead to this node.")] public List<Choice> choices = new List<Choice>();
+            [Tooltip("Number the game can read back for this node.")]
             public int userData;
         }
 
         [Serializable]
         public sealed class Entry
         {
+            [Tooltip("Entry point name that you start the dialogue with.")]
             public string name = "start";
             [Tooltip("Tells several entry points of one name apart. Usually empty.")] public string identifier = "";
             [Tooltip("First nodes; one that is not hidden is picked at random.")] public List<uint> links = new List<uint>();
         }
 
+        [Tooltip("Variables the dialogue can test and change, with their starting values.")]
         public List<Variable> variables = new List<Variable>();
+        [Tooltip("Every node of the dialogue.")]
         public List<Node> nodes = new List<Node>();
+        [Tooltip("Named places where a conversation can begin.")]
         public List<Entry> entries = new List<Entry>();
         [Tooltip("Dialogues this one links into. They are registered together with it.")]
         public List<DialogueAsset> linkedAssets = new List<DialogueAsset>();

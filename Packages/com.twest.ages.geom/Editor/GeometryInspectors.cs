@@ -90,7 +90,7 @@ namespace Ages.Geometry.EditorTools
             {
                 var center = slicer.GetComponent<Renderer>().bounds.center;
                 slicer.Slice(new Plane(Random.onUnitSphere, center));
-            }) { text = "Slice through centre", tooltip = "A random plane (play mode)" };
+            }) { text = "Slice through center", tooltip = "A random plane (play mode)" };
             slice.SetEnabled(Application.isPlaying);
             body.Add(slice);
         }

@@ -5,7 +5,7 @@
 
 ## Use
 
-1. `Window/AGES/Texture Graph/Create Sample Graph`, or `Assets/Create/AGES/Texture Graph` for an empty one.
+1. `Tools/AGES/Texture Graph/Create Sample Graph`, or `Assets/Create/AGES/Texture Graph` for an empty one.
 2. A graph is a list of nodes (op name and pin settings), parameters and named outputs; edit it in the Inspector.
 3. `Window/AGES/Texture Graph/Preview` shows the outputs. **Bake outputs to PNG** on the asset writes them next to it.
 4. At run time add **AGES/Texture Graph** to a GameObject, pick the graph and a renderer, and map outputs to material
