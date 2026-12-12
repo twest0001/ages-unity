@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Ages.Cloth
 {
-    public enum ClothPreset { Default, Cape, Skirt, Flag, Curtain, HeavyLeather, Silk, [InspectorName("UE 5.9 Skeletal Mesh")] Ue59SkeletalMesh }
+    public enum ClothPreset { Default, Cape, Skirt, Flag, Curtain, HeavyLeather, Silk, [InspectorName("UE 5.9 Skeletal Mesh")] Ue59SkeletalMesh, Banner }
 
     /// <summary>Starting points for common fabrics. Each starts from the 5.9 defaults.</summary>
     public static class ClothPresets
@@ -83,6 +83,17 @@ namespace Ages.Cloth
                     s.collisionThickness = 0.02f;
                     s.damping = 0.05f;
                     s.friction = 0.3f;
+                    break;
+                case ClothPreset.Banner:
+                    // Narrow hanging cloth: stiffer than a curtain so it flaps instead of folding up.
+                    s.density = 0.3f;
+                    s.bendingStiffness = new ClothWeighted(0.45f);
+                    s.iterationCount = 5;
+                    s.subdivisionCount = 2;
+                    s.collisionThickness = 0.015f;
+                    s.damping = 0.04f;
+                    s.drag = new ClothWeighted(0.09f);
+                    s.lift = new ClothWeighted(0.06f);
                     break;
                 case ClothPreset.HeavyLeather:
                     s.density = 1.1f;

@@ -15,6 +15,32 @@ follows them as far as the painted max distance allows.
    transform > **AGES > Cloth Shapes From PhysX Colliders**.
 4. Press Play, or try it without play mode with **Window > AGES > Cloth > Preview**.
 
+## One click: make cloth from ordinary meshes
+
+Curtains, banners and flags that are plain `MeshFilter` + `MeshRenderer` objects need no skeleton and no asset window.
+
+1. Select the objects in the Hierarchy (as many as you like). In **Window > AGES > Cloth > Create Cloth Asset** the button
+   **Select fabrics** selects every mesh in the open scenes whose name or material says curtain, fabric, cloth, banner, flag, drape and so on.
+2. **GameObject > AGES > Cloth > Make Selected Into Cloth**, or right-click a Mesh Renderer > **AGES > Make Cloth**, or the button
+   **Make selected into cloth** in the cloth window. One progress bar, one Undo step.
+3. Press Play. The cloth hangs from its pinned vertices and moves in the scene's **Cloth Wind**.
+
+What it does for each object: the original renderer is switched off and a child object `<name> Cloth` takes over with the same mesh and
+materials (so prefab instances and the original stay intact). Split vertices (hard edges, UV seams) are welded for the simulation only; the render
+mesh keeps its seams. With several submeshes, the ones whose material says fabric are cloth, otherwise all.
+
+Pins (max distance 0): the vertices of the top band (**Pin height band**, a fraction of the object's height; at least one row), and with
+**Pin where it touches geometry** the vertices within **Touch distance** of other meshes in the scene (poles, arches, rails), in the upper
+60% of the object. Upward-facing surfaces (floors) never pin. If touching would freeze more than 40% of the vertices (cloth lying on a wall),
+only the top third keeps its touch pins. Free vertices may move further the further they are from a pin.
+
+Defaults follow the size: tall and narrow (height at least 2.5x the width) is a **Banner**, at least 1.2 m tall a **Curtain**, smaller a **Flag**.
+Untick *Pick settings by size* to choose a preset yourself. Assets go to `Assets/AGES/Cloth/` (or next to the scene, per the AGES path settings).
+If the scene has no `AgesClothWind`, one is added; with the wind package installed it takes its direction and speed from the first wind source.
+
+**Revert to static mesh** (window button, GameObject menu, or the button on the cloth object's Made Cloth component) switches the original back on and
+removes the cloth object. The generated assets stay; delete them if you do not need them.
+
 ## Components
 
 | Component | What it does |
@@ -23,6 +49,7 @@ follows them as far as the painted max distance allows.
 | `AgesClothShape` | Sphere, capsule, tapered capsule, box or convex mesh on a bone. With `autoShapes` a cloth uses every shape under its skeleton root. |
 | `AgesClothWind` | Wind along the object's forward axis, everywhere or in a box, with gusts. Several add up. |
 | `AgesClothWorld` | Runs the frame. Created automatically. |
+| `AgesMadeCloth` | Marks a cloth object made by Make Cloth and remembers the original renderer for Revert. |
 
 Sizes are in the units of the object they are on; a scaled bone scales its shapes.
 

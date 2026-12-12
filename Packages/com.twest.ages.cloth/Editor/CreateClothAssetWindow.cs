@@ -44,6 +44,7 @@ namespace Ages.Cloth.EditorTools
 
         protected override void BuildContent(VisualElement content)
         {
+            content.Add(MakeClothUi.Build(issues => Issues.Set(new List<AgesIssue>(issues))));
             var renderer = new ObjectField("Skinned mesh") { objectType = typeof(SkinnedMeshRenderer), value = _renderer };
             renderer.RegisterValueChangedCallback(e => _renderer = e.newValue as SkinnedMeshRenderer);
             content.Add(renderer);

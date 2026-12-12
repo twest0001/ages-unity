@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Cloth.Tests.EditMode",
+    "rootNamespace": "Ages.Cloth.Tests",
+    "references": ["Ages.Cloth", "Ages.Cloth.Editor", "Ages.Cloth.Bindings", "Ages.Cloth.EpicDerived", "Ages.Runtime", "Ages.Editor", "Ages.EditorKit", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}
