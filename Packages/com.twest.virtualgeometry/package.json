@@ -5,6 +5,8 @@
   "description": "Virtualized geometry for URP: cluster/LOD-DAG builder, GPU cluster culling, software + hardware visibility-buffer raster. An original implementation from public papers and talks; contains no Unreal Engine code.",
   "unity": "6000.7",
   "dependencies": {
+    "com.twest.ages": "0.1.0",
+    "com.twest.ages.editor": "0.1.0",
     "com.unity.render-pipelines.universal": "17.7.0"
   },
   "author": {

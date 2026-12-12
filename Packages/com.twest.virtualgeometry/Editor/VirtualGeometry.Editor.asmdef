@@ -1,8 +1,18 @@
 {
   "name": "VirtualGeometry.Editor",
   "rootNamespace": "VirtualGeometry.Editor",
-  "references": ["VirtualGeometry.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
-  "includePlatforms": ["Editor"],
+  "references": [
+    "VirtualGeometry.Runtime",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Ages.Runtime",
+    "Ages.Editor",
+    "Ages.EditorKit",
+    "Ages.EditorKit.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
   "allowUnsafeCode": true,
   "autoReferenced": true
 }

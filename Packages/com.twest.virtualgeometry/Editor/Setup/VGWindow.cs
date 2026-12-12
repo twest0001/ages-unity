@@ -1,0 +1,178 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+using System.Linq;
+using Ages.EditorKit;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+namespace VirtualGeometry.EditorTools
+{
+    /// <summary>One-click Virtual Geometry setup for the open scene or the whole project, and the project settings.</summary>
+    public sealed class VGWindow : AgesWindow
+    {
+        public const string Package = "com.twest.virtualgeometry";
+
+        protected override string Title => "Virtual Geometry";
+        protected override string DocsUrl => "Packages/com.twest.virtualgeometry/README.md";
+        protected override int RefreshMs => 2000;
+
+        Label _result, _status;
+        Button _scene, _project, _removeScene, _removeProject;
+        bool _confirmProject;
+        string _lastSummary;
+
+        [AgesTool(Package, "Virtual Geometry", Description = "Use virtual geometry for this scene or the whole project in one click.", Order = 10)]
+        [MenuItem("Window/AGES/Virtual Geometry/Virtual Geometry")]
+        public static void Open()
+        {
+            var w = GetWindow<VGWindow>();
+            w.titleContent = new GUIContent("Virtual Geometry");
+            w.minSize = new Vector2(360, 420);
+        }
+
+        [MenuItem("Tools/AGES/Virtual Geometry/Use For This Scene")]
+        static void MenuScene() => RunConvert(false, null);
+
+        [MenuItem("Tools/AGES/Virtual Geometry/Remove From This Scene")]
+        static void MenuRemoveScene() => VGAuto.RemoveFromScene(SceneManager.GetActiveScene());
+
+        protected override void BuildContent(VisualElement content)
+        {
+            var intro = new Label("Builds virtual geometry data for every large static mesh and adds a Virtual Geometry Renderer to the objects that use it. " +
+                                  "Data is saved below " + VGProjectSettings.DataFolder + ". Skinned, tiny, alpha-tested and multi-material meshes are left alone.");
+            intro.AddToClassList("ages-muted");
+            intro.style.whiteSpace = WhiteSpace.Normal;
+            content.Add(intro);
+
+            var use = new AgesSection("Use Virtual Geometry", "vg-use");
+            var row = new VisualElement();
+            row.AddToClassList("ages-row");
+            _scene = new Button(() => RunConvert(false, this)) { text = "Use VG for this scene", tooltip = "Convert the open scenes' eligible objects. One Undo step." };
+            _scene.AddToClassList("ages-primary");
+            _project = new Button(() => RunConvert(true, this)) { text = "Use VG for the whole project", tooltip = "Open, convert and save every scene under Assets." };
+            row.Add(_scene);
+            row.Add(_project);
+            use.Add(row);
+            _result = new Label();
+            _result.style.whiteSpace = WhiteSpace.Normal;
+            use.Add(_result);
+            content.Add(use);
+
+            var remove = new AgesSection("Remove", "vg-remove");
+            var rrow = new VisualElement();
+            rrow.AddToClassList("ages-row");
+            _removeScene = new Button(RemoveScene) { text = "Remove VG from this scene", tooltip = "Removes the renderers the setup added and shows the ordinary meshes again. Undoable." };
+            _removeProject = new Button(RemoveProject) { text = "Remove VG from the whole project" };
+            rrow.Add(_removeScene);
+            rrow.Add(_removeProject);
+            remove.Add(rrow);
+            content.Add(remove);
+
+            var settings = new AgesSection("Settings", "vg-settings");
+            var s = VGProjectSettings.instance;
+            var min = new IntegerField("Minimum triangles") { value = s.minTriangles, tooltip = "Meshes with fewer triangles stay ordinary meshes." };
+            min.RegisterValueChangedCallback(e => { s.minTriangles = Mathf.Max(1, e.newValue); s.Persist(); Refresh(); });
+            settings.Add(min);
+            AddToggle(settings, "Static objects only", s.staticOnly, "Only objects marked Static are converted.", v => s.staticOnly = v);
+            AddToggle(settings, "Enable on new model imports", s.enableOnNewImports, "New models start with Enable Virtual Geometry ticked in the importer.", v => s.enableOnNewImports = v);
+            AddToggle(settings, "Rebuild stale data automatically", s.autoRebuild, "Rebuild data when a model is reimported or a scene opens.", v => s.autoRebuild = v);
+            content.Add(settings);
+
+            _status = new Label();
+            _status.AddToClassList("ages-muted");
+            content.Add(_status);
+        }
+
+        static void AddToggle(VisualElement parent, string label, bool value, string tip, System.Action<bool> set)
+        {
+            var t = new Toggle(label) { value = value, tooltip = tip };
+            t.RegisterValueChangedCallback(e => { set(e.newValue); VGProjectSettings.instance.Persist(); });
+            parent.Add(t);
+        }
+
+        static void RunConvert(bool project, VGWindow window)
+        {
+            if (VGJobs.Busy) return;
+            VGFeatureSetup.Install();
+            var result = new VGResult();
+            var scene = SceneManager.GetActiveScene();
+            VGJobs.Start(project ? "Virtual Geometry: project" : "Virtual Geometry: scene",
+                cancel => project ? VGAuto.ForEachProjectScene(true, result, cancel) : VGAuto.ConvertScene(scene, result, cancel),
+                () =>
+                {
+                    string text = result.Summary();
+                    Debug.Log("[ages:vg] " + text);
+                    if (window != null) window.Report(text);
+                });
+        }
+
+        void RemoveScene()
+        {
+            int n = VGAuto.RemoveFromScene(SceneManager.GetActiveScene());
+            Report(n == 0 ? "No generated renderers in this scene." : $"{n} removed from this scene. Ctrl+Z restores them.");
+        }
+
+        void RemoveProject()
+        {
+            if (!_confirmProject)
+            {
+                _confirmProject = true;
+                _removeProject.text = "Click again to remove everything";
+                return;
+            }
+            _confirmProject = false;
+            _removeProject.text = "Remove VG from the whole project";
+            if (VGJobs.Busy) return;
+            var result = new VGResult();
+            VGJobs.Start("Virtual Geometry: remove", cancel => VGAuto.ForEachProjectScene(false, result, cancel), () =>
+            {
+                int files = VGAuto.RemoveProjectData();
+                Report($"{result.removed} renderers and {files} data files removed.");
+            });
+        }
+
+        void Report(string text)
+        {
+            _lastSummary = text;
+            Refresh();
+        }
+
+        protected override void OnRefresh()
+        {
+            bool busy = VGJobs.Busy;
+            foreach (var b in new[] { _scene, _project, _removeScene, _removeProject }) b?.SetEnabled(!busy);
+            if (_result != null) _result.text = busy ? "Working… see Window > General > Background Tasks to cancel." : _lastSummary ?? "";
+            if (busy) return;
+            var scene = SceneManager.GetActiveScene();
+            int renderers = VGAuto.Renderers(scene).Count();
+            _status.text = $"{renderers} Virtual Geometry Renderer{(renderers == 1 ? "" : "s")} in the active scene.";
+            Issues.Set(CollectIssues(scene));
+        }
+
+        static System.Collections.Generic.IEnumerable<AgesIssue> CollectIssues(Scene scene)
+        {
+            if (VGFeatureSetup.ActiveRenderer() == null)
+                yield return AgesIssue.Warning("The active render pipeline is not URP. Set a URP asset in Project Settings > Graphics.");
+            else if (!VGFeatureSetup.IsInstalled())
+                yield return AgesIssue.Error("The Virtual Geometry renderer feature is missing from the active URP renderer.")
+                    .WithFix("Add renderer feature", () => VGFeatureSetup.Install());
+            int stale = VGAuto.CountStale(scene);
+            if (stale > 0)
+                yield return AgesIssue.Warning($"{stale} mesh{(stale == 1 ? "" : "es")} changed since the data was built.")
+                    .WithFix("Rebuild", () => VGAuto.RebuildStale(scene));
+        }
+    }
+
+    /// <summary>Keeps data fresh when a scene opens.</summary>
+    [InitializeOnLoad]
+    static class VGSceneWatcher
+    {
+        static VGSceneWatcher() => EditorSceneManager.sceneOpened += (scene, mode) =>
+        {
+            if (!VGProjectSettings.instance.autoRebuild || Application.isBatchMode) return;
+            EditorApplication.delayCall += () => { if (scene.IsValid() && scene.isLoaded) VGAuto.RebuildStale(scene); };
+        };
+    }
+}

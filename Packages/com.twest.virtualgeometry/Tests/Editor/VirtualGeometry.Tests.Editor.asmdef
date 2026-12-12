@@ -1,0 +1,11 @@
+{
+  "name": "VirtualGeometry.Tests.Editor",
+  "rootNamespace": "VirtualGeometry.Tests",
+  "references": ["VirtualGeometry.Runtime", "VirtualGeometry.Editor", "Ages.EditorKit", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime",
+                 "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}
