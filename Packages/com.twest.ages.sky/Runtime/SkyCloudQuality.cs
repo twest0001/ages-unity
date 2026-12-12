@@ -28,6 +28,9 @@ namespace Ages.Sky
         /// <summary>The least filter strength when the clouds are traced without a history to average them (Cinematic).</summary>
         public const float NoHistoryFilter = 0.85f;
 
+        /// <summary>For measuring only: how many times the filter dispatches (1 normally).</summary>
+        public static int DebugRepeat = 1;
+
         public const string FilterTooltip =
             "Smooths the clouds' speckle after they are traced, keeping cloud edges and the outlines of buildings sharp. " +
             "0 is off; higher smooths more and softens fine cloud detail a little. Costs about 0.1 ms.";

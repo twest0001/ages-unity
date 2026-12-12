@@ -273,13 +273,16 @@ namespace Ages.Sky.Editor
             demo.camera.targetTexture = s_Big;
             demo.camera.enabled = false;
             var sw = new Stopwatch();
+            var gpu = UnityEngine.Profiling.Recorder.Get("AGES Sky Cloud Denoise");
+            gpu.enabled = true;
             s_Cost = "";
             foreach (var level in new[] { SkyCloudQuality.High, SkyCloudQuality.Cinematic })
             {
             clouds.cloudQuality = level;
             var off = new List<double>();
             var on = new List<double>();
-            for (int round = 0; round < 6; round++)
+            var gpuNs = new List<long>();
+            for (int round = 0; round < 12; round++)
                 foreach (bool filtered in new[] { false, true })
                 {
                     clouds.noiseFilter = filtered ? SkyCloudQualityMap.FilterFor(level) : 0f;
@@ -292,12 +295,42 @@ namespace Ages.Sky.Editor
                         AsyncGPUReadback.Request(s_Big, 0, 0, 1, 0, 1, 0, 1, TextureFormat.RGBA32).WaitForCompletion();
                         sw.Stop();
                         if (i >= 4) (filtered ? on : off).Add(sw.Elapsed.TotalMilliseconds);
+                        if (i >= 4 && filtered && gpu.isValid) gpuNs.Add(gpu.gpuElapsedNanoseconds);
                     }
                 }
             off.Sort();
             on.Sort();
             double medianOff = off[off.Count / 2], medianOn = on[on.Count / 2];
-            s_Cost += $"{level} 1080p frame {medianOff:F2} ms without the filter, {medianOn:F2} ms with it (difference {medianOn - medianOff:F2} ms); ";
+            gpuNs.Sort();
+            double filterGpu = gpuNs.Count > 0 ? gpuNs[gpuNs.Count / 2] / 1.0e6 : -1;
+            s_Cost += $"{level} {level} 1080p frame {medianOff:F2} ms without the filter, {medianOn:F2} ms with it (difference {medianOn - medianOff:F2} ms); ";
+            }
+            // The filter alone: dispatched once and nine times, the difference over eight.
+            foreach (var level in new[] { SkyCloudQuality.High, SkyCloudQuality.Cinematic })
+            {
+                clouds.cloudQuality = level;
+                clouds.noiseFilter = SkyCloudQualityMap.FilterFor(level);
+                var once = new List<double>();
+                var many = new List<double>();
+                for (int round = 0; round < 12; round++)
+                    foreach (int repeat in new[] { 1, 9 })
+                    {
+                        SkyCloudQualityMap.DebugRepeat = repeat;
+                        for (int i = 0; i < 10; i++)
+                        {
+                            demo.environment.TimeOverride = 2.0 + i / 30.0;
+                            demo.environment.Tick();
+                            sw.Restart();
+                            demo.camera.Render();
+                            AsyncGPUReadback.Request(s_Big, 0, 0, 1, 0, 1, 0, 1, TextureFormat.RGBA32).WaitForCompletion();
+                            sw.Stop();
+                            if (i >= 4) (repeat == 1 ? once : many).Add(sw.Elapsed.TotalMilliseconds);
+                        }
+                    }
+                SkyCloudQualityMap.DebugRepeat = 1;
+                once.Sort();
+                many.Sort();
+                s_Cost += $"{level} filter dispatch {(many[many.Count / 2] - once[once.Count / 2]) / 8.0:F3} ms; ";
             }
             Debug.Log("AGES-PASS sky.playcheck cost: " + s_Cost);
             s_Big.Release();
@@ -351,6 +384,7 @@ namespace Ages.Sky.Editor
             if (!(sa.spatial <= sb.spatial) || !(ma.spatial <= mb.spatial))
                 throw new InvalidOperationException("the filter adds speckle: " + summary);
             // Cinematic has no history to average the noise: the filter must take most of it out.
+            if (ca.spatial > 0.015f || cm.spatial > 0.015f) throw new InvalidOperationException("Cinematic speckle is above 1.5%: " + summary);
             if (!(ca.spatial < cb.spatial * 0.45f) || !(cm.spatial < cb.spatial * 0.5f))
                 throw new InvalidOperationException("the filter leaves Cinematic grainy: " + summary);
             // Cinematic must be at least as steady as Desktop on a still camera.

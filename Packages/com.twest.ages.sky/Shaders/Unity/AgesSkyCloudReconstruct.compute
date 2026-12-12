@@ -16,12 +16,10 @@
 #pragma kernel AgesSkyCloudDenoiseCS
 
 Texture2D<float4> AgesSkyCloudDenoiseSource;
-Texture2D<float4> AgesSkyCloudDenoiseSourceSecondary;
 Texture2D<float4> AgesSkyCloudDenoiseSourceDepth;
 RWTexture2D<float4> AgesSkyCloudDenoiseUav;
-RWTexture2D<float4> AgesSkyCloudDenoiseSecondaryUav;
 uint2 AgesSkyCloudDenoiseSize; // valid texels of the source
-uint AgesSkyCloudDenoiseStep;  // tap spacing (1, then 2 for the second iteration)
+uint AgesSkyCloudDenoiseStep;  // kernel radius in texels: 1 (3x3) or 2 (5x5)
 float AgesSkyCloudDenoiseStrength;
 
 float AgesSkyCloudDenoiseLuma(float3 c)
@@ -29,15 +27,33 @@ float AgesSkyCloudDenoiseLuma(float3 c)
     return dot(c, float3(0.2126, 0.7152, 0.0722));
 }
 
+// The 8x8 group and its border (the kernel radius, 1 or 2) are read once into group memory:
+// every texel is otherwise fetched by nine threads.
+#define AGES_SKY_DENOISE_TILE_MAX 12
+groupshared float4 gsColor[AGES_SKY_DENOISE_TILE_MAX * AGES_SKY_DENOISE_TILE_MAX];
+groupshared float2 gsDepth[AGES_SKY_DENOISE_TILE_MAX * AGES_SKY_DENOISE_TILE_MAX];
+
 [numthreads(8, 8, 1)]
-void AgesSkyCloudDenoiseCS(uint3 id : SV_DispatchThreadID)
+void AgesSkyCloudDenoiseCS(uint3 id : SV_DispatchThreadID, uint3 local : SV_GroupThreadID, uint3 group : SV_GroupID)
 {
+    int step = int(AgesSkyCloudDenoiseStep);
+    int dim = 8 + 2 * step;
+    int2 origin = int2(group.xy) * 8 - step;
+    int2 last = int2(AgesSkyCloudDenoiseSize) - 1;
+    uint index = local.y * 8 + local.x;
+    for (int i = int(index); i < dim * dim; i += 64)
+    {
+        int2 p = clamp(origin + int2(i % dim, i / dim), 0, last);
+        gsColor[i] = AgesSkyCloudDenoiseSource.Load(int3(p, 0));
+        gsDepth[i] = min(AgesSkyCloudDenoiseSourceDepth.Load(int3(p, 0)).xy, 65504.0);
+    }
+    GroupMemoryBarrierWithGroupSync();
     if (any(id.xy >= AgesSkyCloudDenoiseSize))
         return;
-    int2 centre = int2(id.xy);
-    float4 c0 = AgesSkyCloudDenoiseSource.Load(int3(centre, 0));
-    float4 s0 = AgesSkyCloudDenoiseSourceSecondary.Load(int3(centre, 0));
-    float4 d0 = min(AgesSkyCloudDenoiseSourceDepth.Load(int3(centre, 0)), 65504.0);
+
+    int centreIndex = (int(local.y) + step) * dim + int(local.x) + step;
+    float4 c0 = gsColor[centreIndex];
+    float2 d0 = gsDepth[centreIndex];
     float l0 = AgesSkyCloudDenoiseLuma(c0.rgb);
 
     // How much difference a tap may have and still count as the same surface.
@@ -46,30 +62,30 @@ void AgesSkyCloudDenoiseCS(uint3 id : SV_DispatchThreadID)
     float lumaSigma = lerp(0.08, 0.9, strength);
 
     float4 sum = c0;
-    float4 sumSecondary = s0;
     float total = 1.0;
-    [unroll] for (int y = -1; y <= 1; ++y)
+    float alphaScale = rcp(alphaSigma);
+    // Unrolled, so the tap weights of the 5x5 kernel are constants. Its four far corners are left out.
+    [unroll] for (int y = -2; y <= 2; ++y)
     {
-        [unroll] for (int x = -1; x <= 1; ++x)
+        [unroll] for (int x = -2; x <= 2; ++x)
         {
-            if (x == 0 && y == 0)
+            if ((x == 0 && y == 0) || (abs(x) == 2 && abs(y) == 2))
                 continue;
-            int2 p = clamp(centre + int2(x, y) * int(AgesSkyCloudDenoiseStep), 0, int2(AgesSkyCloudDenoiseSize) - 1);
-            float4 c = AgesSkyCloudDenoiseSource.Load(int3(p, 0));
-            float4 d = min(AgesSkyCloudDenoiseSourceDepth.Load(int3(p, 0)), 65504.0);
-            float spatial = (x == 0 || y == 0) ? 0.5 : 0.25;
-            // Cloud front and scene distance, relative to the centre.
-            float2 depthDelta = abs(d.xy - d0.xy) / max(max(d0.xy, d.xy), 0.05);
-            float wDepth = exp(-dot(depthDelta, depthDelta) * 400.0);
-            float da = (c.a - c0.a) / alphaSigma;
+            if (step == 1 && (abs(x) > 1 || abs(y) > 1))
+                continue;
+            int t = centreIndex + y * dim + x;
+            float4 c = gsColor[t];
+            float2 d = gsDepth[t];
+            float spatial = step == 1 ? ((x == 0 || y == 0) ? 0.5 : 0.25) : exp(-float(x * x + y * y) * 0.22);
+            // Cloud front and scene distance, relative to the centre; one exponential for all the terms.
+            float2 depthDelta = abs(d - d0) * rcp(max(max(d0, d), 0.05));
             float l = AgesSkyCloudDenoiseLuma(c.rgb);
-            float dl = (l - l0) / (lumaSigma * (l + l0) + 1.0e-6);
-            float w = spatial * wDepth * exp(-da * da - dl * dl);
+            float da = (c.a - c0.a) * alphaScale;
+            float dl = (l - l0) * rcp(lumaSigma * (l + l0) + 1.0e-6);
+            float w = spatial * exp(-(dot(depthDelta, depthDelta) * 400.0 + da * da + dl * dl));
             sum += c * w;
-            sumSecondary += AgesSkyCloudDenoiseSourceSecondary.Load(int3(p, 0)) * w;
             total += w;
         }
     }
     AgesSkyCloudDenoiseUav[id.xy] = sum / total;
-    AgesSkyCloudDenoiseSecondaryUav[id.xy] = sumSecondary / total;
 }

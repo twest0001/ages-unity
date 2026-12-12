@@ -14,6 +14,7 @@ namespace Ages.Sky.Rendering
     internal sealed unsafe partial class AgesSkyRenderPass
     {
         static readonly ProfilingSampler s_CloudShadows = new ProfilingSampler("AGES Sky Cloud Shadows");
+        internal static readonly ProfilingSampler s_Denoise = new ProfilingSampler("AGES Sky Cloud Denoise");
         static readonly ProfilingSampler s_Clouds = new ProfilingSampler("AGES Sky Clouds");
 
         const uint CloudPasses = AgesSkyH.AGES_SKY_PASS_CLOUDS | AgesSkyH.AGES_SKY_PASS_CLOUD_SHADOW_0 |
@@ -286,16 +287,14 @@ namespace Ages.Sky.Rendering
         }
 
         static readonly int s_DenoiseSource = Shader.PropertyToID("AgesSkyCloudDenoiseSource"),
-            s_DenoiseSourceSecondary = Shader.PropertyToID("AgesSkyCloudDenoiseSourceSecondary"),
             s_DenoiseSourceDepth = Shader.PropertyToID("AgesSkyCloudDenoiseSourceDepth"),
             s_DenoiseUav = Shader.PropertyToID("AgesSkyCloudDenoiseUav"),
-            s_DenoiseSecondaryUav = Shader.PropertyToID("AgesSkyCloudDenoiseSecondaryUav"),
             s_DenoiseSize = Shader.PropertyToID("AgesSkyCloudDenoiseSize"),
             s_DenoiseStep = Shader.PropertyToID("AgesSkyCloudDenoiseStep"),
             s_DenoiseStrength = Shader.PropertyToID("AgesSkyCloudDenoiseStrength");
 
-        // Edge-preserving blur of the composed image: one 3x3 pass up to strength 0.5, two
-        // (spacing 1, then 2) above. Leaves ComposeColor null when off.
+        // Edge-preserving blur of the composed image: a 3x3 kernel up to strength 0.5, 5x5 above,
+        // in one pass either way. Leaves ComposeColor null when off.
         void Denoise(CommandBuffer cmd, PassData d, Texture color, Texture secondary, Texture depth, uint width, uint height)
         {
             var clouds = d.gpu.Clouds;
@@ -304,31 +303,19 @@ namespace Ages.Sky.Rendering
 
             // Without history (modes 1 and 3) nothing averages the noise over time: filter at least this much.
             float strength = Reconstructs(d) ? d.denoise : Mathf.Max(d.denoise, SkyCloudQualityMap.NoHistoryFilter);
-            int passes = strength > 0.5f ? 2 : 1;
-            for (int i = 0; i < 2; i++)
-            {
-                SkyViewClouds.Ensure(ref clouds.Denoise[i], width, height, "AgesSkyCloudDenoise" + i);
-                SkyViewClouds.Ensure(ref clouds.DenoiseSecondary[i], width, height, "AgesSkyCloudDenoiseSecondary" + i);
-            }
+            using var scope = new ProfilingScope(cmd, s_Denoise);
+            SkyViewClouds.Ensure(ref clouds.Denoise[0], width, height, "AgesSkyCloudDenoise");
             var cs = _shaders.cloudReconstruct;
             int kernel = cs.FindKernel("AgesSkyCloudDenoiseCS");
             cmd.SetComputeTextureParam(cs, kernel, s_DenoiseSourceDepth, depth);
             cmd.SetComputeIntParams(cs, s_DenoiseSize, (int)width, (int)height);
             cmd.SetComputeFloatParam(cs, s_DenoiseStrength, strength);
-            Texture from = color, fromSecondary = secondary;
-            for (int i = 0; i < passes; i++)
-            {
-                cmd.SetComputeIntParam(cs, s_DenoiseStep, 1 << i);
-                cmd.SetComputeTextureParam(cs, kernel, s_DenoiseSource, from);
-                cmd.SetComputeTextureParam(cs, kernel, s_DenoiseSourceSecondary, fromSecondary);
-                cmd.SetComputeTextureParam(cs, kernel, s_DenoiseUav, clouds.Denoise[i]);
-                cmd.SetComputeTextureParam(cs, kernel, s_DenoiseSecondaryUav, clouds.DenoiseSecondary[i]);
+            cmd.SetComputeIntParam(cs, s_DenoiseStep, strength > 0.5f ? 2 : 1);
+            cmd.SetComputeTextureParam(cs, kernel, s_DenoiseSource, color);
+            cmd.SetComputeTextureParam(cs, kernel, s_DenoiseUav, clouds.Denoise[0]);
+            for (int r = Mathf.Max(SkyCloudQualityMap.DebugRepeat, 1); r > 0; r--)
                 cmd.DispatchCompute(cs, kernel, Groups((int)width), Groups((int)height), 1);
-                from = clouds.Denoise[i];
-                fromSecondary = clouds.DenoiseSecondary[i];
-            }
-            clouds.ComposeColor = from;
-            clouds.ComposeSecondary = fromSecondary;
+            clouds.ComposeColor = clouds.Denoise[0];
         }
 
         static bool Reconstructs(PassData d) => d.clouds.render.x == 0u || d.clouds.render.x == 2u;
