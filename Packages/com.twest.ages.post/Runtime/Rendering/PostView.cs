@@ -21,6 +21,61 @@ namespace Ages.Post.Rendering
         public bool kernelValid;
         public float lastExposure;
         public double lastTime;
+
+        /// <summary>Frames left in which exposure jumps straight to its target instead of adapting.</summary>
+        public int snapFrames = SnapFrameCount;
+        double _lastSeen = double.NaN;
+        int _generation = s_Generation;
+        Vector3 _lastPosition;
+        Quaternion _lastRotation;
+        bool _haveTransform;
+
+        /// <summary>Frames of instant exposure after a reset; content that streams in just after a load settles inside them.</summary>
+        public const int SnapFrameCount = 6;
+        const double GapSeconds = 1.0;
+        const float CutMeters = 10f;
+        const float CutDegrees = 90f;
+        static int s_Generation;
+
+        static PostView()
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => ResetAll();
+            UnityEngine.SceneManagement.SceneManager.activeSceneChanged += (a, b) => ResetAll();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.playModeStateChanged += _ => ResetAll();
+            UnityEditor.SceneManagement.EditorSceneManager.sceneOpened += (s, m) => ResetAll();
+#endif
+        }
+
+        /// <summary>A scene opened, closed or changed play mode: every camera restarts its exposure from the target.</summary>
+        public static void ResetAll() { s_Generation++; }
+
+        /// <summary>
+        /// Call once per rendered frame before the exposure runs. Starts a snap when the scene changed, the camera was off
+        /// for a while (disabled, or a Scene view that was not repainted), or the camera jumped (a cut).
+        /// </summary>
+        public void BeginFrame(Camera camera, double now)
+        {
+            bool reset = _generation != s_Generation;
+            _generation = s_Generation;
+            if (!double.IsNaN(_lastSeen) && now - _lastSeen > GapSeconds) reset = true;
+            _lastSeen = now;
+            var t = camera.transform;
+            if (_haveTransform)
+            {
+                if ((t.position - _lastPosition).sqrMagnitude > CutMeters * CutMeters ||
+                    Quaternion.Angle(t.rotation, _lastRotation) > CutDegrees) reset = true;
+            }
+            _lastPosition = t.position;
+            _lastRotation = t.rotation;
+            _haveTransform = true;
+            if (reset)
+            {
+                snapFrames = SnapFrameCount;
+                lastExposure = 0f; // the old scene's reading must not reach the library
+            }
+        }
+
         public AgesPostFrameOutput output;
         bool _disposed;
 

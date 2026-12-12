@@ -25,7 +25,7 @@ namespace Ages.Post.Editor
             if (!PostSystem.TryGet(out var api, out var ctx)) throw new InvalidOperationException(PostSystem.Error ?? "the library did not open");
         }
 
-        static AgesPostGpuConstants Constants(int width, int height, AgesPostSettings settings, out AgesPostFrameOutput output)
+        static AgesPostGpuConstants Constants(int width, int height, AgesPostSettings settings, out AgesPostFrameOutput output, bool cut = false, bool warm = false)
         {
             if (!PostSystem.TryGet(out var api, out var ctx)) throw new InvalidOperationException(PostSystem.Error ?? "the library did not open");
             var quality = new AgesPostQuality { size = (uint)sizeof(AgesPostQuality), version = AgesPostH.AGES_POST_QUALITY_VERSION };
@@ -46,6 +46,9 @@ namespace Ages.Post.Editor
             input.depth_params[3] = Near;
             var o = new AgesPostFrameOutput { size = (uint)sizeof(AgesPostFrameOutput), version = AgesPostH.AGES_POST_FRAME_OUTPUT_VERSION };
             AgesPostGpuConstants constants;
+            // A view's first frame always cuts; `warm` builds a frame first so the next one continues the history.
+            if (warm && api.build_frame(ctx, view, &input, &settings, &o, &constants) < 0) throw new InvalidOperationException("build_frame");
+            if (cut) input.flags |= AgesPostH.AGES_POST_FRAME_CAMERA_CUT;
             int r = api.build_frame(ctx, view, &input, &settings, &o, &constants);
             api.view_destroy(ctx, view);
             if (r < 0) throw new InvalidOperationException("build_frame " + AgesCore.ResultName(r));
@@ -643,6 +646,103 @@ namespace Ages.Post.Editor
                 UnityEngine.Object.DestroyImmediate(target);
                 constantBuffer.Release(); spectrum.Release(); kernel.Release(); stats.Release();
             }
+            return null;
+        }
+
+        // ---- exposure start ---------------------------------------------------
+
+        /// <summary>
+        /// One run of the exposure kernels over a still image, from an empty exposure buffer, as for a camera's first frames
+        /// after a scene load. Returns the centre pixel's luminance of each frame. A frame in `cutFrames` is built with the camera-cut flag, which jumps to the target; the others continue the history.
+        /// </summary>
+        static float[] ExposureFrames(float sceneLuminance, int frames, System.Collections.Generic.HashSet<int> cutFrames, float[] carried)
+        {
+            const int w = 64, h = 64;
+            var settings = PostSystem.Defaults;
+            settings.features = AgesPostH.AGES_POST_FEATURE_EXPOSURE;
+            settings.exposure.method = AgesPostH.AGES_POST_EXPOSURE_HISTOGRAM;
+            var steady = Constants(w, h, settings, out _, false, true);
+            var cut = Constants(w, h, settings, out _, true, true);
+            var cs = Load("AgesPostExposure.compute");
+            var source = Image(w, h, (x, y) => { float v = sceneLuminance * (0.8f + 0.4f * ((x / 8 + y / 8) % 2)); return new Color(v, v, v, 1f); });
+            var target = Target(w, h);
+            var steadyBuffer = UploadConstants(steady);
+            var cutBuffer = UploadConstants(cut);
+            var histogram = new GraphicsBuffer(GraphicsBuffer.Target.Structured, (int)AgesPostH.AGES_POST_HISTOGRAM_BUCKETS, sizeof(uint));
+            var exposure = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 4, sizeof(float));
+            var grid = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, sizeof(uint));
+            var blurred = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, sizeof(float));
+            var result = new float[frames];
+            try
+            {
+                exposure.SetData(carried ?? new float[4]);
+                for (int f = 0; f < frames; f++)
+                {
+                    var constantBuffer = cutFrames != null && cutFrames.Contains(f) ? cutBuffer : steadyBuffer;
+                    Execute(cmd =>
+                    {
+                        cmd.SetComputeConstantBufferParam(cs, "AgesPostConstants", constantBuffer, 0, sizeof(AgesPostGpuConstants));
+                        int clear = cs.FindKernel("ClearHistogram");
+                        cmd.SetComputeBufferParam(cs, clear, "_AgesPostHistogram", histogram);
+                        cmd.DispatchCompute(cs, clear, 1, 1, 1);
+                        int hist = cs.FindKernel("Histogram");
+                        cmd.SetComputeTextureParam(cs, hist, "_AgesPostSource", source);
+                        cmd.SetComputeBufferParam(cs, hist, "_AgesPostHistogram", histogram);
+                        cmd.DispatchCompute(cs, hist, (w + 15) / 16, (h + 15) / 16, 1);
+                        int adapt = cs.FindKernel("Adapt");
+                        cmd.SetComputeBufferParam(cs, adapt, "_AgesPostHistogram", histogram);
+                        cmd.SetComputeBufferParam(cs, adapt, "_AgesPostExposure", exposure);
+                        cmd.DispatchCompute(cs, adapt, 1, 1, 1);
+                        int apply = cs.FindKernel("Apply");
+                        cmd.SetComputeTextureParam(cs, apply, "_AgesPostSource", source);
+                        cmd.SetComputeTextureParam(cs, apply, "_AgesPostOutput", target);
+                        cmd.SetComputeBufferParam(cs, apply, "_AgesPostExposure", exposure);
+                        cmd.SetComputeBufferParam(cs, apply, "_AgesPostGrid", grid);
+                        cmd.SetComputeBufferParam(cs, apply, "_AgesPostBlurred", blurred);
+                        cmd.DispatchCompute(cs, apply, (w + 7) / 8, (h + 7) / 8, 1);
+                    });
+                    var px = Read(target);
+                    var c = px[(h / 2) * w + w / 2];
+                    result[f] = (c.r + c.g + c.b) / 3f;
+                }
+                if (carried != null) exposure.GetData(carried);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(source);
+                UnityEngine.Object.DestroyImmediate(target);
+                steadyBuffer.Release(); cutBuffer.Release(); histogram.Release(); exposure.Release(); grid.Release(); blurred.Release();
+            }
+            return result;
+        }
+
+        /// <summary>The first frame after a scene load must not flash: it matches the settled frame, in bright and dark scenes.</summary>
+        public static string ExposureFirstFrameMatchesSettled()
+        {
+            foreach (float luminance in new[] { 40f, 0.02f })
+            {
+                var frames = ExposureFrames(luminance, 10, new System.Collections.Generic.HashSet<int> { 0 }, null);
+                for (int f = 0; f < frames.Length; f++)
+                    if (float.IsNaN(frames[f]) || float.IsInfinity(frames[f])) return $"frame {f} is not finite";
+                float settled = frames[9];
+                if (settled <= 0f) return $"the settled frame is {settled} for a scene of {luminance}";
+                for (int f = 0; f < 10; f++)
+                    if (Mathf.Abs(frames[f] - settled) > 0.02f * settled)
+                        return $"scene {luminance}: frame {f} is {frames[f]}, the settled frame is {settled}";
+            }
+            return null;
+        }
+
+        /// <summary>A camera cut (camera enable, scene change, Play mode change) jumps an adapted exposure straight to the new scene's target.</summary>
+        public static string ExposureSnapJumpsToTarget()
+        {
+            var reference = ExposureFrames(0.02f, 1, new System.Collections.Generic.HashSet<int> { 0 }, null)[0];
+            var carried = new float[4];
+            ExposureFrames(40f, 3, new System.Collections.Generic.HashSet<int> { 0 }, carried); // adapted to a bright scene
+            var slow = ExposureFrames(0.02f, 1, null, (float[])carried.Clone())[0];
+            var cutFrame = ExposureFrames(0.02f, 1, new System.Collections.Generic.HashSet<int> { 0 }, (float[])carried.Clone())[0];
+            if (Mathf.Abs(cutFrame - reference) > 0.02f * reference) return $"the cut frame is {cutFrame}, the target is {reference}";
+            if (Mathf.Abs(slow - reference) <= 0.02f * reference) return "without a cut the exposure should still be adapting";
             return null;
         }
     }

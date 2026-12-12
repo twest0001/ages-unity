@@ -31,6 +31,8 @@ namespace Ages.Post.Editor
             Check(failures, "dof-scatter-occlusion", AgesPostGpuChecks.DepthOfFieldScatterOcclusion);
             Check(failures, "dof-foreground-hole-filling", AgesPostGpuChecks.DepthOfFieldForegroundHoleFilling);
             Check(failures, "dof-barrel", AgesPostGpuChecks.DepthOfFieldBarrel);
+            Check(failures, "exposure-first-frame", AgesPostGpuChecks.ExposureFirstFrameMatchesSettled);
+            Check(failures, "exposure-snap", AgesPostGpuChecks.ExposureSnapJumpsToTarget);
             Check(failures, "bloom-transform-round-trip", AgesPostGpuChecks.BloomTransformRoundTrip);
             Check(failures, "bloom-spreads-and-keeps-energy", AgesPostGpuChecks.BloomSpreadsAndKeepsEnergy);
             Check(failures, "bloom-off-is-identity", AgesPostGpuChecks.BloomOffIsIdentity);

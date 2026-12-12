@@ -22,7 +22,7 @@ Source pin: Unreal Engine **5.9.0, tag `5.9.0-release`, commit `3eff67728f3af055
 2. **Settings are passed every frame.** `build_frame` takes the already-blended settings of one view. Blending belongs to the host (Unity: the Volume framework), so the library has no volume or priority system.
 3. **One constant block per view, defined in C** (`ages_post_gpu_constants`). Only `float4`/`uint4` members, so the C layout is the HLSL cbuffer layout. `scripts/gen_post_hlsl.py` emits the HLSL twin (same approach as `gen_sky_hlsl.py`).
 4. **No threads, no RANGE entry points.** Per-view CPU work is a few hundred arithmetic operations.
-5. **Exposure state lives on the GPU.** The host reads it back late and passes it in as `last_exposure`; the library never blocks on a readback.
+5. **Exposure state lives on the GPU.** The host reads it back late and passes it in as `last_exposure`; the library never blocks on a readback. A view with no exposure yet (new camera, scene load, play mode change, camera enable, cut) is sent with the camera-cut flag for six frames, so exposure starts at the target with no adaptation (`PostView.BeginFrame`).
 6. **Never port FXAA or the motion-blur reconstruction** (SCOPE-ALL §2.3). No file under `Shaders/Private/MotionBlur/`, `Shaders/Private/FXAA*`, `PostProcessMotionBlur.*` or `PostProcessAA.*` is fetched or opened by any track.
 7. **Unity: a URP RenderGraph renderer feature** that runs before URP's post processing, plus Volume components for authoring.
 

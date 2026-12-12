@@ -136,7 +136,9 @@ namespace Ages.Post.Rendering
                 horizontal_fov = camera.orthographic ? 0f : 2f * Mathf.Atan(1f / Mathf.Abs(projection.m00)),
                 delta_time = delta,
                 frame_index = (uint)Time.frameCount,
-                flags = camera.orthographic ? AgesPostH.AGES_POST_FRAME_ORTHOGRAPHIC : 0u,
+                // A cut drops the histories and jumps the exposure to its target: new cameras, scene loads, camera enables.
+                flags = (camera.orthographic ? AgesPostH.AGES_POST_FRAME_ORTHOGRAPHIC : 0u) |
+                        (view.snapFrames > 0 ? AgesPostH.AGES_POST_FRAME_CAMERA_CUT : 0u),
                 last_exposure = view.lastExposure,
             };
             // Device depth to view depth, as Unity's _ZBufferParams does it.
@@ -179,6 +181,7 @@ namespace Ages.Post.Rendering
                 return;
             }
 
+            view.BeginFrame(camera, Time.realtimeSinceStartupAsDouble);
             var input = Input(camera, cameraData, view);
             var output = new AgesPostFrameOutput { size = (uint)sizeof(AgesPostFrameOutput), version = AgesPostH.AGES_POST_FRAME_OUTPUT_VERSION };
             AgesPostGpuConstants constants;
@@ -189,6 +192,7 @@ namespace Ages.Post.Rendering
                 return;
             }
             view.output = output;
+            if (view.snapFrames > 0) view.snapFrames--;
             bool local = (output.passes & AgesPostH.AGES_POST_PASS_LOCAL_EXPOSURE) != 0u;
             // Local exposure alone also sets APPLY_EXPOSURE.
             bool expose = (output.passes & AgesPostH.AGES_POST_PASS_APPLY_EXPOSURE) != 0u &&

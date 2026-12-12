@@ -23,6 +23,8 @@ namespace Ages.Post.Tests
         [Test] public void DepthOfFieldKeepsAFocusedSubject() => Assert.IsNull(AgesPostGpuChecks.DepthOfFieldKeepsFocusedSubject());
         [Test] public void BloomTransformRoundTrips() => Assert.IsNull(AgesPostGpuChecks.BloomTransformRoundTrip());
         [Test] public void BloomSpreadsLightAndKeepsEnergy() => Assert.IsNull(AgesPostGpuChecks.BloomSpreadsAndKeepsEnergy());
+        [Test] public void ExposureFirstFrameMatchesTheSettledFrame() => Assert.IsNull(AgesPostGpuChecks.ExposureFirstFrameMatchesSettled());
+        [Test] public void ExposureSnapJumpsToTheTarget() => Assert.IsNull(AgesPostGpuChecks.ExposureSnapJumpsToTarget());
         [Test] public void BloomOffIsTheIdentity() => Assert.IsNull(AgesPostGpuChecks.BloomOffIsIdentity());
     }
 }
