@@ -117,6 +117,20 @@ namespace Ages.Cloth.EditorTools
                 }
             var outPos = new Vector3[count];
             for (int c = 0; c < count; c++) outPos[c] = sum[c] / Mathf.Max(1, weight[c]);
+            // An outline vertex stays ON the outline: the mean of a bend in the border would cut the corner and shrink
+            // hems and rims, so the border vertex nearest to the mean takes its place.
+            var best = new float[count];
+            for (int c = 0; c < count; c++) best[c] = float.MaxValue;
+            var keep = new Vector3[count];
+            for (int i = 0; i < n; i++)
+            {
+                int c = cluster[i];
+                if (!hasEdge[c] || !boundary[i]) continue;
+                float d = (pos[i] - outPos[c]).sqrMagnitude;
+                if (d < best[c]) { best[c] = d; keep[c] = pos[i]; }
+            }
+            for (int c = 0; c < count; c++)
+                if (hasEdge[c] && best[c] < float.MaxValue) outPos[c] = keep[c];
 
             var seen = new HashSet<(int, int, int)>();
             var outTris = new List<int>();

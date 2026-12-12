@@ -234,11 +234,15 @@ namespace Ages.Cloth.EditorTools
                 source = source, clothObject = go, asset = asset, preset = preset,
                 size = bounds.size, vertices = asset.lods[0].positions.Length, renderVertices = asset.render.VertexCount,
             };
+            // The render mesh sits a little off the coarser simulation surface (trim, hems, the other layer): the cloth
+            // keeps that much further from colliders, so the drawn vertices stay out of them too.
+            float offset = RenderOffset(asset.lods[0], asset.render, scale);
+            float thickness = Mathf.Min(MaxThickness, offset + 0.035f);
             var skip = new HashSet<GameObject> { source, go };
             var near = options.pinNearGeometry ? (geometry ?? new SceneGeometry(skip)).Triangles(bounds, options.nearDistance) : null;
             for (int l = 0; l < asset.lods.Count; l++)
             {
-                Pins(asset.lods[l], matrix, scale, bounds, options, near, preset, out int top, out int nearCount, out bool attachment);
+                Pins(asset.lods[l], matrix, scale, bounds, options, near, preset, thickness, out int top, out int nearCount, out bool attachment);
                 if (l == 0)
                 {
                     result.pinned = top + nearCount;
@@ -250,6 +254,7 @@ namespace Ages.Cloth.EditorTools
             string path = AgesPaths.Unique(AgesPaths.ForObject(source, "Cloth"), source.name + "Cloth");
             asset.name = Path.GetFileNameWithoutExtension(path);
             var settings = ClothPresets.Create(preset);
+            settings.collisionThickness = Mathf.Max(settings.collisionThickness, thickness);
             // Keep the step small whatever the frame rate: a slow editor frame must not tear thin trim and hems.
             settings.dynamicSubstepDeltaTime = 1f / 60f;
             settings.maxIterationCount = Mathf.Max(settings.maxIterationCount, 12);
@@ -267,9 +272,17 @@ namespace Ages.Cloth.EditorTools
             var cloth = Undo.AddComponent<AgesCloth>(go);
             cloth.asset = asset;
             cloth.worldCollision = 0;
-            cloth.updateWhenOffscreen = false; // no camera sees it: no simulation (it picks up where it was)
+            // Simulation stays on while no camera sees the cloth: pausing and resuming it (updateWhenOffscreen off) currently
+            // throws cloth that comes into view apart, which looks like torn fabric passing through walls.
+            cloth.updateWhenOffscreen = true;
             if (options.autoColliders && geometry != null && geometry.Colliders != null)
-                result.colliders = geometry.Colliders.Add(cloth, bounds, options.colliderMargin, geometry, FreeVertices(asset.lods[0], matrix));
+            {
+                // Colliders reach as far as the cloth can move from its rest shape, not just around where it hangs.
+                var free = FreeVertices(asset.lods[0], matrix, scale, out var freeReach);
+                float reach = 0;
+                foreach (float r in freeReach) reach = Mathf.Max(reach, r);
+                result.colliders = geometry.Colliders.Add(cloth, bounds, reach + options.colliderMargin, options.colliderMargin, settings.collisionThickness, geometry, free, freeReach);
+            }
             ClothPresets.Apply(cloth, preset);
             var made = Undo.AddComponent<AgesMadeCloth>(go);
             made.original = mr;
@@ -413,7 +426,7 @@ namespace Ages.Cloth.EditorTools
         /// geometry), growing with the distance from the nearest pin for the rest.
         /// </summary>
         static void Pins(ClothSimLod lod, Matrix4x4 matrix, float scale, Bounds bounds, MakeClothOptions o,
-            List<Vector3[]> near, ClothPreset preset, out int topCount, out int nearCount, out bool attachment)
+            List<Vector3[]> near, ClothPreset preset, float thickness, out int topCount, out int nearCount, out bool attachment)
         {
             int n = lod.positions.Length;
             var world = new Vector3[n];
@@ -487,16 +500,46 @@ namespace Ages.Cloth.EditorTools
                 float d = float.MaxValue;
                 foreach (var p in pins) d = Mathf.Min(d, (p - world[i]).sqrMagnitude);
                 d = pins.Count == 0 ? ramp : Mathf.Sqrt(d);
-                values[i] = Mathf.Max(0.02f / scale, Mathf.Clamp01(d / ramp) * free);
+                values[i] = Mathf.Max(Mathf.Max(0.02f, thickness + 0.01f) / scale, Mathf.Clamp01(d / ramp) * free);
             }
         }
 
-        static List<Vector3> FreeVertices(ClothSimLod lod, Matrix4x4 matrix)
+        const float MaxThickness = 0.06f;
+
+        /// <summary>
+        /// How far render vertices sit from the simulation surface they follow (99th percentile, world meters).
+        /// A coarse simulation mesh is a rough stand-in for the drawn one; this is the gap collisions have to allow.
+        /// </summary>
+        static float RenderOffset(ClothSimLod lod, ClothRenderData render, float scale)
+        {
+            var pos = render.positions;
+            var tris = lod.triangles;
+            if (pos == null || pos.Length == 0 || tris.Length < 3) return 0;
+            int step = Mathf.Max(1, pos.Length / 1500);
+            var distances = new List<float>();
+            for (int i = 0; i < pos.Length; i += step)
+            {
+                float best = float.MaxValue;
+                for (int t = 0; t + 2 < tris.Length; t += 3)
+                    best = Mathf.Min(best, DistanceSqr(pos[i], lod.positions[tris[t]], lod.positions[tris[t + 1]], lod.positions[tris[t + 2]]));
+                distances.Add(Mathf.Sqrt(best));
+            }
+            distances.Sort();
+            return distances[Mathf.Min(distances.Count - 1, Mathf.FloorToInt(distances.Count * 0.99f))] * scale;
+        }
+
+        /// <summary>World positions of the vertices that can move, and how far each can go from there.</summary>
+        static List<Vector3> FreeVertices(ClothSimLod lod, Matrix4x4 matrix, float scale, out List<float> reach)
         {
             var max = lod.GetOrAddMap(AgesClothConfigH.AGES_CLOTH_MAP_MAX_DISTANCE, 0).values;
             var result = new List<Vector3>();
+            reach = new List<float>();
             for (int i = 0; i < lod.positions.Length; i++)
-                if (max[i] > 0) result.Add(matrix.MultiplyPoint3x4(lod.positions[i]));
+                if (max[i] > 0)
+                {
+                    result.Add(matrix.MultiplyPoint3x4(lod.positions[i]));
+                    reach.Add(max[i] * scale);
+                }
             return result;
         }
 
@@ -600,30 +643,56 @@ namespace Ages.Cloth.EditorTools
 
         /// <summary>
         /// Collision shapes fitted to the geometry around cloth: vertical round pieces (columns) become
-        /// capsules, everything else boxes, from connected patches of nearby triangles. Shapes are shared
+        /// capsules, everything else thin oriented boxes lying on the surface in small pieces, so arches and
+        /// curved walls are followed. Shapes are shared
         /// between cloths of one batch and live under one "Cloth Colliders" object.
         /// </summary>
         public sealed class ColliderSet
         {
             public const string ContainerName = "Cloth Colliders";
-            const int MaxPerCloth = 24;
+            const int MaxPerCloth = 256;
             GameObject _container;
             readonly Dictionary<string, AgesClothShape> _shapes = new Dictionary<string, AgesClothShape>();
 
-            /// <summary>Fits and assigns shapes to the cloth; returns how many it uses.</summary>
-            public int Add(AgesCloth cloth, Bounds bounds, float margin, SceneGeometry geometry, List<Vector3> freeVertices)
+            /// <summary>
+            /// Fits and assigns shapes to the cloth; returns how many it uses. <paramref name="reach"/> is how far
+            /// the cloth can move from its rest shape (its largest max distance) plus <paramref name="margin"/>: colliders
+            /// are fitted that far out, and only those some vertex can actually reach are kept.
+            /// <paramref name="thickness"/> is the collision thickness the cloth will use.
+            /// </summary>
+            public int Add(AgesCloth cloth, Bounds bounds, float reach, float margin, float thickness, SceneGeometry geometry, List<Vector3> freeVertices, List<float> freeReach)
             {
                 var area = bounds;
-                area.Expand(margin * 2);
+                area.Expand((reach + thickness) * 2);
                 var triangles = geometry.Triangles(area, 0f, includeFloors: true);
-                var boxes = Patches(triangles, area, out var full);
+                var patches = Patches(triangles, area, out var members);
+                var fitted = new List<(float distance, Func<AgesClothShape> make)>();
+                var flat = new List<Vector3[]>();
+                for (int p = 0; p < patches.Count; p++)
+                {
+                    var (clipped, whole) = patches[p];
+                    if (IsColumn(clipped, whole))
+                    {
+                        if (!ColumnClear(clipped, whole, freeVertices, thickness)) continue;
+                        var b = clipped;
+                        var w = whole;
+                        fitted.Add((bounds.SqrDistance(b.center), () => Column(b, w)));
+                    }
+                    else foreach (int t in members[p]) flat.Add(triangles[t]);
+                }
+                foreach (var slab in FitSlabs(flat, freeVertices, thickness))
+                {
+                    var s = slab;
+                    if (!Reachable(s.Center, new Vector3((s.MaxU - s.MinU), (s.MaxV - s.MinV), (s.MaxN - s.MinN)).magnitude * 0.5f, freeVertices, freeReach, 0.1f + thickness)) continue;
+                    fitted.Add((bounds.SqrDistance(s.Center), () => Box(s)));
+                }
+                fitted.Sort((a, b) => a.distance.CompareTo(b.distance));
                 int count = 0;
                 Undo.RecordObject(cloth, UndoName);
-                for (int i = 0; i < boxes.Count; i++)
+                foreach (var (_, make) in fitted)
                 {
                     if (count >= MaxPerCloth) break;
-                    if (!ClearOfRestPose(ref boxes, i, full[i], freeVertices)) continue;
-                    var shape = Shape(boxes[i], full[i]);
+                    var shape = make();
                     if (!cloth.shapes.Contains(shape)) cloth.shapes.Add(shape);
                     count++;
                 }
@@ -631,48 +700,25 @@ namespace Ages.Cloth.EditorTools
                 return count;
             }
 
-            // b is the patch clipped to the area around the cloth, whole the patch itself (round columns are judged on that).
-            /// <summary>
-            /// A collider the rest pose already penetrates would shove the cloth around from the first frame.
-            /// Flat patches (walls) are pulled back behind the nearest free vertex; any other penetrating shape is dropped.
-            /// </summary>
-            static bool ClearOfRestPose(ref List<Bounds> boxes, int index, Bounds whole, List<Vector3> free)
+            // Some vertex can get within reach of the sphere around a collider.
+            static bool Reachable(Vector3 center, float radius, List<Vector3> free, List<float> freeReach, float extra)
             {
-                var b = boxes[index];
-                const float clearance = 0.015f;
-                var inflated = b;
-                inflated.Expand(clearance * 2);
-                bool column = IsColumn(b, whole);
-                if (column)
+                for (int i = 0; i < free.Count; i++)
                 {
-                    float r = Mathf.Max(0.02f, (whole.extents.x + whole.extents.z) * 0.5f);
-                    var c = whole.center;
-                    foreach (var v in free)
-                        if (v.y >= b.min.y - r && v.y <= b.max.y + r && new Vector2(v.x - c.x, v.z - c.z).magnitude < r + clearance) return false;
-                    return true;
+                    float limit = freeReach[i] + extra + radius;
+                    if ((free[i] - center).sqrMagnitude <= limit * limit) return true;
                 }
-                int axis = 0;
-                var size = b.size;
-                for (int a = 1; a < 3; a++) if (size[a] < size[axis]) axis = a;
-                var inside = new List<Vector3>();
+                return false;
+            }
+
+            /// <summary>A round column the rest pose already touches would shove the cloth around from the first frame: leave it out.</summary>
+            static bool ColumnClear(Bounds b, Bounds whole, List<Vector3> free, float thickness)
+            {
+                float r = Mathf.Max(0.02f, (whole.extents.x + whole.extents.z) * 0.5f);
+                var c = whole.center;
+                float clearance = thickness + 0.005f;
                 foreach (var v in free)
-                    if (inflated.Contains(v)) inside.Add(v);
-                if (inside.Count == 0) return true;
-                if (size[axis] > 0.08f) return false; // a solid block: not a wall to trim
-                float side = 0;
-                foreach (var v in free) side += v[axis] - b.center[axis];
-                float s = side >= 0 ? 1 : -1;
-                float e = b.extents[axis];
-                float nearest = float.MaxValue; // distance toward the cloth side of the nearest penetrating vertex
-                foreach (var v in inside) nearest = Mathf.Min(nearest, s * (v[axis] - b.center[axis]));
-                float front = Mathf.Min(e, nearest - clearance);
-                const float back = 0.06f;
-                if (front <= -e) return false;
-                var center = b.center;
-                center[axis] += s * (front - back) * 0.5f;
-                var ext = b.extents;
-                ext[axis] = (front + back) * 0.5f;
-                boxes[index] = new Bounds(center, ext * 2);
+                    if (v.y >= b.min.y - r && v.y <= b.max.y + r && new Vector2(v.x - c.x, v.z - c.z).magnitude < r + clearance) return false;
                 return true;
             }
 
@@ -682,19 +728,151 @@ namespace Ages.Cloth.EditorTools
                 return b.size.y >= 1.5f * horizontal && small >= 0.6f * horizontal && horizontal < 1.5f;
             }
 
-            AgesClothShape Shape(Bounds b, Bounds whole)
+            /// <summary>A thin oriented box lying on a piece of surface: u and v span the surface, n points out of it.</summary>
+            public struct Slab
             {
-                var c = b.center;
-                var e = b.extents;
-                float horizontal = Mathf.Max(whole.extents.x, whole.extents.z) * 2, small = Mathf.Min(whole.extents.x, whole.extents.z) * 2;
-                bool column = IsColumn(b, whole);
-                if (column)
+                public Vector3 Origin, U, V, N;
+                public float MinU, MaxU, MinV, MaxV, MinN, MaxN;
+                public Vector3 Center => Origin + U * ((MinU + MaxU) * 0.5f) + V * ((MinV + MaxV) * 0.5f) + N * ((MinN + MaxN) * 0.5f);
+            }
+
+            const float CellSize = 0.4f;     // surface is cut into pieces about this big, so curved walls and arches follow
+            const float Solid = 0.35f;       // how far a slab reaches into the solid behind a surface (a fast gust must not tunnel through)
+            const float Skin = 0.001f;       // and in front of it
+            const float Window = 0.04f;      // vertices deeper than this behind a surface are taken to be on its far side
+
+            sealed class Cluster
+            {
+                public Vector3 Normal, Point;
+                public readonly List<int> Triangles = new List<int>();
+            }
+
+            /// <summary>
+            /// Cuts the surface into small, nearly flat pieces and fits an oriented box to each. A box covers its
+            /// triangles on the side the cloth is on and reaches <see cref="Solid"/> into the surface behind; free
+            /// vertices the rest pose already puts inside one move its front face back (or drop it).
+            /// </summary>
+            static List<Slab> FitSlabs(List<Vector3[]> triangles, List<Vector3> free, float thickness)
+            {
+                var cells = new Dictionary<Vector3Int, List<Cluster>>();
+                var normals = new Vector3[triangles.Count];
+                for (int t = 0; t < triangles.Count; t++)
                 {
-                    c = new Vector3(whole.center.x, b.center.y, whole.center.z);
-                    e = new Vector3(whole.extents.x, b.extents.y, whole.extents.z);
+                    var tri = triangles[t];
+                    var n = Vector3.Cross(tri[1] - tri[0], tri[2] - tri[0]);
+                    if (n.sqrMagnitude < 1e-12f) continue;
+                    n.Normalize();
+                    normals[t] = n;
+                    var c = (tri[0] + tri[1] + tri[2]) / 3f;
+                    var key = new Vector3Int(Mathf.FloorToInt(c.x / CellSize), Mathf.FloorToInt(c.y / CellSize), Mathf.FloorToInt(c.z / CellSize));
+                    if (!cells.TryGetValue(key, out var list)) cells[key] = list = new List<Cluster>();
+                    Cluster found = null;
+                    foreach (var cl in list)
+                        if (Vector3.Dot(n, cl.Normal) > 0.93f && Mathf.Abs(Vector3.Dot(c - cl.Point, cl.Normal)) < 0.08f) { found = cl; break; }
+                    if (found == null) list.Add(found = new Cluster { Normal = n, Point = c });
+                    found.Triangles.Add(t);
                 }
-                string key = $"{(column ? "c" : "b")}{c.x:F2},{c.y:F2},{c.z:F2},{e.x:F2},{e.y:F2},{e.z:F2}";
+                var slabs = new List<Slab>();
+                foreach (var list in cells.Values)
+                    foreach (var cl in list)
+                    {
+                        var n = Vector3.zero;
+                        foreach (int t in cl.Triangles) n += normals[t];
+                        if (n.sqrMagnitude < 1e-12f) continue;
+                        n.Normalize();
+                        var u = Vector3.Cross(n, Mathf.Abs(n.y) < 0.95f ? Vector3.up : Vector3.right).normalized;
+                        var v = Vector3.Cross(n, u);
+                        var slab = new Slab { Origin = cl.Point, U = u, V = v, N = n, MinU = float.MaxValue, MinV = float.MaxValue, MinN = float.MaxValue, MaxU = float.MinValue, MaxV = float.MinValue, MaxN = float.MinValue };
+                        foreach (int t in cl.Triangles)
+                            foreach (var p in triangles[t])
+                            {
+                                var d = p - cl.Point;
+                                float a = Vector3.Dot(d, u), b = Vector3.Dot(d, v), h = Vector3.Dot(d, n);
+                                slab.MinU = Mathf.Min(slab.MinU, a); slab.MaxU = Mathf.Max(slab.MaxU, a);
+                                slab.MinV = Mathf.Min(slab.MinV, b); slab.MaxV = Mathf.Max(slab.MaxV, b);
+                                slab.MinN = Mathf.Min(slab.MinN, h); slab.MaxN = Mathf.Max(slab.MaxN, h);
+                            }
+                        // Small bits (leaves, trim, rivets) are not worth a collider.
+                        if ((slab.MaxU - slab.MinU) * (slab.MaxV - slab.MinV) < 0.02f) continue;
+                        if (FrontOff(ref slab, free, thickness)) slabs.Add(slab);
+                    }
+                return slabs;
+            }
+
+            // Chooses the side of the surface the cloth is on, gives the slab its depth, and keeps free vertices out of it.
+            static bool FrontOff(ref Slab s, List<Vector3> free, float thickness)
+            {
+                float clearance = thickness + 0.005f;
+                float side = 0;
+                int near = 0;
+                foreach (var p in free)
+                {
+                    var d = p - s.Origin;
+                    float a = Vector3.Dot(d, s.U), b = Vector3.Dot(d, s.V), h = Vector3.Dot(d, s.N);
+                    // Only vertices right over the surface say which side the cloth is on (one hanging past an edge says nothing).
+                    if (a < s.MinU - 0.02f || a > s.MaxU + 0.02f || b < s.MinV - 0.02f || b > s.MaxV + 0.02f || Mathf.Abs(h) > 0.25f) continue;
+                    side += h - (s.MinN + s.MaxN) * 0.5f;
+                    near++;
+                }
+                float sign = near == 0 || side >= 0 ? 1 : -1; // surfaces face the open side; that is where unseen cloth goes
+                // Stored on the n axis facing the cloth: front = toward the cloth.
+                float front = sign > 0 ? s.MaxN + Skin : -(s.MinN - Skin);
+                float back = sign > 0 ? s.MinN - Solid : -(s.MaxN + Solid);
+                float surface = front - Skin;
+                foreach (var p in free)
+                {
+                    var d = p - s.Origin;
+                    float a = Vector3.Dot(d, s.U), b = Vector3.Dot(d, s.V), h = Vector3.Dot(d, s.N) * sign;
+                    if (a < s.MinU - clearance || a > s.MaxU + clearance || b < s.MinV - clearance || b > s.MaxV + clearance) continue;
+                    // In front of the surface (h >= 0) the solver lifts a vertex out to the collision thickness; only
+                    // vertices the model already puts inside the surface need the face moved behind them.
+                    // Vertices at or just behind the surface are pushed out by the solver (the free distance allows it);
+                    // deeper ones are on the far side of a thin surface: the slab stops short of them.
+                    if (h >= surface - Window || h > front + clearance) continue;
+                    if (h > back) back = h + clearance;
+                }
+                if (front - back < 0.03f) return false;
+                if (sign > 0) { s.MinN = back; s.MaxN = front; }
+                else { s.MinN = -front; s.MaxN = -back; }
+                return true;
+            }
+
+            AgesClothShape Box(Slab s)
+            {
+                var c = s.Center;
+                var e = new Vector3(s.MaxU - s.MinU, s.MaxV - s.MinV, s.MaxN - s.MinN) * 0.5f + Vector3.one * 0.005f;
+                string key = $"s{c.x:F2},{c.y:F2},{c.z:F2},{e.x:F2},{e.y:F2},{e.z:F2},{s.N.x:F2},{s.N.y:F2},{s.N.z:F2}";
                 if (_shapes.TryGetValue(key, out var found) && found) return found;
+                var go = NewShapeObject();
+                go.transform.SetPositionAndRotation(c, Quaternion.LookRotation(s.N, s.V));
+                var shape = Undo.AddComponent<AgesClothShape>(go);
+                shape.type = ClothShapeType.Box;
+                shape.halfExtents = e;
+                shape.MarkChanged();
+                _shapes[key] = shape;
+                return shape;
+            }
+
+            AgesClothShape Column(Bounds b, Bounds whole)
+            {
+                var c = new Vector3(whole.center.x, b.center.y, whole.center.z);
+                var e = new Vector3(whole.extents.x, b.extents.y, whole.extents.z);
+                string key = $"c{c.x:F2},{c.y:F2},{c.z:F2},{e.x:F2},{e.y:F2},{e.z:F2}";
+                if (_shapes.TryGetValue(key, out var found) && found) return found;
+                var go = NewShapeObject();
+                go.transform.position = c;
+                var shape = Undo.AddComponent<AgesClothShape>(go);
+                float r = Mathf.Max(0.02f, (e.x + e.z) * 0.5f);
+                shape.type = ClothShapeType.Capsule;
+                shape.radius = r;
+                shape.length = Mathf.Max(0, e.y * 2 - 2 * r);
+                shape.MarkChanged();
+                _shapes[key] = shape;
+                return shape;
+            }
+
+            GameObject NewShapeObject()
+            {
                 if (!_container)
                 {
                     _container = new GameObject(ContainerName);
@@ -703,27 +881,11 @@ namespace Ages.Cloth.EditorTools
                 var go = new GameObject("Collider " + (_shapes.Count + 1));
                 Undo.RegisterCreatedObjectUndo(go, UndoName);
                 go.transform.SetParent(_container.transform, false);
-                go.transform.position = c;
-                var shape = Undo.AddComponent<AgesClothShape>(go);
-                if (column)
-                {
-                    float r = Mathf.Max(0.02f, (e.x + e.z) * 0.5f);
-                    shape.type = ClothShapeType.Capsule;
-                    shape.radius = r;
-                    shape.length = Mathf.Max(0, e.y * 2 - 2 * r);
-                }
-                else
-                {
-                    shape.type = ClothShapeType.Box;
-                    shape.halfExtents = e;
-                }
-                shape.MarkChanged();
-                _shapes[key] = shape;
-                return shape;
+                return go;
             }
 
-            /// <summary>Connected patches (triangles sharing a vertex position), as boxes clipped to the area.</summary>
-            static List<Bounds> Patches(List<Vector3[]> triangles, Bounds area, out List<Bounds> wholes)
+            /// <summary>Connected patches (triangles sharing a vertex position): the patch clipped to the area, the whole patch, and its triangles.</summary>
+            static List<(Bounds clipped, Bounds whole)> Patches(List<Vector3[]> triangles, Bounds area, out List<List<int>> members)
             {
                 var parent = new int[triangles.Count];
                 for (int i = 0; i < parent.Length; i++) parent[i] = i;
@@ -740,42 +902,29 @@ namespace Ages.Cloth.EditorTools
                         if (seen.TryGetValue(key, out int other)) parent[Find(t)] = Find(other);
                         else seen[key] = t;
                     }
-                var patches = new Dictionary<int, Bounds>();
+                var clipped = new Dictionary<int, Bounds>();
                 var whole = new Dictionary<int, Bounds>();
+                var tris = new Dictionary<int, List<int>>();
                 for (int t = 0; t < triangles.Count; t++)
                 {
                     int root = Find(t);
+                    if (!tris.TryGetValue(root, out var list)) tris[root] = list = new List<int>();
+                    list.Add(t);
                     foreach (var v in triangles[t])
                     {
-                        if (whole.TryGetValue(root, out var w))
-                        {
-                            w.Encapsulate(v);
-                            whole[root] = w;
-                        }
+                        if (whole.TryGetValue(root, out var w)) { w.Encapsulate(v); whole[root] = w; }
                         else whole[root] = new Bounds(v, Vector3.zero);
                         var p = area.ClosestPoint(v); // clip to the area around the cloth
-                        if (patches.TryGetValue(root, out var b))
-                        {
-                            b.Encapsulate(p);
-                            patches[root] = b;
-                        }
-                        else patches[root] = new Bounds(p, Vector3.zero);
+                        if (clipped.TryGetValue(root, out var b)) { b.Encapsulate(p); clipped[root] = b; }
+                        else clipped[root] = new Bounds(p, Vector3.zero);
                     }
                 }
-                var result = new List<Bounds>();
-                var order = new List<(Bounds b, Bounds w)>();
-                foreach (var kv in patches) order.Add((kv.Value, whole[kv.Key]));
-                wholes = new List<Bounds>();
-                foreach (var (b0, w0) in order)
+                var result = new List<(Bounds, Bounds)>();
+                members = new List<List<int>>();
+                foreach (var kv in clipped)
                 {
-                    var b = b0;
-                    var size = b.size;
-                    if (size.magnitude < 0.12f) continue;
-                    // A flat patch (wall, floor) gets some thickness.
-                    var grow = new Vector3(Mathf.Max(0, 0.06f - size.x), Mathf.Max(0, 0.06f - size.y), Mathf.Max(0, 0.06f - size.z));
-                    b.Expand(grow);
-                    result.Add(b);
-                    wholes.Add(w0);
+                    result.Add((kv.Value, whole[kv.Key]));
+                    members.Add(tris[kv.Key]);
                 }
                 return result;
             }

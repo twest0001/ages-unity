@@ -289,11 +289,84 @@ namespace Ages.Cloth.Tests
             foreach (var shape in r.cloth.shapes)
             {
                 Assert.AreEqual(ClothShapeType.Box, shape.type);
-                var box = new Bounds(shape.transform.TransformPoint(shape.center), shape.halfExtents * 2);
+                var box = new Bounds(shape.center, shape.halfExtents * 2); // the box is oriented: test in its own frame
                 for (int i = 0; i < max.Length; i++)
                     if (max[i] > 0)
-                        Assert.IsFalse(box.Contains(r.clothObject.transform.TransformPoint(lod.positions[i])), "free vertex " + i + " starts inside a collider");
+                        Assert.IsFalse(box.Contains(shape.transform.InverseTransformPoint(r.clothObject.transform.TransformPoint(lod.positions[i]))), "free vertex " + i + " starts inside a collider");
             }
+        }
+
+        [Test]
+        public void SlantedWallGetsAThinBoxLyingOnIt()
+        {
+            var go = Hanging("Curtain", Grid(10, 10, 2, 3, false), new Vector3(0, 3, 0));
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            _objects.Add(wall);
+            Object.DestroyImmediate(wall.GetComponent<Collider>());
+            wall.transform.position = new Vector3(0, 1.5f, 0.5f);
+            wall.transform.rotation = Quaternion.Euler(0, 25f, 0); // the quad faces -z, turned 25 degrees
+            wall.transform.localScale = new Vector3(8, 4, 1);
+            var r = Make(go, NoWind());
+            var boxes = r.cloth.shapes.Where(s => s.type == ClothShapeType.Box).ToList();
+            Assert.IsNotEmpty(boxes);
+            var normal = wall.transform.rotation * Vector3.back;
+            foreach (var box in boxes)
+            {
+                Assert.Greater(Mathf.Abs(Vector3.Dot(box.transform.forward, normal)), 0.97f, "the box lies along the wall, not along the world axes");
+                Assert.Less(box.halfExtents.z * 2, 0.6f, "a thin slab, not a block");
+            }
+        }
+
+        [Test]
+        public void CollidersReachAsFarAsTheClothCanMove()
+        {
+            var go = Hanging("Curtain", Grid(10, 10, 2, 3, false), new Vector3(0, 3, 0));
+            var near = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var far = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            _objects.Add(near);
+            _objects.Add(far);
+            Object.DestroyImmediate(near.GetComponent<Collider>());
+            Object.DestroyImmediate(far.GetComponent<Collider>());
+            near.transform.position = new Vector3(0, 1.5f, 0.7f); // a curtain this tall can billow further out than the old 0.3 m margin
+            near.transform.localScale = new Vector3(6, 3, 1);
+            far.transform.position = new Vector3(0, 1.5f, 6f);
+            far.transform.localScale = new Vector3(6, 3, 1);
+            var r = Make(go, NoWind());
+            Assert.IsTrue(r.cloth.shapes.Any(s => Mathf.Abs(s.transform.position.z - 0.7f) < 0.4f), "the wall the cloth can reach is a collider");
+            Assert.IsFalse(r.cloth.shapes.Any(s => s.transform.position.z > 3f), "a wall it cannot reach is not");
+        }
+
+        [Test]
+        public void ReducedSimulationMeshKeepsItsOutlineVerticesOnTheBorder()
+        {
+            var grid = Grid(60, 80, 2, 3, false);
+            var coarse = ClothDecimator.Decimate(grid, null, 400, 0.001f);
+            Assert.IsNotNull(coarse);
+            var original = grid.vertices;
+            var count = new Dictionary<(int, int), int>();
+            var tris = coarse.triangles;
+            for (int i = 0; i < tris.Length; i += 3)
+                for (int k = 0; k < 3; k++)
+                {
+                    int a = tris[i + k], b = tris[i + (k + 1) % 3];
+                    var key = a < b ? (a, b) : (b, a);
+                    count[key] = count.TryGetValue(key, out int c) ? c + 1 : 1;
+                }
+            var vertices = coarse.vertices;
+            int checkedCount = 0;
+            foreach (var kv in count)
+            {
+                if (kv.Value != 1) continue;
+                foreach (int v in new[] { kv.Key.Item1, kv.Key.Item2 })
+                {
+                    float best = float.MaxValue;
+                    foreach (var o in original) best = Mathf.Min(best, (o - vertices[v]).magnitude);
+                    Assert.Less(best, 1e-4f, "an outline vertex is one of the model's own outline vertices");
+                    checkedCount++;
+                }
+            }
+            Assert.Greater(checkedCount, 20);
+            Object.DestroyImmediate(coarse);
         }
 
         [Test]

@@ -38,9 +38,13 @@ On wide, shallow pieces (height under 0.8 times the width: swags, round fabrics)
 and not the top band, so the rest can sway. Tall hanging pieces such as curtains always keep their full top edge.
 
 **Add colliders from nearby geometry** (on by default, **Collider margin** 0.3 m) fits collision shapes to the meshes around each cloth, so wind cannot push it
-through columns, walls or arches: connected patches of nearby triangles become capsules (round vertical pieces) or boxes, clipped to the cloth's bounds plus the margin.
+through columns, walls, arches or balcony rails. Round vertical pieces become capsules; every other surface is cut into pieces about 0.4 m across and each piece
+gets a thin box lying on it (oriented along the surface, so an arch or a slanted wall is followed instead of filled by one big block). A box reaches 0.35 m into the solid
+behind the surface, so a fast gust cannot tunnel through, and only boxes some vertex can reach are kept: the area searched is the cloth's bounds plus the farthest it can move
+from its rest shape (its largest max distance) plus the margin. Which side the cloth is on is read from the vertices hanging right over the piece.
 They sit under one `Cloth Colliders` object, are shared by the cloths of one run, are listed in each `AgesCloth.shapes`, and are removed again by Revert when no cloth uses them.
-A collider that the rest pose already touches is pulled back (walls) or left out (columns), so nothing shoves the cloth on the first frame.
+A column the rest pose already touches is left out, and a box that would stand on vertices lying far behind its surface stops short of them.
+The collision thickness is set from how far the drawn mesh sits from the (much coarser) simulation mesh, so the drawn vertices, not just the simulation ones, stay out of colliders.
 (The SDF package is not used for this yet.) Made cloth also steps in slices of at most 1/60 s whatever the editor frame rate, with a bending floor so hems and thin trim strips stay straight in gusts.
 
 Defaults follow the size: tall and narrow (height at least 2.5x the width) is a **Banner**, at least 1.2 m tall a **Curtain**, smaller a **Flag**.
