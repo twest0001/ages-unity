@@ -60,5 +60,39 @@ namespace Ages.ManyLight.Tests
             Assert.IsNull(_spot.GetComponent<AgesManyLightSource>());
             Assert.IsTrue(_point.GetComponent<Light>().enabled);
         }
+
+        [Test]
+        public void ProjectConvertSavesTheSceneKeepsABackupAndCanRestoreIt()
+        {
+            const string folder = "Assets/AGES/ManyLightProjectTests";
+            if (!AssetDatabase.IsValidFolder("Assets/AGES")) AssetDatabase.CreateFolder("Assets", "AGES");
+            AssetDatabase.CreateFolder("Assets/AGES", "ManyLightProjectTests");
+            string path = folder + "/Lit.unity";
+            try
+            {
+                var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+                    UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
+                var go = new GameObject("lamp", typeof(Light));
+                go.GetComponent<Light>().type = LightType.Point;
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, scene);
+                UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, path);
+                UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+                                                                        UnityEditor.SceneManagement.NewSceneMode.Single);
+
+                Assert.AreEqual(1, AgesProjectLightConverter.ConvertScenes(new[] { path }));
+                Assert.IsTrue(AgesProjectLightConverter.HasBackup);
+                Assert.AreEqual(0, AgesProjectLightConverter.ConvertScenes(new[] { path }), "a converted scene has nothing left");
+
+                Assert.AreEqual(1, AgesProjectLightConverter.RestoreBackup());
+                Assert.IsFalse(AgesProjectLightConverter.HasBackup);
+                var again = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Additive);
+                var lamp = again.GetRootGameObjects()[0];
+                Assert.IsNull(lamp.GetComponent<AgesManyLightSource>());
+                Assert.IsTrue(lamp.GetComponent<Light>().enabled);
+                UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+                                                                        UnityEditor.SceneManagement.NewSceneMode.Single);
+            }
+            finally { AssetDatabase.DeleteAsset(folder); }
+        }
     }
 }

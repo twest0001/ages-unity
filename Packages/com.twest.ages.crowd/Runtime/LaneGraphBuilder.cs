@@ -21,6 +21,37 @@ namespace Ages.Crowd
 
         public int ZoneOf(LaneShape shape) => Array.IndexOf(Shapes(), shape);
 
+        [Tooltip("Bake again when the scene is saved and the lanes changed since the last bake (editor only).")]
+        public bool bakeOnSave = true;
+        [SerializeField, HideInInspector] string bakedHash;
+
+        /// <summary>Hash of everything a bake reads: shapes in world space, their profiles and the tolerances.</summary>
+        public ulong InputHash()
+        {
+            ulong h = 14695981039346656037UL;
+            void Mix(ulong v) { h = unchecked((h ^ v) * 1099511628211UL); }
+            void MixF(float f) { Mix((ulong)BitConverter.SingleToInt32Bits(f) & 0xffffffffUL); }
+            void MixV(Vector3 v) { MixF(v.x); MixF(v.y); MixF(v.z); }
+            MixF(tessellationTolerance); MixF(snapDistance); MixF(snapAngle);
+            foreach (var shape in Shapes())
+            {
+                Mix(shape.closed ? 1UL : 0UL); Mix(shape.reverseProfile ? 1UL : 0UL); Mix(shape.tags);
+                if (shape.profile != null)
+                    foreach (var l in shape.profile.lanes) { MixF(l.width); Mix((ulong)l.direction); Mix(l.tags); }
+                var t = shape.transform;
+                MixV(t.up);
+                foreach (var p in shape.points)
+                {
+                    MixV(t.TransformPoint(p.position)); Mix(p.smooth ? 1UL : 0UL);
+                    MixV(t.TransformVector(p.inHandle)); MixV(t.TransformVector(p.outHandle));
+                }
+            }
+            return h;
+        }
+
+        /// <summary>True when the lanes changed since the last bake (or none happened).</summary>
+        public bool IsStale => output == null || !output.IsCooked || bakedHash != InputHash().ToString();
+
         public byte[] Cook()
         {
             var shapes = Shapes();
@@ -70,6 +101,7 @@ namespace Ages.Crowd
             var blob = CrowdSystem.Cook(lanes.ToArray(), profiles.ToArray(), cooked.ToArray(), points.ToArray(),
                                         tessellationTolerance, snapDistance, snapAngle * Mathf.Deg2Rad);
             if (output != null) output.SetBlob(blob);
+            bakedHash = InputHash().ToString();
             return blob;
         }
     }

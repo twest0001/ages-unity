@@ -1,7 +1,7 @@
 {
     "name": "Ages.Crowd.Tests.EditMode",
     "rootNamespace": "Ages.Crowd.Tests",
-    "references": ["Ages.Crowd", "Ages.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Ages.Crowd", "Ages.Crowd.Editor", "Ages.EditorKit", "Ages.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "allowUnsafeCode": true,
     "overrideReferences": true,

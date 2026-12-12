@@ -84,6 +84,10 @@ if out=$(python3 -I scripts/check_package_samples.py 2>&1); then ok "package sam
 if out=$(python3 -I scripts/check_menu_paths.py 2>&1); then ok "menu paths follow the AGES menu rules"; else fail "menu path rule broken"; echo "$out" | sed 's/^/        /'; fi
 if out=$(python3 -I scripts/check_ui_spelling.py 2>&1); then ok "UI text uses US spelling"; else fail "British spelling in UI text (python3 -I scripts/check_ui_spelling.py --fix)"; echo "$out" | head -10 | sed 's/^/        /'; fi
 
+# A package file without its .meta is ignored by Unity when the package comes from git (the code silently goes missing).
+nometa=$(grep -E '^Packages/[^/]+/.*\.(cs|asmdef|shader|compute|hlsl|cginc|uxml|uss|json|md|inputactions)$' "$list" | grep -v -E '~/' | while IFS= read -r f; do grep -qxF "$f.meta" "$list" || echo "$f"; done | head -20)
+if [ -z "$nometa" ]; then ok "every package code file has its .meta file"; else fail "package file without a .meta file (Unity ignores it in git packages)"; echo "$nometa" | sed 's/^/        /'; fi
+
 # A .meta file whose file or folder is not shipped makes Unity warn on install (git cannot hold empty folders).
 orphans=$(grep -E '^Packages/.*\.meta$' "$list" | while IFS= read -r m; do t=${m%.meta}; [ -e "$t" ] || echo "$m"; done | head -20)
 if [ -z "$orphans" ]; then ok "every package .meta file has its file or folder"; else fail ".meta file without a file or folder"; echo "$orphans" | sed 's/^/        /'; fi

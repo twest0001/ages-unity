@@ -31,5 +31,21 @@ namespace Ages.ManyLight.Editor
         /// <summary>Converts the Unity lights of the open scenes, with a progress bar and one Undo step.</summary>
         [MenuItem("Tools/AGES/Many Lights/Convert Unity Lights")]
         static void Convert() => AgesLightConverter.ConvertOpenScenes();
+
+        [MenuItem("Tools/AGES/Many Lights/Convert Unity Lights In All Scenes")]
+        static void ConvertProject()
+        {
+            if (!Application.isBatchMode && !EditorUtility.DisplayDialog("Convert Unity lights in all scenes",
+                    "Every scene under Assets is opened, its point, spot and rectangle lights are converted, and the scene is saved. " +
+                    "A copy of each changed scene is kept, so Tools > AGES > Many Lights > Undo Convert In All Scenes can restore them.",
+                    "Convert", "Cancel")) return;
+            AgesProjectLightConverter.ConvertProject();
+        }
+
+        [MenuItem("Tools/AGES/Many Lights/Undo Convert In All Scenes")]
+        static void UndoConvertProject() => AgesProjectLightConverter.RestoreBackup();
+
+        [MenuItem("Tools/AGES/Many Lights/Undo Convert In All Scenes", true)]
+        static bool CanUndoConvertProject() => AgesProjectLightConverter.HasBackup;
     }
 }

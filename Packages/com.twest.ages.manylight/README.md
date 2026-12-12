@@ -11,7 +11,7 @@ Status: built and tested on Linux. Screen-space shadows only: the hardware ray p
 
 ## Use
 
-1. Create lights with **GameObject > AGES > Many Lights**, or convert the open scenes' lights with **Tools > AGES > Many Lights > Convert Unity Lights** (one Undo step, with a progress bar; the Debugger offers the same as a fix). The **AGES Many Lights** renderer feature is added to the URP renderer on its own.
+1. Create lights with **GameObject > AGES > Many Lights**, or convert the open scenes' lights with **Tools > AGES > Many Lights > Convert Unity Lights** (one Undo step, with a progress bar; the Debugger offers the same as a fix). **Convert Unity Lights In All Scenes** does every scene under Assets, keeps a copy of each changed scene, and **Undo Convert In All Scenes** restores them. The **AGES Many Lights** renderer feature is added to the URP renderer on its own.
 2. **Window > AGES > Many Lights > Debugger** shows setup problems and the debug views.
 
 Manual: `docs/systems/manylight/MANUAL.md` in the repository. Licences: `NOTICE.md`.

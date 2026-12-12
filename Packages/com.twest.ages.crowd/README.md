@@ -14,7 +14,7 @@ Draw lanes in the Scene view, cook them into a graph, and let a crowd walk it.
 1. `Tools > AGES > Crowd > Create Sample Scene`, or by hand:
 2. Create a Lane Profile asset (`Create > AGES > Crowd > Lane Profile`).
 3. `GameObject > AGES > Crowd > Lane Graph`, add Lane Shape children, assign the profile, edit points with the Lane Shape tool.
-4. Press **Cook** on the Lane Graph Builder.
+4. The Lane Graph Builder bakes when the scene is saved and its lanes changed (**Bake On Save**); **Cook** bakes now.
 5. `GameObject > AGES > Crowd > Crowd World`, assign the cooked graph and a Crowd Agent Type, add a Crowd Spawner and a Crowd Presenter, put a Crowd Viewer on the camera.
 6. Press Play.
 

@@ -28,7 +28,7 @@ namespace Ages.Crowd.EditorTools
             _error = null;
             try
             {
-                if (builder.output == null) CreateOutput(builder);
+                if (builder.output == null) CrowdBakeOnSave.CreateOutput(builder);
                 if (builder.output == null) return;
                 builder.Cook();
                 AssetDatabase.SaveAssetIfDirty(builder.output);
@@ -40,15 +40,6 @@ namespace Ages.Crowd.EditorTools
                 Debug.LogException(e, builder);
             }
             Show();
-        }
-
-        static void CreateOutput(LaneGraphBuilder builder)
-        {
-            string path = Ages.EditorKit.AgesPaths.Unique(Ages.EditorKit.AgesPaths.Shared("Crowd"), builder.name + " Lane Graph");
-            var asset = CreateInstance<LaneGraphAsset>();
-            AssetDatabase.CreateAsset(asset, path);
-            Undo.RecordObject(builder, "Assign lane graph");
-            builder.output = asset;
         }
 
         void Show()
