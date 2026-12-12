@@ -83,6 +83,7 @@ if out=$(python3 -I scripts/check_asset_roots.py 2>&1); then ok "no AGES code wr
 if out=$(python3 -I scripts/check_package_samples.py 2>&1); then ok "package samples import cleanly (asmdef references, scene command)"; else fail "package sample problem"; echo "$out" | sed 's/^/        /'; fi
 if out=$(python3 -I scripts/check_menu_paths.py 2>&1); then ok "menu paths follow the AGES menu rules"; else fail "menu path rule broken"; echo "$out" | sed 's/^/        /'; fi
 if out=$(python3 -I scripts/check_ui_spelling.py 2>&1); then ok "UI text uses US spelling"; else fail "British spelling in UI text (python3 -I scripts/check_ui_spelling.py --fix)"; echo "$out" | head -10 | sed 's/^/        /'; fi
+if out=$(python3 -I scripts/check_plugin_metas.py 2>&1); then ok "packaged library .meta files carry correct import settings"; else fail "packaged library .meta import settings wrong"; echo "$out" | sed 's/^/        /'; fi
 
 # A package file without its .meta is ignored by Unity when the package comes from git (the code silently goes missing).
 nometa=$(grep -E '^Packages/[^/]+/.*\.(cs|asmdef|shader|compute|hlsl|cginc|uxml|uss|json|md|inputactions)$' "$list" | grep -v -E '~/' | while IFS= read -r f; do grep -qxF "$f.meta" "$list" || echo "$f"; done | head -20)
