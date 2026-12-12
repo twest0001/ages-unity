@@ -377,9 +377,12 @@ void instance_step(Instance& inst, const StepInput& in, const Parallel& par, Ste
         }
         inst.time += double(sim_dt);
     } else {
-        // No advance: kinematic particles still follow the animation.
+        // No advance: kinematic particles still follow the animation. The others hold still, so they hold no
+        // velocity either: carrying the last frame's velocities through a long stop (off-screen) would throw the cloth
+        // when it resumes.
         for (int32_t i = 0; i < inst.particle_count(); ++i) {
             const uint32_t u = uint32_t(i);
+            inst.v[u] = Vec3(0);
             if (inst.inv_m[u] != 0) continue;
             inst.x[u] = inst.animation_positions[u];
             inst.p_inv_m[u].p = inst.x[u];

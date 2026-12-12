@@ -33,6 +33,10 @@ struct ApplyContext {
     bool with_friction;
     bool generate_planar;       // gather planes while colliding
     DebugContacts* debug;
+    const int32_t* near_list;   // the colliders near the cloth this iteration, ascending; null tests every collider
+    int32_t near_count;
+    const Vec3* near_min;       // per near collider: its world box grown by the thickness (a particle outside it cannot touch)
+    const Vec3* near_max;
 };
 
 constexpr uint32_t kGrain = 128;
@@ -92,7 +96,15 @@ void collide_particle(const ApplyContext& c, int32_t index)
     const CollisionParticlesRange& colliders = *c.colliders;
     const Vec3 x = c.particles->x[index];
     const Real thickness = self.settings.collision_thickness;
-    for (int32_t i = 0; i < colliders.size; ++i) {
+    const int32_t count = c.near_list ? c.near_count : colliders.size;
+    for (int32_t k = 0; k < count; ++k) {
+        const int32_t i = c.near_list ? c.near_list[k] : k;
+        if (c.near_list) {
+            const Vec3 p = particle.p;
+            if (p.x < c.near_min[k].x || p.x > c.near_max[k].x || p.y < c.near_min[k].y || p.y > c.near_max[k].y
+                || p.z < c.near_min[k].z || p.z > c.near_max[k].z)
+                continue;
+        }
         const Shape& shape = c.pools->shapes[i];
         const Rotation3 rotation = colliders.r[i];
         const Vec3 origin = colliders.x[i];
@@ -266,6 +278,46 @@ void body_collision_apply(BodyCollision& self, ParticlesRange& particles, const 
     c.with_friction = self.settings.friction_coefficient > kKindaSmallNumber;
     c.generate_planar = false;
     c.debug = debug;
+    c.near_list = nullptr;
+    c.near_count = 0;
+    c.near_min = c.near_max = nullptr;
+
+    // Only the colliders that can reach the cloth are tested against every particle: a curtain by a hall of
+    // columns met all of them, every particle, every iteration. A collider is skipped when its world box is
+    // farther from the cloth's box than the thickness plus a pad (a tenth of the cloth's size), so a particle
+    // would have to move more than that inside one substep to be missed.
+    constexpr int32_t kMaxNear = 512;
+    int32_t near_list[kMaxNear];
+    Vec3 near_min[kMaxNear], near_max[kMaxNear];
+    if (!self.settings.use_ccd && colliders.size > 1 && colliders.size <= kMaxNear) {
+        AABB3 cloth = AABB3::empty_aabb();
+        for (int32_t i = 0; i < particles.size; ++i) cloth.grow_to_include(particles.p_inv_m[i].p);
+        const Vec3 extent = cloth.max - cloth.min;
+        const Real pad = self.settings.collision_thickness * 2 + (extent.x + extent.y + extent.z) * Real(0.1);
+        int32_t n = 0;
+        for (int32_t i = 0; i < colliders.size; ++i) {
+            const AABB3 local = shape_bounds(c.pools->shapes[i], pools);
+            const Vec3 centre = (local.min + local.max) * Real(0.5), half = (local.max - local.min) * Real(0.5);
+            const Rotation3 r = colliders.r[i];
+            // Rotated box: the centre moves and the half extents become the sum of each rotated axis.
+            const Vec3 ax = r.rotate_vector(Vec3(half.x, 0, 0)), ay = r.rotate_vector(Vec3(0, half.y, 0)), az = r.rotate_vector(Vec3(0, 0, half.z));
+            const Vec3 world_half(rabs(ax.x) + rabs(ay.x) + rabs(az.x), rabs(ax.y) + rabs(ay.y) + rabs(az.y),
+                                  rabs(ax.z) + rabs(ay.z) + rabs(az.z));
+            const Vec3 world_centre = r.rotate_vector(centre) + colliders.x[i];
+            const Real reach = self.settings.collision_thickness + pad;
+            const bool far = world_centre.x - world_half.x > cloth.max.x + reach || world_centre.x + world_half.x < cloth.min.x - reach
+                || world_centre.y - world_half.y > cloth.max.y + reach || world_centre.y + world_half.y < cloth.min.y - reach
+                || world_centre.z - world_half.z > cloth.max.z + reach || world_centre.z + world_half.z < cloth.min.z - reach;
+            if (far) continue;
+            near_min[n] = world_centre - world_half - Vec3(self.settings.collision_thickness);
+            near_max[n] = world_centre + world_half + Vec3(self.settings.collision_thickness);
+            near_list[n++] = i;
+        }
+        c.near_list = near_list;
+        c.near_count = n;
+        c.near_min = near_min;
+        c.near_max = near_max;
+    }
 
     // Contacts are appended in particle order, so a recording pass is serial.
     Parallel parallel = self.parallel;

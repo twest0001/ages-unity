@@ -41,6 +41,8 @@ namespace Ages.Cloth
         public bool Disturbed;
         /// <summary>This frame's step really simulated (not asleep, not skipped by a distance or visibility limit).</summary>
         public bool Stepped;
+        /// <summary>Frames this cloth has really simulated since it was created, teleported or reset: it is not stopped before it has settled.</summary>
+        public int SimulatedFrames;
 
         /// <summary>A hash of the transforms the solver reads: the component, its bones and the shape carriers.</summary>
         public int InputHash()
@@ -119,7 +121,7 @@ namespace Ages.Cloth
             Destroy();
             Cloth.Error = null;
             _reported = 0;
-            Asleep = false; CalmFrames = 0; Disturbed = false;
+            Asleep = false; CalmFrames = 0; Disturbed = false; SimulatedFrames = 0;
             _asset = Cloth.asset;
             _cooked = _asset ? _asset.Cooked : null;
             _structure = StructureSignature();

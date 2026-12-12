@@ -195,9 +195,10 @@ bool build_bending_elements(Host host, const LodView& lod, const ages_cloth_conf
     Coloring colors;
     colors.init(host);
     if (!compute_graph_coloring(host, quads.data(), n, 4, lod.particle_count, lod.inv_mass.data, colors)) return false;
-    if (!out.quads.resize(uint32_t(n) * 4) || !out.rest.resize(uint32_t(n)) || !out.buckled.resize(uint32_t(n))
+    if (!out.quads.resize(uint32_t(n) * 4) || !out.rest.resize(uint32_t(n)) || !out.rest_sin.resize(uint32_t(n)) || !out.rest_cos.resize(uint32_t(n)) || !out.buckle_cos.resize(uint32_t(n)) || !out.buckled.resize(uint32_t(n))
         || !out.lambdas.resize(uint32_t(n)))
         return false;
+    out.buckle_ratio = -1;
     out.offsets.clear();
     if (!out.offsets.append(colors.offsets.data(), colors.offsets.size())) return false;
     const View<const Real> flatness = lod.map(AGES_CLOTH_MAP_FLATNESS_RATIO);
@@ -210,6 +211,7 @@ bool build_bending_elements(Host host, const LodView& lod, const ages_cloth_conf
             flat += (cfg.flatness_ratio.high - cfg.flatness_ratio.low) * (flatness[q[0]] + flatness[q[1]]) * Real(0.5);
         const Real angle = calc_angle(lod.positions[q[0]], lod.positions[q[1]], lod.positions[q[2]], lod.positions[q[3]]);
         out.rest[uint32_t(k)] = clampr((1 - clampr(flat, 0, 1)) * angle, -kPi, kPi);
+        dmath::sincos(out.rest[uint32_t(k)], &out.rest_sin[uint32_t(k)], &out.rest_cos[uint32_t(k)]);
     }
     return make_weights(lod.map(AGES_CLOTH_MAP_BENDING_STIFFNESS), out.quads.data(), n, 4, out.stiffness)
         && make_weights(lod.map(AGES_CLOTH_MAP_BUCKLING_STIFFNESS), out.quads.data(), n, 4, out.buckling_stiffness);
@@ -322,7 +324,17 @@ void elements_apply(BendingSet& b, const ages_cloth_config& cfg, bool xpbd, Part
         for (int j = 0; j < 4; ++j) denom += p.inv_m[q[j]] * grad[j].size_squared();
         if (!(denom > kSmallNumber)) return;
         const Real k = b.buckled[uint32_t(c)] ? buckled.at(b.buckling_stiffness, c) : stiffness.at(b.stiffness, c);
-        const Real error = calc_angle(p1, p2, p3, p4) - b.rest[uint32_t(c)];
+        // The angle error from the sin and cos already computed above: near the rest angle the difference is
+        // small and asin's series replaces atan2; a large difference (a flipped fold) keeps the exact path.
+        const Real rs = b.rest_sin[uint32_t(c)], rc = b.rest_cos[uint32_t(c)];
+        const Real sin_d = sin_phi * rc - cos_phi * rs, cos_d = cos_phi * rc + sin_phi * rs;
+        Real error;
+        if (cos_d >= Real(0.8)) {
+            const Real x2 = sin_d * sin_d;
+            error = sin_d * (1 + x2 * (Real(1) / 6 + x2 * (Real(0.075) + x2 * (Real(5) / 112))));
+        } else {
+            error = dmath::atan2(sin_phi, cos_phi) - b.rest[uint32_t(c)];
+        }
         Real s;
         if (xpbd) {
             const Real alpha_inv = k * dt * dt;
@@ -392,7 +404,7 @@ void ClothConstraints::init(Host host)
     for (SpringSet* s : sets) {
         s->pairs.init(host); s->offsets.init(host); s->dists.init(host); s->lambdas.init(host); s->weights.idx.init(host);
     }
-    elements.quads.init(host); elements.offsets.init(host); elements.rest.init(host); elements.buckled.init(host);
+    elements.quads.init(host); elements.offsets.init(host); elements.rest.init(host); elements.rest_sin.init(host); elements.rest_cos.init(host); elements.buckle_cos.init(host); elements.buckled.init(host);
     elements.stiffness.idx.init(host); elements.buckling_stiffness.idx.init(host); elements.lambdas.init(host);
     area.tris.init(host); area.offsets.init(host); area.barys.init(host); area.dists.init(host); area.weights.idx.init(host);
     area.lambdas.init(host);
@@ -564,11 +576,20 @@ void constraints_begin_substep(ClothConstraints& c, const ages_cloth_config& cfg
 {
     // Buckled when the fold exceeds the buckling ratio of the rest fold.
     const Real ratio = clampr(cfg.buckling_ratio, 0, 1);
-    for (int32_t i = 0; i < c.elements.count(); ++i) {
-        const int32_t* q = c.elements.quads.data() + i * 4;
-        const Real angle = calc_angle(p.x[q[0]], p.x[q[1]], p.x[q[2]], p.x[q[3]]);
-        const Real rest = c.elements.rest[uint32_t(i)];
-        c.elements.buckled[uint32_t(i)] = kPi - absr(angle) < ratio * (kPi - absr(rest)) ? 1 : 0;
+    BendingSet& e = c.elements;
+    const int32_t fold_count = cfg.use_bending_elements ? e.count() : 0;   // only the element form reads `buckled`
+    if (fold_count && e.buckle_ratio != ratio) {   // |angle| > T  <=>  cos(angle) < cos(T), T = pi - ratio * (pi - |rest|)
+        for (int32_t i = 0; i < e.count(); ++i)
+            e.buckle_cos[uint32_t(i)] = dmath::cos(kPi - ratio * (kPi - absr(e.rest[uint32_t(i)])));
+        e.buckle_ratio = ratio;
+    }
+    for (int32_t i = 0; i < fold_count; ++i) {
+        const int32_t* q = e.quads.data() + i * 4;
+        const Vec3 n1 = Vec3::cross(p.x[q[0]] - p.x[q[2]], p.x[q[1]] - p.x[q[2]]).get_safe_normal();
+        const Vec3 n2 = Vec3::cross(p.x[q[1]] - p.x[q[3]], p.x[q[0]] - p.x[q[3]]).get_safe_normal();
+        // A degenerate triangle has no fold (angle 0), which never buckles.
+        const bool flat = n1.size_squared() == 0 || n2.size_squared() == 0;
+        e.buckled[uint32_t(i)] = !flat && clampr(Vec3::dot(n1, n2), -1, 1) < e.buckle_cos[uint32_t(i)] ? 1 : 0;
     }
     for (uint32_t i = 0; i < c.edge.lambdas.size(); ++i) c.edge.lambdas[i] = 0;
     for (uint32_t i = 0; i < c.bending.lambdas.size(); ++i) c.bending.lambdas[i] = 0;

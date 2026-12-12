@@ -58,6 +58,9 @@ struct BendingSet {                // dihedral elements: shared edge (0, 1), opp
     Array<int32_t> quads;          // 4 per constraint, colour by colour
     Array<int32_t> offsets;
     Array<Real> rest;              // rest angles, radians
+    Array<Real> rest_sin, rest_cos; // sin and cos of each rest angle
+    Array<Real> buckle_cos;        // cos of the angle past which a fold buckles, for buckle_ratio
+    Real buckle_ratio = -1;
     Array<uint8_t> buckled;        // decided at the start of each substep
     Array<Real> lambdas;           // XPBD only
     WeightIndices stiffness, buckling_stiffness;

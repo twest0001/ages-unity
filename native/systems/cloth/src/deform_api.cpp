@@ -77,7 +77,13 @@ ages_result deform_item(ages_plugin_ctx* ctx, const ages_cloth_deform_frame& fra
         Vec3 positions[kChunk], normals[kChunk];
         Vec4 tangents[kChunk] = {};
 
-        if (influences) {
+        // Skinning is only read where a vertex follows the animation (a skin share above 0) or before the first step;
+        // a chunk that follows the simulation entirely skips the three skinning passes.
+        bool needs_skin = influences && !src.has_state;
+        for (int32_t i = 0; influences && !needs_skin && i < n * lod.influence_count; ++i)
+            needs_skin = lod.mapping.data[size_t(first) * size_t(lod.influence_count) + size_t(i)].source_mesh_vert_indices[3] != 0;
+
+        if (needs_skin) {
             const View<const BoneInfluence> inf = {influences + first, n};
             skin_sim_mesh(View<const Vec3>{rest_positions + first, n}, View<const Vec3>{rest_normals + first, n}, inf,
                           matrices, int32_t(asset_bones), 0, n, skinned_positions, skinned_normals);
@@ -91,7 +97,7 @@ ages_result deform_item(ages_plugin_ctx* ctx, const ages_cloth_deform_frame& fra
             }
         }
 
-        if (influences && !src.has_state) {   // not stepped yet: the skinned render mesh
+        if (needs_skin && !src.has_state) {   // not stepped yet: the skinned render mesh
             for (int32_t i = 0; i < n; ++i) {
                 positions[i] = skinned_positions[i];
                 normals[i] = skinned_normals[i];
@@ -107,7 +113,7 @@ ages_result deform_item(ages_plugin_ctx* ctx, const ages_cloth_deform_frame& fra
             in.influence_count = lod.influence_count;
             in.sim_positions = src.sim_positions;
             in.sim_normals = src.sim_normals;
-            if (influences) {
+            if (needs_skin) {
                 in.skinned_positions = skinned_positions;
                 in.skinned_normals = skinned_normals;
                 in.skinned_tangents = rest_tangents ? skinned_tangents : nullptr;

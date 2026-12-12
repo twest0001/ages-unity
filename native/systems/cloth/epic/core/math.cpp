@@ -37,7 +37,14 @@ Rotation3 Rotation3::operator*(const Rotation3& b) const
                      w * b.w - x * b.x - y * b.y - z * b.z};
 }
 
-Real Rotation3::get_angle() const { return Real(2) * acosf_d(w); }
+// 2 * atan2(|xyz|, w), not 2 * acos(w): acos is blind to angles under about 4e-4 rad (w rounds to 1), so the
+// rounding noise of a product of two equal rotations came out as that angle and a cloth carried by an unmoved
+// reference crept around it every step.
+Real Rotation3::get_angle() const
+{
+    const Real s = dmath::sqrt(x * x + y * y + z * z);
+    return Real(2) * dmath::atan2(s, w);
+}
 
 Vec3 Rotation3::get_rotation_axis() const
 {

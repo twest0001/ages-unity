@@ -37,6 +37,11 @@ namespace Ages.Cloth
         /// runs a little slower than real time instead.
         /// </summary>
         public float maxStepTime = 1f / 48f;
+        /// <summary>
+        /// Frames a cloth simulates after it appears (or teleports) before a stop limit may freeze it: a cloth that
+        /// never stepped hangs in its rest pose and drops visibly into its drape the first time it is seen.
+        /// </summary>
+        public int settleFrames = 30;
         /// <summary>Record contacts and self-collision pairs for the debug lines (costs time).</summary>
         public bool recordDebug;
 
@@ -68,6 +73,8 @@ namespace Ages.Cloth
         public int ClothCount => _active.Count;
         /// <summary>Diagnostics: run step and deform serially on the main thread and time them (Step/Deform/Max, ms); Wait/Upload are timed in Finish.</summary>
         public bool profileSerial;
+        /// <summary>Diagnostics and tests: step every cloth with no time, as an off-screen stop does.</summary>
+        public bool stopAll;
         public double ProfIterations, ProfSubsteps;
         public double ProfStepMs, ProfStepMaxMs, ProfDeformMs, ProfWaitMs, ProfUploadMs;
         /// <summary>Cloths that are at rest and not being simulated this frame.</summary>
@@ -384,7 +391,7 @@ namespace Ages.Cloth
                 if (lod && (cloth.halfRateDistance > 0 || cloth.stopDistance > 0))
                 {
                     float distance = NearestCamera(body.WorldBounds);
-                    if (cloth.stopDistance > 0 && distance > cloth.stopDistance) skip = true;
+                    if (cloth.stopDistance > 0 && distance > cloth.stopDistance && body.SimulatedFrames >= settleFrames) skip = true;
                     else if (cloth.halfRateDistance > 0 && distance > cloth.halfRateDistance && ((frame + i) & 1) != 0) skip = true;
                     // The time of skipped frames joins the next step, but never past the solver's time cap: a longer step teleports.
                     if (skip) body.SkippedTime = Mathf.Min(body.SkippedTime + deltaTime, maxDeltaTime);
@@ -402,7 +409,8 @@ namespace Ages.Cloth
                     velocity_scale = cloth.velocityScale,
                 };
                 cloth.PendingStepFlags = 0;
-                if (skip || (!cloth.updateWhenOffscreen && Application.isPlaying && !body.Render.Renderer.isVisible))
+                if ((item.flags & (AgesClothH.AGES_CLOTH_STEP_TELEPORT | AgesClothH.AGES_CLOTH_STEP_TELEPORT_RESET)) != 0) body.SimulatedFrames = 0;
+                if (skip || stopAll || (!cloth.updateWhenOffscreen && Application.isPlaying && body.SimulatedFrames >= settleFrames && !body.Render.Renderer.isVisible))
                     item.flags |= AgesClothH.AGES_CLOTH_STEP_NO_SIMULATE;
                 if (body.WorldSlot >= 0)
                 {
@@ -414,6 +422,7 @@ namespace Ages.Cloth
                         body.CharacterRoot, _world, offset);
                 }
                 body.Stepped = (item.flags & AgesClothH.AGES_CLOTH_STEP_NO_SIMULATE) == 0;
+                if (body.Stepped) body.SimulatedFrames++;
                 _items[i] = item;
                 _results[i] = default;
                 _run[_runCount++] = i;

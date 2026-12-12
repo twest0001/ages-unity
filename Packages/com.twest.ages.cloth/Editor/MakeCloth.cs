@@ -257,9 +257,10 @@ namespace Ages.Cloth.EditorTools
             settings.collisionThickness = Mathf.Max(settings.collisionThickness, thickness);
             // Keep the step small whatever the frame rate: a slow editor frame must not tear thin trim and hems.
             settings.dynamicSubstepDeltaTime = 1f / 60f;
-            settings.maxIterationCount = Mathf.Max(settings.maxIterationCount, 12);
+            settings.maxIterationCount = Mathf.Max(settings.maxIterationCount, 8);
             // Thin trim strips and hems crumple in gusts when bending is nearly free: a floor keeps edges straight.
-            settings.iterationCount = Mathf.Max(settings.iterationCount, 6);
+            // Four iterations keep a curtain's edges within a few percent in a gale (ClothQualityTests); each one costs every frame.
+            settings.iterationCount = Mathf.Max(settings.iterationCount, 4);
             if (settings.bendingStiffness.low < 0.6f) settings.bendingStiffness = new ClothWeighted(0.6f);
             asset.defaultSettings = settings;
             AssetDatabase.CreateAsset(asset, path);
