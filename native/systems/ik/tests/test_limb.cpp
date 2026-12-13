@@ -80,6 +80,27 @@ void test_out_of_reach_and_stretch(const ages_space& space)
     }
 }
 
+// An animation that keys only rotations leaves last frame's stretched bone positions in the pose. Solving on top of them
+// frame after frame must not stretch the limb again each time.
+void test_stretch_does_not_accumulate(const ages_space& space)
+{
+    Lib lib(space);
+    const Humanoid hum(lib.space());
+    const float total = dist(hum.at(kUpperArmR), hum.at(kLowerArmR)) + dist(hum.at(kLowerArmR), hum.at(kHandR));
+    Frame fr(lib, hum);
+    ages_ikx_goal& g = fr.add(AGES_IKX_GOAL_LIMB, kArmR);
+    g.position = hum.at(kUpperArmR) + lib.space().forward() * (total * 1.5f);
+    g.flags = AGES_IKX_GF_STRETCH;
+    g.max_stretch = 1.12f;
+    g.stretch_start = 1.0f;
+    for (int frame = 0; frame < 30; ++frame) {
+        fr.solve(0.016f);   // the pose is not reset: only the rotations would be re-keyed by an animation
+        const float reach = dist(fr.p(kUpperArmR), fr.p(kHandR));
+        CHECK(reach <= total * 1.12f + hum.m(0.003f));
+        CHECK(reach == reach);
+    }
+}
+
 void test_soft_ik(const ages_space& space)
 {
     Lib lib(space);
@@ -157,6 +178,7 @@ int main()
         test_reach_and_lengths(s);
         test_pole_side(s);
         test_out_of_reach_and_stretch(s);
+        test_stretch_does_not_accumulate(s);
         test_soft_ik(s);
         test_blend_and_rotation(s);
         test_bad_input(s);

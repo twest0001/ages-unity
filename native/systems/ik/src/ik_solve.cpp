@@ -130,8 +130,10 @@ LimbResult solve_limb(Ctx& x, uint32_t limb, const LimbRequest& req)
     Transform root = Transform::from(pose[d.root]);
     Transform mid = Transform::from(pose[d.mid]);
     Transform end = Transform::from(pose[d.end]);
-    const float upper = dmath::length(mid.t - root.t);
-    const float lower = dmath::length(end.t - mid.t);
+    // The limb's lengths come from the reference pose, not from the pose handed in: an animation that only keys rotations
+    // leaves the stretched bone positions of the last frame in place, and measuring those would stretch again every frame.
+    const float upper = x.c.upper[limb];
+    const float lower = x.c.lower[limb];
     const float total = upper + lower;
     if (upper < 1e-6f || lower < 1e-6f) return result;
 

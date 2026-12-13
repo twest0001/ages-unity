@@ -163,6 +163,84 @@ namespace Ages.IK.Tests
             Assert.Less(worstFinger, 0.045f, "fingers wrapped");
         }
 
+        // A seated first-person driver as a game drives it: the animation re-keys only rotations (bone positions keep
+        // whatever the last solve left), the head, neck and thighs are collapsed to a hair's width, the rig is built
+        // after that, the truck is yawed and tilted, and the body root is moved every frame to follow the camera.
+        [Test]
+        public void SeatedDriverWithHiddenHeadAndLegsKeepsItsArms()
+        {
+            var go = TestHumanoid.Create("Driver");
+            _made.Add(go);
+            var truck = new GameObject("Truck").transform; _made.Add(truck.gameObject);
+            truck.rotation = Quaternion.Euler(0f, 90f, 0f);
+            go.transform.SetParent(truck, false);
+            go.transform.rotation = truck.rotation;
+            var all = go.GetComponentsInChildren<Transform>();
+            var restRot = new Quaternion[all.Length];
+            for (int i = 0; i < all.Length; i++) restRot[i] = all[i].localRotation;
+            void Rekey() { for (int i = 1; i < all.Length; i++) all[i].localRotation = restRot[i]; }   // rotations only: never positions
+
+            foreach (var b in new[] { HumanBodyBones.Head, HumanBodyBones.Neck, HumanBodyBones.LeftUpperLeg, HumanBodyBones.RightUpperLeg })
+            {
+                var t = Bone(go, b);
+                if (t != null) t.localScale = Vector3.one * 0.0001f;
+            }
+            var ik = go.AddComponent<AgesIkCharacter>();
+            ik.footPlacement.enabled = false;
+            Assert.IsTrue(ik.Build(), ik.Error);
+            AgesIkRunner.Add(ik);
+
+            var armLen = new Dictionary<bool, float>();
+            foreach (bool left in new[] { true, false })
+                armLen[left] = Vector3.Distance(Bone(go, left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm).position, Bone(go, left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm).position)
+                             + Vector3.Distance(Bone(go, left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm).position, Bone(go, left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand).position);
+
+            var pivot = new GameObject("Wheel").transform; _made.Add(pivot.gameObject);
+            pivot.SetParent(truck, false);
+            pivot.localPosition = new Vector3(0f, 1.25f, 0.30f);
+            pivot.localRotation = Quaternion.LookRotation(Quaternion.Euler(-25f, 0f, 0f) * Vector3.back, Vector3.up);
+            const float rim = 0.19f, tube = 0.017f;
+            ik.gripBlendTime = 0.01f;
+            var home = new[] { 180f, 0f };
+            var points = new AgesGripPoint[2];
+            var names = new[] { "LeftHand", "RightHand" };
+            for (int h = 0; h < 2; h++) { points[h] = AgesGripPoint.CreateOnRim(pivot, rim, tube, home[h], -60f, names[h]); ik.Grip(names[h], points[h]); }
+
+            float worstStretch = 0f, worstError = 0f; int frames = 0, far = 0;
+            var rootHome = go.transform.localPosition;
+            // 3 turns of the wheel to full lock and back, with the camera-follow nudge of the body every frame
+            for (int frame = 0; frame < 480; frame++)
+            {
+                float angle = Mathf.Sin(frame * 0.045f) * 150f;
+                pivot.localRotation = Quaternion.LookRotation(Quaternion.Euler(-25f, 0f, 0f) * Vector3.back, Vector3.up) * Quaternion.Euler(0f, 0f, angle);
+                go.transform.localPosition = rootHome + new Vector3(0.01f * Mathf.Sin(frame * 0.3f), 0f, 0.02f * Mathf.Cos(frame * 0.2f));
+                Rekey();
+                AgesIkRunner.Run(0.016f);
+                foreach (var t in all)
+                {
+                    Assert.IsFalse(float.IsNaN(t.position.x) || float.IsNaN(t.position.y) || float.IsNaN(t.position.z) || float.IsInfinity(t.position.x), $"frame {frame}: {t.name} position is not finite");
+                    if (t != Bone(go, HumanBodyBones.Head) && t != Bone(go, HumanBodyBones.Neck) && t != Bone(go, HumanBodyBones.LeftUpperLeg) && t != Bone(go, HumanBodyBones.RightUpperLeg))
+                        Assert.IsFalse(t.parent != null && t.parent.lossyScale.x > 0.5f && t.lossyScale.x < 0.5f, $"frame {frame}: {t.name} collapsed");
+                }
+                for (int h = 0; h < 2; h++)
+                {
+                    bool left = h == 0;
+                    var up = Bone(go, left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+                    var hand = Bone(go, left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+                    float reach = Vector3.Distance(up.position, hand.position) / armLen[left];
+                    worstStretch = Mathf.Max(worstStretch, reach);
+                    Assert.Less(reach, 1.13f, $"frame {frame}: the {names[h]} arm is stretched to {reach:0.00} of its length");
+                    frames++;
+                    var report = ik.Report(AgesIkH.AGES_IKX_GOAL_GRIP, names[h]);
+                    if (report.HasValue && report.Value.outOfReach) { far++; continue; }
+                    float palm = Mathf.Abs(DistToLine(PalmCentre(go, left), points[h].Centre, points[h].Axis) - tube);
+                    worstError = Mathf.Max(worstError, palm);
+                }
+            }
+            Debug.Log($"IKRESULT seated driver: arms never longer than {worstStretch:0.000} of their length, palm within {worstError * 100f:0.00} cm of the rim over {frames} hand poses ({far} beyond reach)");
+            Assert.Less(worstError, 0.04f, "palm on the rim");
+        }
+
         [Test]
         public void FeetStayPlantedOnASlopeAndAStep()
         {
