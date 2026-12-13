@@ -466,6 +466,22 @@
       "sampleMenu": ""
     },
     {
+      "name": "com.twest.ages.ik",
+      "displayName": "AGES IK",
+      "description": "Character IK for humanoids: two-bone limbs with pole targets, stretch and soft IK, hands that grip moving handles with curled fingers",
+      "category": "Animation",
+      "version": "0.1.0",
+      "dependencies": [
+        "com.twest.ages",
+        "com.twest.ages.editor"
+      ],
+      "gettingStarted": "Character IK for humanoids: two-bone limbs with pole targets, stretch and soft IK, hands that grip moving handles with curled fingers. To start, add its components from GameObject > AGES > IK or Add Component > AGES > IK; create its assets from Assets > Create > AGES > IK; open its windows from Window > AGES > IK.",
+      "docsPath": "Documentation~/index.md",
+      "docsUrl": "https://github.com/twest0001/ages-unity/blob/main/Packages/com.twest.ages.ik/Documentation~/index.md",
+      "hasSamples": false,
+      "sampleMenu": ""
+    },
+    {
       "name": "com.twest.ages.input",
       "displayName": "AGES Input Mapping",
       "description": "Actions, prioritised mapping contexts, modifiers, triggers, chords and key remapping on top of the Input System",

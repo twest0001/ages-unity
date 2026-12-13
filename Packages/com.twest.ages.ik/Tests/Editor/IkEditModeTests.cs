@@ -1,0 +1,278 @@
+// Copyright (c) Tanner West. SPDX-License-Identifier: MIT
+using System.Collections.Generic;
+using System.Diagnostics;
+using Ages.IK.Editor;
+using NUnit.Framework;
+using UnityEngine;
+using Debug = UnityEngine.Debug;
+
+namespace Ages.IK.Tests
+{
+    public sealed unsafe class IkEditModeTests
+    {
+        readonly List<GameObject> _made = new List<GameObject>();
+
+        [SetUp]
+        public void SetUp() { AgesIkRunner.AutoRun = false; }
+
+        [TearDown]
+        public void TearDown()
+        {
+            AgesIkRunner.Shutdown();
+            foreach (var go in _made) if (go) Object.DestroyImmediate(go);
+            _made.Clear();
+        }
+
+        // ---- helpers -----------------------------------------------------------------------------------
+
+        sealed class Pose
+        {
+            readonly Transform[] _t; readonly Vector3[] _p; readonly Quaternion[] _r;
+            public Pose(Transform root)
+            {
+                _t = root.GetComponentsInChildren<Transform>();
+                _p = new Vector3[_t.Length]; _r = new Quaternion[_t.Length];
+                for (int i = 0; i < _t.Length; i++) { _p[i] = _t[i].localPosition; _r[i] = _t[i].localRotation; }
+            }
+            public void Restore() { for (int i = 1; i < _t.Length; i++) { _t[i].localPosition = _p[i]; _t[i].localRotation = _r[i]; } }
+        }
+
+        (GameObject go, AgesIkCharacter ik, Pose pose) NewHuman(Vector3 at, string name = "Human")
+        {
+            var go = TestHumanoid.Create(name);
+            go.transform.position = at;
+            _made.Add(go);
+            var pose = new Pose(go.transform);
+            var ik = go.AddComponent<AgesIkCharacter>();
+            Assert.IsTrue(ik.Build(), ik.Error);
+            AgesIkRunner.Add(ik);
+            return (go, ik, pose);
+        }
+
+        static Transform Bone(GameObject go, HumanBodyBones b) => go.GetComponent<Animator>().GetBoneTransform(b);
+
+        static Vector3 PalmCentre(GameObject go, bool left)
+        {
+            var wrist = Bone(go, left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+            var f = (int)(left ? HumanBodyBones.LeftThumbProximal : HumanBodyBones.RightThumbProximal);
+            var mean = Vector3.zero;
+            for (int k = 1; k <= 4; k++) mean += Bone(go, (HumanBodyBones)(f + k * 3)).position;
+            return (wrist.position + mean / 4f) * 0.5f;
+        }
+
+        static float DistToLine(Vector3 p, Vector3 a, Vector3 dir) => Vector3.Cross(p - a, dir.normalized).magnitude;
+
+        // ---- tests ---------------------------------------------------------------------------------------
+
+        [Test]
+        public void BindingStructSizesMatchTheNativeLibrary()
+        {
+            foreach (var (name, type, size) in AgesIkH.Structs)
+                Assert.AreEqual(size, Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf(type), name);
+        }
+
+        [Test]
+        public void LibraryOpensWithTheExpectedApiVersion()
+        {
+            var handle = IkSystem.Open();
+            Assert.AreEqual(AgesIkH.AGES_IK_API_MAJOR, handle.Desc->api_major);
+        }
+
+        [Test]
+        public void HumanoidRigBuildsFromTheMecanimAvatar()
+        {
+            var (go, ik, _) = NewHuman(Vector3.zero);
+            Assert.AreEqual(4, ik.Rig.LimbCount);
+            Assert.AreEqual(2, ik.Rig.HandCount);
+            Assert.AreEqual(2, ik.Rig.FootCount);
+            Assert.IsTrue(ik.Rig.LimbLengths(0, out float upper, out float lower));
+            Assert.AreEqual(0.29f, upper, 0.01f);
+            Assert.AreEqual(0.27f, lower, 0.01f);
+        }
+
+        [Test]
+        public void LimbReachesATargetWithAPole()
+        {
+            var (go, ik, pose) = NewHuman(Vector3.zero);
+            var target = new GameObject("target").transform; _made.Add(target.gameObject);
+            var pole = new GameObject("pole").transform; _made.Add(pole.gameObject);
+            var shoulder = Bone(go, HumanBodyBones.RightUpperArm).position;
+            target.position = shoulder + new Vector3(-0.2f, -0.1f, 0.35f);
+            pole.position = shoulder + new Vector3(-0.2f, -0.6f, 0f);
+            var l = ik.Reach(AgesIkProfile.RightArm, target);
+            l.pole = pole;
+            ik.footPlacement.enabled = false;
+            pose.Restore();
+            AgesIkRunner.Run(0.016f);
+            var hand = Bone(go, HumanBodyBones.RightHand).position;
+            Assert.Less(Vector3.Distance(hand, target.position), 0.01f);
+            Assert.Less(Bone(go, HumanBodyBones.RightLowerArm).position.y, shoulder.y - 0.05f, "elbow bends toward the pole");
+        }
+
+        [Test]
+        public void SteeringWheelGripAtFullLock()
+        {
+            var (go, ik, pose) = NewHuman(Vector3.zero);
+            ik.footPlacement.enabled = false;
+            var wheel = new GameObject("Wheel").transform; _made.Add(wheel.gameObject);
+            wheel.position = new Vector3(0f, 1.30f, 0.22f);
+            wheel.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up); // its Z faces the driver
+            const float rim = 0.19f, tube = 0.017f;
+            ik.gripBlendTime = 0.01f;
+            // Hand over hand: each hand holds a point that turns with the wheel and lets go for a fresh hold at its home
+            // position (9 and 3 o'clock) once the point has turned more than 45 degrees away from it.
+            var holds = new[] { (hand: "LeftHand", left: true, home: 180f, point: (AgesGripPoint)null, local: 180f),
+                                (hand: "RightHand", left: false, home: 0f, point: (AgesGripPoint)null, local: 0f) };
+            float worstPalm = 0, worstFinger = 0;
+            int frames = 0, regrips = 0, unreachable = 0;
+            for (float angle = -540f; angle <= 540f; angle += 15f)
+            {
+                wheel.localRotation = Quaternion.Euler(0, 0, angle);
+                for (int h = 0; h < holds.Length; h++)
+                {
+                    var hold = holds[h];
+                    float away = Mathf.DeltaAngle(hold.home, hold.local + angle);
+                    if (hold.point == null || Mathf.Abs(away) > 45f)
+                    {
+                        if (hold.point != null) { Object.DestroyImmediate(hold.point.gameObject); regrips++; }
+                        hold.local = hold.home - angle;
+                        hold.point = AgesGripPoint.CreateOnRim(wheel, rim, tube, hold.local, -60f, hold.hand);
+                        ik.Grip(hold.hand, hold.point);
+                        holds[h] = hold;
+                    }
+                }
+                for (int i = 0; i < 3; i++) { pose.Restore(); AgesIkRunner.Run(0.1f); }
+                foreach (var hold in holds)
+                {
+                    frames++;
+                    var report = ik.Report(AgesIkH.AGES_IKX_GOAL_GRIP, hold.hand);
+                    if (report.HasValue && report.Value.outOfReach) unreachable++;
+                    float palm = Mathf.Abs(DistToLine(PalmCentre(go, hold.left), hold.point.Centre, hold.point.Axis) - tube);
+                    worstPalm = Mathf.Max(worstPalm, palm);
+                    var f = (int)(hold.left ? HumanBodyBones.LeftThumbProximal : HumanBodyBones.RightThumbProximal);
+                    for (int k = 1; k <= 4; k++)
+                    {
+                        var dist = DistToLine(Bone(go, (HumanBodyBones)(f + k * 3 + 2)).position, hold.point.Centre, hold.point.Axis);
+                        worstFinger = Mathf.Max(worstFinger, Mathf.Abs(dist - tube));
+                    }
+                    Assert.Less(palm, 0.03f, $"palm at wheel angle {angle} ({hold.hand})");
+                }
+            }
+            Debug.Log($"IKRESULT wheel: palm within {worstPalm * 100f:0.00} cm, fingertip joints within {worstFinger * 100f:0.00} cm of the rim over -540..540 deg " +
+                      $"({frames} hand poses, {regrips} re-grips, {unreachable} beyond the arm's reach)");
+            Assert.Less(worstFinger, 0.045f, "fingers wrapped");
+        }
+
+        [Test]
+        public void FeetStayPlantedOnASlopeAndAStep()
+        {
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube); _made.Add(ground);
+            ground.transform.localScale = new Vector3(6, 0.2f, 6);
+            var (go, ik, pose) = NewHuman(Vector3.zero);
+            var normal = Vector3.up;
+            float ankle = ankleHeightOf(ik);
+            Debug.Log($"IKRESULT ref: hips {ik.Rig.RefPose[ik.Rig.PelvisBone].pos.y:0.000}, left ankle {ik.Rig.RefPose[ik.Rig.LimbEnd(2)].pos.y:0.000}, real ankle {ankle:0.000}");
+            float worst = 0;
+            foreach (float pitch in new[] { 0f, 12f, 20f })
+            {
+                ground.transform.rotation = Quaternion.Euler(pitch, 0, 0);
+                // top face passes through the origin, tilted about X
+                ground.transform.position = ground.transform.rotation * new Vector3(0, -0.1f, 0);
+                normal = ground.transform.rotation * Vector3.up;
+                Physics.SyncTransforms();
+                ik.Rig.ResetHistory();
+                for (int i = 0; i < 40; i++) { pose.Restore(); AgesIkRunner.Run(0.02f); }
+                foreach (var b in new[] { HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot })
+                {
+                    float dist = Vector3.Dot(Bone(go, b).position, normal);
+                    worst = Mathf.Max(worst, Mathf.Abs(dist - ankle));
+                    Debug.Log($"IKRESULT slope pitch {pitch} {b}: {dist * 100f:0.0} cm above the plane, ankle height {ankle * 100f:0.0} cm, hips {Bone(go, HumanBodyBones.Hips).position.y:0.000}");
+                }
+            }
+            Debug.Log($"IKRESULT slopes: ankle height off by at most {worst * 100f:0.0} cm");
+            Assert.Less(worst, 0.04f);
+        }
+
+
+        [Test]
+        public void FeetFollowAStep()
+        {
+            var low = GameObject.CreatePrimitive(PrimitiveType.Cube); _made.Add(low);
+            low.transform.localScale = new Vector3(3, 0.2f, 6); low.transform.position = new Vector3(-1.5f, -0.1f, 0);
+            var high = GameObject.CreatePrimitive(PrimitiveType.Cube); _made.Add(high);
+            high.transform.localScale = new Vector3(3, 0.2f, 6); high.transform.position = new Vector3(1.5f, 0.12f - 0.1f, 0);
+            Physics.SyncTransforms();
+            var (go, ik, pose) = NewHuman(Vector3.zero);
+            float ankle = ankleHeightOf(ik);
+            for (int i = 0; i < 60; i++) { pose.Restore(); AgesIkRunner.Run(0.02f); }
+            float left = Bone(go, HumanBodyBones.LeftFoot).position.y - 0.12f;   // the left foot (x > 0) stands on the step
+            float right = Bone(go, HumanBodyBones.RightFoot).position.y;
+            float pelvis = Bone(go, HumanBodyBones.Hips).position.y - 0.95f;
+            Debug.Log($"IKRESULT step: left ankle {left * 100f:0.0} cm and right ankle {right * 100f:0.0} cm above their ground (rest {ankle * 100f:0.0}), pelvis moved {pelvis * 100f:0.0} cm");
+            Assert.AreEqual(ankle, left, 0.02f);
+            Assert.AreEqual(ankle, right, 0.02f);
+            Assert.Less(Mathf.Abs(pelvis), 0.03f, "the pelvis follows the lower foot, so the high leg bends");
+        }
+
+        static float ankleHeightOf(AgesIkCharacter ik)
+        {
+            var foot = ik.Rig.Bones[ik.Rig.LimbEnd(2)];
+            return foot.position.y - ik.Root.position.y; // T-pose ankle height with the character standing on the origin
+        }
+
+        [Test]
+        public void FullBodyReachesBeyondTheArms()
+        {
+            var (go, ik, pose) = NewHuman(Vector3.zero);
+            ik.footPlacement.enabled = false;
+            var target = new GameObject("target").transform; _made.Add(target.gameObject);
+            var shoulder = Bone(go, HumanBodyBones.RightUpperArm).position;
+            target.position = shoulder + new Vector3(-0.05f, -0.45f, 0.75f); // ~0.88 m, the arm is 0.56 m
+            var e = new IkEffectorBinding { bone = IkBone.Of(HumanBodyBones.RightHand), target = target, weight = 1f };
+            ik.effectors.Add(e);
+            for (int i = 0; i < 4; i++) { pose.Restore(); AgesIkRunner.Run(0.016f); }
+            float err = Vector3.Distance(Bone(go, HumanBodyBones.RightHand).position, target.position);
+            Debug.Log($"IKRESULT fbik: hand {err * 100f:0.0} cm from a target 88 cm from the shoulder");
+            Assert.Less(err, 0.08f);
+            Assert.Greater(Vector3.Distance(Bone(go, HumanBodyBones.Hips).position, new Vector3(0, 0.95f, 0)), 0.005f, "the body moved");
+        }
+
+        [Test]
+        public void CrowdOf200HumanoidsSolvesInMilliseconds()
+        {
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Cube); _made.Add(ground);
+            ground.transform.localScale = new Vector3(100, 0.2f, 100);
+            ground.transform.position = new Vector3(0, -0.1f, 0);
+            Physics.SyncTransforms();
+            var wheel = new GameObject("Wheel").transform; _made.Add(wheel.gameObject);
+            wheel.position = new Vector3(0f, 1.15f, 0.42f);
+            wheel.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+            var grip = AgesGripPoint.CreateOnRim(wheel, 0.19f, 0.017f, 0f);
+            const int n = 200;
+            var poses = new List<Pose>();
+            for (int i = 0; i < n; i++)
+            {
+                var (go, ik, pose) = NewHuman(new Vector3((i % 20) * 1.5f, 0, (i / 20) * 1.5f), "Crowd " + i);
+                ik.Grip("RightHand", grip);
+                ik.gripBlendTime = 0.01f;
+                poses.Add(pose);
+            }
+            for (int warm = 0; warm < 3; warm++) { foreach (var p in poses) p.Restore(); AgesIkRunner.Run(0.016f); }
+            var times = new List<double>();
+            IkStats last = default;
+            for (int frame = 0; frame < 10; frame++)
+            {
+                foreach (var p in poses) p.Restore();
+                var sw = Stopwatch.StartNew();
+                AgesIkRunner.Run(0.016f);
+                times.Add(sw.Elapsed.TotalMilliseconds);
+                last = AgesIkRunner.Stats;
+            }
+            times.Sort();
+            Debug.Log($"IKRESULT crowd: {last.characters} characters, {last.bones} bones, {last.goals} goals: median {times[times.Count / 2]:0.00} ms per frame " +
+                      $"(goals {last.gatherMs:0.00}, jobs {last.jobsMs:0.00}, results {last.applyMs:0.00})");
+            Assert.AreEqual(n, last.characters);
+            Assert.Less(times[times.Count / 2], 40.0);
+        }
+    }
+}

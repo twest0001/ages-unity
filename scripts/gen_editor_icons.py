@@ -286,6 +286,7 @@ SYSTEM_BADGES = {
     "com.twest.ages.gplay": ("#64e077", "Ga", ['Asset', 'Component', 'World']),
     "com.twest.ages.hair": ("#a2e064", "Ha", ['Asset', 'Component']),
     "com.twest.ages.input": ("#64e0c9", "IM", ['Asset', 'Component']),
+    "com.twest.ages.ik": ("#e0b064", "IK", ['Asset', 'Component']),
     "com.twest.ages.manylight": ("#64e06d", "ML", ['Asset', 'Component']),
     "com.twest.ages.materials": ("#64e0cd", "Ma", ['Asset', 'Component']),
     "com.twest.ages.nav": ("#64d8e0", "Na", ['Asset', 'Component', 'World']),

@@ -38,7 +38,7 @@ package_map() {
         replay=com.twest.ages.replay sky=com.twest.ages.sky vehicle=com.twest.ages.vehicles newsys=com.twest.ages.newsys \
         gi=com.twest.ages.gi physanim=com.twest.ages.physanim manylight=com.twest.ages.manylight audiomod=com.twest.ages.audiomod \
         facerig=com.twest.ages.facerig gplay=com.twest.ages.gplay destruct=com.twest.ages.destruct water=com.twest.ages.water \
-        wind=com.twest.ages.wind sdf=com.twest.ages.sdf vfx=com.twest.ages.vfx uiflow=com.twest.ages.uiflow input=com.twest.ages.input camera=com.twest.ages.camera cine=com.twest.ages.cine; do
+        wind=com.twest.ages.wind sdf=com.twest.ages.sdf vfx=com.twest.ages.vfx uiflow=com.twest.ages.uiflow input=com.twest.ages.input camera=com.twest.ages.camera cine=com.twest.ages.cine ik=com.twest.ages.ik; do
         got=$(python3 scripts/gen_bindings.py --package "${pair%%=*}")
         [[ $got == "${pair#*=}" ]] || { echo "${pair%%=*}: got $got, want ${pair#*=}"; return 1; }
     done

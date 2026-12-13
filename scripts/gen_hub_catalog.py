@@ -28,6 +28,7 @@ CATEGORY = {
     "com.twest.ages.retarget": "Animation",
     "com.twest.ages.rigvm": "Animation",
     "com.twest.ages.physanim": "Animation",
+    "com.twest.ages.ik": "Animation",
     "com.twest.ages.facerig": "Animation",
     "com.twest.ages.hair": "Animation",
     "com.twest.ages.custom": "Animation",

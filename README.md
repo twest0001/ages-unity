@@ -107,6 +107,7 @@ Every system is its own Unity package (`com.twest.ages.<name>` unless noted) wit
 | UI flow | `com.twest.ages.uiflow` | Screen stacks and queues, input routing, hold actions and button prompts on UI Toolkit. |
 | Gameplay cameras | `com.twest.ages.camera` | A camera stack with blends, collision, framing and shakes. |
 | Cinematics | `com.twest.ages.cine` | Sequences of tracks and sections with blending, events and camera cuts. |
+| Character IK | `com.twest.ages.ik` | Two-bone limbs, hands gripping moving handles with curled fingers, foot placement, full-body reach, look-at. |
 | World streaming | `com.twest.ages.stream` | Automatic grid cells, streaming sources, layer sets, proxies. |
 | Replay | `com.twest.ages.replay` | Record a networked match, play it back, scrub, kill cams. |
 | Procedural generation | `com.twest.ages.pcg` | A node graph that samples terrain, splines and volumes and spawns instances. |

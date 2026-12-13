@@ -50,7 +50,8 @@ SYSTEMS = {"sobj": ("smartobjects", "Ages.SmartObjects"), "hsm": ("hsm", "Ages.H
            "input": ("input", "Ages.InputMapping"),
            "camera": ("camera", "Ages.Cameras"),  # "Ages.Camera" would hide UnityEngine.Camera
            "volume": ("volume", "Ages.Volumetrics"),
-           "animgraph": ("animgraph", "Ages.AnimGraph")}
+           "animgraph": ("animgraph", "Ages.AnimGraph"),
+           "ik": ("ik", "Ages.IK")}
 LOADER_LIB = "ages_loader"
 # Own headers in native/include that belong to a system package, not the core.
 CORE_OVERRIDES = {"ages_ability.h": ("com.twest.ages.ability", "Ages.Ability"),
