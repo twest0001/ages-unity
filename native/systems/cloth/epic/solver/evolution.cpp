@@ -9,7 +9,8 @@
 // Use of this file is governed by the Unreal Engine End User License Agreement in LICENSE.txt (https://www.unrealengine.com/eula), unless a custom license from Epic governs your use.
 //
 // One step of one instance, in the rule order of solver.hpp. AGES changes: one
-// instance is the whole evolution; nothing here allocates.
+// instance is the whole evolution; nothing here allocates; the runtime_* hooks
+// (src/runtime.hpp: runtime pins and tearing) run after each iteration, substep and step.
 
 #include "ages/cloth/solver.hpp"
 #include "epic/solver/frame_rules.hpp"
@@ -17,6 +18,7 @@
 #include "colliders_api.hpp"
 #include "epic/mesh/normals.hpp"
 #include "epic/solver/instance.hpp"
+#include "runtime.hpp"
 
 namespace ages {
 namespace cloth {
@@ -244,9 +246,10 @@ void substep(Instance& inst, const StepInput& in, const Parallel& par, const Ste
     // 5.9 pre-substep rules: self intersection first, then the long-range tethers (once).
     if (self) self_intersection_pre_substep(*self, p, ctx);
     // 5.9 runs the tethers once per substep with NumLRAIterations = 1 for their stiffness.
-    tethers_apply(inst.constraints, *inst.lod, cfg, p, par, dt, 1);
+    if (!runtime_tethers_off(inst.runtime)) tethers_apply(inst.constraints, *inst.lod, cfg, p, par, dt, 1);
 
     StepContext it = ctx;
+    runtime_begin_iterations(inst.runtime, p, alpha);
     for (it.current_pbd_iteration = 0; it.current_pbd_iteration < ctx.num_pbd_iterations; ++it.current_pbd_iteration) {
         constraints_iterate(inst.constraints, *inst.lod, cfg, p, par, dt, ctx.num_pbd_iterations);
         if (body) {
@@ -256,13 +259,16 @@ void substep(Instance& inst, const StepInput& in, const Parallel& par, const Ste
             body_collision_apply(*body, p, colliders, pools, it, ctx.num_pbd_iterations > 1, debug);
         }
         if (self) self_collision_apply(*self, p, it);
+        runtime_iteration(inst.runtime, p, alpha);
     }
+    runtime_end_iterations(inst.runtime, p);
 
     for (int32_t i = 0; i < p.size; ++i) {
         p.v[i] = (p.p_inv_m[i].p - p.x[i]) / dt;
         p.x[i] = p.p_inv_m[i].p;
     }
     if (self) self_intersection_post_substep(*self, p, ctx);
+    runtime_end_substep(inst.runtime, inst, dt, solver_scale(in.component_to_world));
 }
 
 }  // namespace
@@ -333,6 +339,8 @@ void instance_step(Instance& inst, const StepInput& in, const Parallel& par, Ste
         if (teleport) out.state_flags |= AGES_CLOTH_STATE_TELEPORTED;
     }
 
+    runtime_begin_step(inst.runtime, inst, new_origin, inv_scale, reset);
+
     int32_t substeps = 0, iterations = 0;
     if (sim_dt > 0) {
         const int32_t max_substeps = cfg.subdivision_count < 1 ? 1
@@ -387,7 +395,13 @@ void instance_step(Instance& inst, const StepInput& in, const Parallel& par, Ste
             inst.x[u] = inst.animation_positions[u];
             inst.p_inv_m[u].p = inst.x[u];
         }
+        // Runtime pins still place their particles (a moved hand drags the cloth even unsimulated).
+        ParticlesRange p = inst.particles();
+        runtime_iteration(inst.runtime, p, Real(1));
+        for (int32_t i = 0; i < inst.particle_count(); ++i)
+            if (inst.inv_m[uint32_t(i)] != 0) inst.x[uint32_t(i)] = inst.p_inv_m[uint32_t(i)].p;
     }
+    runtime_end_step(inst.runtime, substeps, reset);
 
     const LodView& lod = *inst.lod;
     if (lod.mesh.point_to_triangle_offsets.count == inst.particle_count() + 1)

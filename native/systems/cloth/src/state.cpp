@@ -1,6 +1,7 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
 // State save and load (DESIGN section 7): CINS (what the host gave each instance)
-// and CSIM (its simulation). Constraints, masses and colours are rebuilt from the
+// and CSIM (its simulation), plus the optional CRUN (runtime pins and tears, API
+// minor 1; a library without it skips the chunk). Constraints, masses and colours are rebuilt from the
 // registered asset and the config.
 #include <string.h>
 
@@ -15,6 +16,25 @@ namespace {
 
 constexpr uint32_t kInstancesTag = AGES_FOURCC('C', 'I', 'N', 'S');
 constexpr uint32_t kSimTag = AGES_FOURCC('C', 'S', 'I', 'M');
+constexpr uint32_t kRuntimeTag = AGES_FOURCC('C', 'R', 'U', 'N');
+
+struct PinRecord {      // no padding
+    ages_cloth_pin desc;
+    Vec3 previous, force;
+    Real peak;
+    uint32_t state, broken;
+};
+static_assert(sizeof(PinRecord) == 40 + 2 * 12 + 12, "PinRecord has padding");
+
+struct RuntimeHead {    // no padding
+    uint32_t pin_count;
+    float stretch_limit;
+    uint32_t max_per_step;
+    uint32_t triangle_count;   // torn-triangle mask length (0 = no tearing state)
+    uint32_t tear_count;
+    uint32_t reserved;
+};
+static_assert(sizeof(RuntimeHead) == 24, "RuntimeHead has padding");
 constexpr uint32_t kChunkVersion = 1;
 
 struct InstanceHead {   // no padding: it goes into the blob
@@ -117,6 +137,30 @@ ages_result write_sim(BlobWriter& w, Host host, const InstanceRecord& rec)
     return AGES_OK;
 }
 
+void write_runtime(BlobWriter& w, const InstanceRecord& rec)
+{
+    const Runtime& rt = rec.runtime;
+    RuntimeHead h = {};
+    h.pin_count = rt.pins.size();
+    h.stretch_limit = float(rt.stretch_limit);
+    h.max_per_step = rt.max_per_step;
+    h.triangle_count = rt.torn_tris.size();
+    h.tear_count = rt.tears.size();
+    w.put(h);
+    for (uint32_t i = 0; i < h.pin_count; ++i) {
+        const RuntimePin& pin = rt.pins[i];
+        PinRecord p = {};
+        p.desc = pin.desc;
+        p.previous = pin.previous;
+        p.force = pin.force;
+        p.peak = pin.peak;
+        p.state = pin.state;
+        p.broken = pin.broken;
+        w.put(p);
+    }
+    put_array(w, rt.tears, h.tear_count);
+}
+
 #define READ_OR_RETURN(expr)               \
     do {                                   \
         const ages_result rr = (expr);     \
@@ -213,6 +257,56 @@ ages_result read_sim(BlobReader& r, Host host, InstanceRecord& rec)
     return AGES_OK;
 }
 
+ages_result read_runtime(const Units& u, BlobReader& r, InstanceRecord& rec)
+{
+    RuntimeHead h;
+    READ_OR_RETURN(r.get(&h));
+    Runtime& rt = rec.runtime;
+    Instance& sim = rec.sim;
+    const uint32_t particles = uint32_t(sim.particle_count());
+    const uint32_t triangles = uint32_t(sim.lod->mesh.elements.count);
+    if (h.pin_count > AGES_CLOTH_MAX_PINS || h.max_per_step == 0 || h.max_per_step > AGES_CLOTH_MAX_TEARS_PER_STEP
+        || !__builtin_isfinite(h.stretch_limit) || (h.stretch_limit != 0.f && !(h.stretch_limit > 1.f))
+        || (h.triangle_count != 0 && h.triangle_count != triangles) || h.tear_count > triangles
+        || (h.tear_count && !h.triangle_count))
+        return AGES_ERR_CORRUPT_DATA;
+    if (!rt.pins.resize(h.pin_count)) return AGES_ERR_OUT_OF_MEMORY;
+    for (uint32_t i = 0; i < h.pin_count; ++i) {
+        PinRecord p;
+        READ_OR_RETURN(r.get(&p));
+        if (check_pin_desc(p.desc, particles) != AGES_OK || !finite3(u.vec_out(p.previous)) || !finite3(u.vec_out(p.force)))
+            return AGES_ERR_CORRUPT_DATA;
+        RuntimePin& pin = rt.pins[i];
+        memset(static_cast<void*>(&pin), 0, sizeof pin);
+        pin_from_desc(u, pin, p.desc);
+        pin.previous = p.previous;
+        pin.force = p.force;
+        pin.peak = p.peak;
+        pin.broken = p.broken ? 1u : 0u;
+    }
+    rt.stretch_limit = Real(h.stretch_limit);
+    rt.max_per_step = h.max_per_step;
+    READ_OR_RETURN(r.read_array(&rt.tears, h.tear_count));
+    if (h.triangle_count) {
+        rt.torn_tris.clear();
+        if (!rt.torn_tris.resize(triangles)) return AGES_ERR_OUT_OF_MEMORY;
+        for (uint32_t i = 0; i < h.tear_count; ++i) {
+            const ages_cloth_tear& t = rt.tears[i];
+            if (t.a >= particles || t.b >= particles) return AGES_ERR_CORRUPT_DATA;
+            for (int k = 0; k < 2; ++k) {
+                if (t.triangles[k] == AGES_CLOTH_INDEX_NONE) continue;
+                if (t.triangles[k] >= triangles) return AGES_ERR_CORRUPT_DATA;
+                rt.torn_tris[t.triangles[k]] = 1;
+            }
+        }
+        rt.torn_any = h.tear_count ? 1u : 0u;
+    }
+    runtime_refresh_pins(rt, sim);   // a pin that broke on the last step reads as released
+    if ((rt.stretch_limit > 0 || rt.torn_tris.size()) && !runtime_prepare_tearing(rt, sim, true))
+        return AGES_ERR_OUT_OF_MEMORY;
+    return AGES_OK;
+}
+
 ages_result load_all(ages_plugin_ctx& ctx, BlobReader& r)
 {
     ages_state_chunk chunk;
@@ -237,6 +331,10 @@ ages_result load_all(ages_plugin_ctx& ctx, BlobReader& r)
             for (uint32_t i = 0; i < ctx.pool.size(); ++i)
                 READ_OR_RETURN(read_sim(r, ctx.host, *ctx.instances[ctx.pool.index_at(i)]));
             have_sim = true;
+        } else if (chunk.tag == kRuntimeTag && chunk.version == kChunkVersion) {
+            if (!have_sim) return AGES_ERR_CORRUPT_DATA;
+            for (uint32_t i = 0; i < ctx.pool.size(); ++i)
+                READ_OR_RETURN(read_runtime(ctx.units, r, *ctx.instances[ctx.pool.index_at(i)]));
         } else if (chunk.flags & AGES_CHUNK_REQUIRED) {
             return AGES_ERR_VERSION;
         }
@@ -258,6 +356,9 @@ ages_result AGES_CALL api_state_save(ages_plugin_ctx* ctx, const ages_writer* ou
     w.begin_chunk(kSimTag, kChunkVersion, AGES_CHUNK_REQUIRED);
     for (uint32_t i = 0; i < ctx->pool.size(); ++i)
         READ_OR_RETURN(write_sim(w, ctx->host, *ctx->instances[ctx->pool.index_at(i)]));
+    w.end_chunk();
+    w.begin_chunk(kRuntimeTag, kChunkVersion, 0);
+    for (uint32_t i = 0; i < ctx->pool.size(); ++i) write_runtime(w, *ctx->instances[ctx->pool.index_at(i)]);
     w.end_chunk();
     return w.finish(out);   // writer errors are sticky and reported here
 }

@@ -32,6 +32,7 @@ inline Real solver_scale(const RigidTransform3& component_to_world)
 }
 
 struct InstanceCollision;
+struct Runtime;   // AGES: runtime pins and tearing (src/runtime.hpp)
 
 struct Instance {
     Host host;
@@ -49,6 +50,7 @@ struct Instance {
     const ages_cloth_config* config = nullptr;
     const uint32_t* bone_map = nullptr;          // asset bone -> instance bone
     InstanceCollision* collision = nullptr;      // null: no collision
+    Runtime* runtime = nullptr;                  // AGES: null = no runtime pins or tearing
     ClothConstraints constraints;
     Array<SkinMatrix> skin;                      // sized on MAIN to the asset's bone count
 

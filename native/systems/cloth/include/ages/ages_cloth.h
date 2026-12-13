@@ -4,7 +4,8 @@
  * springs and XPBD springs, bending, area, long-range tethers, max distance,
  * backstops, animation drive, aerodynamics, reference-space velocity scales,
  * collision against bone-attached and world primitives, optional self-collision,
- * sim-mesh LODs and render write-back. Public C API of the "cloth" system library.
+ * sim-mesh LODs, render write-back, and (API minor 1) runtime pins with force
+ * readback, tearing and particle write. Public C API of the "cloth" system library.
  * Design: docs/systems/cloth/DESIGN.md. Our own contract; the library behind it is
  * ported from Unreal Engine 5.9 and is covered by the Unreal Engine EULA.
  *
@@ -42,7 +43,7 @@
 AGES_BEGIN_C
 
 #define AGES_CLOTH_API_MAJOR 1u
-#define AGES_CLOTH_API_MINOR 0u
+#define AGES_CLOTH_API_MINOR 1u
 #define AGES_CLOTH_STATE_SCHEMA 1u
 
 /* Limits (also answered by desc->query). */
@@ -59,6 +60,8 @@ AGES_BEGIN_C
 #define AGES_CLOTH_MAX_CONVEX_POINTS 256u
 #define AGES_CLOTH_MAX_SUBSTEPS 16u
 #define AGES_CLOTH_MAX_ITERATIONS 255u
+#define AGES_CLOTH_MAX_PINS 1024u            /* runtime pins per instance */
+#define AGES_CLOTH_MAX_TEARS_PER_STEP 64u    /* default and upper bound of ages_cloth_tearing.max_per_step */
 #define AGES_CLOTH_INDEX_NONE 0xFFFFFFFFu
 
 /* System-specific failure codes (AGES_ERR_SYSTEM_FIRST .. LAST on host API v2). */
@@ -388,6 +391,7 @@ AGES_ASSERT_SIZE(ages_cloth_deform_frame, 112);
 #define AGES_CLOTH_DEBUG_ANIM_DRIVE    128u
 #define AGES_CLOTH_DEBUG_SELF_COLLISION 256u /* (AGES_CLOTH_FRAME_RECORD_DEBUG) */
 #define AGES_CLOTH_DEBUG_REFERENCE     512u /* reference space and its applied velocities */
+#define AGES_CLOTH_DEBUG_PINS          1024u /* runtime pins: particle to target (API minor 1) */
 
 typedef struct ages_cloth_debug_line {
     ages_vec3 a;                        /* world */
@@ -406,6 +410,76 @@ typedef struct ages_cloth_stats {
     uint64_t state_bytes;               /* instance state and scratch */
 } ages_cloth_stats;
 AGES_ASSERT_SIZE(ages_cloth_stats, 40);
+
+/* ---- runtime pins, tearing and particle write (API minor 1) ---------------- */
+
+/* A runtime pin holds one sim particle of the active LOD at a world target that the
+ * host moves every frame (a hand, a rope end, a post). It is a position constraint
+ * solved after the cloth's own constraints and collisions in every iteration, so the
+ * cloth pulls on it and the pin reports that pull as a force. Pins act only on
+ * dynamic particles: a particle the cooked max-distance map holds (kinematic) follows
+ * its animation and the pin reports AGES_CLOTH_PIN_STATE_KINEMATIC. To pin and unpin
+ * at runtime, cook the cloth with every particle free (max distance > 0) and pin it
+ * here. Pins are per LOD: a LOD change keeps the pins whose particle exists in the
+ * new LOD (same index) and releases the others. */
+
+/* ages_cloth_pin.flags */
+#define AGES_CLOTH_PIN_ENABLED  1u /* the pin holds; a slot without it is kept and does nothing */
+#define AGES_CLOTH_PIN_TELEPORT 2u /* the target jumps this step: no glide from the previous target */
+#define AGES_CLOTH_PIN_REARM    4u /* hold again after the pin broke (otherwise a broken slot stays released while its particle is unchanged) */
+
+typedef struct ages_cloth_pin {
+    uint32_t  particle;                 /* sim particle of the active LOD */
+    uint32_t  flags;                    /* AGES_CLOTH_PIN_* */
+    ages_vec3 target;                   /* world (L): reached at the end of the next step; it glides there from the previous target over the substeps */
+    float     strength;                 /* (0, 1]: share of the distance past max_distance removed per solver iteration; 1 = rigid */
+    float     max_distance;             /* L: the particle moves freely within this distance of the target; 0 = held on it */
+    float     break_force;              /* M L/T^2: the pin lets go when its mean force over a step exceeds this; 0 = never */
+    uint32_t  _pad0, _pad1;
+} ages_cloth_pin;
+AGES_ASSERT_SIZE(ages_cloth_pin, 40);
+
+/* ages_cloth_pin_state.flags */
+#define AGES_CLOTH_PIN_STATE_HOLDING   1u /* enabled, on a dynamic particle, not broken */
+#define AGES_CLOTH_PIN_STATE_BROKE     2u /* let go during the last step (break_force) */
+#define AGES_CLOTH_PIN_STATE_RELEASED  4u /* broken in an earlier step and not re-armed, or its particle is gone after a LOD change */
+#define AGES_CLOTH_PIN_STATE_KINEMATIC 8u /* the particle is kinematic in the cooked asset: the pin has no effect */
+
+typedef struct ages_cloth_pin_state {
+    ages_vec3 force;                    /* world (M L/T^2): mean force the pin put on the cloth over the last step; whatever holds the pin feels -force */
+    float     peak;                     /* largest force magnitude of one substep of the last step */
+    ages_vec3 position;                 /* world (L): the particle after the last step */
+    uint32_t  flags;                    /* AGES_CLOTH_PIN_STATE_* */
+} ages_cloth_pin_state;
+AGES_ASSERT_SIZE(ages_cloth_pin_state, 32);
+
+/* Tearing: after each substep, an edge stretched past stretch_limit times its rest
+ * length tears. A torn edge removes the one or two sim triangles that share it, and
+ * with them every constraint inside those triangles (edge springs whose triangles are
+ * all torn, bending across them, area); the triangles' vertices stay simulated through
+ * their other triangles. Edges that touch the particle of a holding runtime pin never
+ * tear (the pin is the grommet: it breaks through break_force instead). Once anything has torn, the long-range tethers of the instance
+ * stop (they would hold torn pieces by invisible threads). Tears are per LOD: a LOD
+ * change mends everything. RESET keeps the tears. */
+#define AGES_CLOTH_TEARING_REPAIR 1u   /* mend every torn triangle and clear the tear list */
+
+typedef struct ages_cloth_tearing {
+    uint32_t size; uint32_t version;    /* sizeof, AGES_CLOTH_DESC_VERSION */
+    float    stretch_limit;             /* ratio > 1 (e.g. 1.5); 0 = no tearing from stretch (instance_tear_edges still works) */
+    uint32_t max_per_step;              /* most edges torn in one step; 0 = AGES_CLOTH_MAX_TEARS_PER_STEP; at most that */
+    uint32_t flags;                     /* AGES_CLOTH_TEARING_* */
+    uint32_t _pad0;
+} ages_cloth_tearing;
+AGES_ASSERT_SIZE(ages_cloth_tearing, 24);
+
+/* One torn edge, in the order they tore. */
+typedef struct ages_cloth_tear {
+    uint32_t a, b;                      /* the edge's particles (active LOD) */
+    uint32_t triangles[2];              /* sim triangles removed with it (index into the LOD's triangles); AGES_CLOTH_INDEX_NONE when absent or already torn */
+    float    stretch;                   /* length / rest length when it tore; 0 when instance_tear_edges tore it */
+    uint32_t _pad0;
+} ages_cloth_tear;
+AGES_ASSERT_SIZE(ages_cloth_tear, 24);
 
 /* ---- function table ----------------------------------------------------------- */
 
@@ -476,6 +550,36 @@ typedef struct ages_cloth_api {
                                          uint32_t capacity, uint32_t* out_count);
     /* READ */
     ages_result (AGES_CALL *stats)(ages_plugin_ctx* ctx, ages_cloth_stats* out_stats);
+
+    /* ---- API minor 1 (check size / version before calling) ---- */
+
+    /* MAIN: replace the instance's runtime pins (count 0 .. AGES_CLOTH_MAX_PINS; copied).
+     * Slot i of one call and of the next is the same pin when its particle is unchanged:
+     * it keeps its previous target (the glide start) and its broken state. Call it every
+     * frame that a target moves; costs nothing per particle. */
+    ages_result (AGES_CALL *instance_set_pins)(ages_plugin_ctx* ctx, ages_cloth_instance instance, const ages_cloth_pin* pins,
+                                               uint32_t count);
+    /* READ: the state of every pin slot after the last step. Writes up to `capacity`;
+     * *out_count = the number of slots (AGES_ERR_BUFFER_TOO_SMALL when it exceeds capacity). */
+    ages_result (AGES_CALL *instance_read_pins)(ages_plugin_ctx* ctx, ages_cloth_instance instance, ages_cloth_pin_state* out_states,
+                                                uint32_t capacity, uint32_t* out_count);
+    /* MAIN: tearing settings (and REPAIR). Sizes what tearing needs, so a step never allocates. */
+    ages_result (AGES_CALL *instance_set_tearing)(ages_plugin_ctx* ctx, ages_cloth_instance instance, const ages_cloth_tearing* tearing);
+    /* READ: tears [first, first + capacity) of the instance's tear list (oldest first);
+     * *out_total = the list's length. A host polls with first = how many it has seen. */
+    ages_result (AGES_CALL *instance_read_tears)(ages_plugin_ctx* ctx, ages_cloth_instance instance, uint32_t first,
+                                                 ages_cloth_tear* out_tears, uint32_t capacity, uint32_t* out_total);
+    /* MAIN: tear edges given as particle pairs (2 per edge), e.g. replayed from another
+     * machine's tear list; already torn edges are skipped. AGES_ERR_INVALID_ARG names a
+     * pair that is not an edge of the active LOD (the pairs before it are applied). */
+    ages_result (AGES_CALL *instance_tear_edges)(ages_plugin_ctx* ctx, ages_cloth_instance instance, const uint32_t* pairs,
+                                                 uint32_t pair_count);
+    /* MAIN: overwrite the particles of the active LOD (network correction, scripted
+     * poses): positions (ages_vec3, L) in `space`, velocities (ages_vec3, L/T, world
+     * axes) optional (count 0 = zero velocity). Kinematic particles are skipped.
+     * AGES_ERR_STATE before the instance's first step. */
+    ages_result (AGES_CALL *instance_write_particles)(ages_plugin_ctx* ctx, ages_cloth_instance instance, int32_t space,
+                                                      const ages_cview* positions, const ages_cview* velocities);
 } ages_cloth_api;
 
 AGES_END_C

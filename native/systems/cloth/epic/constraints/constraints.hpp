@@ -12,6 +12,8 @@
 // The non-collision constraints and forces of one instance. AGES changes: the 5.9
 // constraint classes are plain structs, the lookup tables are rebuilt from the
 // current config each substep, and parallel loops run through parallel_chunks.
+// AGES addition: each set carries an optional per-constraint `off` mask (empty = all on)
+// that tearing (src/runtime.cpp) fills; a constraint with off[c] != 0 is skipped.
 #ifndef AGES_CLOTH_CONSTRAINTS_HPP
 #define AGES_CLOTH_CONSTRAINTS_HPP
 
@@ -42,6 +44,7 @@ struct SpringSet {
     Array<Real> dists;
     Array<Real> lambdas;           // XPBD only
     WeightIndices weights;
+    Array<uint8_t> off;            // AGES: empty, or one byte per constraint (torn = 1)
     int32_t count() const { return int32_t(dists.size()); }
 };
 
@@ -51,6 +54,7 @@ struct AreaSet {
     Array<Real> barys, dists;
     Array<Real> lambdas;           // XPBD only
     WeightIndices weights;
+    Array<uint8_t> off;            // AGES: as SpringSet::off
     int32_t count() const { return int32_t(dists.size()); }
 };
 
@@ -64,6 +68,7 @@ struct BendingSet {                // dihedral elements: shared edge (0, 1), opp
     Array<uint8_t> buckled;        // decided at the start of each substep
     Array<Real> lambdas;           // XPBD only
     WeightIndices stiffness, buckling_stiffness;
+    Array<uint8_t> off;            // AGES: as SpringSet::off
     int32_t count() const { return int32_t(rest.size()); }
 };
 
@@ -75,6 +80,7 @@ struct ClothConstraints {
     WeightIndices anim_stiffness, anim_damping;
     WeightIndices drag, lift, outer_drag, outer_lift, pressure;
     uint32_t xpbd = 0;
+    const uint8_t* torn_triangles = nullptr;   // AGES: per sim triangle, set by tearing; torn ones get no wind force
     void init(Host host);
 };
 

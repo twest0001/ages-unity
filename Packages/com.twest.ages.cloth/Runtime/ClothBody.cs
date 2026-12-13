@@ -2,6 +2,8 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 
 namespace Ages.Cloth
@@ -120,6 +122,12 @@ namespace Ages.Cloth
         {
             Destroy();
             Cloth.Error = null;
+            // A new instance starts whole: pins are pushed again, tearing is set up again.
+            Cloth.PinsChanged = true;
+            Cloth.TearList.Clear();
+            _tearSeen = 0;
+            _tearStretch = -1;
+            _pushedPins = 0;
             _reported = 0;
             Asleep = false; CalmFrames = 0; Disturbed = false; SimulatedFrames = 0;
             _asset = Cloth.asset;
@@ -268,10 +276,204 @@ namespace Ages.Cloth
             {
                 Lod = lod;
                 commands[n++] = Command(AgesClothH.AGES_CLOTH_CMD_SET_LOD, (uint)lod);
+                // Tears are per LOD: the native switch mends them.
+                Cloth.TearList.Clear();
+                _tearSeen = 0;
+                Render?.ShowAllTriangles(Cloth.asset ? Cloth.asset.render : null);
             }
             if (n > 0) Disturbed = true;
+            PushRuntime(system);
             return n;
         }
+
+        // ---- runtime pins and tearing ----------------------------------------------
+
+        AgesClothPin[] _pinBuffer = Array.Empty<AgesClothPin>();
+        AgesClothPinState[] _stateBuffer = Array.Empty<AgesClothPinState>();
+        AgesClothTear[] _tearBuffer = Array.Empty<AgesClothTear>();
+        int[] _pairBuffer = Array.Empty<int>();
+        int _pushedPins;
+        uint _tearSeen;
+        float _tearStretch = -1;
+        int _tearMax;
+        readonly List<ClothPinBreak> _breaks = new List<ClothPinBreak>();
+        readonly List<ClothTear> _newTears = new List<ClothTear>();
+        NativeArray<Vector3> _particles;
+        int _particleStamp = -1, _stepStamp;
+
+        /// <summary>Sends pins, tearing settings and tear replays (MAIN, before the step).</summary>
+        void PushRuntime(SystemHandle<AgesClothApi> system)
+        {
+            var cloth = Cloth;
+            float stretch = cloth.tearStretch > 1 ? cloth.tearStretch : 0;
+            int max = Mathf.Clamp(cloth.maxTearsPerFrame, 1, (int)AgesClothH.AGES_CLOTH_MAX_TEARS_PER_STEP);
+            if (stretch != _tearStretch || max != _tearMax || cloth.PendingRepair)
+            {
+                var t = new AgesClothTearing
+                {
+                    size = (uint)sizeof(AgesClothTearing), version = AgesClothH.AGES_CLOTH_DESC_VERSION,
+                    stretch_limit = stretch, max_per_step = (uint)max,
+                    flags = cloth.PendingRepair ? AgesClothH.AGES_CLOTH_TEARING_REPAIR : 0u,
+                };
+                Report(system.Api.instance_set_tearing(system.Context, Handle, &t), "instance_set_tearing");
+                if (cloth.PendingRepair)
+                {
+                    cloth.TearList.Clear();
+                    _tearSeen = 0;
+                    Render?.ShowAllTriangles(cloth.asset.render);
+                    Disturbed = true;
+                }
+                cloth.PendingRepair = false;
+                _tearStretch = stretch;
+                _tearMax = max;
+            }
+            if (cloth.PendingTears.Count >= 2)
+            {
+                int pairs = cloth.PendingTears.Count / 2;
+                if (_pairBuffer.Length < pairs * 2) _pairBuffer = new int[pairs * 2];
+                cloth.PendingTears.CopyTo(0, _pairBuffer, 0, pairs * 2);
+                cloth.PendingTears.Clear();
+                fixed (int* p = _pairBuffer)
+                    Report(system.Api.instance_tear_edges(system.Context, Handle, (uint*)p, (uint)pairs), "instance_tear_edges");
+                Disturbed = true;
+            }
+
+            var slots = cloth.Pins;
+            int count = slots.Count;
+            while (count > 0 && !slots[count - 1].used) count--;
+            if (count == 0 && _pushedPins == 0 && !cloth.PinsChanged) return;
+            if (_pinBuffer.Length < count) _pinBuffer = new AgesClothPin[Mathf.NextPowerOfTwo(count)];
+            int particles = cloth.ParticleCount;
+            bool moved = cloth.PinsChanged || count != _pushedPins;
+            for (int i = 0; i < count; i++)
+            {
+                var slot = slots[i];
+                ref var pin = ref _pinBuffer[i];
+                var target = slot.CurrentTarget();
+                bool on = slot.used && slot.particle >= 0 && slot.particle < particles;
+                uint flags = on ? AgesClothH.AGES_CLOTH_PIN_ENABLED : 0u;
+                if (on && slot.teleport) flags |= AgesClothH.AGES_CLOTH_PIN_TELEPORT;
+                if (on && slot.rearm) flags |= AgesClothH.AGES_CLOTH_PIN_REARM;
+                var t = ClothCook.Vec(target);
+                if (t.x != pin.target.x || t.y != pin.target.y || t.z != pin.target.z || flags != pin.flags) moved = true;
+                pin = new AgesClothPin
+                {
+                    particle = on ? (uint)slot.particle : 0u, flags = flags, target = t,
+                    strength = slot.strength, max_distance = slot.maxDistance, break_force = slot.breakForce,
+                };
+                slot.teleport = slot.rearm = false;
+            }
+            fixed (AgesClothPin* p = _pinBuffer)
+                Report(system.Api.instance_set_pins(system.Context, Handle, p, (uint)count), "instance_set_pins");
+            _pushedPins = count;
+            cloth.PinsChanged = false;
+            if (moved) Disturbed = true;
+        }
+
+        /// <summary>Reads pin states and new tears after the step (MAIN, after the jobs). Events wait for <see cref="RaiseEvents"/>.</summary>
+        public void AfterStep()
+        {
+            _stepStamp++;
+            var system = ClothSystem.Handle;
+            var cloth = Cloth;
+            if (_pushedPins > 0)
+            {
+                if (_stateBuffer.Length < _pushedPins) _stateBuffer = new AgesClothPinState[_pinBuffer.Length];
+                uint n = 0;
+                int r;
+                fixed (AgesClothPinState* p = _stateBuffer)
+                    r = system.Api.instance_read_pins(system.Context, Handle, p, (uint)_stateBuffer.Length, &n);
+                Report(r, "instance_read_pins");
+                for (int i = 0; i < n && i < cloth.Pins.Count; i++)
+                {
+                    var slot = cloth.Pins[i];
+                    var st = _stateBuffer[i];
+                    slot.state = new ClothPinState
+                    {
+                        force = new Vector3(st.force.x, st.force.y, st.force.z),
+                        peakForce = st.peak,
+                        position = new Vector3(st.position.x, st.position.y, st.position.z),
+                        status = Status(st.flags),
+                    };
+                    if (slot.used && slot.state.status == ClothPinStatus.Broke)
+                        _breaks.Add(new ClothPinBreak { pin = i, particle = slot.particle, force = slot.state.force, position = slot.state.position });
+                }
+            }
+            uint total = 0;
+            system.Api.instance_read_tears(system.Context, Handle, 0, null, 0, &total);
+            if (total > _tearSeen)
+            {
+                int fresh = (int)(total - _tearSeen);
+                if (_tearBuffer.Length < fresh) _tearBuffer = new AgesClothTear[Mathf.NextPowerOfTwo(fresh)];
+                fixed (AgesClothTear* t = _tearBuffer)
+                    system.Api.instance_read_tears(system.Context, Handle, _tearSeen, t, (uint)fresh, &total);
+                var positions = Particles();
+                for (int i = 0; i < fresh; i++)
+                {
+                    var t = _tearBuffer[i];
+                    var tear = new ClothTear
+                    {
+                        a = (int)t.a, b = (int)t.b,
+                        triangle0 = t.triangles[0] == AgesClothH.AGES_CLOTH_INDEX_NONE ? -1 : (int)t.triangles[0],
+                        triangle1 = t.triangles[1] == AgesClothH.AGES_CLOTH_INDEX_NONE ? -1 : (int)t.triangles[1],
+                        stretch = t.stretch,
+                    };
+                    if (positions.HasValue && t.a < positions.Value.Length && t.b < positions.Value.Length)
+                        tear.position = (positions.Value[(int)t.a] + positions.Value[(int)t.b]) * 0.5f;
+                    cloth.TearList.Add(tear);
+                    _newTears.Add(tear);
+                }
+                _tearSeen = total;
+                if (cloth.hideTornTriangles && Render != null && cloth.asset && cloth.asset.lods.Count > 0)
+                {
+                    int lod = Mathf.Clamp(Lod, 0, cloth.asset.lods.Count - 1);
+                    Render.HideTorn(cloth.asset.render, cloth.asset.lods[lod], lod, cloth.TearList);
+                }
+            }
+        }
+
+        /// <summary>Raises the pin-break and tear events gathered by AfterStep.</summary>
+        public void RaiseEvents()
+        {
+            if (_breaks.Count == 0 && _newTears.Count == 0) return;
+            var cloth = Cloth;
+            for (int i = 0; i < _breaks.Count; i++) cloth.RaisePinBroke(_breaks[i]);
+            for (int i = 0; i < _newTears.Count; i++) cloth.RaiseTorn(_newTears[i]);
+            _breaks.Clear();
+            _newTears.Clear();
+        }
+
+        static ClothPinStatus Status(uint flags)
+        {
+            if ((flags & AgesClothH.AGES_CLOTH_PIN_STATE_HOLDING) != 0) return ClothPinStatus.Holding;
+            if ((flags & AgesClothH.AGES_CLOTH_PIN_STATE_BROKE) != 0) return ClothPinStatus.Broke;
+            if ((flags & AgesClothH.AGES_CLOTH_PIN_STATE_RELEASED) != 0) return ClothPinStatus.Released;
+            if ((flags & AgesClothH.AGES_CLOTH_PIN_STATE_KINEMATIC) != 0) return ClothPinStatus.Kinematic;
+            return ClothPinStatus.Off;
+        }
+
+        /// <summary>World positions of the active LOD's particles after the last step, copied at most once per step; null before the first step.</summary>
+        public NativeArray<Vector3>? Particles()
+        {
+            if (!Created || _stepStamp == 0) return null;
+            if (_particleStamp == _stepStamp && _particles.IsCreated) return _particles;
+            Cloth.Owner?.Finish();
+            int n = Cloth.ParticleCount;
+            if (!_particles.IsCreated || _particles.Length != n)
+            {
+                if (_particles.IsCreated) _particles.Dispose();
+                _particles = new NativeArray<Vector3>(n, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+            }
+            var view = new AgesView { data = NativeArrayUnsafeUtility.GetUnsafePtr(_particles), count = (ulong)n, stride = (uint)sizeof(Vector3) };
+            uint count = 0;
+            var system = ClothSystem.Handle;
+            if (system.Api.instance_read_particles(system.Context, Handle, AgesClothH.AGES_CLOTH_SPACE_WORLD, &view, null, &count) < 0) return null;
+            _particleStamp = _stepStamp;
+            return _particles;
+        }
+
+        /// <summary>Particles were overwritten: the next read copies them again.</summary>
+        public void InvalidateParticles() => _particleStamp = -1;
 
         public const int MaxCommands = 3;
 
@@ -310,6 +512,10 @@ namespace Ages.Cloth
             _assetId = 0;
             Render?.Dispose();
             Render = null;
+            if (_particles.IsCreated) _particles.Dispose();
+            _particles = default;
+            _stepStamp = 0;
+            _particleStamp = -1;
         }
 
         public void Dispose() => Destroy();
@@ -323,6 +529,9 @@ namespace Ages.Cloth
             _asset = null; // forces a rebuild
             Render?.Dispose();
             Render = null;
+            if (_particles.IsCreated) _particles.Dispose();
+            _particles = default;
+            _stepStamp = 0;
         }
 
         // ---- colliders ---------------------------------------------------------

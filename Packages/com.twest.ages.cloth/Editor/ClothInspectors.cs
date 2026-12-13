@@ -149,4 +149,33 @@ namespace Ages.Cloth.EditorTools
             }).Every(250);
         }
     }
+    [CustomEditor(typeof(AgesClothAnchor))]
+    [CanEditMultipleObjects]
+    sealed class AgesClothAnchorInspector : AgesInspector
+    {
+        protected override void BuildBody(VisualElement body)
+        {
+            AddFields(body);
+            var stats = new StatsPanel();
+            body.Add(stats);
+            body.schedule.Execute(() =>
+            {
+                var pin = target as AgesClothAnchor;
+                stats.style.display = pin && Application.isPlaying ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!pin || !Application.isPlaying) return;
+                var s = pin.State;
+                stats.Set("Status", pin.PinId < 0 ? "Waiting for the cloth" : ObjectNames.NicifyVariableName(s.status.ToString()));
+                stats.Set("Particle", pin.BoundCloth ? pin.BoundCloth.PinParticle(pin.PinId).ToString() : "-");
+                stats.Set("Force", $"{s.force.magnitude:0.0} N (peak {s.peakForce:0.0} N)");
+            }).Every(250);
+        }
+
+        protected override IEnumerable<AgesIssue> Validate(Object target) => AgesClothValidator.Check((AgesClothAnchor)target);
+
+        protected override void BuildHeader(VisualElement header) =>
+            header.Add(new Button(() =>
+            {
+                foreach (var p in targets.OfType<AgesClothAnchor>()) p.Rearm();
+            }) { text = "Re-arm", tooltip = "Hold again after the pin broke (play mode)" });
+    }
 }

@@ -11,6 +11,7 @@
 
 #include "api_internal.hpp"
 #include "colliders_api.hpp"
+#include "runtime.hpp"
 
 #include "epic/solver/instance.hpp"
 
@@ -52,10 +53,12 @@ struct InstanceRecord {
     uint32_t lod_changed = 0;               // report AGES_CLOTH_STATE_LOD_CHANGED on the next step
     uint64_t frame_stamp = 0;               // duplicate check of `step`
     Instance sim;
+    Runtime runtime;                        // runtime pins and tearing (API minor 1); sim.runtime points here
 
     explicit InstanceRecord(Host host)
         : bone_map(host), colliders(host), planes(host), points(host), bone_scratch(host), sim(host)
     {
+        runtime.init(host);
     }
 };
 
@@ -107,6 +110,10 @@ ages_result setup_sim(const Units& units, InstanceRecord& rec, const AssetEntry&
 void update_sim_config(const Units& units, InstanceRecord& rec);   // after rec.config changes
 ages_result create_collision(ages_plugin_ctx& ctx, InstanceRecord& rec, const AssetEntry& asset);
 
+// api_runtime.cpp
+void pin_from_desc(const Units& u, RuntimePin& pin, const ages_cloth_pin& d);
+ages_result check_pin_desc(const ages_cloth_pin& p, uint32_t particles);
+
 // api_assets.cpp / api_instances.cpp / api_step.cpp / api_read.cpp / state.cpp
 extern const ages_cloth_api kClothApi;
 ages_result AGES_CALL api_config_default(ages_plugin_ctx* ctx, void* out_config);
@@ -126,6 +133,14 @@ ages_result AGES_CALL api_instance_read_particles(ages_plugin_ctx*, ages_cloth_i
 ages_result AGES_CALL api_debug_lines(ages_plugin_ctx*, ages_cloth_instance, uint32_t, ages_cloth_debug_line*, uint32_t,
                                       uint32_t*);
 ages_result AGES_CALL api_stats(ages_plugin_ctx*, ages_cloth_stats*);
+ages_result AGES_CALL api_instance_set_pins(ages_plugin_ctx*, ages_cloth_instance, const ages_cloth_pin*, uint32_t);
+ages_result AGES_CALL api_instance_read_pins(ages_plugin_ctx*, ages_cloth_instance, ages_cloth_pin_state*, uint32_t, uint32_t*);
+ages_result AGES_CALL api_instance_set_tearing(ages_plugin_ctx*, ages_cloth_instance, const ages_cloth_tearing*);
+ages_result AGES_CALL api_instance_read_tears(ages_plugin_ctx*, ages_cloth_instance, uint32_t, ages_cloth_tear*, uint32_t,
+                                              uint32_t*);
+ages_result AGES_CALL api_instance_tear_edges(ages_plugin_ctx*, ages_cloth_instance, const uint32_t*, uint32_t);
+ages_result AGES_CALL api_instance_write_particles(ages_plugin_ctx*, ages_cloth_instance, int32_t, const ages_cview*,
+                                                   const ages_cview*);
 ages_result AGES_CALL api_state_save(ages_plugin_ctx*, const ages_writer*);
 ages_result AGES_CALL api_state_load(ages_plugin_ctx*, const void*, uint64_t);
 

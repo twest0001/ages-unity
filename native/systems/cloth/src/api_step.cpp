@@ -264,6 +264,16 @@ ages_result AGES_CALL api_debug_lines(ages_plugin_ctx* ctx, ages_cloth_instance 
         const Vec3 at = (sim.reference_transform.translation - sim.local_space_location) * (Real(1) / lines.scale);
         lines.add(at, at + sim.applied_velocity * Real(0.1), AGES_CLOTH_DEBUG_REFERENCE);
     }
+    if (what & AGES_CLOTH_DEBUG_PINS) {
+        const Runtime& rt = rec->runtime;
+        for (uint32_t i = 0; i < rt.pins.size(); ++i) {
+            const RuntimePin& pin = rt.pins[i];
+            if (pin.desc.particle >= uint32_t(n)) continue;
+            lines.color = pin.state == AGES_CLOTH_PIN_STATE_HOLDING ? 0xFF00FFFFu : 0xFF808080u;
+            lines.add(sim.x[pin.desc.particle], (pin.target - sim.local_space_location) * (Real(1) / lines.scale),
+                      AGES_CLOTH_DEBUG_PINS);
+        }
+    }
     if (rec->collision) {
         const DebugLineSink sink = {collision_line, &lines};
         collision_debug_lines(*rec->collision, what, sink);

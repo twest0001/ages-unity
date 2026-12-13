@@ -96,7 +96,7 @@ ages_result AGES_CALL api_stats(ages_plugin_ctx* ctx, ages_cloth_stats* out)
             ++out->enabled_instances;
             out->particles += uint64_t(rec.sim.particle_count());
         }
-        out->state_bytes += instance_state_bytes(rec.sim) + sizeof(InstanceRecord);
+        out->state_bytes += instance_state_bytes(rec.sim) + rec.runtime.bytes() + sizeof(InstanceRecord);
     }
     return AGES_OK;
 }

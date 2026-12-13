@@ -238,7 +238,9 @@ void springs_apply(SpringSet& s, const ages_cloth_weighted& w, bool xpbd, Partic
 {
     if (!s.count()) return;
     const Table t = xpbd ? linear_table(w, s.weights, 0, kMaxXPBDStiffness) : pbd_table(w, s.weights, dt, iterations);
+    const uint8_t* off = s.off.size() ? s.off.data() : nullptr;   // AGES: torn constraints
     for_colours(s.offsets, par, [&](int32_t c) {
+        if (off && off[c]) return;
         const int32_t i1 = s.pairs[uint32_t(c) * 2], i2 = s.pairs[uint32_t(c) * 2 + 1];
         const Real w1 = p.inv_m[i1], w2 = p.inv_m[i2];
         const Real sum = w1 + w2;
@@ -268,7 +270,9 @@ void area_apply(AreaSet& a, const ages_cloth_weighted& w, bool xpbd, ParticlesRa
 {
     if (!a.count()) return;
     const Table t = xpbd ? linear_table(w, a.weights, 0, kMaxXPBDElementStiffness) : pbd_table(w, a.weights, dt, iterations);
+    const uint8_t* off = a.off.size() ? a.off.data() : nullptr;   // AGES: torn constraints
     for_colours(a.offsets, par, [&](int32_t c) {
+        if (off && off[c]) return;
         const int32_t i1 = a.tris[uint32_t(c) * 3], i2 = a.tris[uint32_t(c) * 3 + 1], i3 = a.tris[uint32_t(c) * 3 + 2];
         const Real bary = a.barys[uint32_t(c)];
         const Real pinv = p.inv_m[i3] * (1 - bary) + p.inv_m[i2] * bary;
@@ -306,7 +310,9 @@ void elements_apply(BendingSet& b, const ages_cloth_config& cfg, bool xpbd, Part
                                  : pbd_table(cfg.bending_stiffness, b.stiffness, dt, iterations);
     const Table buckled = xpbd ? linear_table(cfg.buckling_stiffness, b.buckling_stiffness, 0, kMaxXPBDElementStiffness)
                                : pbd_table(cfg.buckling_stiffness, b.buckling_stiffness, dt, iterations);
+    const uint8_t* off = b.off.size() ? b.off.data() : nullptr;   // AGES: torn constraints
     for_colours(b.offsets, par, [&](int32_t c) {
+        if (off && off[c]) return;
         const int32_t* q = b.quads.data() + c * 4;
         const Vec3 p1 = p.p_inv_m[q[0]].p, p2 = p.p_inv_m[q[1]].p, p3 = p.p_inv_m[q[2]].p, p4 = p.p_inv_m[q[3]].p;
         const Vec3 edge = (p2 - p1).get_safe_normal();
@@ -403,7 +409,11 @@ void ClothConstraints::init(Host host)
     SpringSet* sets[] = {&edge, &bending};
     for (SpringSet* s : sets) {
         s->pairs.init(host); s->offsets.init(host); s->dists.init(host); s->lambdas.init(host); s->weights.idx.init(host);
+        s->off.init(host);
     }
+    elements.off.init(host);
+    area.off.init(host);
+    torn_triangles = nullptr;
     elements.quads.init(host); elements.offsets.init(host); elements.rest.init(host); elements.rest_sin.init(host); elements.rest_cos.init(host); elements.buckle_cos.init(host); elements.buckled.init(host);
     elements.stiffness.idx.init(host); elements.buckling_stiffness.idx.init(host); elements.lambdas.init(host);
     area.tris.init(host); area.offsets.init(host); area.barys.init(host); area.dists.init(host); area.weights.idx.init(host);
@@ -475,6 +485,7 @@ void external_forces_apply(const ClothConstraints& c, const LodView& lod, const 
     const Real pressure_scale = kPressureScale / component_scale;
     constexpr Real kTurbulence = 1;   // FVelocityAndPressureField::DefaultTurbulenceRatio
     for (int32_t e = 0; e < lod.mesh.elements.count; ++e) {
+        if (c.torn_triangles && c.torn_triangles[e]) continue;   // AGES: a torn triangle is gone
         const Tri& t = lod.mesh.elements[e];
         Vec3 n = Vec3::cross(p.x[t.v[1]] - p.x[t.v[0]], p.x[t.v[2]] - p.x[t.v[0]]);
         const Real area2 = n.safe_normalize();

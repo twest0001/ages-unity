@@ -61,6 +61,7 @@ removes the cloth object. The generated assets stay; delete them if you do not n
 | `AgesCloth` | The instance. Asset, optional settings and overrides, shapes, LOD, velocity scale, teleport thresholds, world-collision layers. `Reset()` and `Teleport(reset)` act on the next step. |
 | `AgesClothShape` | Sphere, capsule, tapered capsule, box or convex mesh on a bone. With `autoShapes` a cloth uses every shape under its skeleton root. |
 | `AgesClothWind` | Wind along the object's forward axis, everywhere or in a box, with gusts. Several add up. |
+| `AgesClothAnchor` | Holds the cloth particle nearest to its object (a stake, a hand, a hook) while enabled, with a strength, a free radius and a break force. With a Rigidbody on the object, the cloth pulls back on it. |
 | `AgesClothWorld` | Runs the frame. Created automatically. |
 | `AgesMadeCloth` | Marks a cloth object made by Make Cloth and remembers the original renderer for Revert. |
 
@@ -104,6 +105,44 @@ so treat stiffness values as a starting point. The Unity component is disabled, 
 **Window > AGES > Cloth > Debugger** draws the sim mesh, normals, max distance, backstops, tethers, colliders, contacts,
 anim drive, self-collision and reference space, and shows instance, particle and memory counts.
 **Tools > AGES > Cloth > Validate All Cloth Assets** checks every asset and preset and logs `AGES-PASS` or `AGES-FAIL`.
+
+## Runtime pins, tearing and particles (tarps)
+
+A cloth can be held, torn and read at runtime, for tarps, sails, banners and nets that players grab, tie down and rip.
+
+**Cook it free.** Runtime pins act only on particles the asset leaves free. A cloth that is pinned only at runtime
+needs no painted pins and a large max distance everywhere (paint max distance high, or in Make Cloth turn off
+*Pin top* and *Pin near geometry*, then raise the max distance map). Long-range tethers come from painted pins, so a
+cloth held only by runtime pins stretches more: give it more iterations or stiffer edges.
+
+```csharp
+var cloth = tarp.GetComponent<AgesCloth>();
+// Grab the corner nearest the stake; let go above 400 N.
+int pin = cloth.AddPinNearest(stake.position, searchRadius: 0.3f, strength: 1, maxDistance: 0, breakForce: 400);
+cloth.AttachPin(pin, stakeBody, Vector3.zero, pullBody: true); // follows the body; the cloth pulls on it
+cloth.PinBroke += (c, e) => Debug.Log($"pin {e.pin} let go at {e.force.magnitude:0} N");
+
+cloth.tearStretch = 2.2f;                 // edges tear past 2.2x their rest length
+cloth.Torn += (c, t) => Debug.Log($"rip at {t.position}");
+
+if (cloth.TryGetPin(pin, out var s)) Debug.Log($"{s.status}: {s.force.magnitude:0} N on the stake");
+```
+
+| Call | What it does |
+|---|---|
+| `AddPin(particle, target, strength, maxDistance, breakForce)` / `AddPinNearest(point, …)` | Pins a simulation particle (active LOD) at a world point; returns the pin id. Strength 0 to 1 (1 = rigid); the particle is free within `maxDistance` m; the pin lets go above `breakForce` N (0 = never). |
+| `SetPinTarget`, `AttachPin(pin, Transform)`, `AttachPin(pin, Rigidbody, offset, pullBody)` | Moves the pin, or makes it follow a transform or a rigidbody every frame. `pullBody` applies the pin's force back on the body in `FixedUpdate` (two-way coupling through pins; contact between cloth and bodies stays one-way). |
+| `SetPinLimits`, `RearmPin`, `RemovePin`, `ClearPins` | Change how a pin holds; hold again after a break; let go. |
+| `TryGetPin(pin, out ClothPinState)` | Force on the cloth (N, world; the holder feels the opposite), the step's peak force, the particle's position and the status (Holding, Broke, Released, Kinematic). |
+| `PinBroke` event | Raised on the main thread after the frame's step, once per break. |
+| `tearStretch`, `maxTearsPerFrame`, `hideTornTriangles` | Edges stretched past `tearStretch` times their rest length tear (0 = off), at most `maxTearsPerFrame` per frame. Edges at a holding pin never tear: the pin's break force decides there. Torn triangles stop catching wind and stop being drawn. |
+| `Torn` event, `Tears`, `TearEdges(pairs)`, `RepairTears()` | New tears, every tear so far (particle pairs, oldest first; send them to other machines and replay them with `TearEdges`), and mending. Tears belong to a LOD: a LOD change mends them. |
+| `ReadParticles(NativeArray<Vector3>, Space)`, `GetParticlePosition`, `FindNearestParticle` | Particle positions after the last step, without allocating. |
+| `WriteParticles(positions, velocities, Space)` | Overwrites positions (and velocities, m/s) for network correction; fixed particles are skipped. |
+
+Pins and tears are saved with the cloth's state, so they survive a hot swap of the native library.
+
+Cost: a 32x32 tarp in a gusting storm steps in about 0.27 ms with four pins and tearing, about 0.26 ms without.
 
 ## Sample
 

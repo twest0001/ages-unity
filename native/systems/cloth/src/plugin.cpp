@@ -15,6 +15,8 @@ const ages_cloth_api kClothApi = {
     api_instances_command,
     api_step_range, api_step, cloth_deform_range,
     api_instance_info, api_instance_read_particles, api_debug_lines, api_stats,
+    api_instance_set_pins, api_instance_read_pins, api_instance_set_tearing, api_instance_read_tears,
+    api_instance_tear_edges, api_instance_write_particles,
 };
 
 namespace {
@@ -37,6 +39,8 @@ ages_result AGES_CALL query(ages_plugin_ctx* ctx, const char* key, int64_t* out)
         {"max_world_colliders", AGES_CLOTH_MAX_WORLD_COLLIDERS},
         {"max_substeps", AGES_CLOTH_MAX_SUBSTEPS},
         {"max_iterations", AGES_CLOTH_MAX_ITERATIONS},
+        {"max_pins", AGES_CLOTH_MAX_PINS},
+        {"max_tears_per_step", AGES_CLOTH_MAX_TEARS_PER_STEP},
     };
     for (const auto& l : kLimits) {
         if (strcmp(l.key, key) == 0) {

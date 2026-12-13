@@ -47,6 +47,7 @@ namespace Ages.Cloth
 
         readonly List<ClothBody> _bodies = new List<ClothBody>();
         readonly List<ClothBody> _active = new List<ClothBody>();
+        readonly List<ClothBody> _raise = new List<ClothBody>();
         readonly ClothWorldColliders _worldQuery = new ClothWorldColliders();
         bool _dirty = true, _inFlight, _disposed;
         JobHandle _job;
@@ -231,6 +232,8 @@ namespace Ages.Cloth
                 iterSum += r.iterations_used; subSum += r.substeps_used; ran++;
                 body.Report(r.result, "step");
                 body.Report(_deformStatus[i], "deform");
+                if (r.result >= 0 && body.Stepped && body.Cloth && (r.flags & AgesClothH.AGES_CLOTH_STATE_ENABLED) != 0)
+                    body.AfterStep();   // pin forces and new tears; events wait until every body is done
                 if (r.result < 0 || body.Render == null || !body.Cloth) continue;
                 // A disabled instance is not stepped: its result is empty and the old bounds hold.
                 if ((r.flags & AgesClothH.AGES_CLOTH_STATE_ENABLED) != 0)
@@ -245,6 +248,12 @@ namespace Ages.Cloth
                 }
                 if (_deformStatus[i] >= 0) body.Render.Upload(_vertices, body.VertexOffset);
             }
+            // Handlers may add or remove pins and cloths, so they run after the loop.
+            _raise.Clear();
+            _raise.AddRange(_active);
+            for (int i = 0; i < _raise.Count; i++)
+                if (_raise[i].Cloth) _raise[i].RaiseEvents();
+            _raise.Clear();
             FinishMilliseconds = Since(start);
             ProfUploadMs = FinishMilliseconds - ProfWaitMs;
             ProfIterations = ran > 0 ? iterSum / ran : 0; ProfSubsteps = ran > 0 ? subSum / ran : 0;

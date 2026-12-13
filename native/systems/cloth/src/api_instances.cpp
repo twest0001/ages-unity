@@ -104,6 +104,8 @@ ages_result setup_sim(const Units& units, InstanceRecord& rec, const AssetEntry&
     rec.sim.collision = rec.collision;
     if (!rec.sim.skin.resize(uint32_t(view.bone_names.count)) || !rec.bone_scratch.resize(rec.bone_count))
         return AGES_ERR_OUT_OF_MEMORY;
+    // Constraints were rebuilt for this LOD: pins keep the particles that still exist, tears are mended.
+    if (!runtime_rebind(rec.runtime, rec.sim, false)) return AGES_ERR_OUT_OF_MEMORY;
     return AGES_OK;
 }
 

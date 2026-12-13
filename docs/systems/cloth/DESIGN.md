@@ -122,7 +122,7 @@ Verdicts: **PORT** keeps 5.9 structure and maths (renamed, de-virtualised, our c
 
 ### 2.6 Our own code (`src/`, MIT)
 
-`plugin.cpp` (descriptor, table, `query`), `api_*.cpp` (validation, unit and space conversion, handle pool, frame splitting), `state.cpp` (state chunks), `units.hpp`, `asset_view.hpp`, `cmath.cpp` (any float function dmath lacks, deterministic, §6.2), the CLI scenarios, tests, C#.
+`plugin.cpp` (descriptor, table, `query`), `api_*.cpp` (validation, unit and space conversion, handle pool, frame splitting), `state.cpp` (state chunks), `runtime.cpp` and `api_runtime.cpp` (runtime pins, pin forces, tearing; §5.6), `units.hpp`, `asset_view.hpp`, `cmath.cpp` (any float function dmath lacks, deterministic, §6.2), the CLI scenarios, tests, C#.
 
 ---
 
@@ -185,16 +185,17 @@ An instance = asset + config + bone map + colliders + LOD + flags + user value +
 
 ## 5. The C ABI
 
-Plugin: system name `"cloth"`, API major 1 / minor 0, state schema 1. Capabilities: `AGES_CAP_STATE_SAVE`, `AGES_CAP_BATCH_JOBS`, `AGES_CAP_HOST_PARALLEL` (once the core extension lands), and `AGES_CAP_DETERMINISTIC` only after the cross-OS check (§10.2). `query` keys: `max_instances`, `max_particles`, `max_render_vertices`, `max_bones`, `max_colliders`, `max_world_colliders`, `max_substeps`, `max_iterations` (the header limits).
+Plugin: system name `"cloth"`, API major 1 / minor 1, state schema 1. Capabilities: `AGES_CAP_STATE_SAVE`, `AGES_CAP_BATCH_JOBS`, `AGES_CAP_HOST_PARALLEL` (once the core extension lands), and `AGES_CAP_DETERMINISTIC` only after the cross-OS check (§10.2). `query` keys: `max_instances`, `max_particles`, `max_render_vertices`, `max_bones`, `max_colliders`, `max_world_colliders`, `max_substeps`, `max_iterations`, `max_pins`, `max_tears_per_step` (the header limits).
 
-### 5.1 Functions (18)
+### 5.1 Functions (24)
 
 | Class | Functions |
 |---|---|
 | ANY | `config_default`, `asset_cook`, `binding_cook` |
 | MAIN | `asset_register`, `asset_unregister`, `instance_create`, `instance_destroy`, `instance_set_config`, `instance_set_colliders`, `instances_command`, `step` |
 | RANGE | `step_range(ctx, frame*, begin, end, worker_index)`, `deform_range(ctx, frame*, begin, end, worker_index)` |
-| READ | `asset_info`, `instance_info`, `instance_read_particles`, `debug_lines`, `stats` |
+| READ | `asset_info`, `instance_info`, `instance_read_particles`, `debug_lines`, `stats`, `instance_read_pins`, `instance_read_tears` |
+| MAIN (minor 1) | `instance_set_pins`, `instance_set_tearing`, `instance_tear_edges`, `instance_write_particles` |
 
 RANGE entries take only pointers and 32-bit integers (Burst BC1064 safe). They never allocate and never call back: per-worker scratch is sized on MAIN (`instance_create`, `instance_set_config`, `SET_LOD`) from `worker_count()`, and an item whose scratch would not fit fails with `AGES_ERR_STATE` in its result.
 
@@ -224,6 +225,17 @@ READ   debug_lines / instance_read_particles / stats (any time between steps)
 ```
 
 ---
+
+### 5.6 Runtime pins and tearing (minor 1)
+
+Our own code in `src/runtime.cpp`, called from hooks in `epic/solver/evolution.cpp` (marked `AGES`); the constraint sets in `epic/constraints/` gained an `off` mask per constraint and a torn-triangle mask for aerodynamics.
+
+- **Pins** (`instance_set_pins`, at most `AGES_CLOTH_MAX_PINS`): slot i holds a particle at a world target with a strength (0..1], a free radius and a break force. A slot sent again with the same particle keeps its broken state and previous target (so targets glide over the substeps); `TELEPORT` jumps, `REARM` holds again. Pins act only on particles the asset leaves dynamic (a kinematic particle reports `KINEMATIC`). Before the iterations a rigid pin snaps its particle to the interpolated target; during them the particle weighs `kHeavyPin` (100) times more, so springs do not drag it off the target; afterwards its inverse mass is restored.
+- **Force readback** (`instance_read_pins`): F = m · Σ correction · scale / dt² per substep, with the heavy mass for the iteration corrections and the real mass for the snap, so the momentum the pin adds is counted once. The state reports the step's mean and peak force (host units, world axes) and the particle position. Four corner pins of a hanging sheet read 249.8 against a weight of 251.05 (0.5%).
+- **Breaks** are decided at the end of a step on the mean force, never on a reset step; a broken pin stays released until re-armed.
+- **Tearing** (`instance_set_tearing`): after each substep, edges longer than `stretch_limit` × rest length tear (squared lengths, at most `max_per_step` per step). A tear removes the edge's triangles; every spring, bending, element and area constraint touching a removed triangle turns off, and removed triangles take no wind. Edges at a holding pin never tear (the pin's break force decides there). Tethers stop after the first tear, since a rip changes the geodesic distances they keep. `instance_read_tears` lists the tears oldest first; `instance_tear_edges` replays particle pairs (network, save); `AGES_CLOTH_TEARING_REPAIR` mends. Tears belong to a LOD: `SET_LOD` mends them; `RESET` keeps them.
+- **Write** (`instance_write_particles`): positions and optional velocities in host space, for network correction; `AGES_ERR_STATE` before the first step; kinematic particles are skipped.
+- **Cost** (release, a loaded 18-core server): a 32×32 sheet in a gusting 25 m/s wind steps in 0.26–0.27 ms with four pins and tearing against 0.25–0.26 ms without; no allocation while stepping (the tear list reserves one entry per triangle).
 
 ## 6. Threading
 
@@ -275,6 +287,7 @@ Swap sequence (ARCHITECTURE §3): the new image initialises → the host re-regi
 |---|---|---|
 | `CINS` | yes | handle pool (indices, generations, free list order); per live instance in index order: asset id **and content hash** (load fails with `AGES_CLOTH_ERR_ASSET_MISMATCH` if the re-registered blob differs), config (its own size/version, migrated by size), bone map, colliders (+ planes, points), LOD, pending LOD, flags, user, teleport thresholds, pending commands |
 | `CSIM` | yes | per instance: particle count; X, V; normals; the animation positions and normals of the last step (they become "old" next step); old collider transforms (instance and world); reference-space transform of the last step and the local-space location; simulated time; last dt and velocity-scale state; teleport/reset state; extreme-deformation flag; last bounds; last iteration/substep counts |
+| `CRUN` | no | runtime pins (descriptor, targets, broken state) and the tear list; torn masks are rebuilt from the tears at load |
 | `CSCL` | no | self-collision state that persists across steps, if We find any (5.9 recomputes proximities each init; if nothing persists, the chunk is never written) |
 
 - **Not saved:** constraints (rest lengths, lambdas, which reset every substep), colours, tethers, masses and topology are rebuilt from the asset + config at load, deterministically. Per-worker scratch is not saved, and neither are debug records (re-recorded next step) or assets and bindings (host-owned).
@@ -309,6 +322,8 @@ Generated: `Runtime/Generated/AgesCloth.g.cs` (MIT) and `Runtime/EpicDerived/Gen
 
 - **`AgesClothWorld`** (one per scene, auto-created): owns the plugin context through the core binding. Inspector shows max dt (default 1/30 s), schedule (`Step` with host `parallel_for`, or `Jobs` with `step_range`), debug flags and stats. Frame: `LateUpdate` (script order after animation) gathers items, bones (through `TransformAccessArray` jobs: `smr.transform.worldToLocal × bone.localToWorld`) and world colliders, then runs the step and deform jobs. The jobs complete at `RenderPipelineManager.beginContextRendering` (or `Camera.onPreCull` in the built-in pipeline), so the main thread stays free in between. After that it uploads vertex data.
 - **`AgesCloth`** (on a `SkinnedMeshRenderer` whose mesh is the cloth): asset, settings (`AgesClothSettings`) with optional per-instance overrides, shapes list, LOD, velocity scale (5.9 `ClothVelocityScale`), teleport thresholds, world-collision layer mask, `Reset()`, `Teleport(bool reset)`, enable/disable. Creates the instance on enable and destroys it on disable.
+- **Runtime pins, tearing, particles** (on `AgesCloth`): `AddPin`/`AddPinNearest`, `SetPinTarget`, `AttachPin` (transform, or rigidbody with the pin force applied back in `FixedUpdate`), `SetPinLimits`, `RearmPin`, `TryGetPin`, `PinBroke`; `tearStretch`, `maxTearsPerFrame`, `hideTornTriangles`, `Tears`, `TearEdges`, `RepairTears`, `Torn`; `ReadParticles` (no allocation), `GetParticlePosition`, `FindNearestParticle`, `WriteParticles`. Pins are pushed before the step; pin states and new tears are read after it and the events are raised once every cloth is done. Hidden torn triangles: each render triangle maps to the nearest sim triangle at rest (grid search, built once per LOD); a sim triangle is torn when one of its edges tore.
+- **`AgesClothAnchor`**: holds the nearest particle at its transform (or rigidbody) while enabled, with strength, free radius, break force and an `onBreak` event.
 - **`AgesClothShape`**: sphere / capsule / tapered capsule / box / convex on a bone transform, with gizmos and handles. Convex shapes take a `MeshCollider`-style mesh and are turned into planes and points at edit time.
 - **`AgesClothWind`**: global or box-zone wind with direction, speed (m/s) and gust noise. Each cloth samples it at its bounds centre per frame.
 - **World colliders:** for cloths with world collision, `Physics.OverlapBoxNonAlloc` over the last bounds (expanded) collects PhysX `SphereCollider`, `CapsuleCollider`, `BoxCollider` and convex `MeshCollider` (planes cached per mesh) as world colliders, at most 256, nearest first.
@@ -355,6 +370,7 @@ Batch validators run each scene headless for 600 frames and log `AGES-PASS`/`AGE
 - **Solver:** hanging sheet pinned at two corners settles with edge strain < 1% at 60 Hz, 1 substep, 1 iteration (5.9 defaults); tethers keep every particle within tether length × scale + 0.1 cm; max distance and backstop respected within 0.01 cm after the solve; anim drive converges to the pose; XPBD springs match the analytic stretch of a hanging strip within 2%; gravity override and gravity scale; wind drag gives terminal-velocity flutter within 5% of the closed-form drag; teleport keeps the shape relative to the reference bone; reset puts particles on the animation pose; LOD switch keeps the shape within 0.5 cm; time-dependent iteration counts match the formula; serial vs `parallel_for` at 1, 3 and 8 workers vs `step_range` bit-identical over 600 steps; space invariance (§8); state round trip byte-identical.
 - **Collision:** each phi function against analytic distance on 100k random points (and against brute force for convex); sheet dropped on sphere/capsule/tapered capsule/box/convex never penetrates deeper than 10% of thickness; friction 0 slides and friction 1 sticks on a slope; a capsule swept at 20 m/s does not pass through a sheet with CCD (and does without); a sheet folded onto itself shows no vertex–triangle pass-through over 300 steps; self-collision results identical across worker counts.
 - **Mesh and cook:** cooked bytes identical across runs and threads; tethers match brute-force geodesic distances; render vertices of a binding against its own sim mesh reproduce the sim within 1e-4 L; 5-influence kernel weights sum to 1; skinning matches a reference LBS; fuzzed `CLTH`/`CRBD` blobs (truncation, bit flips, huge counts) never crash and return `AGES_ERR_CORRUPT_DATA`.
+- **Runtime (`cloth_api_runtime`):** pins hold and follow, read the sheet's weight within 1%, break and re-arm; pins on kinematic particles and bad arguments; tearing past a limit, replay on a second instance, save/load bit-exact with tears, repair; particle write; the 32×32 storm cost with and without pins and tearing. Unity: `ClothRuntimePinTests` (EditMode).
 - **All:** `ages_host_cli swaptest cloth` (2,000 frames, swap every 50, Z-up RH CLI space) MATCH; `readelf -d` NEEDED lists only libc and libm; the Windows DLL imports system DLLs only; `check_cloth_axes.sh`; header check.
 - **Performance targets** (release, this machine, measured by `cloth_perf` and reported, not gated): one 1,024-particle cape with 12 colliders at 1 substep × 1 iteration ≤ 0.15 ms single-threaded; 32 such capes ≤ 1.5 ms with 8 workers; `deform_range` of a 10k-vertex binding ≤ 0.1 ms.
 

@@ -178,6 +178,27 @@ namespace Ages.Cloth.EditorTools
             return issues;
         }
 
+        public static List<AgesIssue> Check(AgesClothAnchor pin)
+        {
+            var issues = new List<AgesIssue>();
+            if (!pin) return issues;
+            var cloth = pin.cloth ? pin.cloth : pin.GetComponentInParent<AgesCloth>();
+            if (!cloth)
+            {
+                issues.Add(AgesIssue.Error("The pin has no cloth to hold: pick one, or put the pin under the cloth.", pin)
+                    .WithAssignFromScene<AgesCloth>(pin, "cloth"));
+                return issues;
+            }
+            if (!cloth.asset || cloth.asset.lods.Count == 0) return issues;   // the cloth reports its own asset problems
+            var lod = cloth.asset.lods[Mathf.Clamp(cloth.lod, 0, cloth.asset.lods.Count - 1)];
+            if (pin.particle >= lod.VertexCount)
+                issues.Add(AgesIssue.Error($"Particle {pin.particle} does not exist: the cloth has {lod.VertexCount}. Use -1 to pick the nearest.", pin).At("particle")
+                    .WithFix("Pick the nearest", () => AgesUndo.Modify(pin, "Pick Nearest Particle", () => pin.particle = -1)));
+            else if (pin.particle < 0 && pin.searchRadius > 0 && cloth.FindNearestParticle(pin.transform.position, pin.searchRadius) < 0)
+                issues.Add(AgesIssue.Warning("No cloth particle is within the search radius of this object, so the pin will hold nothing: move it onto the cloth or raise the radius.", pin).At("searchRadius"));
+            return issues;
+        }
+
         public static List<AgesIssue> Check(AgesCloth cloth)
         {
             var issues = new List<AgesIssue>();
