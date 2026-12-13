@@ -118,28 +118,6 @@ namespace Ages.Facerig
             }
         }
 
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        unsafe delegate int WriteFn(void* user, void* data, ulong size);
-        static readonly unsafe WriteFn s_Write = Write;
-
-        [AOT.MonoPInvokeCallback(typeof(WriteFn))]
-        static unsafe int Write(void* user, void* data, ulong size)
-        {
-            try
-            {
-                var stream = (MemoryStream)GCHandle.FromIntPtr((IntPtr)user).Target;
-                var chunk = new byte[checked((int)size)];
-                if (chunk.Length > 0) Marshal.Copy((IntPtr)data, chunk, 0, chunk.Length);
-                stream.Write(chunk, 0, chunk.Length);
-                return AgesAbiH.AGES_OK;
-            }
-            catch (Exception e) // never let an exception cross into native code
-            {
-                Debug.LogException(e);
-                return AgesAbiH.AGES_ERR_IO;
-            }
-        }
-
         /// <summary>The cooked blob. Throws AgesException when the description is invalid.</summary>
         public unsafe byte[] Cook()
         {
@@ -265,21 +243,7 @@ namespace Ages.Facerig
                     lod_pose_solver_counts = arena.Copy(lodPoseSolverCounts),
                     raw_defaults = hasDefaults ? arena.Copy(rawDefaults) : null,
                 };
-                var stream = new MemoryStream();
-                var pin = GCHandle.Alloc(stream);
-                try
-                {
-                    var writer = new AgesWriter
-                    {
-                        user = (void*)GCHandle.ToIntPtr(pin),
-                        write = (delegate* unmanaged[Cdecl]<void*, void*, ulong, int>)Marshal.GetFunctionPointerForDelegate(s_Write),
-                    };
-                    int r = handle.Api.rig_cook(handle.Context, &desc, &writer);
-                    AgesHost.DrainLog();
-                    AgesCore.Check(r, "face rig rig_cook");
-                    return stream.ToArray();
-                }
-                finally { pin.Free(); }
+                return BlobWriter.Run(w => { var d = desc; return handle.Api.rig_cook(handle.Context, &d, w); }, "face rig rig_cook");
             }
         }
     }

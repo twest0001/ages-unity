@@ -190,11 +190,130 @@ void test_curl_smoothing(const ages_space& space)
     CHECK(previous < hum.m(0.015f));
 }
 
+// A thin rim (1.35 cm tube radius, like a car steering wheel): fingers wrap it with a contact on each phalanx,
+// nothing passes through the tube, and the thumb opposes the fingers from the other side.
+float axis_dist(ages_vec3 p, ages_vec3 centre, ages_vec3 axis)
+{
+    const ages_vec3 v = p - centre;
+    return ages::dmath::length(v - axis * ages::dmath::dot(v, axis));
+}
+
+void test_thin_rim(const ages_space& space)
+{
+    Lib lib(space);
+    const Humanoid hum(lib.space());
+    Wheel wheel = make_wheel(hum);
+    wheel.tube = hum.m(0.0135f);
+    wheel.radius = hum.m(0.19f);
+    Frame fr(lib, hum);
+    const float pi = ages::anim::kPi;
+    float worst_pen = 0.0f, worst_tip = 0.0f, worst_palm = 0.0f, worst_thumb = 0.0f, worst_side = -1e9f;
+    int min_contacts = 99;
+    for (int deg = -360; deg <= 360; deg += 20) {
+        const float phi = float(deg) * pi / 180.0f;
+        const float angles[2] = {pi + phi, phi};
+        fr.reset_pose(hum);
+        fr.goal_count = 0;
+        for (int h = 0; h < 2; ++h) {
+            ages_ikx_goal& g = fr.add(AGES_IKX_GOAL_GRIP, h);
+            g.position = wheel.rim(angles[h]);
+            g.axis = wheel.tangent(angles[h]);
+            g.radius = wheel.tube;
+            g.contact = wheel.radial(angles[h]);
+            g.curl = 1.0f;
+            g.flags = AGES_IKX_GF_STRETCH | (h == 0 ? AGES_IKX_GF_LEFT : 0u);
+            g.max_stretch = 1.1f;
+        }
+        fr.solve(1.0f / 60.0f);
+        for (int h = 0; h < 2; ++h) {
+            const int base = h == 0 ? kFingersL : kFingersR;
+            const ages_vec3 c = wheel.rim(angles[h]), ax = wheel.tangent(angles[h]), palm_dir = wheel.radial(angles[h]);
+            worst_palm = fmaxf(worst_palm, fr.results[h].error);
+            for (int f = 0; f < 5; ++f) {
+                int contacts = 0;
+                for (int j = 0; j < 3; ++j) {
+                    const ages_vec3 a = fr.p(base + f * 3 + j);
+                    const ages_vec3 b = j < 2 ? fr.p(base + f * 3 + j + 1) : finger_tip(fr, base, f);
+                    float nearest = 1e9f;
+                    for (int k = 0; k <= 8; ++k) nearest = fminf(nearest, axis_dist(a + (b - a) * (float(k) / 8.0f), c, ax));
+                    worst_pen = fmaxf(worst_pen, wheel.tube - nearest);
+                    if (nearest < wheel.tube + hum.m(0.012f)) ++contacts;
+                }
+                if (f > 0) min_contacts = contacts < min_contacts ? contacts : min_contacts;
+                const ages_vec3 tip = finger_tip(fr, base, f);
+                if (f > 0) worst_tip = fmaxf(worst_tip, fabsf(axis_dist(tip, c, ax) - wheel.tube - hum.m(0.007f)));
+                else {
+                    worst_thumb = fmaxf(worst_thumb, fabsf(axis_dist(tip, c, ax) - wheel.tube - hum.m(0.007f)));
+                    // The thumb ends on the far side of the tube from the palm.
+                    const ages_vec3 v = tip - c;
+                    const ages_vec3 perp = v - ax * ages::dmath::dot(v, ax);
+                    worst_side = fmaxf(worst_side, ages::dmath::dot(perp, palm_dir));
+                }
+            }
+        }
+    }
+    const float cm = 100.0f * lib.space().meters_per_unit();
+    printf("  thin rim (%s): palm %.2f cm, penetration %.2f cm, finger pads %.2f cm, thumb %.2f cm, thumb side %.2f cm, contacts per finger >= %d\n",
+           space.up.z == 1.0f ? "z-up" : "y-up", worst_palm * cm, worst_pen * cm, worst_tip * cm, worst_thumb * cm, worst_side * cm, min_contacts);
+    CHECK(worst_palm < hum.m(0.015f));
+    CHECK(worst_pen < hum.m(0.004f));
+    CHECK(worst_tip < hum.m(0.02f));
+    CHECK(worst_thumb < hum.m(0.025f));
+    CHECK(worst_side < hum.m(0.004f));
+    CHECK(min_contacts >= 2);
+}
+
+// The caller can own the hand's roll (and with curl 0, the fingers): the hand lands with exactly the rotation it
+// asked for and the wrist is solved for it; FLIP_WRAP wraps the fingers the other way round.
+void test_own_roll_and_flip(const ages_space& space)
+{
+    Lib lib(space);
+    const Humanoid hum(lib.space());
+    Wheel wheel = make_wheel(hum);
+    wheel.tube = hum.m(0.0135f);
+    Frame fr(lib, hum);
+    const float a = 0.0f;
+    auto grip = [&](uint32_t flags, float curl) {
+        fr.reset_pose(hum);
+        fr.goal_count = 0;
+        ages_ikx_goal& g = fr.add(AGES_IKX_GOAL_GRIP, 1);
+        g.position = wheel.rim(a);
+        g.axis = wheel.tangent(a);
+        g.radius = wheel.tube;
+        g.contact = wheel.radial(a);
+        g.curl = curl;
+        g.flags = flags;
+        return &g;
+    };
+    // Own roll: the hand takes the rotation it is given, the palm still lands on the rim.
+    ages_ikx_goal* g = grip(AGES_IKX_GF_OWN_ROLL, 0.0f);
+    g->rotation = ages::anim::quat_from_rotation_vector(hum.sp.forward() * 0.4f);
+    const ages_quat want = g->rotation;
+    fr.solve();
+    const ages_quat got = fr.pose[kHandR].rot;
+    CHECK(fabsf(got.x * want.x + got.y * want.y + got.z * want.z + got.w * want.w) > 0.9999f);
+    CHECK(fr.results[0].error < hum.m(0.005f));
+    // Curl 0 leaves the fingers as animated.
+    const ages_vec3 hand_to_tip = fr.p(kFingersR + 14) - fr.p(kHandR);
+    CHECK(fabsf(ages::dmath::length(hand_to_tip) - ages::dmath::length(hum.at(kFingersR + 14) - hum.at(kHandR))) < hum.m(0.002f));
+    // Flipping the wrap turns the hand about the palm normal: the thumb swaps sides of the palm.
+    grip(0u, 1.0f);
+    fr.solve();
+    const ages_vec3 fingers_a = fr.p(kFingersR + 5) - fr.p(kHandR);
+    grip(AGES_IKX_GF_FLIP_WRAP, 1.0f);
+    fr.solve();
+    const ages_vec3 fingers_b = fr.p(kFingersR + 5) - fr.p(kHandR);
+    CHECK(ages::dmath::dot(ages::dmath::normalize(fingers_a), ages::dmath::normalize(fingers_b)) < 0.2f);
+    CHECK(fr.results[0].error < hum.m(0.005f));
+}
+
 }  // namespace
 
 int main()
 {
     for (const ages_space& s : {space_z_up_lh_cm(), space_y_up_lh_m(), space_y_up_rh_m()}) {
+        test_thin_rim(s);
+        test_own_roll_and_flip(s);
         test_wheel(s);
         test_palm_on_rim(s);
         test_curl_smoothing(s);

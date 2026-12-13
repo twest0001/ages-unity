@@ -16,6 +16,8 @@ namespace Ages.IK
         [Range(0, 1), Tooltip("How far the fingers curl around the grip.")] public float curl = 1f;
         [Tooltip("Let the arm stretch a little to reach.")] public bool allowStretch = true;
         [Tooltip("Optional: the elbow bends toward this.")] public Transform elbowHint;
+        [Tooltip("Optional: the caller owns the hand's roll. The hand takes this transform's rotation (world) and the arm reaches the grip for it. With curl 0 the caller owns the fingers too.")] public Transform handRoll;
+        [Tooltip("Wrap the fingers the other way round the grip (the thumb side of the palm is swapped).")] public bool flipWrap;
         internal float blend;
     }
 
@@ -292,6 +294,12 @@ namespace Ages.IK
                 g.thumb_opposition = point.thumbOpposition;
                 if (b.hand.StartsWith("Left", StringComparison.OrdinalIgnoreCase)) g.flags |= AgesIkH.AGES_IKX_GF_LEFT;
                 if (b.allowStretch) { g.flags |= AgesIkH.AGES_IKX_GF_STRETCH; g.max_stretch = 1.12f; g.stretch_start = 1f; }
+                if (b.flipWrap) g.flags |= AgesIkH.AGES_IKX_GF_FLIP_WRAP;
+                if (b.handRoll != null)
+                {
+                    g.flags |= AgesIkH.AGES_IKX_GF_OWN_ROLL;
+                    g.rotation = IkConvert.Q(Quaternion.Inverse(Root.rotation) * b.handRoll.rotation);
+                }
                 if (b.elbowHint != null) { g.flags |= AgesIkH.AGES_IKX_GF_POLE; g.pole = IkConvert.V(ToModel(b.elbowHint.position)); }
                 goals.Add(g);
                 _goalNames.Add((AgesIkH.AGES_IKX_GOAL_GRIP, b.hand));

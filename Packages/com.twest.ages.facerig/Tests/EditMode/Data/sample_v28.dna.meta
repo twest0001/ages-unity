@@ -1,0 +1,19 @@
+fileFormatVersion: 2
+guid: 22f7d2bbf43226e6991e1d035b662631
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 99eec94ecc91071968a41f00ebf5d80f, type: 3}
+  cook:
+    firstLod: 0
+    lodLimit: 0
+    skipJoints: 0
+    skipBlendShapes: 0
+    skipAnimatedMaps: 0
+  meshes: 1
+  blendShapes: 1
+  material: {instanceID: 0}

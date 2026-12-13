@@ -3,6 +3,9 @@
 // a section table, then 16-byte aligned little-endian sections. There is one
 // validator (load_rig); the writer runs it on its own output before handing the
 // blob out. The blob is untrusted input.
+#include <math.h>
+#include <stddef.h>
+
 #include "internal.hpp"
 
 namespace ages {
@@ -806,31 +809,153 @@ void free_rig(const Host& host, Rig* rig)
     host.free(rig);
 }
 
+namespace {
+
+// Validates an aligned copy exactly as asset_register will, then writes it.
+// `rejected` is what a blob the validator rejects returns.
+ages_result check_and_write(const Host& host, const uint8_t* bytes, uint64_t size, ages_result rejected,
+                            const ages_writer* out)
+{
+    Rig* rig = host.alloc<Rig>(1, AGES_MEM_TEMP);
+    if (!rig) return AGES_ERR_OUT_OF_MEMORY;
+    memset(static_cast<void*>(rig), 0, sizeof(Rig));
+    rig->owned_blob = host.alloc_bytes(size, 16, AGES_MEM_TEMP);
+    if (!rig->owned_blob) {
+        free_rig(host, rig);
+        return AGES_ERR_OUT_OF_MEMORY;
+    }
+    memcpy(rig->owned_blob, bytes, size_t(size));
+    rig->blob = static_cast<const uint8_t*>(rig->owned_blob);
+    rig->blob_size = size;
+    ages_result checked = load_rig(host, rig);
+    if (checked == AGES_ERR_CORRUPT_DATA) checked = rejected;
+    if (checked == AGES_OK) checked = out->write(out->user, rig->blob, rig->blob_size);
+    free_rig(host, rig);
+    return checked;
+}
+
+// Float fields of a section that blending averages: `count` floats at `offset`
+// in every record of `stride` bytes.
+struct FloatField {
+    uint32_t offset, count;
+};
+
+bool same_bytes(const uint8_t* a, const uint8_t* b, uint64_t n) { return n == 0 || memcmp(a, b, size_t(n)) == 0; }
+
+}  // namespace
+
 ages_result write_blob(const Host& host, const ages_facerig_rig_desc& desc,
                        const ages_facerig_epic_source* source, const ages_writer* out)
 {
     Bytes built(host);
     const ages_result res = build_blob(host, desc, source, built);
     if (res != AGES_OK) return res;
-
-    // Validate an aligned copy exactly as asset_register will.
-    Rig* rig = host.alloc<Rig>(1, AGES_MEM_TEMP);
-    if (!rig) return AGES_ERR_OUT_OF_MEMORY;
-    memset(static_cast<void*>(rig), 0, sizeof(Rig));
-    rig->owned_blob = host.alloc_bytes(built.data.size(), 16, AGES_MEM_TEMP);
-    if (!rig->owned_blob) {
-        free_rig(host, rig);
-        return AGES_ERR_OUT_OF_MEMORY;
-    }
-    memcpy(rig->owned_blob, built.data.data(), built.data.size());
-    rig->blob = static_cast<const uint8_t*>(rig->owned_blob);
-    rig->blob_size = built.data.size();
-    ages_result checked = load_rig(host, rig);
     // A description the validator rejects is the caller's error; a file's is corrupt data.
-    if (checked == AGES_ERR_CORRUPT_DATA && !source) checked = AGES_ERR_INVALID_ARG;
-    if (checked == AGES_OK) checked = out->write(out->user, rig->blob, rig->blob_size);
-    free_rig(host, rig);
-    return checked;
+    return check_and_write(host, built.data.data(), built.data.size(),
+                           source ? AGES_ERR_CORRUPT_DATA : AGES_ERR_INVALID_ARG, out);
+}
+
+ages_result blend_blobs(const Host& host, const Rig* const* rigs, const float* weights, uint32_t count,
+                        const ages_writer* out)
+{
+    double total = 0.0;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (!finite(weights[i]) || weights[i] < 0.0f) return AGES_ERR_INVALID_ARG;
+        total += weights[i];
+    }
+    if (!(total > 0.0)) return AGES_ERR_INVALID_ARG;
+
+    // One topology: equal sizes, counts and section tables; every byte that is
+    // not a blended float equal too.
+    const Rig& base = *rigs[0];
+    const uint64_t size = base.blob_size;
+    const uint64_t meta_at = sizeof(ages_asset_header), table_at = meta_at + sizeof(Meta);
+    for (uint32_t i = 1; i < count; ++i) {
+        const Rig& r = *rigs[i];
+        if (r.blob_size != size || !same_bytes(base.blob + meta_at, r.blob + meta_at, offsetof(Meta, name)) ||
+            !same_bytes(base.blob + table_at, r.blob + table_at, sizeof(SectionRecord) * kSectionCount))
+            return AGES_ERR_INVALID_ARG;
+    }
+    SectionRecord rec[kSectionCount];
+    memcpy(rec, base.blob + table_at, sizeof(rec));
+
+    // Which bytes are averaged floats: a mask over the blob.
+    Array<uint8_t> blended(host, AGES_MEM_TEMP);
+    if (!blended.resize(uint32_t(size))) return AGES_ERR_OUT_OF_MEMORY;
+    auto mark = [&](int section, uint32_t stride, const FloatField* fields, uint32_t field_count) {
+        const uint64_t n = stride ? rec[section].size / stride : 0u;
+        for (uint64_t r = 0; r < n; ++r)
+            for (uint32_t f = 0; f < field_count; ++f)
+                memset(blended.data() + rec[section].offset + r * stride + fields[f].offset, 1, fields[f].count * 4u);
+    };
+    const FloatField row_floats[] = {{4, 4}};  // map rows: from, to, slope, cut
+    const FloatField corrective_weight[] = {{8, 1}};
+    const FloatField solver_floats[] = {{offsetof(ages_facerig_epic_solver, radius), 2}};
+    const FloatField all_floats[] = {{0, 1}};
+    const FloatField transform_floats[] = {{0, 12}};
+    mark(kNeutrals, sizeof(ages_transform), transform_floats, 1);
+    mark(kGuiRows, sizeof(ages_facerig_map_row), row_floats, 1);
+    mark(kMapRows, sizeof(ages_facerig_map_row), row_floats, 1);
+    mark(kCorrectives, sizeof(ages_facerig_epic_corrective), corrective_weight, 1);
+    mark(kSolvers, sizeof(ages_facerig_epic_solver), solver_floats, 1);
+    mark(kPoseWeights, 4, all_floats, 1);
+    mark(kPoseFloats, 4, all_floats, 1);
+    mark(kRawDefaults, 4, all_floats, 1);
+    const GroupRecord* groups = reinterpret_cast<const GroupRecord*>(base.blob + rec[kGroups].offset);
+    const uint64_t group_count = rec[kGroups].size / sizeof(GroupRecord);
+    for (uint64_t g = 0; g < group_count; ++g) {
+        const uint64_t values = ages_facerig_epic_block_value_count(groups[g].row_count, groups[g].col_count);
+        memset(blended.data() + rec[kGroupData].offset + groups[g].value_offset, 1, size_t(values * 4u));
+    }
+    const uint64_t body_at = table_at + sizeof(SectionRecord) * kSectionCount;
+    for (uint32_t i = 1; i < count; ++i)
+        for (uint64_t k = body_at; k < size; ++k)
+            if (!blended[uint32_t(k)] && base.blob[k] != rigs[i]->blob[k]) return AGES_ERR_INVALID_ARG;
+
+    Array<uint8_t> result(host, AGES_MEM_TEMP);
+    if (!result.append(base.blob, uint32_t(size))) return AGES_ERR_OUT_OF_MEMORY;
+    // Floats: the weighted average, in double.
+    for (uint64_t k = body_at; k + 4u <= size;) {
+        if (!blended[uint32_t(k)]) {
+            ++k;
+            continue;
+        }
+        double sum = 0.0;
+        for (uint32_t i = 0; i < count; ++i) {
+            float f;
+            memcpy(&f, rigs[i]->blob + k, 4);
+            sum += double(weights[i]) * f;
+        }
+        const float value = float(sum / total);
+        memcpy(result.data() + k, &value, 4);
+        k += 4;
+    }
+    // Neutral rotations: a sign-aligned, normalised average instead.
+    ages_transform* neutral = reinterpret_cast<ages_transform*>(result.data() + rec[kNeutrals].offset);
+    const uint64_t joints = rec[kNeutrals].size / sizeof(ages_transform);
+    for (uint64_t j = 0; j < joints; ++j) {
+        double q[4] = {0, 0, 0, 0};
+        ages_quat first = {};
+        for (uint32_t i = 0; i < count; ++i) {
+            ages_transform t;
+            memcpy(&t, rigs[i]->blob + rec[kNeutrals].offset + j * sizeof(ages_transform), sizeof(t));
+            if (i == 0) first = t.rot;
+            const double sign = first.x * t.rot.x + first.y * t.rot.y + first.z * t.rot.z + first.w * t.rot.w < 0.0f ? -1.0 : 1.0;
+            q[0] += sign * weights[i] * t.rot.x;
+            q[1] += sign * weights[i] * t.rot.y;
+            q[2] += sign * weights[i] * t.rot.z;
+            q[3] += sign * weights[i] * t.rot.w;
+        }
+        const double len = sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+        if (len > 0.0) neutral[j].rot = ages_quat{float(q[0] / len), float(q[1] / len), float(q[2] / len), float(q[3] / len)};
+        else neutral[j].rot = first;
+    }
+
+    ages_asset_header header;
+    memcpy(&header, result.data(), sizeof(header));
+    header.content_hash = fnv1a64(result.data() + sizeof(header), size - sizeof(header));
+    memcpy(result.data(), &header, sizeof(header));
+    return check_and_write(host, result.data(), size, AGES_ERR_INVALID_ARG, out);
 }
 
 }  // namespace facerig

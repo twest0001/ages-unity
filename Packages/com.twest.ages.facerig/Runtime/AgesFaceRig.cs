@@ -181,21 +181,65 @@ namespace Ages.Facerig
             {
                 if (r == null) continue;
                 var mesh = r.sharedMesh;
-                if (mesh != null)
+                if (mesh != null && mesh.blendShapeCount > 0)
+                {
+                    var byName = ShapeNames(mesh);
                     for (int c = 0; c < rig.blendShapeNames.Length; c++)
-                    {
-                        int index = mesh.GetBlendShapeIndex(rig.blendShapeNames[c]);
-                        if (index >= 0) boundShapes.Add(new ShapeBinding { channel = c, renderer = r, shape = index });
-                    }
+                        if (byName.TryGetValue(rig.blendShapeNames[c], out int index))
+                            boundShapes.Add(new ShapeBinding { channel = c, renderer = r, shape = index });
+                }
                 var material = r.sharedMaterial;
                 if (material != null)
                     for (int m = 0; m < rig.animMapNames.Length; m++)
-                        if (material.HasProperty(rig.animMapNames[m]))
-                            boundMaps.Add(new MapBinding { map = m, renderer = r, property = rig.animMapNames[m] });
+                    {
+                        string property = MapProperty(material, rig.animMapNames[m]);
+                        if (property != null) boundMaps.Add(new MapBinding { map = m, renderer = r, property = property });
+                    }
             }
             shapes = boundShapes.ToArray();
             maps = boundMaps.ToArray();
             if (controls.Length != ControlNames.Length) controls = new float[ControlNames.Length];
+        }
+
+        /// <summary>
+        /// A mesh's blend shapes by channel name. A shape matches by its full name, or
+        /// by what follows a "__" (the "mesh__channel" names of exported faces) or a "."
+        /// (names some exporters prefix with the shape group).
+        /// </summary>
+        public static Dictionary<string, int> ShapeNames(Mesh mesh)
+        {
+            var byName = new Dictionary<string, int>();
+            for (int i = 0; i < mesh.blendShapeCount; i++)
+            {
+                string name = mesh.GetBlendShapeName(i);
+                byName[name] = i; // a full name wins over a suffix
+            }
+            // Channel names may hold "__" or "." themselves, so every split point is a
+            // candidate, the longest suffix first.
+            for (int i = 0; i < mesh.blendShapeCount; i++)
+            {
+                string name = mesh.GetBlendShapeName(i);
+                for (int at = 0; at < name.Length - 1; at++)
+                {
+                    int cut = name[at] == '.' ? at + 1 : name[at] == '_' && name[at + 1] == '_' ? at + 2 : -1;
+                    if (cut > 0 && cut < name.Length) byName.TryAdd(name.Substring(cut), i);
+                }
+            }
+            return byName;
+        }
+
+        /// <summary>
+        /// The material property that takes an animated map's weight, or null. Tries the
+        /// map name, the part after its last "." (map names are "texture.mask"), and both
+        /// with a leading underscore.
+        /// </summary>
+        public static string MapProperty(Material material, string map)
+        {
+            if (string.IsNullOrEmpty(map)) return null;
+            string tail = map.Substring(map.LastIndexOf('.') + 1);
+            foreach (var candidate in new[] { map, tail, "_" + map, "_" + tail })
+                if (candidate.Length > 0 && candidate.IndexOf('.') < 0 && material.HasProperty(candidate)) return candidate;
+            return material.HasProperty(map) ? map : null;
         }
 
         /// <summary>Creates the native instance if needed. False without a cooked rig.</summary>

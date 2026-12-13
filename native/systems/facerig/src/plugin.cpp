@@ -410,6 +410,36 @@ ages_result AGES_CALL raw_to_gui(ages_plugin_ctx* ctx, ages_facerig_instance han
     return AGES_OK;
 }
 
+// ---- .dna geometry and blending (API minor 1) -------------------------------------
+
+ages_result AGES_CALL dna_mesh_info(ages_plugin_ctx* ctx, const void* bytes, uint64_t byte_count, uint32_t mesh,
+                                    ages_facerig_dna_mesh_info* out)
+{
+    if (!ctx || !bytes || !byte_count || !out) return AGES_ERR_INVALID_ARG;
+    return ages_facerig_epic_dna_mesh_info(ctx->host.api(), bytes, byte_count, mesh, out);
+}
+
+ages_result AGES_CALL dna_mesh_read(ages_plugin_ctx* ctx, const void* bytes, uint64_t byte_count, uint32_t mesh,
+                                    ages_facerig_dna_mesh* out)
+{
+    if (!ctx || !bytes || !byte_count || !out || out->size < sizeof(*out)) return AGES_ERR_INVALID_ARG;
+    if (out->version != AGES_FACERIG_DNA_MESH_VERSION) return AGES_ERR_VERSION;
+    return ages_facerig_epic_dna_mesh_read(ctx->host.api(), bytes, byte_count, mesh, out);
+}
+
+ages_result AGES_CALL rig_blend(ages_plugin_ctx* ctx, const ages_asset_id* ids, const float* weights, uint32_t count,
+                                const ages_writer* out)
+{
+    if (!ctx || !ids || !weights || !count || count > AGES_FACERIG_MAX_ASSETS || !out || !out->write)
+        return AGES_ERR_INVALID_ARG;
+    const Rig* rigs[AGES_FACERIG_MAX_ASSETS];
+    for (uint32_t i = 0; i < count; ++i) {
+        rigs[i] = ctx->find_rig(ids[i]);
+        if (!rigs[i]) return AGES_ERR_NOT_FOUND;
+    }
+    return blend_blobs(ctx->host, rigs, weights, count, out);
+}
+
 // ---- plugin --------------------------------------------------------------------------
 
 const ages_facerig_api kApi = {
@@ -420,6 +450,7 @@ const ages_facerig_api kApi = {
     instance_create, instance_destroy, instance_set_lod, instance_set_controls, instance_set_network_mask,
     instance_get_values, raw_to_gui,
     evaluate_range,
+    dna_mesh_info, dna_mesh_read, rig_blend,
 };
 
 ages_result AGES_CALL init(const ages_host_api* host, ages_plugin_ctx** out)

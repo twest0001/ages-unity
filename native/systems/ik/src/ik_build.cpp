@@ -99,7 +99,9 @@ ages_result build_hand(const Space& space, Character& c, uint32_t h)
     info.finger_dir_local = hand.inverse_transform_vector_no_scale(finger_dir);
     info.palm_normal_local = hand.inverse_transform_vector_no_scale(normal);
     info.thumb_side_local = hand.inverse_transform_vector_no_scale(side);
-    const ages_vec3 palm = finger_dir * (fingers_len * 0.5f) + normal * (fingers_len * 0.12f);
+    // The grasp point: where a thin bar lies across the palm, a little before the knuckle line (the fingers are
+    // wrapped by their own length beyond it), on the palm surface.
+    const ages_vec3 palm = finger_dir * (fingers_len * 0.68f) + normal * (fingers_len * 0.12f);
     info.palm_local = hand.inverse_transform_vector_no_scale(palm);
 
     for (uint32_t f = 0; f < AGES_IKX_FINGERS; ++f) {

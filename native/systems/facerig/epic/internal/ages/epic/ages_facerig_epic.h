@@ -188,7 +188,7 @@ void ages_facerig_epic_pose_drivers(const ages_facerig_epic_rig* rig, uint32_t l
 void ages_facerig_epic_twist_swing(const ages_facerig_epic_rig* rig, uint32_t lod,
                                    const float* inputs, float* attrs);
 
-/* ---- .dna reader (Track B) -------------------------------------------------- *
+/* ---- .dna reader (epic/dna_reader.cpp, epic/dna_geometry.cpp) ---------------- *
  * Produces the same description rig_cook takes (joint rows and neutrals in the
  * file's axes and units), plus what only a file carries. Track A's blob writer
  * consumes it. Everything pointed to lives in `arena`, freed by dna_free. */
@@ -223,6 +223,13 @@ ages_result ages_facerig_epic_dna_parse(const ages_host_api* host, const void* b
                                         const ages_facerig_dna_options* options,
                                         ages_facerig_epic_parsed* out);
 void ages_facerig_epic_dna_free(const ages_host_api* host, ages_facerig_epic_parsed* parsed);
+
+/* One mesh of the geometry layer, converted into host->space (public header,
+ * dna_mesh_info / dna_mesh_read). Untrusted input, as above. */
+ages_result ages_facerig_epic_dna_mesh_info(const ages_host_api* host, const void* bytes, uint64_t byte_count,
+                                            uint32_t mesh, ages_facerig_dna_mesh_info* out);
+ages_result ages_facerig_epic_dna_mesh_read(const ages_host_api* host, const void* bytes, uint64_t byte_count,
+                                            uint32_t mesh, ages_facerig_dna_mesh* out);
 
 AGES_END_C
 

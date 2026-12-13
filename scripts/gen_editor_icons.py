@@ -212,6 +212,8 @@ ICONS = [
     ("com.twest.ages.looks", "StormLightsRestore", looks, "component"),
     ("com.twest.ages.facerig", "FaceRigAsset", face_rig, "asset"),
     ("com.twest.ages.facerig", "AgesFaceRig", face_rig, "component"),
+    ("com.twest.ages.facerig", "AgesFaceExpressions", face_rig, "component"),
+    ("com.twest.ages.facerig", "AgesFaceHeadBlend", face_rig, "component"),
     ("com.twest.ages.music", "AgesSong", music, "asset"),
     ("com.twest.ages.music", "AgesInstrument", music, "asset"),
     ("com.twest.ages.music", "AgesPattern", music, "asset"),

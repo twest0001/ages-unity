@@ -95,6 +95,9 @@ ages_result write_blob(const Host& host, const ages_facerig_rig_desc& desc,
 // Validates rig->blob (8-byte aligned) completely and fills the rest of `rig`.
 ages_result load_rig(const Host& host, Rig* rig);
 void free_rig(const Host& host, Rig* rig);
+// Weighted average of registered rigs of one topology (ages_facerig.h, rig_blend).
+ages_result blend_blobs(const Host& host, const Rig* const* rigs, const float* weights, uint32_t count,
+                        const ages_writer* out);
 
 // plugin.cpp. Gives `inst` memory for `rig`, or only control values of the
 // given counts when `rig` is null. Values are kept when the counts match.

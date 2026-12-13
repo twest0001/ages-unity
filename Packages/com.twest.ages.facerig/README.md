@@ -7,7 +7,7 @@
 
 Independently maintained fork of Unreal Engine systems. Use requires accepting the Unreal Engine EULA, including royalties.
 
-Face rig evaluation: control values in; joint deltas, blend shape weights and material-map weights out. Rigs are built in code with `FaceRigDescription` and cooked by the native library. There is no importer for rig files from other tools.
+Face rig evaluation: control values in; joint deltas, blend shape weights and material-map weights out. Rigs come from binary `.dna` files (versions 2.1 to 2.8, imported as assets, with an optional skinned head built from the file's meshes) or are built in code with `FaceRigDescription`; the native library cooks both. Also: a 52-expression mapping for simple faces and runtime blending of heads of one family.
 
 - Licences: the C# here is MIT; the `ages_facerig` native library is under the Unreal Engine EULA only (`LICENSE-UnrealEngine-EULA.md`, `NOTICE.md`).
 - Documentation: `Documentation~/index.md`.

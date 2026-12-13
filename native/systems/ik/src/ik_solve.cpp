@@ -3,6 +3,9 @@
 // Poses are MODEL space ages_transforms; bones are in parent-before-child order.
 // The two-bone and soft IK maths are the 5.9 ports in native/epic/anim/two_bone_ik.hpp
 // and systems/ik/epic/soft_ik.hpp; the rest is AGES code.
+#include <initializer_list>
+#include <math.h>
+
 #include "epic/anim/two_bone_ik.hpp"
 #include "epic/soft_ik.hpp"
 #include "src/ik_internal.hpp"
@@ -452,29 +455,39 @@ ages_vec3 phalanx_axis(Ctx& x, const HandInfo& h, uint32_t slot)
     return dmath::normalize(x.pose[h.phalanx[slot]].rot * h.curl_axis[slot]);
 }
 
-// Curls one finger joint by joint until each segment end reaches the surface. `angles` gets the
-// total turn of each joint; the pose is left curled by exactly those angles.
-void curl_finger(Ctx& x, const HandInfo& h, uint32_t finger, ages_vec3 centre, ages_vec3 axis, float surface,
-                 float weight, float preset, float* angles)
+// Distance from the segment a-b to the axis line.
+float segment_axis_distance(ages_vec3 a, ages_vec3 b, ages_vec3 centre, ages_vec3 axis)
 {
+    const ages_vec3 u = (a - centre) - axis * dmath::dot(a - centre, axis);
+    const ages_vec3 v = (b - a) - axis * dmath::dot(b - a, axis);
+    const float vv = dmath::dot(v, v);
+    const float t = vv > 1e-12f ? saturate(-dmath::dot(u, v) / vv) : 0.0f;
+    return dmath::length(u + v * t);
+}
+
+// Curls one finger joint by joint. A joint turns until its segment end reaches the finger surface (the pad
+// distance from the tube), or until the segment itself touches the tube, whichever comes first, so no phalanx
+// passes through a thin tube. `angles` gets the total turn of each joint; the pose is left curled by those angles.
+void curl_finger(Ctx& x, const HandInfo& h, uint32_t finger, ages_vec3 centre, ages_vec3 axis, float radius,
+                 float surface, float weight, float* angles)
+{
+    const float touch = radius + x.space.cm(0.2f);
     for (uint32_t j = 0; j < 3; ++j) {
         const uint32_t slot = finger * 3 + j;
         angles[j] = 0.0f;
         const int32_t b = h.phalanx[slot];
         if (b < 0) continue;
-        float applied = 0.0f;
-        if (j == 0 && preset != 0.0f) {
-            rotate_subtree(x, b, quat_from_rotation_vector(phalanx_axis(x, h, slot) * preset));
-            applied = preset;
-        }
         const ages_vec3 pivot = x.pose[b].pos;
         const ages_vec3 rot_axis = phalanx_axis(x, h, slot);
         const ages_vec3 end = segment_end(x, h, slot);
         auto gap = [&](float a) {
             const ages_quat q = quat_from_rotation_vector(rot_axis * a);
-            return axis_distance(pivot + q * (end - pivot), centre, axis) - surface;
+            const ages_vec3 e = pivot + q * (end - pivot);
+            const float reach = axis_distance(e, centre, axis) - surface;
+            const float graze = segment_axis_distance(pivot, e, centre, axis) - touch;
+            return reach < graze ? reach : graze;
         };
-        const float max_a = maxf(h.max_curl[slot] - applied, 0.0f);
+        const float max_a = h.max_curl[slot];
         float found = max_a;
         if (gap(0.0f) <= 0.0f) {
             found = 0.0f;
@@ -498,7 +511,120 @@ void curl_finger(Ctx& x, const HandInfo& h, uint32_t finger, ages_vec3 centre, a
         }
         const float turn = found * weight;
         if (turn != 0.0f) rotate_subtree(x, b, quat_from_rotation_vector(rot_axis * turn));
-        angles[j] = applied + turn;
+        angles[j] = turn;
+    }
+}
+
+// The thumb opposes the fingers: it closes on the tube from the side the fingers do not come from. The three joint
+// angles are searched (a coarse grid, then a local refinement) so the thumb tip lands on the finger surface at
+// the thumb's own side of the tube, no segment passes through the tube, and the opposition stays near `opposition`.
+// `palm_dir` is the unit direction from the axis to the palm, `finger_dir` the direction the fingers run, both
+// perpendicular to the axis.
+void wrap_thumb(Ctx& x, const HandInfo& h, ages_vec3 centre, ages_vec3 axis, float radius, float surface,
+                ages_vec3 palm_dir, ages_vec3 finger_dir, ages_vec3 palm_normal, float opposition, float weight,
+                float* angles, float* swing, ages_vec3* swing_axis, float* last, uint32_t* known)
+{
+    angles[0] = angles[1] = angles[2] = 0.0f;
+    *swing = 0.0f;
+    *swing_axis = palm_normal;
+    int32_t bones[3];
+    uint32_t used = 0;
+    for (uint32_t j = 0; j < 3; ++j) { bones[j] = h.phalanx[j]; if (bones[j] >= 0) used = j + 1; }
+    if (used == 0 || weight <= 0.0f) return;
+    const float cm = x.space.cm(1.0f);
+    const ages_vec3 want = dmath::normalize(palm_dir * -1.0f - finger_dir, palm_dir * -1.0f);
+    ages_vec3 p0[3];
+    ages_quat q0[3];
+    for (uint32_t j = 0; j < 3; ++j) { p0[j] = bones[j] >= 0 ? x.pose[bones[j]].pos : ages_vec3{}; q0[j] = bones[j] >= 0 ? x.pose[bones[j]].rot : quat_identity(); }
+    const ages_vec3 hand_dir = x.pose[h.bone].rot * h.finger_dir_local;
+    // The opposition swings the thumb across the palm, about the palm normal, toward the fingers.
+    {
+        const ages_vec3 thumb_dir = used > 1 ? p0[1] - p0[0] : hand_dir;
+        const float toward = dmath::dot(dmath::cross(palm_normal, thumb_dir), hand_dir);
+        if (toward < 0.0f) *swing_axis = palm_normal * -1.0f;
+    }
+    const ages_vec3 swing_ax = *swing_axis;
+    auto cost = [&](const float* a) {
+        ages_vec3 p[3] = {p0[0], p0[1], p0[2]};
+        ages_quat q[3] = {q0[0], q0[1], q0[2]};
+        {
+            const ages_quat r = quat_from_rotation_vector(swing_ax * a[3]);
+            for (uint32_t k = 0; k < used; ++k) {
+                q[k] = qnorm(r * q[k]);
+                if (k > 0) p[k] = p[0] + r * (p[k] - p[0]);
+            }
+        }
+        for (uint32_t j = 0; j < used; ++j) {
+            const ages_vec3 ax = dmath::normalize(q[j] * h.curl_axis[j]);
+            const ages_quat r = quat_from_rotation_vector(ax * a[j]);
+            for (uint32_t k = j; k < used; ++k) {
+                q[k] = qnorm(r * q[k]);
+                if (k > j) p[k] = p[j] + r * (p[k] - p[j]);
+            }
+        }
+        ages_vec3 ends[3];
+        for (uint32_t j = 0; j < used; ++j) {
+            if (j + 1 < used) { ends[j] = p[j + 1]; continue; }
+            const ages_vec3 dir = j > 0 ? p[j] - p[j - 1] : hand_dir;
+            ends[j] = p[j] + dmath::normalize(dir, hand_dir) * h.seg_len[j];
+        }
+        const ages_vec3 tip = ends[used - 1];
+        const ages_vec3 v = tip - centre;
+        const ages_vec3 perp = v - axis * dmath::dot(v, axis);
+        const float rho = dmath::length(perp);
+        const ages_vec3 w = rho > 1e-7f ? perp * (1.0f / rho) : want;
+        float c = absf(rho - surface) / cm + 1.5f * (1.0f - dmath::dot(w, want));
+        for (uint32_t j = 0; j < used; ++j) {
+            const float d = segment_axis_distance(p[j], ends[j], centre, axis);
+            if (d < radius + 0.1f * cm) c += 3.0f * (radius + 0.1f * cm - d) / cm;
+        }
+        const float dop = a[3] - opposition;
+        return c + 0.15f * dop * dop + 0.02f * (a[0] + a[1] + a[2]);
+    };
+    float lim[4] = {};
+    for (uint32_t j = 0; j < used; ++j) lim[j] = h.max_curl[j];
+    lim[3] = 1.5f;
+    const float swing_lo = -0.8f;
+    float best[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    float best_cost = cost(best);
+    const int steps = 4;
+    bool warm = false;
+    if (*known) {
+        const float start[4] = {last[0], last[1], last[2], last[3]};
+        const float c = cost(start);
+        if (c < last[4] + 0.75f) { warm = true; for (int k = 0; k < 4; ++k) best[k] = start[k]; best_cost = c; }
+    }
+    for (int is = 0; is <= steps && !warm; ++is)
+        for (int i0 = 0; i0 <= steps; ++i0)
+            for (int i1 = 0; i1 <= (used > 1 ? steps : 0); ++i1)
+                for (int i2 = 0; i2 <= (used > 2 ? steps : 0); ++i2) {
+                    const float a[4] = {lim[0] * float(i0) / steps, lim[1] * float(i1) / steps, lim[2] * float(i2) / steps,
+                                        swing_lo + (lim[3] - swing_lo) * float(is) / steps};
+                    const float c = cost(a);
+                    if (c < best_cost) { best_cost = c; for (int k = 0; k < 4; ++k) best[k] = a[k]; }
+                }
+    float step[4] = {lim[0] / steps, lim[1] / steps, lim[2] / steps, (lim[3] - swing_lo) / steps};
+    for (int it = 0; it < 5; ++it) {
+        for (uint32_t j = 0; j < 4; ++j) {
+            if (j < 3 && j >= used) continue;
+            for (float sgn : {-1.0f, 1.0f}) {
+                float a[4] = {best[0], best[1], best[2], best[3]};
+                a[j] = minf(maxf(a[j] + sgn * step[j], j == 3 ? swing_lo : 0.0f), lim[j]);
+                const float c = cost(a);
+                if (c < best_cost) { best_cost = c; for (int k = 0; k < 4; ++k) best[k] = a[k]; }
+            }
+        }
+        for (uint32_t j = 0; j < 4; ++j) step[j] *= 0.5f;
+    }
+    for (int k = 0; k < 4; ++k) last[k] = best[k];
+    last[4] = best_cost;
+    *known = 1;
+    *swing = best[3] * weight;
+    if (*swing != 0.0f) rotate_subtree(x, bones[0], quat_from_rotation_vector(swing_ax * *swing));
+    for (uint32_t j = 0; j < used; ++j) {
+        const float turn = best[j] * weight;
+        angles[j] = turn;
+        if (turn != 0.0f) rotate_subtree(x, bones[j], quat_from_rotation_vector(phalanx_axis(x, h, j) * turn));
     }
 }
 
@@ -536,15 +662,21 @@ GripResult solve_grip(Ctx& x, const ages_ikx_goal& g)
 
     // The palm faces the axis and the fingers wrap around it. Which way round they wrap is fixed by
     // the thumb: it points along +axis (AGES_IKX_GF_LEFT: along -axis), so the grip never flips while
-    // the target turns.
+    // the target turns. AGES_IKX_GF_FLIP_WRAP swaps the side. AGES_IKX_GF_OWN_ROLL hands the roll to the caller.
     const ages_vec3 n_world = d * -1.0f;
     const ages_quat from_local = frame_rotation(h.finger_dir_local, h.palm_normal_local);
     ages_vec3 tangent = dmath::cross(axis, d);
-    ages_quat hand_rot = qnorm(frame_rotation(tangent, n_world) * quat_inverse(from_local));
-    const float want = (g.flags & AGES_IKX_GF_LEFT) ? -1.0f : 1.0f;
-    if (dmath::dot(hand_rot * h.thumb_side_local, axis) * want < 0.0f) {
-        tangent = tangent * -1.0f;
+    ages_quat hand_rot;
+    if ((g.flags & AGES_IKX_GF_OWN_ROLL) && finite4(g.rotation)) {
+        hand_rot = qnorm(g.rotation);
+    } else {
         hand_rot = qnorm(frame_rotation(tangent, n_world) * quat_inverse(from_local));
+        float want = (g.flags & AGES_IKX_GF_LEFT) ? -1.0f : 1.0f;
+        if (g.flags & AGES_IKX_GF_FLIP_WRAP) want = -want;
+        if (dmath::dot(hand_rot * h.thumb_side_local, axis) * want < 0.0f) {
+            tangent = tangent * -1.0f;
+            hand_rot = qnorm(frame_rotation(tangent, n_world) * quat_inverse(from_local));
+        }
     }
     const ages_vec3 wrist = contact_point - hand_rot * h.palm_local;
 
@@ -567,15 +699,26 @@ GripResult solve_grip(Ctx& x, const ages_ikx_goal& g)
     ages_transform snapshot[kMaxBones];
     if (smoothing) memcpy(snapshot, x.pose, size_t(x.n()) * sizeof(ages_transform));
     float angles[15] = {};
-    for (uint32_t f = 0; f < AGES_IKX_FINGERS; ++f) {
-        float preset = 0.0f;
-        if (f == 0) preset = (g.thumb_opposition != 0.0f ? g.thumb_opposition : 0.55f) * curl_w;
-        curl_finger(x, h, f, centre, axis, surface, curl_w, preset, angles + f * 3);
+    float thumb_swing = 0.0f;
+    ages_vec3 thumb_swing_axis = {};
+    {
+        // The wrap plane is perpendicular to the cylinder axis: where the palm is, and where the fingers run.
+        const ages_vec3 palm_dir = dmath::normalize(d - axis * dmath::dot(d, axis), unit_perpendicular(axis));
+        const ages_vec3 fdir_w = hand_rot * h.finger_dir_local;
+        const ages_vec3 finger_dir = dmath::normalize(fdir_w - axis * dmath::dot(fdir_w, axis), dmath::cross(axis, palm_dir));
+        for (uint32_t f = 1; f < AGES_IKX_FINGERS; ++f) curl_finger(x, h, f, centre, axis, radius, surface, curl_w, angles + f * 3);
+        const ages_vec3 pn = hand_rot * h.palm_normal_local;
+        wrap_thumb(x, h, centre, axis, radius, surface, palm_dir, finger_dir, pn,
+                   (g.thumb_opposition != 0.0f ? g.thumb_opposition : 0.55f), curl_w, angles, &thumb_swing, &thumb_swing_axis,
+                   c.state.thumb_last[g.index], &c.state.thumb_known[g.index]);
     }
     if (smoothing || c.params.curl_halflife > 0.0f) {
         float* state = c.state.curl[g.index];
         if (smoothing) {
             memcpy(x.pose, snapshot, size_t(x.n()) * sizeof(ages_transform));
+            c.state.thumb_swing[g.index] = smooth_toward(c.state.thumb_swing[g.index], thumb_swing, c.params.curl_halflife, x.dt);
+            if (h.phalanx[0] >= 0)
+                rotate_subtree(x, h.phalanx[0], quat_from_rotation_vector(thumb_swing_axis * c.state.thumb_swing[g.index]));
             for (uint32_t slot = 0; slot < 15; ++slot) {
                 if (h.phalanx[slot] < 0) continue;
                 state[slot] = smooth_toward(state[slot], angles[slot], c.params.curl_halflife, x.dt);
@@ -583,6 +726,7 @@ GripResult solve_grip(Ctx& x, const ages_ikx_goal& g)
             }
         } else {
             for (uint32_t slot = 0; slot < 15; ++slot) state[slot] = angles[slot];
+            c.state.thumb_swing[g.index] = thumb_swing;
         }
     }
 

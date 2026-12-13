@@ -33,6 +33,9 @@ struct SolveState {
     float pelvis_offset = 0.0f;
     float foot_offset[AGES_IKX_MAX_FEET] = {};
     float curl[AGES_IKX_MAX_HANDS][15] = {};
+    float thumb_swing[AGES_IKX_MAX_HANDS] = {};
+    float thumb_last[AGES_IKX_MAX_HANDS][5] = {};   // last thumb search result (3 flexions, swing, its cost): the next search starts there
+    uint32_t thumb_known[AGES_IKX_MAX_HANDS] = {};
 };
 
 struct Character {

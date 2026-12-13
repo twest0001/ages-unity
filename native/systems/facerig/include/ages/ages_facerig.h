@@ -5,8 +5,10 @@
  * major 1. Our own code (not derived from Unreal Engine source).
  *
  * What it does: control values in; joint deltas, blend shape weights and
- * material-map weights out. A rig comes from flat arrays (rig_cook). The .dna
- * path (dna_cook) is declared but not built.
+ * material-map weights out. A rig comes from flat arrays (rig_cook) or from a
+ * binary .dna file (dna_cook, file versions 2.1 to 2.8), whose meshes can be
+ * read too (dna_mesh_info, dna_mesh_read). Rigs of one topology blend into a
+ * new rig (rig_blend).
  *
  * Function markings (docs/ARCHITECTURE.md section 4):
  *   MAIN  - one thread at a time per context (the host's main/game thread).
@@ -30,7 +32,7 @@ AGES_BEGIN_C
 
 #define AGES_FACERIG_SYSTEM_NAME  "facerig"
 #define AGES_FACERIG_API_MAJOR    1u
-#define AGES_FACERIG_API_MINOR    0u
+#define AGES_FACERIG_API_MINOR    1u
 #define AGES_FACERIG_STATE_SCHEMA 1u
 #define AGES_FACERIG_BLOB_VERSION 1u
 #define AGES_ASSET_FACERIG        AGES_FOURCC('A','F','R','G')
@@ -249,6 +251,49 @@ typedef struct ages_facerig_dna_options {
 #define AGES_FACERIG_DNA_OPTIONS_VERSION 1u
 AGES_ASSERT_SIZE(ages_facerig_dna_options, 24);
 
+/* ---- .dna geometry (dna_mesh_info, dna_mesh_read; API minor 1) -------------- *
+ * One mesh of the file, in host space and units, laid out for a GPU: a vertex per
+ * distinct (position, uv, normal) layout of the file; triangles fanned from each
+ * face and wound so the cross product (b - a) x (c - a) points along the vertex
+ * normals (front faces in Unity and in most hosts); the
+ * AGES_FACERIG_DNA_MAX_INFLUENCES strongest joints per vertex, weights summing to
+ * 1; blend shape targets sparse: per target its channel and the vertices it moves
+ * with their position deltas. UVs are as stored (v up). */
+#define AGES_FACERIG_DNA_MAX_INFLUENCES 4u
+
+typedef struct ages_facerig_dna_mesh_info {
+    uint32_t size; uint32_t version;      /* AGES_FACERIG_DNA_MESH_VERSION */
+    uint32_t mesh_count;                  /* meshes in the file */
+    uint32_t vertex_count;
+    uint32_t triangle_count;
+    uint32_t target_count;                /* blend shape targets */
+    uint32_t delta_count;                 /* vertices moved, summed over targets */
+    uint32_t lod;                         /* most detailed LOD that lists the mesh; AGES_FACERIG_MAX_LODS if none */
+    uint32_t skinned;                     /* 1 when the file has skin weights for it */
+    uint32_t joint_count;                 /* the file's joints, which bone indices index */
+    char     name[64];                    /* NUL-terminated, truncated */
+} ages_facerig_dna_mesh_info;
+#define AGES_FACERIG_DNA_MESH_VERSION 1u
+AGES_ASSERT_SIZE(ages_facerig_dna_mesh_info, 104);
+
+/* Caller-owned arrays, each optional (null = not wanted). The counts must equal
+ * dna_mesh_info's. */
+typedef struct ages_facerig_dna_mesh {
+    uint32_t size; uint32_t version;      /* AGES_FACERIG_DNA_MESH_VERSION */
+    uint32_t vertex_count, triangle_count, target_count, delta_count;
+    float*    positions;                  /* [vertex_count * 3] */
+    float*    normals;                    /* [vertex_count * 3], unit length */
+    float*    uvs;                        /* [vertex_count * 2] */
+    uint32_t* triangles;                  /* [triangle_count * 3] vertex indices */
+    uint16_t* bone_indices;               /* [vertex_count * 4] joint indices */
+    float*    bone_weights;               /* [vertex_count * 4], strongest first */
+    uint16_t* target_channels;            /* [target_count] blend shape channel */
+    uint32_t* target_delta_counts;        /* [target_count]; targets' deltas are back to back */
+    uint32_t* delta_vertices;             /* [delta_count] vertex indices */
+    float*    deltas;                     /* [delta_count * 3] position deltas */
+} ages_facerig_dna_mesh;
+AGES_ASSERT_SIZE(ages_facerig_dna_mesh, 104);
+
 /* ---- queries ---------------------------------------------------------------- */
 typedef struct ages_facerig_rig_info {
     uint32_t size; uint32_t version;      /* AGES_FACERIG_RIG_INFO_VERSION */
@@ -334,8 +379,13 @@ typedef struct ages_facerig_api {
     /* -- cooking (ANY; the blob is streamed to `out`) -- */
     ages_result (AGES_CALL *rig_cook)(ages_plugin_ctx* ctx, const ages_facerig_rig_desc* desc,
                                       const ages_writer* out);
-    /* There is no .dna reader (owner decision, 2026-12-11): always returns
-     * AGES_ERR_UNSUPPORTED for a well-formed call. The slot is kept. */
+    /* A binary .dna file (2.1 to 2.8): definition, behaviour (GUI table,
+     * correctives, joint matrices, blend shape channels, animated maps, LODs)
+     * and the RBF pose drivers. Layers this build does not evaluate (twist and
+     * swing, neural networks, quaternion joints) set AGES_FACERIG_RIG_UNSUPPORTED_*.
+     * AGES_ERR_VERSION for another file version, AGES_ERR_UNSUPPORTED for a file
+     * without a coordinate system or with children before parents,
+     * AGES_ERR_CORRUPT_DATA for a damaged file. `options` may be null. */
     ages_result (AGES_CALL *dna_cook)(ages_plugin_ctx* ctx, const void* bytes, uint64_t byte_count,
                                       const ages_facerig_dna_options* options,
                                       const ages_writer* out);
@@ -396,8 +446,24 @@ typedef struct ages_facerig_api {
     /* Instances in one frame must be distinct. */
     void (AGES_CALL *evaluate_range)(ages_plugin_ctx* ctx, const ages_facerig_frame* frame,
                                      uint32_t begin, uint32_t end, uint32_t worker_index);
+
+    /* ---- API minor 1 ---- */
+    /* -- .dna geometry (ANY) -- */
+    ages_result (AGES_CALL *dna_mesh_info)(ages_plugin_ctx* ctx, const void* bytes, uint64_t byte_count,
+                                           uint32_t mesh, ages_facerig_dna_mesh_info* out);
+    ages_result (AGES_CALL *dna_mesh_read)(ages_plugin_ctx* ctx, const void* bytes, uint64_t byte_count,
+                                           uint32_t mesh, ages_facerig_dna_mesh* out);
+    /* -- blending (READ; the blob is streamed to `out`) -- */
+    /* A new rig from registered rigs of one topology (heads made from one
+     * archetype): same counts, names, matrix layout and LOD lists. Neutral joint
+     * transforms (rotations normalised and sign-aligned), joint matrix values,
+     * corrective weights, table values and pose targets are weighted averages;
+     * all else is the first rig's. Weights are >= 0 and normalised (sum > 0).
+     * AGES_ERR_INVALID_ARG when the topologies differ. */
+    ages_result (AGES_CALL *rig_blend)(ages_plugin_ctx* ctx, const ages_asset_id* rigs, const float* weights,
+                                       uint32_t count, const ages_writer* out);
 } ages_facerig_api;
-AGES_ASSERT_SIZE(ages_facerig_api, 8 + 8 * 18);
+AGES_ASSERT_SIZE(ages_facerig_api, 8 + 8 * 21);
 
 AGES_END_C
 

@@ -43,6 +43,7 @@
     "com.twest.ages.clips",
     "com.twest.ages.playtest",
     "com.twest.ages.storm",
-    "com.twest.ages.looks"
+    "com.twest.ages.looks",
+    "com.twest.ages.facerig"
   ]
 }

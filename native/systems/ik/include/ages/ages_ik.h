@@ -35,7 +35,7 @@ AGES_BEGIN_C
 #define AGES_IK_SYSTEM_NAME  "ik"
 #define AGES_IK_API_MAJOR    1u
 #define AGES_IK_API_MINOR    0u
-#define AGES_IK_STATE_SCHEMA 1u
+#define AGES_IK_STATE_SCHEMA 2u
 
 #define AGES_IK_CHUNK_CHARACTERS AGES_FOURCC('I','K','C','H') /* REQUIRED */
 
@@ -144,6 +144,8 @@ AGES_ASSERT_SIZE(ages_ikx_character_desc, 1168);
 #define AGES_IKX_GF_GROUND   4u   /* FOOT: the ground hit is valid */
 #define AGES_IKX_GF_STRETCH  8u   /* LIMB, GRIP: allow stretching to max_stretch */
 #define AGES_IKX_GF_LEFT     16u  /* GRIP: the thumb points along -axis (default +axis), so the hand wraps the other way */
+#define AGES_IKX_GF_OWN_ROLL 32u  /* GRIP: the caller owns the hand's roll: the hand takes `rotation` (model space) and the arm reaches the contact for it */
+#define AGES_IKX_GF_FLIP_WRAP 64u /* GRIP: the fingers wrap the other way round the cylinder (the thumb side is swapped) */
 
 typedef struct ages_ikx_goal {
     uint32_t kind;                /* AGES_IKX_GOAL_* */

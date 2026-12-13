@@ -20,7 +20,8 @@ namespace Ages.Facerig.EditorTools
                 body.Add(new Label("Not cooked. Fill it from code with SetBlob, or create the sample from Window > AGES > Face Rig."));
                 return;
             }
-            body.Add(new Label($"{asset.BlobBytes} bytes, {asset.lodCount} LODs, {asset.correctiveCount} correctives"));
+            body.Add(new Label($"{asset.BlobBytes} bytes, {asset.lodCount} LODs, {asset.correctiveCount} correctives"
+                + (asset.SourceVersionText != null ? $", from a version {asset.SourceVersionText} .dna file" : "")));
             var search = new TextField("Search names");
             body.Add(search);
             var lists = new VisualElement();
@@ -33,9 +34,18 @@ namespace Ages.Facerig.EditorTools
                 Add(lists, "Joints", asset.jointNames, filter);
                 Add(lists, "Blend shapes", asset.blendShapeNames, filter);
                 Add(lists, "Maps", asset.animMapNames, filter);
+                Add(lists, "Meshes", asset.meshNames ?? new string[0], filter);
             }
             search.RegisterValueChangedCallback(e => Fill(e.newValue));
             Fill("");
+        }
+
+        protected override IEnumerable<AgesIssue> Validate(Object target)
+        {
+            var asset = (FaceRigAsset)target;
+            if (!string.IsNullOrEmpty(asset.importError))
+                yield return AgesIssue.Error("The last import failed: " + asset.importError, asset);
+            foreach (var issue in DnaImporterEditor.Diagnose(asset)) yield return issue;
         }
 
         static void Add(VisualElement parent, string title, string[] names, string filter)

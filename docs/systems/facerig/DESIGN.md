@@ -6,7 +6,7 @@ Awesome Game Engine Systems (AGES), system **facerig**. It **evaluates** a facia
 
 Source: Unreal Engine **5.9.0, tag `5.9.0-release`**. Fetched `Engine/Plugins/Animation/RigLogic/Source/{RigLogicLib,RigLogicModule}` into the local UE 5.9.0 source tree (commit `3eff67728f3af055923319b71972e86b39cc77bd`, the same one `sky` pins). Every path in §3 is in that cache. `DNACalib` and `GeneSplicer` (`Engine/Plugins/Animation/`) were not read when this was written; their command list and public header were checked later and match §4.
 
-> **Decision: no `.dna` rig file importer.** AGES ships the evaluation code only. There is no `.dna` reader, no Unity importer for rig files, and no test writer for the format. Rigs come from `rig_cook` (arrays built in code or authored in Unity). `dna_cook` stays in the API table and returns `AGES_ERR_UNSUPPORTED` from `src/stub_dna.cpp`. Where later sections describe reading `.dna` files, they record what was designed and not built. Consequences: the source-space conversion in `rig_math.cpp` has no input that uses it (authored rigs are already in host space), and the M2/M3 evaluators (pose drivers, twist/swing, networks) have no data source until `rig_cook` can describe their inputs. Pose drivers are described to `rig_cook` directly (`ages_facerig_pose_solver`, `ages_facerig_pose`, `raw_defaults` in the public header; `epic/eval_rbf.cpp`).
+> **Decision (2026-12-13, replaces the 2026-12-11 "no `.dna` importer" decision): `.dna` files are read.** The owner made face rigs from `.dna` files a priority. `dna_cook` reads binary files of versions 2.1 to 2.8 (`epic/dna_format.hpp`, `epic/dna_reader.cpp`); `dna_mesh_info` / `dna_mesh_read` read the geometry layer (`epic/dna_geometry.cpp`); `rig_blend` averages cooked rigs of one layout (`src/blob.cpp`). Unity has a `.dna` ScriptedImporter (rig as the main object, an optional skinned head as a sub-asset), a 52-expression mapping onto the raw expression controls, and runtime head blending. Still no `.dna` data ships beyond RigLogic's own small behaviour test file and synthetic files our test writer makes; full face files stay outside git (`~/ages-test-data/dna`).
 
 ## 0. Decisions at a glance
 
@@ -14,7 +14,7 @@ Source: Unreal Engine **5.9.0, tag `5.9.0-release`**. Fetched `Engine/Plugins/An
 |---|---|
 | Names | System `facerig`, library `ages_facerig`, package `com.twest.ages.facerig`, C# `Ages.Facerig`, UI "AGES Face Rig". No Epic product names. "DNA" appears only as the file format being read (`.dna`). |
 | Content | **Evaluation code only.** No MetaHuman data, no sample derived from it, no download link. Tests and samples use a small synthetic rig that our own code generates. |
-| One way in | `rig_cook`: build a rig from flat arrays (Unity-authored rigs, tests). The `.dna` path (`dna_cook`) is not built (see the decision above). |
+| Ways in | `rig_cook`: build a rig from flat arrays (Unity-authored rigs, tests). `dna_cook`: a binary `.dna` file, 2.1 to 2.8; layers the build does not evaluate (networks, twist/swing, quaternion joint groups, unusable pose solvers) are left out and flagged `AGES_FACERIG_RIG_UNSUPPORTED_*`. |
 | Asset | Cooked, versioned, pointer-free blob (`ages_asset_header`, magic `AFRG`), host-independent; registered under a host-chosen id. |
 | Space | The blob keeps the source's axes and units. `asset_register` builds a change-of-basis from them to the host's `ages_space`; every output is converted. Authored rigs may declare "already in host space". |
 | Outputs | Per joint: a **delta** from the rig's neutral (translation, quaternion, additive scale), or the composed local transform on request. Per blend shape channel and animated map: a float. |
@@ -59,7 +59,7 @@ All paths are under `Engine/Plugins/Animation/RigLogic/Source/RigLogicLib/`. Por
 | `Private/riglogic/joints/` (`cpu/bpcm`, `cpu/CPUJoints*`, `quaternions`), `types/` | `epic/eval_joints.cpp` | M1 |
 | `Private/riglogic/blendshapes/`, `animatedmaps/` | `epic/eval_outputs.cpp` | M1 |
 | `Private/riglogic/riglogic/RigLogicImpl.cpp`, `RigInstanceImpl.cpp` (read for order and buffer sizes) | our own `src/frame.cpp` follows §2; nothing copied | M1 |
-| `Private/dna/`, `Public/terse/` (binary input) | not ported: no `.dna` reader (by decision) | - |
+| `Private/dna/` (layer layout, readers), `Public/terse/` (big-endian archive rules) | `epic/dna_format.hpp`, `epic/dna_reader.cpp`, `epic/dna_geometry.cpp` (our own bounds-checked cursor; layout and conversions follow the source) | DNA |
 | `Public/tdm/` (coordinate systems, rotation sequences and signs: the few functions used) | `epic/rig_math.cpp` | M1 |
 | `Private/riglogic/rbf/` | `epic/eval_rbf.cpp` | M2 |
 | `Private/riglogic/joints/cpu/twistswing/` | `epic/eval_twistswing.cpp` | M2 |
@@ -77,12 +77,12 @@ Facts the port depends on, checked in the source:
 
 | Left out | Why |
 |---|---|
-| DNA writers, JSON streams, `dump`/`restore` | We only read; our cooked blob replaces the dump. |
-| Geometry layer (meshes, skin weights, blend shape targets) | Unity imports the mesh from FBX. The reader skips the layer (bounds-checked). A later milestone may read it. |
+| DNA writers, JSON streams, `dump`/`restore` | We only read; our cooked blob replaces the dump. The tests have a small writer of their own (`tests/dna_writer.hpp`). |
+| Geometry layer: vertex colours, normals per corner beyond the layouts, more than 4 skin influences | `dna_mesh_read` gives one vertex per (position, UV, normal) layout, the 4 strongest influences renormalized, and sparse blend shape deltas; that is what a Unity mesh takes. |
 | `trimd` AVX/NEON/half-float, `pma`, `trio`, `status` | Replaced by SSE2/scalar code, the host allocator, in-memory buffers and `ages_result`. |
 | UE module: `UDNAAsset`, skeletal-mesh DNA readers, the Control Rig unit, anim node glue | UObject layer. The Unity binding is our own. |
 | `DNACalib` | Editor-side DNA editing. Later (see §1), if users need it. |
-| `GeneSplicer` | Blends head geometry to make new characters: character creation, not evaluation. `SCOPE-ALL` marks it "later". |
+| `GeneSplicer` | Its region-wise splicing is not ported. AGES blends whole heads of one family instead (`rig_blend` for the rig, `AgesFaceHeadBlend` for meshes and skeleton): a weighted average of existing heads, no generation. |
 | MetaHuman Creator, MetaHuman Animator, any capture or solve | Excluded by the AI-art / generative rule and by licence. |
 
 ## 5. Data model
@@ -151,6 +151,10 @@ Depends on `com.twest.ages`, `com.twest.ages.editor`, Burst, Collections, Mathem
 
 Native (`native/systems/facerig/tests/`, ctest `ages_facerig_<name>`): `conditional_table`, `psd`, `joints_blocks` (SSE2 against a scalar reference, bit-equal), `lod`, `space_invariance`, `cook_roundtrip`, `fuzz_blobs` (truncation and bit flips of cooked blobs, junk bytes into `dna_cook`, also under the clang sanitizer preset), `state_roundtrip`, `rbf`, `twist_swing` (M2). CLI scenario `facerig` in `native/hosts/cli/scenarios_facerig.c` for the swap test. Header check `native/tests/headers/check_facerig_headers.sh`.
 
+Native `dna_import`: RigLogic's behaviour test file; files the test writer makes in the 2.1, 2.5 and 2.8 layouts (cook, evaluate, geometry); rejected and damaged files (truncation, bit flips; also under the sanitizer preset); rig blending; and every `*.dna` in `$AGES_DNA_SAMPLES` (default `~/ages-test-data/dna`, plus `local-only/`) when present.
+
+Unity EditMode (`Ages.Facerig.Tests.EditMode`, NUnit): cook, mesh read, head build and binding, evaluation through the expression mapping, importer round trip, rig and mesh blending, and the full face files above when present (skipped otherwise).
+
 Unity: `Ages.Facerig.EditorTests.Validation.Run` logs `AGES-PASS`/`AGES-FAIL`: struct layouts against `layout_dump.c`; cook the synthetic rig; register; evaluate 100 instances in jobs; compare golden values; apply to a generated skinned mesh; hot-swap and compare; run the editor UX audit.
 
 ## 11. Dependencies on `main`
@@ -171,7 +175,7 @@ Unity: `Ages.Facerig.EditorTests.Validation.Run` logs `AGES-PASS`/`AGES-FAIL`: s
 
 ## 13. Risks and open decisions
 
-1. **Rig content.** Decided: no `.dna` importer ships.
+1. **Rig content.** `.dna` files are imported (decision at the top); none ship beyond test files.
 2. **Test content.** Only rigs the tests and the sample build in code.
 3. **Patents:** not searched. Pose-space deformation and the compressed joint matrix are worth adding to the PLAN §3 freedom-to-operate list.
 4. **Joint-space mismatch** between a DNA and the same character's FBX import is the likeliest Unity bug; the default `OnBindPose` mode and the inspector check are there for it.

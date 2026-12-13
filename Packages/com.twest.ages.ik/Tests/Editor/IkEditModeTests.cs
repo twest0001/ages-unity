@@ -241,6 +241,91 @@ namespace Ages.IK.Tests
             Assert.Less(worstError, 0.04f, "palm on the rim");
         }
 
+        // A car's wheel rim is thin (1.35 cm tube radius): the fingers must wrap it, not lie across its top, nothing may
+        // pass through the tube, and the thumb closes on it from the side opposite the palm.
+        [Test]
+        public void ThinRimIsWrappedByTheFingersAndOpposedByTheThumb()
+        {
+            var (go, ik, pose) = NewHuman(Vector3.zero);
+            ik.footPlacement.enabled = false;
+            var wheel = new GameObject("Wheel").transform; _made.Add(wheel.gameObject);
+            wheel.position = new Vector3(0f, 1.30f, 0.22f);
+            wheel.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+            const float rim = 0.19f, tube = 0.0135f;
+            ik.gripBlendTime = 0.01f;
+            var holds = new[] { (hand: "LeftHand", left: true, home: 180f, point: (AgesGripPoint)null, local: 180f),
+                                (hand: "RightHand", left: false, home: 0f, point: (AgesGripPoint)null, local: 0f) };
+            float worstPalm = 0f, worstPen = 0f, worstThumbSide = -1f;
+            int poses = 0, wrapped = 0, fingers = 0;
+            for (float angle = -150f; angle <= 150f; angle += 15f)
+            {
+                wheel.localRotation = Quaternion.Euler(0, 0, angle);
+                for (int h = 0; h < holds.Length; h++)
+                {
+                    var hold = holds[h];
+                    if (hold.point == null || Mathf.Abs(Mathf.DeltaAngle(hold.home, hold.local + angle)) > 45f)
+                    {
+                        if (hold.point != null) Object.DestroyImmediate(hold.point.gameObject);
+                        hold.local = hold.home - angle;
+                        hold.point = AgesGripPoint.CreateOnRim(wheel, rim, tube, hold.local, -60f, hold.hand);
+                        ik.Grip(hold.hand, hold.point);
+                        holds[h] = hold;
+                    }
+                }
+                for (int i = 0; i < 3; i++) { pose.Restore(); AgesIkRunner.Run(0.1f); }
+                foreach (var hold in holds)
+                {
+                    var report = ik.Report(AgesIkH.AGES_IKX_GOAL_GRIP, hold.hand);
+                    if (report.HasValue && report.Value.outOfReach) continue;
+                    poses++;
+                    var c = hold.point.Centre; var ax = hold.point.Axis; var palmDir = hold.point.Contact;
+                    worstPalm = Mathf.Max(worstPalm, Mathf.Abs(DistToLine(PalmCentre(go, hold.left), c, ax) - tube));
+                    var f = (int)(hold.left ? HumanBodyBones.LeftThumbProximal : HumanBodyBones.RightThumbProximal);
+                    // fingers 1..4: no joint inside the tube, and the distal joint wrapped round it
+                    for (int k = 1; k <= 4; k++)
+                    {
+                        fingers++;
+                        for (int j = 0; j < 3; j++) worstPen = Mathf.Max(worstPen, tube - DistToLine(Bone(go, (HumanBodyBones)(f + k * 3 + j)).position, c, ax));
+                        if (DistToLine(Bone(go, (HumanBodyBones)(f + k * 3 + 2)).position, c, ax) < tube + 0.03f) wrapped++;
+                    }
+                    var thumbTip = Bone(go, (HumanBodyBones)(f + 2)).position - c;
+                    var perp = thumbTip - ax.normalized * Vector3.Dot(thumbTip, ax.normalized);
+                    worstThumbSide = Mathf.Max(worstThumbSide, Vector3.Dot(perp, palmDir));
+                }
+            }
+            Debug.Log($"IKRESULT thin rim: palm within {worstPalm * 100f:0.00} cm, deepest joint {worstPen * 100f:0.00} cm inside the tube, {wrapped}/{fingers} distal finger joints wrapped, thumb tip {worstThumbSide * 100f:0.00} cm on the palm side at worst ({poses} hand poses)");
+            Assert.Less(worstPalm, 0.03f, "palm on the rim");
+            Assert.Less(worstPen, 0.008f, "no finger joint passes through the tube");
+            Assert.GreaterOrEqual(wrapped, fingers * 3 / 4, "distal finger joints wrapped");
+            Assert.Less(worstThumbSide, 0.01f, "thumb opposes the fingers");
+        }
+
+        // The caller can own the hand roll: the hand takes the given rotation and, with curl 0, the fingers stay as animated.
+        [Test]
+        public void CallerCanOwnTheHandRollAndTheFingers()
+        {
+            var (go, ik, pose) = NewHuman(Vector3.zero);
+            ik.footPlacement.enabled = false;
+            ik.gripBlendTime = 0.01f;
+            var wheel = new GameObject("Wheel").transform; _made.Add(wheel.gameObject);
+            wheel.position = new Vector3(0f, 1.30f, 0.22f);
+            wheel.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+            var point = AgesGripPoint.CreateOnRim(wheel, 0.19f, 0.0135f, 0f, -60f, "RightHand");
+            var roll = new GameObject("Roll").transform; _made.Add(roll.gameObject);
+            roll.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.down) * Quaternion.Euler(0f, 0f, 25f);
+            ik.Grip("RightHand", point);
+            var binding = ik.grips.Find(b => b.hand == "RightHand");
+            binding.handRoll = roll; binding.curl = 0f;
+            var thumb = Bone(go, HumanBodyBones.RightThumbProximal);
+            var index = Bone(go, HumanBodyBones.RightIndexIntermediate);
+            for (int i = 0; i < 3; i++) pose.Restore();
+            var thumbBefore = thumb.localRotation; var indexBefore = index.localRotation;
+            for (int i = 0; i < 3; i++) { pose.Restore(); AgesIkRunner.Run(0.1f); }
+            Assert.Less(Quaternion.Angle(Bone(go, HumanBodyBones.RightHand).rotation, roll.rotation), 1f, "hand rotation is the caller's");
+            Assert.Less(Quaternion.Angle(thumb.localRotation, thumbBefore), 0.5f, "thumb untouched");
+            Assert.Less(Quaternion.Angle(index.localRotation, indexBefore), 0.5f, "fingers untouched");
+        }
+
         [Test]
         public void FeetStayPlantedOnASlopeAndAStep()
         {
