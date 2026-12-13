@@ -1,0 +1,11 @@
+{
+    "name": "Ages.Cameras.Tests.EditMode",
+    "rootNamespace": "Ages.Cameras.Tests",
+    "references": ["Ages.Cameras.Runtime", "Ages.Cameras.Editor", "Ages.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

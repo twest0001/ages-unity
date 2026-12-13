@@ -14,6 +14,7 @@
   },
   "testables": [
     "com.twest.ages.editor",
+    "com.twest.ages.camera",
     "com.twest.ages.cine",
     "com.twest.ages.gi",
     "com.twest.ages.ability",
