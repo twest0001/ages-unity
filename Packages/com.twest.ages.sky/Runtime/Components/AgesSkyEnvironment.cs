@@ -762,7 +762,7 @@ namespace Ages.Sky.Components
 
         // ---- ambient fill ------------------------------------------------------
 
-        Light[] _sceneLights = Array.Empty<Light>();
+        readonly List<Light> _sceneLights = new List<Light>();
         float _sceneLightsAt = float.NegativeInfinity;
         readonly SkyFillLight[] _fillLights = new SkyFillLight[8];
 
@@ -803,7 +803,7 @@ namespace Ages.Sky.Components
             float now = Time.realtimeSinceStartup;
             if (now - _sceneLightsAt > 1f || now < _sceneLightsAt)
             {
-                _sceneLights = FindObjectsByType<Light>(FindObjectsSortMode.None);
+                SceneDirectionalLights(_sceneLights);
                 _sceneLightsAt = now;
             }
             foreach (var l in _sceneLights)
@@ -814,6 +814,17 @@ namespace Ages.Sky.Components
                 into[n++] = new SkyFillLight { directionToLight = -l.transform.forward, color = LinearColor(l), inCapture = false };
             }
             return n;
+        }
+
+        /// <summary>
+        /// The directional lights in loaded scenes, including lights made at runtime with HideFlags.DontSave
+        /// (FindObjectsByType skips those), without prefab and other asset lights.
+        /// </summary>
+        internal static void SceneDirectionalLights(List<Light> into)
+        {
+            into.Clear();
+            foreach (var l in Resources.FindObjectsOfTypeAll<Light>())
+                if (l != null && l.type == LightType.Directional && l.gameObject.scene.IsValid()) into.Add(l);
         }
 
         /// <summary>A light's colour × intensity as URP shades it.</summary>

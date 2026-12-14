@@ -168,6 +168,29 @@ namespace Ages.Sky.Tests
         }
 
         [Test]
+        public void SceneLightsIncludeRuntimeDontSaveLights()
+        {
+            // A moon made at runtime is often HideFlags.DontSave; FindObjectsByType skips those, so the night stayed black.
+            var moon = new GameObject("fill test moon") { hideFlags = HideFlags.DontSave };
+            var point = new GameObject("fill test point");
+            try
+            {
+                moon.AddComponent<Light>().type = LightType.Directional;
+                point.AddComponent<Light>().type = LightType.Point;
+                var found = new System.Collections.Generic.List<Light>();
+                AgesSkyEnvironment.SceneDirectionalLights(found);
+                Assert.IsTrue(found.Contains(moon.GetComponent<Light>()), "DontSave directional light found");
+                Assert.IsFalse(found.Contains(point.GetComponent<Light>()), "point lights left out");
+                foreach (var l in found) Assert.IsTrue(l.gameObject.scene.IsValid(), $"{l.name} is in a scene, not an asset");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(moon);
+                UnityEngine.Object.DestroyImmediate(point);
+            }
+        }
+
+        [Test]
         public void EnvironmentDefaultsTurnTheFillOn()
         {
             var f = new SkyAmbientFillSettings();
