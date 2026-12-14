@@ -1,5 +1,7 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
 // Virtual-geometry cluster casters against the real page table.
+// OpenGL has no int64 / wave ops / the DXC-only syntax these kernels use: they are not built for it (no error spam in builds); the runtime reports VSM unsupported there.
+#pragma exclude_renderers glcore gles3
 #pragma kernel Clear
 #pragma kernel CullInstances
 #pragma kernel CullClusters

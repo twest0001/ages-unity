@@ -2,6 +2,8 @@
 // Our own code: the Unity adapter that compiles the kernels of
 // Shaders/EpicDerived/PrefilteredDistant.hlsl.
 #pragma use_dxc
+// OpenGL has no int64 / wave ops / the DXC-only syntax these kernels use: they are not built for it (no error spam in builds); the runtime reports VSM unsupported there.
+#pragma exclude_renderers glcore gles3
 #pragma multi_compile_local _ AGES_VSM_RECEIVER_MASK
 #pragma kernel AgesVsmPropagateFilterableRequests
 #pragma kernel AgesVsmSelectFilterablePages

@@ -99,6 +99,9 @@ namespace Ages.Shadows.Gpu
             k.PrefilteredMasks = new LocalKeyword(k.Prefiltered, "AGES_VSM_RECEIVER_MASK");
             k.DebugMasks = new LocalKeyword(k.Debug, "AGES_VSM_RECEIVER_MASK");
 
+            // a device the kernels are not built for (OpenGL: excluded in the .compute files) gets no VSM, not broken dispatches
+            if (!k.Physical.IsSupported(k.BuildHzb) || !k.Prefiltered.IsSupported(k.FilterX) || !k.Marking.IsSupported(k.MarkPixels) || !k.Projection.IsSupported(k.Project))
+                return null;
             k.UseWaves = SystemInfo.computeSubGroupSize > 0 && k.WaveVariantsSupported();
             return k;
         }
