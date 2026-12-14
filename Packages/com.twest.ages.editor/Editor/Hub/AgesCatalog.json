@@ -1026,7 +1026,8 @@
       "version": "0.1.0",
       "dependencies": [
         "com.twest.ages",
-        "com.twest.ages.editor"
+        "com.twest.ages.editor",
+        "com.twest.ages.sky"
       ],
       "gettingStarted": "Particle effects for URP: analytic emitters simulated on CPU or GPU, drawn as sprites or meshes. To start, add its components from GameObject > AGES > VFX or Add Component > AGES > VFX; create its assets from Assets > Create > AGES > VFX; open its windows from Window > AGES > VFX.",
       "docsPath": "Documentation~/index.md",

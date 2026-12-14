@@ -9,6 +9,7 @@
   "dependencies": {
     "com.twest.ages": "0.1.0",
     "com.twest.ages.editor": "0.1.0",
+    "com.twest.ages.sky": "0.1.0",
     "com.unity.burst": "2.0.0",
     "com.unity.collections": "6.7.0",
     "com.unity.mathematics": "1.4.0",

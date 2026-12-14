@@ -72,5 +72,15 @@ namespace Ages.Sky.Tests
             Assert.IsTrue(SkyLateFogCheck.TextUsesSkyFog("#include \"Lit.hlsl\"", _dir, new HashSet<string>()), "through a local include");
             Assert.IsFalse(SkyLateFogCheck.TextUsesSkyFog("#include \"Plain.hlsl\"\n#include \"Missing.hlsl\"", _dir, new HashSet<string>()));
         }
+
+        [Test]
+        public void AgesVfxSpritesApplyTheFog()
+        {
+            var shader = Shader.Find("AGES/VFX/Sprite");
+            Assume.That(shader != null, "AGES VFX is installed");
+            var m = new Material(shader) { renderQueue = 3000 };
+            _made.Add(m);
+            Assert.IsNull(SkyLateFogCheck.Problem(m));
+        }
     }
 }

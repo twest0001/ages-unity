@@ -45,7 +45,13 @@ namespace Ages.Sky
         /// </summary>
         public static void Pack(SkyFogBoundarySettings b, float fogBaseY, Vector3 cameraPosition,
                                 out Vector4 A, out Vector4 B, out Vector4 C, float cloudHorizonFadeDeg = 0f)
+            => Pack(b, fogBaseY, cameraPosition, out A, out B, out C, out _, cloudHorizonFadeDeg);
+
+        /// <summary>As above, plus D: x = horizon colour (0 the height fog's colour, 1 the atmosphere's horizon colour).</summary>
+        public static void Pack(SkyFogBoundarySettings b, float fogBaseY, Vector3 cameraPosition,
+                                out Vector4 A, out Vector4 B, out Vector4 C, out Vector4 D, float cloudHorizonFadeDeg = 0f)
         {
+            D = new Vector4(b != null ? Mathf.Clamp01(b.horizonColor) : 0f, 0f, 0f, 0f);
             bool on = b != null && b.enabled && b.densityPerM > 0f;
             var center = b != null ? b.center - cameraPosition : Vector3.zero;
             A = new Vector4(center.x, center.y, center.z, b != null ? Mathf.Max(b.falloffM, 0.01f) : 1f);

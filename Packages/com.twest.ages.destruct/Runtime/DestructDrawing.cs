@@ -23,6 +23,21 @@ namespace Ages.Destruct
         uint[] _first = Array.Empty<uint>();
         readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
 
+        /// <summary>
+        /// True when this machine can draw destructibles: the pieces go to the shader in a structured
+        /// GraphicsBuffer, which needs compute shader support and a real graphics device. Headless
+        /// players (-batchmode -nographics) have neither; there <see cref="Draw"/> returns at once and
+        /// the callers still hand the transforms to <see cref="AgesDestructible"/> (Placed).
+        /// </summary>
+        public static bool CanDraw => s_CanDrawOverride ?? (SystemInfo.supportsComputeShaders && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null);
+
+        /// <summary>Tests only: force <see cref="CanDraw"/> (null = ask the hardware).</summary>
+        internal static bool? s_CanDrawOverride;
+        static bool s_ToldNoDraw;
+
+        /// <summary>True once a GraphicsBuffer has been made for the pieces.</summary>
+        internal bool HasBuffer => _buffer != null;
+
         /// <summary>Piece transforms of the last Write, instance i at i * node count.</summary>
         public AgesTransform[] Transforms => _transforms;
 
@@ -63,6 +78,13 @@ namespace Ages.Destruct
         {
             var mesh = collection.renderMesh;
             if (mesh == null || instances == 0 || Ages.AgesGraphics.ShadersCompiling) return;
+            if (!CanDraw)
+            {
+                // without this the GraphicsBuffer constructor threw every frame on headless players, and the throw
+                // also skipped Placed() for every destructible after it
+                if (!s_ToldNoDraw) { s_ToldNoDraw = true; Debug.Log("AGES Destruct: no compute shader support on this machine (headless?); destructibles are simulated but not drawn."); }
+                return;
+            }
             int n = collection.nodeCount, total = instances * n;
             if (_buffer == null || _buffer.count < total)
             {

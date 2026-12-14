@@ -55,7 +55,8 @@ namespace Ages.Sky.Rendering
             SkyLightB = Shader.PropertyToID("AgesSkyUnitySkyLightB"),
             FogBoundaryA = Shader.PropertyToID("AgesSkyFogBoundaryA"),
             FogBoundaryB = Shader.PropertyToID("AgesSkyFogBoundaryB"),
-            FogBoundaryC = Shader.PropertyToID("AgesSkyFogBoundaryC");
+            FogBoundaryC = Shader.PropertyToID("AgesSkyFogBoundaryC"),
+            FogBoundaryD = Shader.PropertyToID("AgesSkyFogBoundaryD");
 
         public SkyViewGpu Gpu;
         public RenderTargetIdentifier SceneDepthTexture;
@@ -63,7 +64,7 @@ namespace Ages.Sky.Rendering
         public SkyCloudNoise Noise;
         public Vector4 SkyR, SkyG, SkyB;
         /// <summary>World boundary fog and cloud horizon fade, from <see cref="SkyFogBoundary.Pack"/>.</summary>
-        public Vector4 BoundaryA, BoundaryB, BoundaryC;
+        public Vector4 BoundaryA, BoundaryB, BoundaryC, BoundaryD;
 
         static Texture3D s_Clear3D;
         static Cubemap s_BlackCube;
@@ -165,6 +166,7 @@ namespace Ages.Sky.Rendering
             cmd.SetComputeVectorParam(cs, FogBoundaryA, BoundaryA);
             cmd.SetComputeVectorParam(cs, FogBoundaryB, BoundaryB);
             cmd.SetComputeVectorParam(cs, FogBoundaryC, BoundaryC);
+            cmd.SetComputeVectorParam(cs, FogBoundaryD, BoundaryD);
         }
 
         /// <summary>What the full-screen passes read.</summary>
@@ -191,6 +193,7 @@ namespace Ages.Sky.Rendering
             block.SetVector(FogBoundaryA, BoundaryA);
             block.SetVector(FogBoundaryB, BoundaryB);
             block.SetVector(FogBoundaryC, BoundaryC);
+            block.SetVector(FogBoundaryD, BoundaryD);
         }
 
         /// <summary>Resources a property block cannot hold or the frame graph owns.</summary>

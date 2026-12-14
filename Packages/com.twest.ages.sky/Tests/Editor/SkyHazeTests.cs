@@ -148,5 +148,19 @@ namespace Ages.Sky.Tests
             s.boundary.enabled = false;
             Assert.AreEqual(0f, SkyHaze.Opacity(s, 0f, c, c + new Vector3(300f, 0f, 0f)), 1e-6f);
         }
+
+        [Test]
+        public void BoundaryHorizonColourIsPacked()
+        {
+            var b = new SkyFogBoundarySettings { enabled = true, horizonColor = 0.75f };
+            SkyFogBoundary.Pack(b, 0f, Vector3.zero, out _, out _, out var c, out var d, 6f);
+            Assert.AreEqual(0.75f, d.x, 1e-6f);
+            Assert.AreEqual(6f * Mathf.Deg2Rad, c.w, 1e-6f);
+            b.horizonColor = 3f;
+            SkyFogBoundary.Pack(b, 0f, Vector3.zero, out _, out _, out _, out d);
+            Assert.AreEqual(1f, d.x, 1e-6f, "clamped");
+            SkyFogBoundary.Pack(null, 0f, Vector3.zero, out _, out _, out _, out d);
+            Assert.AreEqual(0f, d.x);
+        }
     }
 }

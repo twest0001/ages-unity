@@ -417,6 +417,14 @@ namespace Ages.Destruct
         /// <summary>Draw calls the last frame took for its destructibles (one per submesh per group).</summary>
         public int LastDrawGroups { get; private set; }
 
+        /// <summary>Draws one group and tells each destructible where its pieces are. The placing runs whether or not this
+        /// machine can draw (headless players: <see cref="DestructDrawBatch.CanDraw"/> is false and Draw returns at once).</summary>
+        internal static void DrawAndPlace(DestructDrawBatch batch, DestructCollectionAsset collection, List<AgesDestructible> items, int count, int layer)
+        {
+            batch.Draw(collection, count, layer);
+            for (int i = 0; i < items.Count; i++) items[i].Placed(batch.Transforms, i * collection.nodeCount);
+        }
+
         void LateUpdate()
         {
             if (!IsBuilt || !instancedDrawing) return;
@@ -439,8 +447,7 @@ namespace Ages.Destruct
                     continue;
                 }
                 int count = g.batch.Write(this, kv.Key.Item1, g.items);
-                g.batch.Draw(kv.Key.Item1, count, kv.Key.Item2);
-                for (int i = 0; i < g.items.Count; i++) g.items[i].Placed(g.batch.Transforms, i * kv.Key.Item1.nodeCount);
+                DrawAndPlace(g.batch, kv.Key.Item1, g.items, count, kv.Key.Item2);
                 groups++;
             }
             foreach (var key in _stale)

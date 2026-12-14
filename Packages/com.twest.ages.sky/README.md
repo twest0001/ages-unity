@@ -35,6 +35,9 @@ use it (also **Tools > AGES > Sky > Find Materials Without Fog**, or `SkyLateFog
   `falloffM` outside it to `densityPerM`, thinning with height above the fog's base. It is evaluated per pixel
   along each view ray, so the fog stays on the map edge wherever the camera is; it applies to surfaces, the sky,
   clouds and transparents that use `AgesSkyFog.hlsl`. Off by default.
+  `boundary.horizonColor` (0..1) blends its colour from the height fog's in-scattering colour toward the
+  atmosphere's horizon colour in each ray's direction (read from the sky-view LUT), so where it is opaque at the
+  horizon it meets the sky above it, and horizon-faded clouds, without a darker band.
 - **Cloud horizon fade** (`settings.cloudHorizonFadeDeg`): clouds within this angle of the horizon take the fog
   of a level ray of the same length, so from a high camera they fade into the ground fog instead of meeting it in
   a hard line. 0 (default) fogs clouds only along their own ray, as Unreal does.

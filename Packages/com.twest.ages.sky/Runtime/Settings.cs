@@ -220,6 +220,8 @@ namespace Ages.Sky
         public float heightFalloffPerM = 0.01f;
         [Range(0f, 1f), Tooltip("Largest opacity the boundary fog may reach.")]
         public float maxOpacity = 1f;
+        [Range(0f, 1f), Tooltip("Color of the boundary fog: 0 the height fog's in-scattering color, 1 the atmosphere's horizon color in the ray's direction, so the fog meets the sky above the horizon (and the horizon-faded clouds) without a darker band.")]
+        public float horizonColor;
     }
 
     public enum CloudMaxDistanceMode

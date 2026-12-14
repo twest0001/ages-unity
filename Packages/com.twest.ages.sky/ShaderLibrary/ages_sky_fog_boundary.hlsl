@@ -11,12 +11,15 @@
 //   AgesSkyFogBoundaryB  x half size X, y half size Z, z density (1/m), w height falloff (1/m, base 2)
 //   AgesSkyFogBoundaryC  x fog base height relative to the camera, y smallest transmittance,
 //                        z 1 when the boundary fog is on, w cloud horizon fade (radians, 0 = off)
+//   AgesSkyFogBoundaryD  x horizon colour: 0 the height fog's in-scattering colour, 1 the atmosphere's
+//                        horizon luminance in the ray's direction (from the sky-view LUT)
 #ifndef AGES_SKY_FOG_BOUNDARY_HLSL
 #define AGES_SKY_FOG_BOUNDARY_HLSL
 
 float4 AgesSkyFogBoundaryA;
 float4 AgesSkyFogBoundaryB;
 float4 AgesSkyFogBoundaryC;
+float4 AgesSkyFogBoundaryD;
 
 #define AGES_SKY_FOG_BOUNDARY_RAMP_SAMPLES 8
 
@@ -118,13 +121,37 @@ float AgesSkyFogBoundaryTransmittance(float3 positionCR)
 
 #ifdef AGES_SKY_HEIGHT_FOG_COMMON_HLSL
 // Adds the boundary fog behind the height fog. `fog`: rgb in-scattered luminance (not
-// pre-exposed), a transmittance. The boundary fog takes the height fog's in-scattering colour.
+// pre-exposed), a transmittance. The boundary fog takes the height fog's in-scattering colour,
+// blended toward the atmosphere's horizon luminance by AgesSkyFogBoundaryD.x, so where it is
+// opaque at the horizon it has the colour of the sky just above it.
+float3 AgesSkyFogBoundaryHorizonColor(float3 positionCR, float3 fallback)
+{
+    if (AgesSky.atmosphere.radii.w <= 0.0) return fallback; // AGES-AXIS-OK: packed atmosphere-on flag
+    float3 up = AgesSkyUp();
+    float3 horizontal = positionCR - up * dot(positionCR, up);
+    float horizontalLength = length(horizontal);
+    if (horizontalLength < 1e-3) return fallback;
+    float3 worldPos = AgesSkyCameraPlanetPosKm();
+    float viewHeight = length(worldPos);
+    if (viewHeight >= AgesSkyTopRadiusKm() * AGES_SKY_PLANET_RADIUS_RATIO_SAFE_EDGE) return fallback;
+    // A level ray, nudged a little above the horizon so it reads the sky, not the ground below it.
+    float3 direction = normalize(horizontal / horizontalLength + up * 0.02);
+    float3 local = AgesSkyWorldToSkyViewLocal(direction);
+    float3 localPos = float3(0.0, 0.0, viewHeight);
+    bool intersectGround = AgesSkyRaySphereIntersectNearest(localPos, local, float3(0.0, 0.0, 0.0), AgesSkyBottomRadiusKm()) >= 0.0;
+    float2 lutUv = AgesSkyViewLutParamsToUv(intersectGround, local.z, local, viewHeight); // AGES-AXIS-OK: LUT referential, third axis is up
+    float3 luminance = AGES_SKY_SAMPLE_LEVEL(AgesSkyViewLut, AgesSkyLinearClampSampler, lutUv, 0.0).rgb; // pre-exposed
+    return luminance * AgesSky.atmosphere.sky_luminance_factor.rgb * AgesSkyOneOverPreExposure();
+}
+
 float4 AgesSkyApplyFogBoundary(float4 fog, float3 positionCR)
 {
     if (AgesSkyFogBoundaryC.z < 0.5) return fog;
     float t = AgesSkyFogBoundaryTransmittance(positionCR);
     if (t >= 1.0) return fog;
     float3 color = AgesSkyFogInscatteringColor(positionCR, length(positionCR));
+    if (AgesSkyFogBoundaryD.x > 0.0)
+        color = lerp(color, AgesSkyFogBoundaryHorizonColor(positionCR, color), AgesSkyFogBoundaryD.x);
     return float4(fog.rgb + fog.a * (1.0 - t) * color, fog.a * t);
 }
 #endif

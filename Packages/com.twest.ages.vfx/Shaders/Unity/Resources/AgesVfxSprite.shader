@@ -1,5 +1,6 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
-// Unlit particle quads read from the AGES particle buffer: six vertices per instance.
+// Unlit particle quads read from the AGES particle buffer: six vertices per instance. Drawn after the
+// AGES sky fog composite, so they apply the fog themselves (AgesSkyFog.hlsl), by blend mode.
 Shader "AGES/VFX/Sprite"
 {
     Properties
@@ -26,6 +27,7 @@ Shader "AGES/VFX/Sprite"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.twest.ages.vfx/ShaderLibrary/ages_vfx_records.hlsl"
+            #include "Packages/com.twest.ages.sky/Shaders/Unity/AgesSkyFog.hlsl"
 
             StructuredBuffer<AgesVfxParticle> _AgesVfxParticles;
             uint _AgesVfxFirst;
@@ -38,6 +40,8 @@ Shader "AGES/VFX/Sprite"
             SAMPLER(sampler_BaseMap);
             float4 _BaseColor;
             float _SoftCircle;
+            float _SrcBlend;
+            float _DstBlend;
 
             struct Varyings
             {
@@ -45,6 +49,7 @@ Shader "AGES/VFX/Sprite"
                 float4 color : COLOR;
                 float2 uv : TEXCOORD0;
                 float2 local : TEXCOORD1;
+                float3 positionWS : TEXCOORD2;
             };
 
             Varyings Vert(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
@@ -87,7 +92,8 @@ Shader "AGES/VFX/Sprite"
                 }
 
                 Varyings o;
-                o.positionCS = TransformWorldToHClip(p.position + right * offset.x + up * offset.y);
+                o.positionWS = p.position + right * offset.x + up * offset.y;
+                o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.color = p.color;
                 float2 grid = max(_AgesVfxSubImages.xy, 1.0);
                 float frame = floor(p.sub_image);
@@ -102,6 +108,12 @@ Shader "AGES/VFX/Sprite"
             {
                 float4 c = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor * i.color;
                 if (_SoftCircle > 0.5) c.a *= saturate(1.0 - dot(i.local, i.local));
+                // AGES fog in front of the particle (rgb in-scattered light, a transmittance). What is behind is
+                // already fogged, so additive particles are only dimmed; premultiplied ones add the in-scatter by coverage.
+                float4 fog = AgesSkyFogAt(i.positionWS);
+                if (_DstBlend == 1.0) c.rgb *= fog.a;                                    // One: additive
+                else if (_SrcBlend == 1.0) c.rgb = c.rgb * fog.a + fog.rgb * c.a;        // One, OneMinusSrcAlpha: premultiplied
+                else c.rgb = c.rgb * fog.a + fog.rgb;                                     // SrcAlpha, OneMinusSrcAlpha
                 return c;
             }
             ENDHLSL

@@ -69,6 +69,9 @@ namespace Ages.Destruct
         DestructDrawBatch _own;              // drawn alone (world not instanced, or the edit-mode preview)
         AgesTransform[] _placed;             // where the pieces were drawn last, from _placedAt
         int _placedAt;
+        /// <summary>Tests: the transforms last handed over by <see cref="Placed"/> and where this one's start.</summary>
+        internal AgesTransform[] PlacedTransforms => _placed;
+        internal int PlacedAt => _placedAt;
         readonly List<AgesDestructible> _single = new List<AgesDestructible>(1);
 
         internal uint Flags =>

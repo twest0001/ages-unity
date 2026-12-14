@@ -349,8 +349,8 @@ namespace Ages.Sky.Rendering
             var fog = env.FogComponent;
             if (fog != null)
                 SkyFogBoundary.Pack(fog.settings.boundary, fog.transform.position.y, cameraPosition,
-                                    out b.BoundaryA, out b.BoundaryB, out b.BoundaryC, fog.settings.cloudHorizonFadeDeg);
-            else SkyFogBoundary.Pack(null, 0f, cameraPosition, out b.BoundaryA, out b.BoundaryB, out b.BoundaryC);
+                                    out b.BoundaryA, out b.BoundaryB, out b.BoundaryC, out b.BoundaryD, fog.settings.cloudHorizonFadeDeg);
+            else SkyFogBoundary.Pack(null, 0f, cameraPosition, out b.BoundaryA, out b.BoundaryB, out b.BoundaryC, out b.BoundaryD);
             b.Gpu = gpu;
             b.BlueNoiseTexture = _shaders.blueNoise;
             b.Noise = env.CloudNoiseGpu as SkyCloudNoise;
