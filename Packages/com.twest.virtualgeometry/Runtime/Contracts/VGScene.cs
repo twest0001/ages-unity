@@ -26,6 +26,8 @@ namespace VirtualGeometry
         public static GraphicsBuffer InstanceSphereBuffer { get; private set; }
 
         public static int InstanceCount { get; private set; }
+        /// <summary>Instances registered now (before the next upload makes them <see cref="InstanceCount"/>).</summary>
+        public static int RegisteredCount => s_Instances.Count - s_FreeHandles.Count;
         public static int ClusterCount { get; private set; }
 
         /// <summary>CPU copies of what is on the GPU (absolute offsets). Read-only for consumers.</summary>

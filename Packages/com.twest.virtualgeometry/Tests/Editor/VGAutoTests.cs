@@ -192,6 +192,16 @@ namespace VirtualGeometry.Tests
             Assert.AreEqual(1, set.baseMaps.depth);
             Assert.AreEqual(0, VGAuto.CountMissingTextures(scene));
 
+            // The texels stay in a binary file, even after a save-all in a project that forces text.
+            string arrayPath = AssetDatabase.GetAssetPath(set.baseMaps);
+            EditorUtility.SetDirty(set.baseMaps);
+            AssetDatabase.SaveAssets();
+            var head = new byte[5];
+            using (var f = File.OpenRead(arrayPath)) f.Read(head, 0, head.Length);
+            Assert.AreNotEqual("%YAML", Encoding.ASCII.GetString(head), "the texture array file is binary");
+            AssetDatabase.ImportAsset(arrayPath, ImportAssetOptions.ForceSynchronousImport);
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Texture2DArray>(arrayPath), "the array loads back from its file");
+
             // Converting again keeps the same slices and changes nothing.
             var again = new VGResult();
             VGJobs.RunNow(VGAuto.ConvertScene(scene, again));
@@ -210,13 +220,180 @@ namespace VirtualGeometry.Tests
             Assert.IsNull(go.GetComponent<VirtualGeometryRenderer>());
         }
 
+        static void LateUpdateOf(VirtualGeometryRenderer r) =>
+            typeof(VirtualGeometryRenderer).GetMethod("LateUpdate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(r, null);
+
+        // A static object with a two-level LOD group; both levels are above the triangle threshold.
+        static (GameObject root, GameObject lod0, GameObject lod1, LODGroup group) LodObject(string name)
+        {
+            var root = new GameObject(name) { isStatic = true };
+            var lod0 = Object(name + " LOD0", SphereAsset(name + "Lod0", 24, 32));
+            var lod1 = Object(name + " LOD1", SphereAsset(name + "Lod1", 12, 16));
+            lod0.transform.SetParent(root.transform, false);
+            lod1.transform.SetParent(root.transform, false);
+            var group = root.AddComponent<LODGroup>();
+            group.SetLODs(new[]
+            {
+                new LOD(0.3f, new Renderer[] { lod0.GetComponent<MeshRenderer>() }),
+                new LOD(0.05f, new Renderer[] { lod1.GetComponent<MeshRenderer>() }),
+            });
+            return (root, lod0, lod1, group);
+        }
+
+        [Test]
+        public void LodGroup_OnlyTheFirstLevelIsConverted()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var o = LodObject("VGTestLodConvert");
+            var result = new VGResult();
+            VGJobs.RunNow(VGAuto.ConvertScene(scene, result));
+
+            var r = o.lod0.GetComponent<VirtualGeometryRenderer>();
+            Assert.IsNotNull(r, "the first level gets virtual geometry");
+            Assert.AreEqual(o.group, r.fallbackLodGroup, "the group is the fallback");
+            Assert.IsNull(o.lod1.GetComponent<VirtualGeometryRenderer>(), "lower levels are replaced, not converted");
+            Assert.AreEqual(1, result.skipped[VGSkip.LowerLod]);
+            Assert.AreEqual(1, result.added);
+
+            // A lower level converted by an older version is cleaned up by the next conversion.
+            var stale = o.lod1.AddComponent<VirtualGeometryRenderer>();
+            stale.mesh = r.mesh;
+            stale.fallbackRenderer = o.lod1.GetComponent<MeshRenderer>();
+            var again = new VGResult();
+            VGJobs.RunNow(VGAuto.ConvertScene(scene, again));
+            Assert.IsNull(o.lod1.GetComponent<VirtualGeometryRenderer>());
+            Assert.AreEqual(1, again.removed);
+        }
+
+        [Test]
+        public void LodGroup_IsHeldAtItsFirstLevelOnlyWhileVirtualGeometryDraws()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var o = LodObject("VGTestLodFallback");
+            VGJobs.RunNow(VGAuto.ConvertScene(scene, new VGResult()));
+            var r = o.lod0.GetComponent<VirtualGeometryRenderer>();
+            var mr = o.lod0.GetComponent<MeshRenderer>();
+            bool saved = VGScene.Enabled;
+            try
+            {
+                VGScene.Enabled = true;
+                LateUpdateOf(r);
+                Assert.AreEqual(1, VGLodGroupHides.Count(o.group), "VG draws: the group is held");
+                Assert.IsTrue(mr.forceRenderingOff, "the converted mesh is hidden");
+                Assert.IsTrue(mr.enabled, "its enabled flag stays the game's");
+
+                VGScene.Enabled = false; // compare toggle, or a GPU without 64-bit atomics
+                LateUpdateOf(r);
+                Assert.AreEqual(0, VGLodGroupHides.Count(o.group), "VG off: the group switches levels again");
+                Assert.IsFalse(mr.forceRenderingOff);
+
+                VGScene.Enabled = true;
+                LateUpdateOf(r);
+                r.enabled = false;
+                Assert.AreEqual(0, VGLodGroupHides.Count(o.group), "a disabled VG renderer gives the group back");
+                Assert.IsFalse(mr.forceRenderingOff);
+            }
+            finally { VGScene.Enabled = saved; }
+        }
+
+        [Test]
+        public void NearFallback_OrdinaryRendererDrawsInsideTheDistance()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var go = Object("ok", SphereAsset("VGTestNear", 24, 32));
+            VGJobs.RunNow(VGAuto.ConvertScene(scene, new VGResult()));
+            var r = go.GetComponent<VirtualGeometryRenderer>();
+            var mr = go.GetComponent<MeshRenderer>();
+            var viewer = new GameObject("viewer").transform;
+            bool saved = VGScene.Enabled;
+            try
+            {
+                VGScene.Enabled = true;
+                VirtualGeometryRenderer.nearViewer = viewer;
+                r.nearFallbackDistance = 20f;
+                viewer.position = new Vector3(0, 0, 100);
+                LateUpdateOf(r);
+                int far = VGScene.RegisteredCount;
+                Assert.IsFalse(r.IsNear);
+                Assert.IsTrue(mr.forceRenderingOff, "far away virtual geometry draws");
+
+                viewer.position = new Vector3(0, 0, 10);
+                LateUpdateOf(r);
+                Assert.IsTrue(r.IsNear);
+                Assert.IsFalse(mr.forceRenderingOff, "close up the ordinary renderer draws");
+                Assert.AreEqual(far - 1, VGScene.RegisteredCount, "and the instance is gone");
+
+                viewer.position = new Vector3(0, 0, 21);   // inside the hysteresis band: stays near
+                LateUpdateOf(r);
+                Assert.IsTrue(r.IsNear);
+
+                viewer.position = new Vector3(0, 0, 40);
+                LateUpdateOf(r);
+                Assert.IsFalse(r.IsNear);
+                Assert.IsTrue(mr.forceRenderingOff);
+                Assert.AreEqual(far, VGScene.RegisteredCount, "back to virtual geometry");
+            }
+            finally
+            {
+                VGScene.Enabled = saved;
+                VirtualGeometryRenderer.nearViewer = null;
+                UnityEngine.Object.DestroyImmediate(viewer.gameObject);
+            }
+        }
+
+        [Test]
+        public void GameHidesTheObjectThroughItsOrdinaryRenderer()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var go = Object("ok", SphereAsset("VGTestHide", 24, 32));
+            VGJobs.RunNow(VGAuto.ConvertScene(scene, new VGResult()));
+            var r = go.GetComponent<VirtualGeometryRenderer>();
+            var mr = go.GetComponent<MeshRenderer>();
+            bool saved = VGScene.Enabled;
+            try
+            {
+                VGScene.Enabled = true;
+                LateUpdateOf(r);
+                int shown = VGScene.RegisteredCount;
+
+                mr.enabled = false; // the game hides the object
+                LateUpdateOf(r);
+                Assert.AreEqual(shown - 1, VGScene.RegisteredCount, "hidden: no instance");
+                Assert.IsTrue(mr.forceRenderingOff, "and no ordinary mesh either");
+
+                mr.enabled = true;
+                LateUpdateOf(r);
+                Assert.AreEqual(shown, VGScene.RegisteredCount, "shown again");
+            }
+            finally { VGScene.Enabled = saved; }
+        }
+
+        [Test]
+        public void OldSavedFallbackIsSwitchedBackOn()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var go = Object("ok", SphereAsset("VGTestMigrate", 24, 32));
+            VGJobs.RunNow(VGAuto.ConvertScene(scene, new VGResult()));
+            var r = go.GetComponent<VirtualGeometryRenderer>();
+            var mr = go.GetComponent<MeshRenderer>();
+            // As 0.1.0 left it in saved scenes: the version field missing (0) and the ordinary renderer switched off.
+            // The renderer goes off first: writing the field may reload the component, which already runs the migration.
+            r.enabled = false;
+            mr.enabled = false;
+            var so = new SerializedObject(r);
+            so.FindProperty("m_FallbackVersion").intValue = 0;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            r.enabled = true;
+            Assert.IsTrue(mr.enabled, "the old flag is not taken as the game hiding the object");
+        }
+
         [Test]
         public void Remove_DeletesGeneratedRenderersAndShowsMeshAgain()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             var go = Object("ok", SphereAsset("VGTestRemove", 24, 32));
             VGJobs.RunNow(VGAuto.ConvertScene(scene, new VGResult()));
-            go.GetComponent<MeshRenderer>().enabled = false; // as the renderer does while VG is on
+            go.GetComponent<MeshRenderer>().enabled = false; // as 0.1.0 saved it while VG was on
             Assert.AreEqual(1, VGAuto.RemoveFromScene(scene));
             Assert.IsNull(go.GetComponent<VirtualGeometryRenderer>());
             Assert.IsTrue(go.GetComponent<MeshRenderer>().enabled);

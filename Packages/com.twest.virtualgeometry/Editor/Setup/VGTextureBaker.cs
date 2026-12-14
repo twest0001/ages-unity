@@ -198,16 +198,34 @@ namespace VirtualGeometry.EditorTools
             return array;
         }
 
-        // Binary asset: a text-serialised array would be twice the size of the texels.
+        // The array is a sub-asset of a binary holder (see VGTextureArrayFile), so it stays binary in projects that force
+        // text serialization. The file and its GUID are kept across rebakes; only the array inside is replaced.
         static Texture2DArray Store(VGTextureSet set, string name, Texture2DArray array, Texture2DArray old)
         {
-            if (array == null) return null;
             string path = $"{VGProjectSettings.DataFolder}/{SetName} {name}.asset";
+            var file = AssetDatabase.LoadMainAssetAtPath(path) as VGTextureArrayFile;
+            if (file == null && File.Exists(path)) AssetDatabase.DeleteAsset(path);
+            if (array == null)
+            {
+                if (file != null) AssetDatabase.DeleteAsset(path);
+                return null;
+            }
             array.name = $"{SetName} {name}";
-            if (File.Exists(path)) AssetDatabase.DeleteAsset(path);
-            UnityEditorInternal.InternalEditorUtility.SaveToSerializedFileAndForget(new UnityEngine.Object[] { array }, path, false);
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-            return AssetDatabase.LoadAssetAtPath<Texture2DArray>(path);
+            if (file == null)
+            {
+                file = ScriptableObject.CreateInstance<VGTextureArrayFile>();
+                file.name = array.name;
+                AssetDatabase.CreateAsset(file, path);
+            }
+            else
+            {
+                foreach (var sub in AssetDatabase.LoadAllAssetRepresentationsAtPath(path))
+                    if (sub != null) { AssetDatabase.RemoveObjectFromAsset(sub); UnityEngine.Object.DestroyImmediate(sub, true); }
+            }
+            AssetDatabase.AddObjectToAsset(array, file);
+            EditorUtility.SetDirty(file);
+            AssetDatabase.SaveAssetIfDirty(file);
+            return array;
         }
     }
 }

@@ -5,6 +5,7 @@ using UnityEngine;
 namespace VirtualGeometry
 {
     [ExecuteAlways, DisallowMultipleComponent]
+    [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]   // nearViewer is set by the game and kept across Play sessions
     [UnityEngine.Icon("Packages/com.twest.virtualgeometry/Editor/Icons/AgesVirtualgeometryComponent.png")]
     public sealed class VirtualGeometryRenderer : MonoBehaviour
     {
@@ -38,21 +39,77 @@ namespace VirtualGeometry
         [Tooltip("Materials of the mesh's second and further material slots (submeshes). Slot 0 uses the fields above; a slot past the end of this list uses the last entry.")]
         public VGSlotMaterial[] slotMaterials = System.Array.Empty<VGSlotMaterial>();
 
-        [Tooltip("Optional ordinary renderer shown instead when VGScene.Enabled is false (compare toggle / unsupported GPU).")]
+        [Tooltip("Optional ordinary renderer shown instead when VGScene.Enabled is false (compare toggle / unsupported GPU). " +
+                 "Its enabled flag stays the game's: switching it off hides the virtual geometry too.")]
         public Renderer fallbackRenderer;
 
+        [Tooltip("Optional LOD group the ordinary meshes belong to. While virtual geometry draws the object, every renderer of the " +
+                 "group is hidden (the cluster hierarchy replaces all its levels and its culling distance); when VG is off the group works as before.")]
+        public LODGroup fallbackLodGroup;
+
+        [Tooltip("Closer than this to the viewer (m), the ordinary renderer draws instead, with its own materials, shadows and LOD group; " +
+                 "farther away, virtual geometry draws. For objects whose ordinary look (custom shaders, weathering) virtual geometry cannot match. " +
+                 "0 = virtual geometry at every distance.")]
+        [Min(0)] public float nearFallbackDistance;
+
+        /// <summary>Where <see cref="nearFallbackDistance"/> is measured from; the main camera when null.</summary>
+        public static Transform nearViewer;
+
+        // 0: saved by 0.1.0, which switched the fallback off through enabled (edit-mode saves kept it off). 1: forceRenderingOff.
+        [SerializeField, HideInInspector] int m_FallbackVersion;
+
         int m_Handle = -1;
+        bool m_Hiding;                 // this component currently hides its fallback (and holds a hide on the LOD group)
+        bool m_Near;                   // inside the near fallback distance: the ordinary renderer draws
+
+        /// <summary>True while the viewer is inside <see cref="nearFallbackDistance"/> and the ordinary renderer draws the object.</summary>
+        public bool IsNear => m_Near;
+
+        /// <summary>True while the object is shown: the game hides it by switching its ordinary renderer off.</summary>
+        bool Shown => fallbackRenderer == null || fallbackRenderer.enabled;
 
         void OnEnable()
         {
-            if (mesh != null) m_Handle = VGScene.AddInstance(mesh, transform.localToWorldMatrix, Materials());
+            MigrateFallback();
+            UpdateNear();
+            if (mesh != null && Shown && !m_Near) m_Handle = VGScene.AddInstance(mesh, transform.localToWorldMatrix, Materials());
             transform.hasChanged = false;
+            UpdateFallback();
         }
 
         void OnDisable()
         {
             VGScene.RemoveInstance(m_Handle);
             m_Handle = -1;
+            SetHiding(false);
+        }
+
+        void MigrateFallback()
+        {
+            if (m_FallbackVersion >= 1) return;
+            if (fallbackRenderer != null && !fallbackRenderer.enabled) fallbackRenderer.enabled = true;
+            m_FallbackVersion = 1;
+        }
+
+        // VG owns the object's pixels while the scene draws VG and this object has data, whether the game shows it or not.
+        void UpdateFallback() => SetHiding(isActiveAndEnabled && VGScene.Enabled && mesh != null && !m_Near);
+
+        void UpdateNear()
+        {
+            if (nearFallbackDistance <= 0f) { m_Near = false; return; }
+            var cam = nearViewer != null ? nearViewer : (Camera.main != null ? Camera.main.transform : null);
+            if (cam == null) { m_Near = false; return; }
+            Vector3 c = fallbackRenderer != null ? fallbackRenderer.bounds.center : transform.position;
+            float d = nearFallbackDistance * (m_Near ? 1.1f : 1f);   // hysteresis: an object at the edge does not switch every frame
+            m_Near = (c - cam.position).sqrMagnitude < d * d;
+        }
+
+        void SetHiding(bool hide)
+        {
+            if (fallbackRenderer != null && fallbackRenderer.forceRenderingOff != hide) fallbackRenderer.forceRenderingOff = hide;
+            if (hide == m_Hiding) return;
+            m_Hiding = hide;
+            if (fallbackLodGroup != null) VGLodGroupHides.Change(fallbackLodGroup, hide ? 1 : -1);
         }
 
         /// <summary>Registers the instance again with the current materials (after code changed slices or colors).</summary>
@@ -72,9 +129,12 @@ namespace VirtualGeometry
 
         void LateUpdate()
         {
-            // The ordinary mesh is hidden only while VG really draws this object: a missing mesh or a full scene keeps it visible.
-            bool drawn = VGScene.Enabled && m_Handle >= 0;
-            if (fallbackRenderer != null && fallbackRenderer.enabled == drawn) fallbackRenderer.enabled = !drawn;
+            // The game shows and hides the object through its ordinary renderer's enabled flag; the instance follows it.
+            UpdateNear();
+            bool shown = Shown && !m_Near;
+            if (mesh != null && shown && m_Handle < 0) { m_Handle = VGScene.AddInstance(mesh, transform.localToWorldMatrix, Materials()); transform.hasChanged = false; }
+            else if (!shown && m_Handle >= 0) { VGScene.RemoveInstance(m_Handle); m_Handle = -1; }
+            UpdateFallback();
             if (m_Handle >= 0 && transform.hasChanged)
             {
                 VGScene.UpdateInstance(m_Handle, transform.localToWorldMatrix);

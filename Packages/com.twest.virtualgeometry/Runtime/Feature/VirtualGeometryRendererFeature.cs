@@ -27,6 +27,7 @@ namespace VirtualGeometry
 
         VGPass m_Pass;
         VGResolvePass m_Resolve;
+        VGGBufferPass m_GBuffer;
         Raster.VGShadowPass m_Shadows;
 
         public override void Create()
@@ -35,6 +36,9 @@ namespace VirtualGeometry
             m_Pass?.Dispose();
             m_Pass = new VGPass(settings) { renderPassEvent = rasterEvent };
             m_Resolve = new VGResolvePass(m_Pass) { renderPassEvent = (RenderPassEvent)Mathf.Max((int)resolveEvent, (int)rasterEvent) };
+            // Deferred renderers: into the GBuffer before deferred lighting. Forward renderers have no GBuffer and record
+            // this pass before their opaques, where it does nothing and the colour resolve runs as before.
+            m_GBuffer = new VGGBufferPass(m_Pass) { renderPassEvent = RenderPassEvent.AfterRenderingGbuffer };
             m_Shadows?.Dispose();
             m_Shadows = new Raster.VGShadowPass(settings) { renderPassEvent = RenderPassEvent.AfterRenderingShadows };
             RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
@@ -56,6 +60,7 @@ namespace VirtualGeometry
             if (textureSet != null) textureSet.Bind();
             if (castShadows) renderer.EnqueuePass(m_Shadows);
             renderer.EnqueuePass(m_Pass);
+            renderer.EnqueuePass(m_GBuffer);
             renderer.EnqueuePass(m_Resolve);
         }
 
@@ -65,6 +70,7 @@ namespace VirtualGeometry
             m_Pass?.Dispose();
             m_Pass = null;
             m_Resolve = null;
+            m_GBuffer = null;
             m_Shadows?.Dispose();
             m_Shadows = null;
         }
@@ -93,10 +99,31 @@ namespace VirtualGeometry
             public override void RecordRenderGraph(RenderGraph rg, ContextContainer frameData)
             {
                 if (!frameData.Contains<VGFrameData>()) return; // the raster pass recorded nothing for this camera
+                if (frameData.Get<VGFrameData>().ResolvedToGBuffer) return; // deferred: already lit as part of the GBuffer
                 var mark = VGPassMarks.Mark;
                 mark?.Invoke(rg, "URP between VG raster and resolve");
                 m_Raster.Raster.RecordResolve(rg, frameData.Get<VGFrameData>().Context, frameData);
                 mark?.Invoke(rg, "VG resolve");
+            }
+        }
+
+        sealed class VGGBufferPass : ScriptableRenderPass
+        {
+            readonly VGPass m_Raster;
+
+            public VGGBufferPass(VGPass raster) { m_Raster = raster; }
+
+            public override void RecordRenderGraph(RenderGraph rg, ContextContainer frameData)
+            {
+                if (!frameData.Contains<VGFrameData>()) return;
+                var frame = frameData.Get<VGFrameData>();
+                if (frame.Context == null || !(m_Raster.Raster is Raster.VGGpuRaster gpu)) return;
+                var mark = VGPassMarks.Mark;
+                if (gpu.RecordResolveGBuffer(rg, frame.Context, frameData))
+                {
+                    frame.ResolvedToGBuffer = true;
+                    mark?.Invoke(rg, "VG resolve (GBuffer)");
+                }
             }
         }
 

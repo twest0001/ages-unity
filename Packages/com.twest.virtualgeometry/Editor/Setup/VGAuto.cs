@@ -14,7 +14,7 @@ using Object = UnityEngine.Object;
 namespace VirtualGeometry.EditorTools
 {
     /// <summary>Why an object was not converted.</summary>
-    public enum VGSkip { None, NoMesh, NotAsset, Skinned, Tiny, NotStatic, AlphaTested, NoMaterial, BuildFailed, PrefabInstance }
+    public enum VGSkip { None, NoMesh, NotAsset, Skinned, Tiny, NotStatic, AlphaTested, NoMaterial, BuildFailed, PrefabInstance, LowerLod }
 
     /// <summary>An object left alone, and why.</summary>
     public readonly struct VGSkipped
@@ -62,6 +62,7 @@ namespace VirtualGeometry.EditorTools
                 case VGSkip.BuildFailed: return "building its data failed (see the Console)";
                 case VGSkip.PrefabInstance: return "part of a prefab instance: convert the prefab asset (Use VG for prefab assets) or allow overrides";
                 case VGSkip.NoMaterial: return "a material slot has no material";
+                case VGSkip.LowerLod: return "a lower level of its LOD group: the virtual geometry of the first level replaces every level";
                 default: return "no mesh";
             }
         }
@@ -77,6 +78,7 @@ namespace VirtualGeometry.EditorTools
                 case VGSkip.AlphaTested: return "alpha tested";
                 case VGSkip.NotAsset: return "using a mesh that is not an asset";
                 case VGSkip.BuildFailed: return "that failed to build";
+                case VGSkip.LowerLod: return "lower LOD levels (replaced)";
                 default: return "without a mesh or material";
             }
         }
@@ -127,6 +129,7 @@ namespace VirtualGeometry.EditorTools
             var mr = go.GetComponent<MeshRenderer>();
             if (mesh == null || mr == null) return VGSkip.NoMesh;
             if (go.GetComponent<SkinnedMeshRenderer>() != null) return VGSkip.Skinned;
+            if (LodLevel(mr, out _) > 0) return VGSkip.LowerLod;
             if (!IsProjectAsset(mesh)) return VGSkip.NotAsset;
             var settings = VGProjectSettings.instance;
             if (settings.staticOnly && !go.isStatic) return VGSkip.NotStatic;
@@ -139,6 +142,24 @@ namespace VirtualGeometry.EditorTools
                 if (m.HasProperty("_AlphaClip") && m.GetFloat("_AlphaClip") > 0.5f) return VGSkip.AlphaTested;
             }
             return VGSkip.None;
+        }
+
+        /// <summary>
+        /// The first LOD level of the nearest parent LOD group that lists the renderer (0 = most detailed), or -1 when no
+        /// group lists it. Only level-0 renderers are converted: the cluster hierarchy is every level of detail at once.
+        /// </summary>
+        public static int LodLevel(Renderer renderer, out LODGroup group)
+        {
+            group = null;
+            for (var t = renderer.transform; t != null; t = t.parent)
+            {
+                var g = t.GetComponent<LODGroup>();
+                if (g == null) continue;
+                var lods = g.GetLODs();
+                for (int i = 0; i < lods.Length; i++)
+                    if (lods[i].renderers != null && System.Array.IndexOf(lods[i].renderers, renderer) >= 0) { group = g; return i; }
+            }
+            return -1;
         }
 
         static bool IsProjectAsset(Object o)
@@ -323,7 +344,7 @@ namespace VirtualGeometry.EditorTools
             Undo.SetCurrentGroupName("Use Virtual Geometry");
             var steps = ConvertFilters(Filters(scene).ToList(), result, cancelled, true);
             while (steps.MoveNext()) yield return steps.Current;
-            if (scene.IsValid() && result.added + result.updated > 0) EditorSceneManager.MarkSceneDirty(scene);
+            if (scene.IsValid() && result.added + result.updated + result.removed > 0) EditorSceneManager.MarkSceneDirty(scene);
             Undo.CollapseUndoOperations(group);
         }
 
@@ -356,6 +377,13 @@ namespace VirtualGeometry.EditorTools
                     why = VGSkip.None;
                 if (why == VGSkip.None && f.GetComponent<VirtualGeometryRenderer>() == null && !OwnedHere(f.gameObject, overrides))
                     why = VGSkip.PrefabInstance;
+                if (why == VGSkip.LowerLod && f.TryGetComponent<VirtualGeometryRenderer>(out var lower) && IsGenerated(lower))
+                {
+                    // Converted by a version that did not know LOD groups: it drew this level on top of the first one.
+                    if (lower.fallbackRenderer != null) { if (undo) Undo.RecordObject(lower.fallbackRenderer, "Use Virtual Geometry"); lower.fallbackRenderer.enabled = true; }
+                    if (undo) Undo.DestroyObjectImmediate(lower); else Object.DestroyImmediate(lower, true);
+                    result.removed++;
+                }
                 if (why != VGSkip.None) { result.Skip(why, f.gameObject); continue; }
                 if (!byMesh.TryGetValue(f.sharedMesh, out var data))
                 {
@@ -395,6 +423,7 @@ namespace VirtualGeometry.EditorTools
             else if (undo) Undo.RecordObject(r, "Update Virtual Geometry Renderer");
             r.mesh = data;
             r.fallbackRenderer = mr;
+            r.fallbackLodGroup = LodLevel(mr, out var group) == 0 ? group : null;
             CopyMaterials(r, mats); // generated renderers follow their materials, textures included
             if (!added && EditorJsonUtility.ToJson(r) == before) return;
             PrefabUtility.RecordPrefabInstancePropertyModifications(r);
@@ -451,13 +480,13 @@ namespace VirtualGeometry.EditorTools
         public static IEnumerator ConvertPrefab(string path, VGResult result, Func<bool> cancelled = null)
         {
             var root = PrefabUtility.LoadPrefabContents(path);
-            int before = result.added + result.updated;
+            int before = result.added + result.updated + result.removed;
             try
             {
                 var filters = root.GetComponentsInChildren<MeshFilter>(true).ToList();
                 var steps = ConvertFilters(filters, result, cancelled, false);
                 while (steps.MoveNext()) yield return steps.Current;
-                if (result.added + result.updated != before) PrefabUtility.SaveAsPrefabAsset(root, path);
+                if (result.added + result.updated + result.removed != before) PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }

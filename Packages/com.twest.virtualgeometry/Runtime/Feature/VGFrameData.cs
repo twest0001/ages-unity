@@ -11,6 +11,8 @@ namespace VirtualGeometry
     public sealed class VGFrameData : ContextItem
     {
         public VGFrameContext Context;
-        public override void Reset() => Context = null;
+        /// <summary>True when this camera's VG surfaces went into the GBuffer (deferred); the colour resolve then skips.</summary>
+        public bool ResolvedToGBuffer;
+        public override void Reset() { Context = null; ResolvedToGBuffer = false; }
     }
 }

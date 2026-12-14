@@ -287,6 +287,90 @@ namespace VirtualGeometry.Raster
             RecordResolveColor(rg, ctx, frameData);
         }
 
+        const int GBufferPass = 4;
+        static readonly int RenderingLayerId = Shader.PropertyToID("_VGRenderingLayer");
+        readonly MaterialPropertyBlock m_GBufferBlock = new MaterialPropertyBlock();
+        LocalKeyword m_KwNormalsOct, m_KwLayers, m_KwShadowMask;
+        bool m_KeywordsReady;
+
+        sealed class GBufferPassData
+        {
+            public VGFrameContext Ctx;
+            public TextureHandle Color, Depth;
+            public bool NormalsOct, Layers, ShadowMask;
+        }
+
+        /// <summary>
+        /// Deferred renderers: writes the vis buffer into URP's GBuffer (after the GBuffer pass, before deferred lighting), so
+        /// virtual geometry is lit by every light like the other opaques. Returns false, recording nothing, when this camera
+        /// has no GBuffer (forward rendering, or deferred not supported this frame); the colour resolve is then used.
+        /// </summary>
+        public bool RecordResolveGBuffer(RenderGraph rg, VGFrameContext ctx, ContextContainer frameData)
+        {
+            var resources = frameData.Get<UniversalResourceData>();
+            TextureHandle[] gb;
+            try { gb = resources.gBuffer; } catch (InvalidOperationException) { return false; }
+            // albedo, specular/metallic, normals, lighting (the camera colour), depth as colour, then the optional slices
+            if (gb == null || gb.Length < 5) return false;
+            for (int i = 0; i < gb.Length; i++) if (!gb[i].IsValid()) return false;
+            var depth = resources.activeDepthTexture;
+            if (!depth.IsValid()) return false;
+
+            if (!m_KeywordsReady)
+            {
+                m_KwNormalsOct = new LocalKeyword(m_Resolve.shader, "_VG_GBUFFER_NORMALS_OCT");
+                m_KwLayers = new LocalKeyword(m_Resolve.shader, "_VG_GBUFFER_LAYERS");
+                m_KwShadowMask = new LocalKeyword(m_Resolve.shader, "_VG_GBUFFER_SHADOWMASK");
+                m_KeywordsReady = true;
+            }
+            PackAmbient(RenderSettings.ambientProbe);
+
+            using var builder = rg.AddRasterRenderPass<GBufferPassData>("VG Resolve (GBuffer)", out var data);
+            data.Ctx = ctx;
+            data.Color = resources.activeColorTexture;
+            data.Depth = depth;
+            // Accurate GBuffer normals are octahedral in an unsigned format; the default ones are a signed xyz.
+            data.NormalsOct = rg.GetTextureDesc(gb[2]).format == UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_UNorm;
+            for (int i = 5; i < gb.Length; i++)
+            {
+                // Rendering layers come first and are an unsigned integer format; the shadow mask is a colour.
+                if (UnityEngine.Experimental.Rendering.GraphicsFormatUtility.IsUIntFormat(rg.GetTextureDesc(gb[i]).format)) data.Layers = true;
+                else data.ShadowMask = true;
+            }
+            for (int i = 0; i < gb.Length; i++) builder.SetRenderAttachment(gb[i], i, AccessFlags.ReadWrite);
+            builder.SetRenderAttachmentDepth(depth, AccessFlags.ReadWrite); // depth test, stencil write
+            UseSceneBuffers(builder, ctx);
+            builder.UseBuffer(ctx.SwClusters, AccessFlags.Read);
+            builder.UseBuffer(ctx.HwClusters, AccessFlags.Read);
+            builder.UseBuffer(ctx.VisBuffer, AccessFlags.Read);
+            builder.UseAllGlobalTextures(true); // shadow maps, reflection probes
+            builder.AllowPassCulling(false);
+            builder.AllowGlobalStateModification(true);
+            builder.SetRenderFunc((GBufferPassData d, RasterGraphContext c) =>
+            {
+                var mpb = m_GBufferBlock;
+                d.Ctx.SetViewConstants(mpb);
+                SetSceneBuffers(mpb);
+                mpb.SetBuffer(VGShaderIds.SwClusters, d.Ctx.View.SwClusters);
+                mpb.SetBuffer(VGShaderIds.HwClusters, d.Ctx.View.HwClusters);
+                mpb.SetBuffer(VGShaderIds.VisBuffer, d.Ctx.View.VisBuffer);
+                mpb.SetFloat(DebugView, (int)VGDebugOverride.Get(d.Ctx.CameraData.camera, d.Ctx.Settings.debugView));
+                mpb.SetFloat(FlipY, d.Ctx.CameraData.IsRenderTargetProjectionMatrixFlipped(d.Color, d.Depth) ? 0f : 1f);
+                mpb.SetVectorArray(AmbientSH, m_SH);
+                mpb.SetTexture("unity_SpecCube0", ReflectionProbe.defaultTexture);
+                mpb.SetVector("unity_SpecCube0_HDR", ReflectionProbe.defaultTextureHDRDecodeValues);
+                mpb.SetTexture(BaseMapsId, BaseMapsOrWhite);
+                mpb.SetTexture(NormalMapsId, NormalMapsOrFlat);
+                mpb.SetTexture(MaskMapsId, MaskMapsOrNeutral);
+                mpb.SetInteger(RenderingLayerId, 1); // the Default rendering layer, as renderers get it by default
+                c.cmd.SetKeyword(m_Resolve, m_KwNormalsOct, d.NormalsOct);
+                c.cmd.SetKeyword(m_Resolve, m_KwLayers, d.Layers);
+                c.cmd.SetKeyword(m_Resolve, m_KwShadowMask, d.ShadowMask);
+                c.cmd.DrawProcedural(Matrix4x4.identity, m_Resolve, GBufferPass, MeshTopology.Triangles, 3, 1, mpb);
+            });
+            return true;
+        }
+
         void RecordResolveColor(RenderGraph rg, VGFrameContext ctx, ContextContainer frameData)
         {
             var resources = frameData.Get<UniversalResourceData>();
