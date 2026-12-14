@@ -26,8 +26,9 @@ Shader "Hidden/AGES/Sky/Composite"
             #pragma target 5.0
             #pragma vertex AgesSkyFullscreenVS
             #pragma fragment AgesSkySkyPS
-            #pragma multi_compile _ AGES_SKY_SECOND_LIGHT
-            #pragma multi_compile _ AGES_SKY_UNITY_NO_FAST_SKY
+            // Fragment only: the full-screen vertex shader reads neither (one vertex variant instead of four).
+            #pragma multi_compile_fragment _ AGES_SKY_SECOND_LIGHT
+            #pragma multi_compile_fragment _ AGES_SKY_UNITY_NO_FAST_SKY
             #pragma multi_compile_fragment _ AGES_SKY_UNITY_SHADOWS
             #pragma multi_compile_fragment _ AGES_SKY_PER_PIXEL_NOISE
 
@@ -53,7 +54,9 @@ Shader "Hidden/AGES/Sky/Composite"
             #pragma multi_compile_fragment _ AGES_SKY_FOG_MATCHES_VFOG
 
             #include "AgesSkyUnityHooks.hlsl"
+            #if !defined(SHADER_STAGE_VERTEX) // the vertex stage is a full-screen triangle: keep the fog code out of it
             #include "../EpicDerived/Atmosphere/AgesSkyFogComposite.hlsl"
+            #endif
 
             float4 AgesSkyFogVS(uint vertexId : SV_VertexID) : SV_Position
             {
@@ -76,7 +79,11 @@ Shader "Hidden/AGES/Sky/Composite"
             #pragma multi_compile_fragment _ AGES_SKY_FOG_MATCHES_VFOG
 
             #include "AgesSkyUnityHooks.hlsl"
+            // The vertex stage is a full-screen triangle: keep the cloud and fog code out of it. With it in,
+            // the build compiled this pass for about ten minutes and once timed out, shipping a player without a sky.
+            #if !defined(SHADER_STAGE_VERTEX)
             #include "../EpicDerived/Clouds/AgesSkyCloudCompose.hlsl"
+            #endif
 
             float4 AgesSkyCloudVS(uint vertexId : SV_VertexID) : SV_Position
             {

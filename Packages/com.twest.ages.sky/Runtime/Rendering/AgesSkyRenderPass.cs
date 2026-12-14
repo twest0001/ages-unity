@@ -60,6 +60,9 @@ namespace Ages.Sky.Rendering
         {
             _shaders = shaders;
             _composite = CoreUtils.CreateEngineMaterial(shaders.composite);
+            if (shaders.composite != null && !shaders.composite.isSupported)
+                Debug.LogError($"AGES Sky: {shaders.composite.name} did not compile for this player: no sky, clouds or fog will draw. " +
+                               "Player builds fail on this (SkyShaderBuildGuard); check the build log for the shader error or compiler timeout.");
             renderPassEvent = RenderPassEvent.AfterRenderingSkybox;
             requiresIntermediateTexture = true;
         }

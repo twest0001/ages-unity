@@ -27,6 +27,7 @@
 - Editor: AGES systems use the job system again for their parallel work. The loader readiness check cleared the parallel callbacks on every call; it now asks the loader without changing it.
 - The Linux player probe waits until the player has been running for a few seconds before it quits. Unity 6000.7's HID input thread crashes a player that quits during its first device scan.
 - Sky: the ambient light no longer drops to black at night or stays clear blue under storm cloud. The sky capture sees the clear atmosphere only; Ambient Fill adds overcast light through the clouds, skylight from directional lights that are not AGES Sky Lights (a moon), the night sky glow and ground bounce.
+- Sky: the cloud composite pass compiles in seconds instead of about ten minutes per variant. Its late fog was inlined at about a dozen call sites; it now runs once, in a loop, and the full-screen vertex stages leave the cloud and fog code out. A player build now fails, naming the shader, when an AGES Sky shader does not compile or the compiler times out (it used to ship a player with no sky), and the player logs an error if the composite shader is unsupported.
 
 ### Known limits
 

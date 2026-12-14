@@ -60,6 +60,13 @@ it misses before the probe is written (`AgesSkyEnvironment.EffectiveAmbientProbe
 
 With no cloud, only AGES Sky Lights and the night sky below visibility, the probe is the capture unchanged.
 
+## Player builds
+
+`SkyShaderBuildGuard` fails a player build when an AGES Sky shader does not compile or the shader compiler times out
+on it, and names the shader and pass: Unity would otherwise ship the player with the shader unsupported, and that
+player draws no sky, clouds or fog. `SkyCompositeCompileTests` compiles every variant of the composite passes for
+Vulkan with Unity's compiler and fails past 90 s for one variant.
+
 ## Transparent materials
 
 Opaque surfaces and the sky are fogged by the renderer feature. Transparent shaders add it themselves:

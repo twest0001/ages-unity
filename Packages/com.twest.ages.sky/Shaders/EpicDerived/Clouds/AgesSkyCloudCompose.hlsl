@@ -81,6 +81,7 @@ float4 AgesSkyCloudSampleDepth(AgesSkyCloudSource source, float2 uv)
 }
 
 // Fog between the camera and the cloud front, for the late fog setting.
+// AGES: one AgesSkyFogAtPosition call site (a loop of one or two evaluations) instead of two inlined copies.
 float4 AgesSkyCloudLateFog(AgesSkyCloudSource source, float2 uv, float depthKm, float4 cloud)
 {
     if (!(AgesSky.clouds.features.x & AGES_SKY_CLOUD_APPLY_FOG_LATE))
@@ -93,24 +94,43 @@ float4 AgesSkyCloudLateFog(AgesSkyCloudSource source, float2 uv, float depthKm, 
     float3 originCR, direction;
     AgesSkyCloudViewRay(AgesSkyPixelToViewportUv(pixel), originCR, direction);
     float3 positionCR = originCR + direction * (depthKm * AgesSkyKmToWorld());
-    float4 fog = AgesSkyFogAtPosition(pixel, positionCR, false);
     float3 levelCR; // AGES: near the horizon, fade toward the fog of a level ray (cloudHorizonFadeDeg)
     float horizon = AgesSkyCloudHorizonWeight(positionCR, AgesSkyUp(), levelCR);
-    if (horizon > 0.0)
-        fog = lerp(fog, AgesSkyFogAtPosition(pixel, levelCR, false), horizon);
+    uint evaluations = horizon > 0.0 ? 2u : 1u;
+    float4 fog = 0.0; // lerp(fog at the cloud, fog of the level ray, horizon)
+    [loop] for (uint e = 0u; e < evaluations; ++e)
+        fog += (e == 0u ? 1.0 - (evaluations == 2u ? horizon : 0.0) : horizon) *
+               AgesSkyFogAtPosition(pixel, e == 0u ? positionCR : levelCR, false);
     cloud.rgb = cloud.rgb * fog.a + coverage * fog.rgb;
     return cloud;
 }
 
-float4 AgesSkyCloudLateFogAtUv(AgesSkyCloudSource source, float2 uv, float4 cloud)
+// AGES: the upsampling modes collect up to four cloud samples and the late fog runs once, in a loop.
+// The fog (height, volumetric, local volumes) is large: called from every mode and every unrolled
+// sample it was inlined about a dozen times and one variant of this pass took ten minutes to compile.
+// Four named slots, not arrays: FXC cannot write an array element at a run-time index.
+struct AgesSkyCloudSamples
 {
-    return AgesSkyCloudLateFog(source, uv, AgesSkyCloudSampleDepth(source, uv).x, cloud);
+    float4 color0, color1, color2, color3;
+    float3 at0, at1, at2, at3; // uv, depth in km
+    uint count;
+};
+
+void AgesSkyCloudAddSample(inout AgesSkyCloudSamples samples, float2 uv, float depthKm, float4 color)
+{
+    float3 at = float3(uv, depthKm);
+    uint i = samples.count;
+    if (i == 0u)      { samples.color0 = color; samples.at0 = at; }
+    else if (i == 1u) { samples.color1 = color; samples.at1 = at; }
+    else if (i == 2u) { samples.color2 = color; samples.at2 = at; }
+    else              { samples.color3 = color; samples.at3 = at; }
+    samples.count = min(i + 1u, 4u);
 }
 
 // Mode 4 without min/max depth: weight the four texels by how well their scene
 // depth matches, and only at depth edges.
-float4 AgesSkyCloudBilateral(AgesSkyCloudSource source, float2 screenUv, int2 coords[4], float4 depths[4],
-                             float2 offset, float distanceKm)
+void AgesSkyCloudBilateral(AgesSkyCloudSource source, float2 screenUv, int2 coords[4], float4 depths[4],
+                           float2 offset, float distanceKm, inout AgesSkyCloudSamples samples)
 {
     float4 sceneDepths = float4(depths[0].y, depths[1].y, depths[2].y, depths[3].y);
     // No texel further than the furthest one read, or nothing would match.
@@ -139,7 +159,7 @@ float4 AgesSkyCloudBilateral(AgesSkyCloudSource source, float2 screenUv, int2 co
         color = AgesSkyCloudSampleColor(source, uv);
         fogDepth = AgesSkyCloudSampleDepth(source, uv).x;
     }
-    return AgesSkyCloudLateFog(source, uv, fogDepth, color);
+    AgesSkyCloudAddSample(samples, uv, fogDepth, color);
 }
 
 // AGES-ENTRY ps
@@ -150,154 +170,164 @@ float4 AgesSkyCloudComposePS(float4 position : SV_Position) : SV_Target0
     float2 pixel = position.xy;
     float2 volumeUv = pixel / source.downsample * source.invBufferSize;
 
+    AgesSkyCloudSamples samples = (AgesSkyCloudSamples)0;
+    float scale = 1.0;
+
     if (upsampling == 0u)
     {
         // Point sample of the furthest layer.
         float4 color = AGES_SKY_LOAD(AgesSkyCloudSecondary,
                                      AgesSkyCloudTexel(source, int2(volumeUv * source.bufferSize)));
-        return AgesSkyCloudLateFog(source, volumeUv, AgesSkyCloudSampleDepth(source, volumeUv).x, color);
-    }
-
-    // Four jittered positions, a unit direction each, scaled to the texel size.
-    float2 viewSizePixels = AgesSky.view.viewport.xy;
-    float2 offsetScale = float2(1.0, viewSizePixels.x / viewSizePixels.y) / viewSizePixels * source.downsample;
-    static const uint frameOffsets[4] = { 0u, 8u, 16u, 32u };
-    float2 jittered[4];
-    [unroll] for (int j = 0; j < 4; ++j)
-    {
-        uint3 h = AgesSkyPcg3(uint3(uint2(pixel), AgesSky.view.frame.y + frameOffsets[j]));
-        float2 direction = float2(h.xy >> 16u) / 65536.0 * 2.0 - 1.0;
-        jittered[j] = volumeUv + normalize(direction) * offsetScale;
-    }
-
-    if (upsampling == 1u)
-    {
-        float4 sum = 0.0;
-        [unroll] for (int k = 0; k < 4; ++k)
-            sum += AgesSkyCloudLateFogAtUv(source, jittered[k], AgesSkyCloudSampleColor(source, jittered[k]));
-        return 0.25 * sum;
-    }
-
-    // The remaining modes compare with the scene.
-    float2 viewportUv = AgesSkyPixelToViewportUv(pixel);
-    float3 originCR, rayDirection;
-    AgesSkyCloudViewRay(viewportUv, originCR, rayDirection);
-    float distanceKm =
-        AgesSkyCloudSceneDistance(viewportUv, AGES_SKY_LOAD_SCENE_DEPTH(int2(pixel)), originCR) * AgesSkyWorldToKm();
-    if (distanceKm < AgesSky.clouds.tracing.x * AgesSkyWorldToKm())
-        discard; // closer than clouds start: also keeps them off near meshes
-
-    if (upsampling == 2u)
-    {
-        float4 color = AgesSkyCloudSampleColor(source, volumeUv);
-        float frontKm = AgesSkyCloudSampleDepth(source, volumeUv).x;
-        if (!(distanceKm > frontKm))
-            discard;
-        return AgesSkyCloudLateFog(source, volumeUv, frontKm, color);
-    }
-
-    if (upsampling == 3u)
-    {
-        float4 sum = 0.0;
-        float count = 0.0;
-        [unroll] for (int s = 0; s < 4; ++s)
-        {
-            float4 color = AgesSkyCloudSampleColor(source, jittered[s]);
-            float frontKm = AgesSkyCloudSampleDepth(source, jittered[s]).x;
-            if (distanceKm > frontKm)
-            {
-                sum += AgesSkyCloudLateFog(source, jittered[s], frontKm, color);
-                count += 1.0;
-            }
-        }
-        if (!(count > 0.0))
-            discard;
-        return sum / count;
-    }
-
-    // Mode 4: bilateral upsampling.
-    uint2 pixelPos = uint2(pixel);
-    uint downsample = uint(source.downsample);
-    int2 coord = int2(pixelPos / downsample);
-    int2 offset = int2(pixelPos.x % downsample == 0u ? -1 : 1, pixelPos.y % downsample == 0u ? -1 : 1);
-
-    int2 coords[4] = {
-        max(coord, 0),
-        max(coord + int2(offset.x, 0), 0),
-        max(coord + offset, 0),
-        max(coord + int2(0, offset.y), 0)
-    };
-    float4 depths[4];
-    [unroll] for (int d = 0; d < 4; ++d)
-        depths[d] = AGES_SKY_LOAD(AgesSkyCloudDepth, AgesSkyCloudTexel(source, coords[d]));
-
-    float4 result;
-    if (!source.minMax)
-    {
-        result = AgesSkyCloudBilateral(source, volumeUv, coords, depths, float2(offset), distanceKm);
+        AgesSkyCloudAddSample(samples, volumeUv, AgesSkyCloudSampleDepth(source, volumeUv).x, color);
     }
     else
     {
-        float4 frontDepths = float4(depths[0].x, depths[1].x, depths[2].x, depths[3].x);
-        if (all(frontDepths > distanceKm + 0.001))
-            discard;
-
-        // Of the near (z) and far (w) scene depths around, the closest match:
-        // near matches read the cloud in front of the near surfaces.
-        int2 best = coords[0];
-        float bestDepth = depths[0].w;
-        float bestDifference = abs(distanceKm - depths[0].w);
-        bool front = false;
-        float minDepth = 1.0e30;
-        float maxDepth = 0.0;
-        bool allCloudInFront = true;
-        bool allFar = true;
-        float disableKm = AgesSky.clouds.reprojection.z; // AGES-AXIS-OK: packed distance
-        [unroll] for (int n = 0; n < 4; ++n)
+        // Four jittered positions, a unit direction each, scaled to the texel size.
+        float2 viewSizePixels = AgesSky.view.viewport.xy;
+        float2 offsetScale = float2(1.0, viewSizePixels.x / viewSizePixels.y) / viewSizePixels * source.downsample;
+        static const uint frameOffsets[4] = { 0u, 8u, 16u, 32u };
+        float2 jittered[4];
+        [unroll] for (int j = 0; j < 4; ++j)
         {
-            float closest = depths[n].z; // AGES-AXIS-OK: depth channels
-            float furthest = depths[n].w;
-
-            float difference = abs(distanceKm - furthest);
-            if (difference < bestDifference)
-            {
-                best = coords[n];
-                bestDepth = furthest;
-                bestDifference = difference;
-                front = false;
-            }
-            difference = abs(distanceKm - closest);
-            if (difference < bestDifference)
-            {
-                best = coords[n];
-                bestDepth = closest;
-                bestDifference = difference;
-                front = true;
-            }
-
-            minDepth = min(minDepth, min(closest, furthest));
-            maxDepth = max(maxDepth, max(closest, furthest));
-            allCloudInFront = allCloudInFront && depths[n].x <= closest;
-            allFar = allFar && all(depths[n].yzw >= disableKm);
+            uint3 h = AgesSkyPcg3(uint3(uint2(pixel), AgesSky.view.frame.y + frameOffsets[j]));
+            float2 direction = float2(h.xy >> 16u) / 65536.0 * 2.0 - 1.0;
+            jittered[j] = volumeUv + normalize(direction) * offsetScale;
         }
 
-        // Soft where the neighbourhood is far away or the clouds are all in front
-        // of a nearly flat scene.
-        if ((allCloudInFront && maxDepth - minDepth < 1.0) || (allCloudInFront && allFar))
+        if (upsampling == 1u)
         {
-            float2 uv = (coords[0] + 0.25 + (float2(offset) * 0.5 + 0.5) * 0.5) * source.invBufferSize;
-            result = AgesSkyCloudLateFogAtUv(source, uv, AgesSkyCloudSampleColor(source, uv));
+            [unroll] for (int k = 0; k < 4; ++k)
+                AgesSkyCloudAddSample(samples, jittered[k], AgesSkyCloudSampleDepth(source, jittered[k]).x,
+                                      AgesSkyCloudSampleColor(source, jittered[k]));
+            scale = 0.25;
         }
         else
         {
-            if (front)
-                result = AGES_SKY_LOAD(AgesSkyCloudSecondary, AgesSkyCloudTexel(source, best));
+            // The remaining modes compare with the scene.
+            float2 viewportUv = AgesSkyPixelToViewportUv(pixel);
+            float3 originCR, rayDirection;
+            AgesSkyCloudViewRay(viewportUv, originCR, rayDirection);
+            float distanceKm =
+                AgesSkyCloudSceneDistance(viewportUv, AGES_SKY_LOAD_SCENE_DEPTH(int2(pixel)), originCR) * AgesSkyWorldToKm();
+            if (distanceKm < AgesSky.clouds.tracing.x * AgesSkyWorldToKm())
+                discard; // closer than clouds start: also keeps them off near meshes
+
+            if (upsampling == 2u)
+            {
+                float4 color = AgesSkyCloudSampleColor(source, volumeUv);
+                float frontKm = AgesSkyCloudSampleDepth(source, volumeUv).x;
+                if (!(distanceKm > frontKm))
+                    discard;
+                AgesSkyCloudAddSample(samples, volumeUv, frontKm, color);
+            }
+            else if (upsampling == 3u)
+            {
+                [unroll] for (int s = 0; s < 4; ++s)
+                {
+                    float4 color = AgesSkyCloudSampleColor(source, jittered[s]);
+                    float frontKm = AgesSkyCloudSampleDepth(source, jittered[s]).x;
+                    if (distanceKm > frontKm)
+                        AgesSkyCloudAddSample(samples, jittered[s], frontKm, color);
+                }
+                if (samples.count == 0u)
+                    discard;
+                scale = 1.0 / float(samples.count);
+            }
             else
-                result = AGES_SKY_LOAD(AgesSkyCloudColor, AgesSkyCloudTexel(source, best));
-            result = AgesSkyCloudLateFog(source, best * source.invBufferSize, bestDepth, result);
+            {
+                // Mode 4: bilateral upsampling.
+                uint2 pixelPos = uint2(pixel);
+                uint downsample = uint(source.downsample);
+                int2 coord = int2(pixelPos / downsample);
+                int2 offset = int2(pixelPos.x % downsample == 0u ? -1 : 1, pixelPos.y % downsample == 0u ? -1 : 1);
+
+                int2 coords[4] = {
+                    max(coord, 0),
+                    max(coord + int2(offset.x, 0), 0),
+                    max(coord + offset, 0),
+                    max(coord + int2(0, offset.y), 0)
+                };
+                float4 depths[4];
+                [unroll] for (int d = 0; d < 4; ++d)
+                    depths[d] = AGES_SKY_LOAD(AgesSkyCloudDepth, AgesSkyCloudTexel(source, coords[d]));
+
+                if (!source.minMax)
+                {
+                    AgesSkyCloudBilateral(source, volumeUv, coords, depths, float2(offset), distanceKm, samples);
+                }
+                else
+                {
+                    float4 frontDepths = float4(depths[0].x, depths[1].x, depths[2].x, depths[3].x);
+                    if (all(frontDepths > distanceKm + 0.001))
+                        discard;
+
+                    // Of the near (z) and far (w) scene depths around, the closest match:
+                    // near matches read the cloud in front of the near surfaces.
+                    int2 best = coords[0];
+                    float bestDepth = depths[0].w;
+                    float bestDifference = abs(distanceKm - depths[0].w);
+                    bool front = false;
+                    float minDepth = 1.0e30;
+                    float maxDepth = 0.0;
+                    bool allCloudInFront = true;
+                    bool allFar = true;
+                    float disableKm = AgesSky.clouds.reprojection.z; // AGES-AXIS-OK: packed distance
+                    [unroll] for (int n = 0; n < 4; ++n)
+                    {
+                        float closest = depths[n].z; // AGES-AXIS-OK: depth channels
+                        float furthest = depths[n].w;
+
+                        float difference = abs(distanceKm - furthest);
+                        if (difference < bestDifference)
+                        {
+                            best = coords[n];
+                            bestDepth = furthest;
+                            bestDifference = difference;
+                            front = false;
+                        }
+                        difference = abs(distanceKm - closest);
+                        if (difference < bestDifference)
+                        {
+                            best = coords[n];
+                            bestDepth = closest;
+                            bestDifference = difference;
+                            front = true;
+                        }
+
+                        minDepth = min(minDepth, min(closest, furthest));
+                        maxDepth = max(maxDepth, max(closest, furthest));
+                        allCloudInFront = allCloudInFront && depths[n].x <= closest;
+                        allFar = allFar && all(depths[n].yzw >= disableKm);
+                    }
+
+                    // Soft where the neighbourhood is far away or the clouds are all in front
+                    // of a nearly flat scene.
+                    if ((allCloudInFront && maxDepth - minDepth < 1.0) || (allCloudInFront && allFar))
+                    {
+                        float2 uv = (coords[0] + 0.25 + (float2(offset) * 0.5 + 0.5) * 0.5) * source.invBufferSize;
+                        AgesSkyCloudAddSample(samples, uv, AgesSkyCloudSampleDepth(source, uv).x,
+                                              AgesSkyCloudSampleColor(source, uv));
+                    }
+                    else
+                    {
+                        float4 result = front ? AGES_SKY_LOAD(AgesSkyCloudSecondary, AgesSkyCloudTexel(source, best))
+                                              : AGES_SKY_LOAD(AgesSkyCloudColor, AgesSkyCloudTexel(source, best));
+                        AgesSkyCloudAddSample(samples, best * source.invBufferSize, bestDepth, result);
+                    }
+                }
+            }
         }
     }
-    return result;
+
+    // The single late fog call site.
+    float4 sum = 0.0;
+    [loop] for (uint i = 0u; i < samples.count; ++i)
+    {
+        float4 color = i == 0u ? samples.color0 : i == 1u ? samples.color1 : i == 2u ? samples.color2 : samples.color3;
+        float3 at = i == 0u ? samples.at0 : i == 1u ? samples.at1 : i == 2u ? samples.at2 : samples.at3;
+        sum += AgesSkyCloudLateFog(source, at.xy, at.z, color);
+    }
+    return sum * scale;
 }
 
 // AGES-VARIANT AGES_SKY_CLOUD_MIN_AND_MAX_DEPTH=0 AGES_SKY_CLOUD_LOCAL_FOG=1
