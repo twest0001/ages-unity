@@ -416,4 +416,22 @@ namespace Ages.Sky
         [Tooltip("Higher draws later (-127..127).")]
         public int sortPriority;
     }
+
+    /// <summary>What the ambient fill adds to the sky capture (see <see cref="SkyAmbientFill"/>).</summary>
+    [Serializable]
+    public sealed class SkyAmbientFillSettings
+    {
+        [Tooltip("Add the fill. Off: the ambient is the clear-sky capture alone (black at night).")]
+        public bool enabled = true;
+        [Tooltip("Under cloud cover, replace the captured clear sky with overcast light through the clouds.")]
+        public bool overcast = true;
+        [Tooltip("Skylight from the scene's directional lights that are not atmosphere lights, such as a moon added as a plain light.")]
+        public bool sceneLights = true;
+        [Range(0f, 0.4f), Tooltip("Fraction of a light's normal illuminance the clear sky scatters onto the ground at high elevation (about 0.13 for a clear day).")]
+        public float clearSkyScatter = 0.13f;
+        [Range(0f, 1f), Tooltip("Ground albedo for the light bounced up from below the horizon.")]
+        public float groundAlbedo = 0.15f;
+        [AgesUnit("lx"), Min(0f), Tooltip("Night sky glow (airglow, stars) on the ground in real lux; about 0.002 on a clear moonless night. Scaled down with the 10 lux sun in fixed exposure.")]
+        public float nightSkyLux = SkyAmbientFill.NightSkyLux;
+    }
 }

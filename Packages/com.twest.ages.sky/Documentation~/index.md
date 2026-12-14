@@ -43,6 +43,23 @@ The sky is captured into a 64² cubemap whenever it changes enough, turned into 
 (`RenderSettings.ambientProbe`) and prefiltered into `RenderSettings.customReflectionTexture`. The scene's own values
 are put back when the environment is disabled and while the scene is saved.
 
+The capture sees the clear atmosphere only, so **Ambient Fill** (on the Sky Environment, on by default) adds what
+it misses before the probe is written (`AgesSkyEnvironment.EffectiveAmbientProbe`; the capture alone stays in
+`AmbientProbe`):
+
+- **Overcast.** Under the covered fraction of the sky (the Volumetric Clouds coverage) the clear sky is replaced by a
+  CIE overcast dome, brightest overhead, lit by every light through the cloud deck. The deck lets through
+  `1 / (1 + 0.75 tau (1 - g))` of the light (two-stream diffuse transmittance), with `tau` = density × layer
+  thickness × 0.5: about half for a 1 km deck at 0.02/m, about 5% for a 6 km storm at 0.04/m.
+- **Scene lights.** Directional lights that are not AGES Sky Lights (a moon added as a plain light) get the skylight
+  a clear sky would scatter from them: about 13% of their light on the ground at high elevation, brighter towards
+  the light, nothing once they are below the horizon.
+- **Night sky.** Airglow and starlight, 0.002 lux on a clear moonless night (scaled with the 10 lux sun in Fixed
+  exposure).
+- **Ground bounce** from below the horizon (albedo 0.15).
+
+With no cloud, only AGES Sky Lights and the night sky below visibility, the probe is the capture unchanged.
+
 ## Transparent materials
 
 Opaque surfaces and the sky are fogged by the renderer feature. Transparent shaders add it themselves:
@@ -112,7 +129,7 @@ Presets add a ready-made, editable setup to the open scene in one click, as one 
 - A new sun casts no cloud shadows: turn on Cast Cloud Shadows on its AGES Sky Light.
 - Cloud shadows reach lit surfaces through the sun's light cookie, taken at ground level: surfaces high above
   the ground are shadowed as the ground below them is, and a cookie of your own turns them off.
-- Clouds are not part of the captured ambient light and reflections.
+- Clouds are not part of the captured reflections. The ambient light gets them through Ambient Fill as an overcast dome, not their shapes.
 - Option sets (cloud, quality and similar flags) show as one named toggle per option. Long setting names are shortened in the inspector; hover a label for its full name. All four cloud aerial perspective distances default to 0, as in the original.
 - Point and spot lights do not scatter in the volumetric fog yet (the clouds have them).
 - Unmodified URP transparent shaders get only URP's own fog.

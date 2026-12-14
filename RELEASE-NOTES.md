@@ -26,6 +26,7 @@
 - Script reloads after Play mode: virtual geometry's scene and stand-in GPU buffers, the post stack's stand-in list and the cinematic world's native lists are freed before the reload, so Unity no longer reports leaked Persistent allocations. The leak test now runs by default, and the statics check also covers GPU buffers.
 - Editor: AGES systems use the job system again for their parallel work. The loader readiness check cleared the parallel callbacks on every call; it now asks the loader without changing it.
 - The Linux player probe waits until the player has been running for a few seconds before it quits. Unity 6000.7's HID input thread crashes a player that quits during its first device scan.
+- Sky: the ambient light no longer drops to black at night or stays clear blue under storm cloud. The sky capture sees the clear atmosphere only; Ambient Fill adds overcast light through the clouds, skylight from directional lights that are not AGES Sky Lights (a moon), the night sky glow and ground bounce.
 
 ### Known limits
 

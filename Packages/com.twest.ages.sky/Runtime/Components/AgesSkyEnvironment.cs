@@ -42,6 +42,8 @@ namespace Ages.Sky.Components
 
         [Tooltip("Light the scene's ambient from the sky (spherical harmonics).")]
         public bool driveAmbient = true;
+        [Tooltip("Add what the sky capture cannot see to the ambient: overcast light under the clouds, skylight from directional lights that are not atmosphere lights (a moon), the night sky glow and ground bounce.")]
+        public SkyAmbientFillSettings ambientFill = new SkyAmbientFillSettings();
         [Tooltip("Give reflective materials a prefiltered cubemap of the sky.")]
         public bool driveReflections = true;
         [Tooltip("Blend the sky over the camera's skybox (for stars or a space backdrop) instead of replacing it.")]
@@ -704,8 +706,10 @@ namespace Ages.Sky.Components
         Texture _savedReflection, _reflection;
         bool _hasProbe;
 
-        /// <summary>The ambient probe computed from the sky (zero until the first capture).</summary>
+        /// <summary>The ambient probe captured from the clear sky (zero until the first capture).</summary>
         public SphericalHarmonicsL2 AmbientProbe => _probe;
+        /// <summary>The probe written to RenderSettings: the capture plus <see cref="ambientFill"/>.</summary>
+        public SphericalHarmonicsL2 EffectiveAmbientProbe => ambientFill != null && ambientFill.enabled ? FilledProbe() : _probe;
         public Texture ReflectionTexture => _reflection;
 
         /// <summary>The renderer's capture and prefilter targets.</summary>
@@ -741,7 +745,7 @@ namespace Ages.Sky.Components
                     _ambientSaved = true;
                 }
                 RenderSettings.ambientMode = AmbientMode.Custom;
-                RenderSettings.ambientProbe = _probe;
+                RenderSettings.ambientProbe = EffectiveAmbientProbe;
             }
             if (driveReflections && _reflection != null)
             {
@@ -754,6 +758,77 @@ namespace Ages.Sky.Components
                 RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
                 RenderSettings.customReflectionTexture = _reflection;
             }
+        }
+
+        // ---- ambient fill ------------------------------------------------------
+
+        Light[] _sceneLights = Array.Empty<Light>();
+        float _sceneLightsAt = float.NegativeInfinity;
+        readonly SkyFillLight[] _fillLights = new SkyFillLight[8];
+
+        /// <summary>Sky state for the fill: cloud cover and transmittance from the Volumetric Clouds component.</summary>
+        internal SkyFillSky FillSky()
+        {
+            var f = ambientFill;
+            // Fixed exposure scales the world so the sun is 10 lux instead of about 100 000.
+            float luxScale = exposureMode == SkyExposureMode.Fixed ? 1e-4f : 1f;
+            var sky = new SkyFillSky
+            {
+                cloudTransmittance = Color.white,
+                groundAlbedo = f.groundAlbedo,
+                clearSkyScatter = f.clearSkyScatter,
+                nightSky = SkyAmbientFill.NightSkyRadiance(PreExposure, f.nightSkyLux * luxScale),
+            };
+            var clouds = SkyRegistry<AgesVolumetricClouds>.First;
+            if (f.overcast && clouds != null && clouds.isActiveAndEnabled && clouds.settings != null && clouds.settings.model != null)
+            {
+                var m = clouds.settings.model;
+                sky.cloudCover = Mathf.Clamp01(m.coverage);
+                sky.cloudTransmittance = SkyAmbientFill.CloudTransmittance(m.densityPerM, clouds.settings.layerHeightKm * 1000f, m.phaseG, m.albedo);
+            }
+            return sky;
+        }
+
+        /// <summary>Directional lights for the fill: the atmosphere lights, then (if enabled) the scene's other directional lights.</summary>
+        internal int FillLights(SkyFillLight[] into)
+        {
+            int n = 0;
+            for (int i = 0; i < 2 && n < into.Length; i++)
+            {
+                var l = _lights[i] != null ? _lights[i].Light : null;
+                if (l != null && l.isActiveAndEnabled && l.intensity > 0f)
+                    into[n++] = new SkyFillLight { directionToLight = -l.transform.forward, color = LinearColor(l), inCapture = true };
+            }
+            if (!ambientFill.sceneLights) return n;
+            float now = Time.realtimeSinceStartup;
+            if (now - _sceneLightsAt > 1f || now < _sceneLightsAt)
+            {
+                _sceneLights = FindObjectsByType<Light>(FindObjectsSortMode.None);
+                _sceneLightsAt = now;
+            }
+            foreach (var l in _sceneLights)
+            {
+                if (n >= into.Length) break;
+                if (l == null || l.type != LightType.Directional || !l.isActiveAndEnabled || l.intensity <= 0f) continue;
+                if ((_lights[0] != null && _lights[0].Light == l) || (_lights[1] != null && _lights[1].Light == l)) continue;
+                into[n++] = new SkyFillLight { directionToLight = -l.transform.forward, color = LinearColor(l), inCapture = false };
+            }
+            return n;
+        }
+
+        /// <summary>A light's colour × intensity as URP shades it.</summary>
+        internal static Color LinearColor(Light l)
+        {
+            var c = QualitySettings.activeColorSpace == ColorSpace.Linear ? l.color.linear : l.color;
+            if (l.useColorTemperature && GraphicsSettings.lightsUseColorTemperature)
+                c *= Mathf.CorrelatedColorTemperatureToRGB(l.colorTemperature);
+            return c * l.intensity;
+        }
+
+        SphericalHarmonicsL2 FilledProbe()
+        {
+            int n = FillLights(_fillLights);
+            return SkyAmbientFill.Compose(_probe, new ReadOnlySpan<SkyFillLight>(_fillLights, 0, n), FillSky());
         }
 
         /// <summary>Puts the scene's own ambient and reflection back (disable, or before saving).</summary>
