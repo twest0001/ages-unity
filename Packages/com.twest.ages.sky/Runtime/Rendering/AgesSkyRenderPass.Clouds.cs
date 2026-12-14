@@ -55,7 +55,7 @@ namespace Ages.Sky.Rendering
         void ExecuteCloudShadows(PassData d, CommandBuffer cmd)
         {
             var b = _bindings;
-            Prepare(b, d.env, d.gpu);
+            Prepare(b, d.env, d.gpu, d.cameraPosition);
             b.SceneDepthTexture = Texture2D.blackTexture;
             CloudShadows(cmd, b, d);
             if (d.cookie.target != null) Cookie(cmd, b, d);

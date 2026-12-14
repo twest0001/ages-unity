@@ -147,25 +147,46 @@ namespace Ages.Looks
         void ApplySky(in LookValues v)
         {
             Save();
+            // Each component is marked dirty only when one of its values changes: a dirty sky block is sent to the
+            // library again and can re-capture the sky light, so a post-only change (exposure, grade) costs nothing here.
             if (_sun != null)
             {
-                _sun.settings.illuminanceLux = _sunLux * v.sunIntensity;
-                _sun.settings.color = Mul(_sunColor, v.sunTint);
-                _sun.MarkDirty();
+                bool changed = Set(ref _sun.settings.illuminanceLux, _sunLux * v.sunIntensity);
+                changed |= Set(ref _sun.settings.color, Mul(_sunColor, v.sunTint));
+                if (changed) _sun.MarkDirty();
                 if (v.overrideSunAngle)
-                    _sun.transform.rotation = Quaternion.Euler(v.sunElevationDeg, v.sunAzimuthDeg + 180f, 0f);
+                {
+                    var rotation = Quaternion.Euler(v.sunElevationDeg, v.sunAzimuthDeg + 180f, 0f);
+                    if (_sun.transform.rotation != rotation) _sun.transform.rotation = rotation;
+                }
                 else if (_sun.transform.rotation != _sunRotation && _appliedAngle)
                     _sun.transform.rotation = _sunRotation;
                 _appliedAngle = v.overrideSunAngle;
             }
-            if (_atmosphere != null) { _atmosphere.settings.skyLuminanceFactor = Mul(_atmosphereFactor, v.skyTint); _atmosphere.MarkDirty(); }
+            if (_atmosphere != null && Set(ref _atmosphere.settings.skyLuminanceFactor, Mul(_atmosphereFactor, v.skyTint)))
+                _atmosphere.MarkDirty();
             if (_fog != null)
             {
-                _fog.settings.densityPerM = _fogDensity * v.fogDensity;
-                _fog.settings.inscatteringLuminance = Mul(_fogColor, v.fogTint);
-                _fog.MarkDirty();
+                bool changed = Set(ref _fog.settings.densityPerM, _fogDensity * v.fogDensity);
+                changed |= Set(ref _fog.settings.inscatteringLuminance, Mul(_fogColor, v.fogTint));
+                if (changed) _fog.MarkDirty();
             }
-            if (_clouds != null) { _clouds.settings.model.albedo = Mul(_cloudAlbedo, v.cloudTint); _clouds.MarkDirty(); }
+            if (_clouds != null && Set(ref _clouds.settings.model.albedo, Mul(_cloudAlbedo, v.cloudTint)))
+                _clouds.MarkDirty();
+        }
+
+        static bool Set(ref float field, float value)
+        {
+            if (field == value) return false;
+            field = value;
+            return true;
+        }
+
+        static bool Set(ref Color field, Color value)
+        {
+            if (field == value) return false; // Color == compares within a tiny epsilon
+            field = value;
+            return true;
         }
 
         bool _appliedAngle;

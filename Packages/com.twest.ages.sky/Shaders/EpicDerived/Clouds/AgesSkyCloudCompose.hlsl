@@ -7,7 +7,8 @@
 // Use of this file is governed by the Unreal Engine End User License Agreement in LICENSE.txt (https://www.unrealengine.com/eula), unless a custom license from Epic governs your use.
 //
 // Changes: one shader with the upsampling mode read from the constants; our
-// hashes; fog from the fog composite. Not ported: water and underwater, MSAA,
+// hashes; fog from the fog composite, faded toward a level ray near the horizon
+// (an AGES option, off by default). Not ported: water and underwater, MSAA,
 // alpha holdout, split screen and stereo.
 //
 // A full-screen pass over the scene colour: output rgb = pre-exposed luminance,
@@ -91,7 +92,12 @@ float4 AgesSkyCloudLateFog(AgesSkyCloudSource source, float2 uv, float depthKm, 
     float2 pixel = uv * source.bufferSize * source.downsample;
     float3 originCR, direction;
     AgesSkyCloudViewRay(AgesSkyPixelToViewportUv(pixel), originCR, direction);
-    float4 fog = AgesSkyFogAtPosition(pixel, originCR + direction * (depthKm * AgesSkyKmToWorld()), false);
+    float3 positionCR = originCR + direction * (depthKm * AgesSkyKmToWorld());
+    float4 fog = AgesSkyFogAtPosition(pixel, positionCR, false);
+    float3 levelCR; // AGES: near the horizon, fade toward the fog of a level ray (cloudHorizonFadeDeg)
+    float horizon = AgesSkyCloudHorizonWeight(positionCR, AgesSkyUp(), levelCR);
+    if (horizon > 0.0)
+        fog = lerp(fog, AgesSkyFogAtPosition(pixel, levelCR, false), horizon);
     cloud.rgb = cloud.rgb * fog.a + coverage * fog.rgb;
     return cloud;
 }

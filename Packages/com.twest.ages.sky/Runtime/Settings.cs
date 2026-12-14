@@ -187,6 +187,39 @@ namespace Ages.Sky
         public float volumetricNearFadeInDistanceM;
         [Tooltip("Strength of scattering from static lighting inside the volumetric fog.")]
         public float volumetricStaticLightingScatteringIntensity;
+
+        // AGES additions with no native twin: applied by the Unity shaders on top of the library's fog.
+        [Header("AGES: world boundary and horizon")]
+        [NotNative, Tooltip("Extra fog anchored to the world: clear inside a box, thickening outside it (a map edge).")]
+        public SkyFogBoundarySettings boundary = new SkyFogBoundarySettings();
+        [NotNative, AgesUnit("°"), Range(0f, 30f)]
+        [Tooltip("Clouds within this angle above the horizon fade into the ground fog at the same distance, so a high camera sees no hard line where the fogged ground meets crisp clouds (0 = off: clouds are fogged only along their own ray).")]
+        public float cloudHorizonFadeDeg;
+    }
+
+    /// <summary>
+    /// World-anchored fog around a play area: none inside a box, rising over <see cref="falloffM"/> outside it to
+    /// <see cref="densityPerM"/>, thinning with height above the fog's base like the height fog. Evaluated per pixel
+    /// along each view ray, so the wall of fog stays on the box wherever the camera is. The box is horizontal (world
+    /// X and Z, Unity Y up); <see cref="SkyFogBoundary"/> evaluates the same fog on the CPU.
+    /// </summary>
+    [Serializable]
+    public sealed class SkyFogBoundarySettings
+    {
+        [Tooltip("Turn the boundary fog on.")]
+        public bool enabled;
+        [AgesUnit("m"), Tooltip("Center of the clear area in world space (Y is ignored).")]
+        public Vector3 center;
+        [AgesUnit("m"), Tooltip("Half the size of the clear area along world X and Z.")]
+        public Vector2 halfSizeM = new Vector2(500f, 500f);
+        [AgesUnit("m"), Min(0.01f), Tooltip("Distance outside the box over which the fog rises to its full density.")]
+        public float falloffM = 200f;
+        [AgesUnit("1/m"), Min(0f), Tooltip("Full density outside the box at the fog's base height, per meter (extinction: 0.01 hides things about 300 m in).")]
+        public float densityPerM = 0.01f;
+        [AgesUnit("1/m"), Min(0f), Tooltip("How fast the boundary fog thins with height above the fog's base, base-2 (0 = a wall of the same density at every height).")]
+        public float heightFalloffPerM = 0.01f;
+        [Range(0f, 1f), Tooltip("Largest opacity the boundary fog may reach.")]
+        public float maxOpacity = 1f;
     }
 
     public enum CloudMaxDistanceMode

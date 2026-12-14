@@ -44,6 +44,7 @@ namespace Ages.Sky.Rendering
             public bool drawSky, drawFog, translucency;
             public float farDepth;
             public bool cameraCut;
+            public Vector3 cameraPosition;
             public float denoise;
             public AgesSkyGpuClouds clouds;
             public CookieJob cookie;
@@ -137,6 +138,7 @@ namespace Ages.Sky.Rendering
             data.output = frame.state.Output;
             data.gpu = frame.gpu;
             data.cameraCut = (frame.input.flags & AgesSkyH.AGES_SKY_FRAME_CAMERA_CUT) != 0;
+            data.cameraPosition = frame.camera != null ? frame.camera.transform.position : Vector3.zero;
             data.clouds = frame.state.Constants[0].clouds;
             data.denoise = AgesSkyEnvironment.CloudNoiseFilter;
         }
@@ -317,7 +319,7 @@ namespace Ages.Sky.Rendering
             if (d.ambient) ExecuteAmbient(d, cmd, matchFog);
 
             var b = _bindings;
-            Prepare(b, env, d.gpu);
+            Prepare(b, env, d.gpu, d.cameraPosition);
             b.SceneDepthTexture = d.depth;
             b.BindGlobals(cmd);
             if (shadows)
@@ -342,8 +344,13 @@ namespace Ages.Sky.Rendering
                 Composite(cmd, b, d, secondLight, shadows, matchFog);
         }
 
-        void Prepare(SkyBindings b, AgesSkyEnvironment env, SkyViewGpu gpu)
+        void Prepare(SkyBindings b, AgesSkyEnvironment env, SkyViewGpu gpu, Vector3 cameraPosition)
         {
+            var fog = env.FogComponent;
+            if (fog != null)
+                SkyFogBoundary.Pack(fog.settings.boundary, fog.transform.position.y, cameraPosition,
+                                    out b.BoundaryA, out b.BoundaryB, out b.BoundaryC, fog.settings.cloudHorizonFadeDeg);
+            else SkyFogBoundary.Pack(null, 0f, cameraPosition, out b.BoundaryA, out b.BoundaryB, out b.BoundaryC);
             b.Gpu = gpu;
             b.BlueNoiseTexture = _shaders.blueNoise;
             b.Noise = env.CloudNoiseGpu as SkyCloudNoise;
@@ -504,7 +511,7 @@ namespace Ages.Sky.Rendering
             var output = d.captureOutput;
             var gpu = d.captureGpu;
             var b = _captureBindings;
-            Prepare(b, env, gpu);
+            Prepare(b, env, gpu, d.cameraPosition);
             b.SceneDepthTexture = Texture2D.blackTexture;
             using (new ProfilingScope(cmd, s_Ambient))
             {

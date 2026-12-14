@@ -188,5 +188,37 @@ namespace Ages.Looks.Tests
                 Object.DestroyImmediate(set);
             }
         }
+
+        [Test]
+        public void ThePostOnlyChangeLeavesTheSkyClean()
+        {
+            var go = new GameObject("Looks");
+            try
+            {
+                var fog = go.AddComponent<Ages.Sky.Components.AgesHeightFog>();
+                var clouds = go.AddComponent<Ages.Sky.Components.AgesVolumetricClouds>();
+                var atmosphere = go.AddComponent<Ages.Sky.Components.AgesSkyAtmosphere>();
+                Assume.That(fog.EnsureDefaults() && clouds.EnsureDefaults() && atmosphere.EnsureDefaults(), "native sky library");
+                var b = go.AddComponent<LookBlender>();
+                b.drivePost = false;
+                var v = LookValues.Neutral;
+                v.fogDensity = 2f;
+                b.Apply(v);
+                int fogVersion = fog.Version, cloudVersion = clouds.Version, atmosphereVersion = atmosphere.Version;
+
+                v.exposure -= 0.5f; v.saturation -= 10f; // post only
+                b.Apply(v);
+                Assert.AreEqual(fogVersion, fog.Version, "fog untouched by a grade change");
+                Assert.AreEqual(cloudVersion, clouds.Version);
+                Assert.AreEqual(atmosphereVersion, atmosphere.Version);
+
+                v.fogDensity = 3f;
+                b.Apply(v);
+                Assert.Greater(fog.Version, fogVersion, "a fog change is sent");
+                Assert.AreEqual(cloudVersion, clouds.Version, "the clouds did not change");
+                b.Restore();
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
     }
 }

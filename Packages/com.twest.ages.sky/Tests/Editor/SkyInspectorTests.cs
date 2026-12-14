@@ -15,7 +15,7 @@ namespace Ages.Sky.Tests
         static readonly Type[] SettingsTypes =
         {
             typeof(SkyAtmosphereSettings), typeof(SkyHeightFogSettings), typeof(SkyCloudSettings), typeof(SkyCloudModelSettings),
-            typeof(SkyLightSettings), typeof(SkyFogVolumeSettings), typeof(SkyQualitySettings),
+            typeof(SkyLightSettings), typeof(SkyFogVolumeSettings), typeof(SkyQualitySettings), typeof(SkyFogBoundarySettings),
         };
 
         static System.Collections.Generic.IEnumerable<FieldInfo> Fields() =>

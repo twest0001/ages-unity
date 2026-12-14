@@ -13,7 +13,8 @@
 // the traced reconstruction pixel in render target mode 0); the second light is a
 // runtime branch; sphere hits are computed in a form that keeps precision at
 // planet radius; aerial perspective with separate Rayleigh/Mie start distances
-// uses one volume with the nearer start; fog comes from the fog composite;
+// uses one volume with the nearer start; fog comes from the fog composite (near
+// the horizon optionally faded toward a level ray's fog, an AGES option);
 // local lights come from the engine's hook; empty space skipping skips whole
 // steps from the first sample, so it never passes the found start distance.
 // Not ported: holdout, virtual shadow maps, debug views, material AO/emissive
@@ -231,6 +232,10 @@ float3 AgesSkyCloudApplyAerialPerspective(float3 luminance, float meanTransmitta
 float3 AgesSkyCloudApplyFog(float3 luminance, float meanTransmittance, float2 viewportPixel, float3 positionCR)
 {
     float4 fog = AgesSkyFogAtPosition(viewportPixel, positionCR, false); // pre-exposed
+    float3 levelCR; // AGES: near the horizon, fade toward the fog of a level ray (cloudHorizonFadeDeg)
+    float horizon = AgesSkyCloudHorizonWeight(positionCR, AgesSkyUp(), levelCR);
+    if (horizon > 0.0)
+        fog = lerp(fog, AgesSkyFogAtPosition(viewportPixel, levelCR, false), horizon);
     float coverage = 1.0 - meanTransmittance;
     return fog.rgb * AgesSkyOneOverPreExposure() * coverage + fog.a * luminance;
 }

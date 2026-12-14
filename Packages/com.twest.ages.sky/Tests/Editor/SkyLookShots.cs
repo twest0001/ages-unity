@@ -124,6 +124,75 @@ namespace Ages.Sky.Tests
             }
         }
 
+        static Color BandMean(Color32[] px, int w, int y0, int y1)
+        {
+            float r = 0, g = 0, b = 0; int n = 0;
+            for (int y = y0; y < y1; y++)
+                for (int x = 0; x < w; x++) { var c = px[y * w + x]; r += c.r; g += c.g; b += c.b; n++; }
+            return new Color(r / n / 255f, g / n / 255f, b / n / 255f);
+        }
+
+        static float Difference(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b);
+
+        [Test]
+        public void BoundaryFogCoversTheViewPastTheEdge()
+        {
+            if (!SkySystem.TryGetBackend(out _)) Assert.Ignore("ages_sky is not available: " + SkySystem.Error);
+            using (var s = new Shot(false, 160, 90))
+            {
+                // No height fog: it is already opaque at the horizon, and the boundary fog sits behind it.
+                s.demo.fog.settings.densityPerM = 0f;
+                s.demo.fog.settings.secondDensityPerM = 0f;
+                s.demo.fog.MarkDirty();
+                s.Pose(40f, 150f, 150f, 2f);
+                s.Settle(8);
+                var off = s.Pixels();
+                var cam = s.demo.camera.transform.position;
+                s.demo.fog.settings.boundary = new SkyFogBoundarySettings
+                {
+                    enabled = true, center = cam, halfSizeM = new Vector2(60f, 60f), falloffM = 30f,
+                    densityPerM = 0.05f, heightFalloffPerM = 0.01f, maxOpacity = 1f,
+                };
+                s.demo.fog.MarkDirty();
+                s.Settle(8);
+                var on = s.Pixels();
+                // The horizon band looks through the box edge into the boundary fog; the top of the image climbs out of it.
+                float horizon = Difference(BandMean(off, s.W, s.H / 2 - 8, s.H / 2 + 2), BandMean(on, s.W, s.H / 2 - 8, s.H / 2 + 2));
+                Assert.Greater(horizon, 0.03f, "the boundary fog shows at the horizon");
+                var fogged = BandMean(on, s.W, s.H / 2 - 8, s.H / 2 + 2);
+                Assert.Greater(fogged.r + fogged.g + fogged.b, 0.05f, "not black (no NaN in the composite)");
+            }
+        }
+
+        [Test]
+        public void CloudsNearTheHorizonFadeIntoTheGroundFog()
+        {
+            if (!SkySystem.TryGetBackend(out _)) Assert.Ignore("ages_sky is not available: " + SkySystem.Error);
+            using (var s = new Shot(true, 160, 90))
+            {
+                s.demo.camera.transform.position = new Vector3(0f, 150f, 0f);
+                s.demo.fog.settings.densityPerM = 0.002f;
+                s.demo.fog.MarkDirty();
+                s.Pose(40f, 150f, 150f, 4f);
+                s.clouds.enabled = false;
+                s.Settle(12);
+                var none = s.Pixels();
+                s.clouds.enabled = true;
+                s.Settle(12);
+                var crisp = s.Pixels();
+                if (Difference(BandMean(none, s.W, s.H / 2 - 2, s.H), BandMean(crisp, s.W, s.H / 2 - 2, s.H)) < 0.005f)
+                    Assert.Inconclusive("the clouds do not draw on this device");
+                s.demo.fog.settings.cloudHorizonFadeDeg = 10f;
+                s.demo.fog.MarkDirty();
+                s.Settle(12);
+                var faded = s.Pixels();
+                float near = Difference(BandMean(crisp, s.W, s.H / 2 - 2, s.H / 2 + 6), BandMean(faded, s.W, s.H / 2 - 2, s.H / 2 + 6));
+                Assert.Greater(near, 0.01f, "clouds just above the horizon take the level ray's fog");
+                var top = BandMean(faded, s.W, s.H - 10, s.H);
+                Assert.Greater(top.r + top.g + top.b, 0.05f, "not black (no NaN in the cloud fog)");
+            }
+        }
+
         [Test]
         public void SkyScreenshots()
         {

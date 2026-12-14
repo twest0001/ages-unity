@@ -9,7 +9,8 @@
 // composite is also a function of a position, for transparent materials; light
 // shaft masks, water depth, cloud compositing, screen-space scattering, alpha
 // propagation and the separate-composition compute path are not ported. Upsample
-// jitter is not ported (UE's default is off).
+// jitter is not ported (UE's default is off). AGES adds the world boundary fog
+// (ShaderLibrary/ages_sky_fog_boundary.hlsl) behind the height fog.
 //
 // Output: rgb = pre-exposed in-scattered luminance, a = transmittance. Blend as
 // out = src.rgb + dst.rgb * src.a.
@@ -29,6 +30,7 @@
 #endif
 
 #include "AgesSkyHeightFogCommon.hlsl"
+#include "../../../ShaderLibrary/ages_sky_fog_boundary.hlsl"
 #if AGES_SKY_FOG_LOCAL_VOLUMES
 #include "AgesSkyLocalFogCommon.hlsl"
 #endif
@@ -42,6 +44,7 @@
 float4 AgesSkyFogAtPosition(float2 pixelPos, float3 positionCR, bool isSurface)
 {
     float4 fog = AgesSkyCalculateHeightFog(positionCR); // zero densities give no fog
+    fog = AgesSkyApplyFogBoundary(fog, positionCR); // AGES: world-anchored boundary fog, off unless enabled
 
 #if AGES_SKY_FOG_AERIAL_PERSPECTIVE
     if (isSurface && AgesSky.atmosphere.ap_misc.z > 0.0) // AGES-AXIS-OK: packed apply-on-opaque flag

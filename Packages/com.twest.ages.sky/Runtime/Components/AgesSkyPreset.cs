@@ -42,7 +42,13 @@ namespace Ages.Sky.Components
         {
             EnsureFilled();
             if (includeAtmosphere && a != null) Copy(atmosphere, a.settings, a);
-            if (includeFog && f != null) Copy(fog, f.settings, f);
+            if (includeFog && f != null)
+            {
+                // The world boundary belongs to the level (where its edge is), not to the look: keep the scene's.
+                var boundary = f.settings.boundary;
+                Copy(fog, f.settings, f);
+                f.settings.boundary = boundary ?? new SkyFogBoundarySettings();
+            }
             if (includeClouds && c != null) Copy(clouds, c.settings, c);
         }
 
