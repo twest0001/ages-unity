@@ -41,6 +41,16 @@ namespace Ages.Hair.Components
         /// <summary>Guide displacements of the last frame, for renderers.</summary>
         public GraphicsBuffer GuideDeltaBuffer => DeltaBuffer;
 
+        /// <summary>The ambient light probe the strands are lit by, when the owner gives one (the same probe as the head it grows from, so hair and
+        /// scalp share their ambient); otherwise the scene's blended light probes.</summary>
+        public void SetLightProbe(UnityEngine.Rendering.SphericalHarmonicsL2 probe) { LightProbe = probe; HasLightProbe = true; }
+
+        /// <summary>Back to the scene's blended light probes.</summary>
+        public void ClearLightProbe() => HasLightProbe = false;
+
+        internal UnityEngine.Rendering.SphericalHarmonicsL2 LightProbe;
+        internal bool HasLightProbe;
+
         /// <summary>Snap the strands to rest on the next frame (after a cut or a pose jump).</summary>
         public void ResetSimulation() => ResetRequested = true;
 

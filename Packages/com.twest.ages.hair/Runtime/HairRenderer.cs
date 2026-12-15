@@ -100,9 +100,11 @@ namespace Ages.Hair
             return view > 1e-6f ? Mathf.Min(full, height / view * camera.pixelHeight) : full;
         }
 
+        static readonly UnityEngine.Rendering.SphericalHarmonicsL2[] s_Sh = new UnityEngine.Rendering.SphericalHarmonicsL2[1];
+
         /// <summary>Draws the first `curves` strands (shuffled at cook time), widened by `widthScale`.</summary>
         public void Draw(Material material, Transform transform, GraphicsBuffer deltas, NativeArray<Vector3> vertices, int layer,
-                         int curves, float widthScale)
+                         int curves, float widthScale, UnityEngine.Rendering.SphericalHarmonicsL2? lightProbe = null)
         {
             if (material == null)
             {
@@ -124,7 +126,8 @@ namespace Ages.Hair
                                    Vector3.one * (2f * _bounds.extents.magnitude * scale + 1f));
             var parameters = new RenderParams(material) { matProps = _block, worldBounds = world, layer = layer,
                 shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On, receiveShadows = true,
-                lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes };
+                lightProbeUsage = lightProbe.HasValue ? UnityEngine.Rendering.LightProbeUsage.CustomProvided : UnityEngine.Rendering.LightProbeUsage.BlendProbes };
+            if (lightProbe.HasValue) { s_Sh[0] = lightProbe.Value; _block.CopySHCoefficientArraysFrom(s_Sh); }
             int segments = _segmentsBefore[Mathf.Clamp(curves, 0, _segmentsBefore.Length - 1)];
             if (segments > 0) Graphics.RenderPrimitives(parameters, MeshTopology.Triangles, segments * 6);
         }

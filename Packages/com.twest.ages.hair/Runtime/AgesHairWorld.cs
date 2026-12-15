@@ -231,7 +231,7 @@ namespace Ages.Hair
                 {
                     hair.DeltaBuffer.SetData(hair.Deltas);
                     hair.Renderer.Draw(hair.material, hair.transform, hair.DeltaBuffer, hair.RootVertices, hair.gameObject.layer,
-                        (int)hair.Lod.curve_count, hair.Lod.width_scale);
+                        (int)hair.Lod.curve_count, hair.Lod.width_scale, hair.HasLightProbe ? (UnityEngine.Rendering.SphericalHarmonicsL2?)hair.LightProbe : null);
                     hair.ResetRequested = false;
                 }
             }
