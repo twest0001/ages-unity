@@ -1,6 +1,8 @@
 // Copyright (c) Tanner West. SPDX-License-Identifier: MIT
 using System;
 using System.Collections.Generic;
+using Unity.Collections.LowLevel.Unsafe;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -17,8 +19,19 @@ namespace Ages.Destruct
         static readonly int s_Pieces = Shader.PropertyToID("_AgesPieces");
         static readonly int s_NodeCount = Shader.PropertyToID("_AgesNodeCount");
 
+        static readonly ProfilerMarker s_UploadMarker = new ProfilerMarker("Ages.Destruct.Upload");
+
         GraphicsBuffer _buffer;
         AgesTransform[] _transforms = Array.Empty<AgesTransform>();
+        // What the GPU buffer holds now, and the bounds over it: resting wrecks and intact parts do not move, so most frames
+        // a group's pieces are what was uploaded last frame and the upload and the bounds walk are skipped.
+        AgesTransform[] _uploaded = Array.Empty<AgesTransform>();
+        int _uploadedTotal = -1;
+        Bounds _bounds;
+        bool _boundsAny;
+
+        /// <summary>How many times the pieces were uploaded (tests).</summary>
+        internal int Uploads { get; private set; }
         AgesDestructObject[] _objects = Array.Empty<AgesDestructObject>();
         uint[] _first = Array.Empty<uint>();
         readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
@@ -86,13 +99,24 @@ namespace Ages.Destruct
                 return;
             }
             int n = collection.nodeCount, total = instances * n;
+            bool fresh = false;
             if (_buffer == null || _buffer.count < total)
             {
                 _buffer?.Dispose();
                 _buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Mathf.NextPowerOfTwo(total), sizeof(AgesTransform));
+                fresh = true;
             }
-            _buffer.SetData(_transforms, 0, 0, total);
-            if (!Bounds(mesh, total, out var bounds)) return;
+            using (s_UploadMarker.Auto())
+            {
+                if (fresh || !SameAsUploaded(total))
+                {
+                    _buffer.SetData(_transforms, 0, 0, total);
+                    _boundsAny = Bounds(mesh, total, out _bounds);
+                    Remember(total);
+                }
+            }
+            if (!_boundsAny) return;
+            var bounds = _bounds;
             _block.SetBuffer(s_Pieces, _buffer);
             _block.SetFloat(s_NodeCount, n);
             for (int s = 0; s < mesh.subMeshCount; s++)
@@ -113,25 +137,52 @@ namespace Ages.Destruct
             }
         }
 
+        /// <summary>Notes that the GPU buffer now holds the first `total` transforms.</summary>
+        internal void Remember(int total)
+        {
+            if (_uploaded.Length < total) _uploaded = new AgesTransform[_transforms.Length];
+            Array.Copy(_transforms, _uploaded, total);
+            _uploadedTotal = total;
+            Uploads++;
+        }
+
+        /// <summary>True when the first `total` transforms are exactly what was last uploaded.</summary>
+        internal bool SameAsUploaded(int total)
+        {
+            if (total != _uploadedTotal || _uploaded.Length < total) return false;
+            fixed (AgesTransform* a = _transforms)
+            fixed (AgesTransform* b = _uploaded)
+                return UnsafeUtility.MemCmp(a, b, (long)total * sizeof(AgesTransform)) == 0;
+        }
+
         // Bounds over the live pieces, each taken as the whole mesh's size.
-        bool Bounds(Mesh mesh, int total, out Bounds bounds)
+        internal bool Bounds(Mesh mesh, int total, out Bounds bounds)
         {
             var local = mesh.bounds;
-            float size = local.extents.magnitude * 2;
-            float extent = local.center.magnitude;
-            bounds = default;
+            float half = (local.extents.magnitude * 2 + 2 * local.center.magnitude) * 0.5f;
+            float minX = float.MaxValue, minY = float.MaxValue, minZ = float.MaxValue;
+            float maxX = float.MinValue, maxY = float.MinValue, maxZ = float.MinValue;
             bool any = false;
-            for (int i = 0; i < total; i++)
+            fixed (AgesTransform* p = _transforms)
             {
-                var t = _transforms[i];
-                var sc = t.scale.ToUnity();
-                float k = Mathf.Max(sc.x, Mathf.Max(sc.y, sc.z));
-                if (k <= 0) continue;
-                var piece = new Bounds(t.pos.ToUnity(), Vector3.one * (size + 2 * extent) * k);
-                if (any) bounds.Encapsulate(piece);
-                else bounds = piece;
-                any = true;
+                for (int i = 0; i < total; i++)
+                {
+                    var t = p + i;
+                    float k = Math.Max(t->scale.x, Math.Max(t->scale.y, t->scale.z));
+                    if (k <= 0) continue;
+                    float h = half * k;
+                    float x = t->pos.x, y = t->pos.y, z = t->pos.z;
+                    if (x - h < minX) minX = x - h;
+                    if (y - h < minY) minY = y - h;
+                    if (z - h < minZ) minZ = z - h;
+                    if (x + h > maxX) maxX = x + h;
+                    if (y + h > maxY) maxY = y + h;
+                    if (z + h > maxZ) maxZ = z + h;
+                    any = true;
+                }
             }
+            bounds = default;
+            if (any) bounds.SetMinMax(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ));
             return any;
         }
 
@@ -146,6 +197,7 @@ namespace Ages.Destruct
         {
             _buffer?.Dispose();
             _buffer = null;
+            _uploadedTotal = -1;
         }
     }
 }

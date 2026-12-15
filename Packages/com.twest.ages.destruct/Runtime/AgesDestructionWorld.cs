@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using Ages.Physics;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.LowLevel;
 using UnityEngine.PlayerLoop;
@@ -425,9 +426,14 @@ namespace Ages.Destruct
             for (int i = 0; i < items.Count; i++) items[i].Placed(batch.Transforms, i * collection.nodeCount);
         }
 
+        static readonly ProfilerMarker s_GroupMarker = new ProfilerMarker("Ages.Destruct.Group");
+        static readonly ProfilerMarker s_WriteMarker = new ProfilerMarker("Ages.Destruct.Write");
+        static readonly ProfilerMarker s_DrawMarker = new ProfilerMarker("Ages.Destruct.Draw");
+
         void LateUpdate()
         {
             if (!IsBuilt || !instancedDrawing) return;
+            s_GroupMarker.Begin();
             foreach (var g in _draw.Values) g.items.Clear();
             foreach (var d in _byHandle.Values)
             {
@@ -436,6 +442,7 @@ namespace Ages.Destruct
                 if (!_draw.TryGetValue(key, out var group)) _draw[key] = group = new DrawGroup();
                 group.items.Add(d);
             }
+            s_GroupMarker.End();
             int groups = 0;
             _stale.Clear();
             foreach (var kv in _draw)
@@ -446,8 +453,9 @@ namespace Ages.Destruct
                     _stale.Add(kv.Key);
                     continue;
                 }
-                int count = g.batch.Write(this, kv.Key.Item1, g.items);
-                DrawAndPlace(g.batch, kv.Key.Item1, g.items, count, kv.Key.Item2);
+                int count;
+                using (s_WriteMarker.Auto()) count = g.batch.Write(this, kv.Key.Item1, g.items);
+                using (s_DrawMarker.Auto()) DrawAndPlace(g.batch, kv.Key.Item1, g.items, count, kv.Key.Item2);
                 groups++;
             }
             foreach (var key in _stale)
