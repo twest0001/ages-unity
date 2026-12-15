@@ -570,6 +570,7 @@ namespace Ages.Destruct
         static void Step()
         {
             if (!Application.isPlaying) return;
+            if (DestructCollectionBuild.Busy) return;   // workers are inside the library (DestructCollectionBuild.BuildManySteps): no MAIN calls now
             var worlds = AgesDestructionWorld.Worlds;
             for (int i = 0; i < worlds.Count; i++)
             {
