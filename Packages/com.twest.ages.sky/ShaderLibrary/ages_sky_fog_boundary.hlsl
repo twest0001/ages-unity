@@ -175,4 +175,19 @@ float AgesSkyCloudHorizonWeight(float3 positionCR, float3 up, out float3 levelCR
     return saturate(1.0 - elevation / fade);
 }
 
+// Fog over a cloud. `cloud`: rgb luminance, a transmittance; `fog`: rgb in-scattering in
+// the same units, a transmittance. Away from the horizon the fog paints its colour over the
+// cloud as usual. Near it (horizon weight from AgesSkyCloudHorizonWeight) the part of the
+// cloud the fog hides fades into whatever is behind it instead: the sky behind a far cloud
+// is fogged on its own, at its own depth, so painting the fog colour on the cloud as well
+// left the cloud a different colour from the sky around it, and every gap in a far cloud
+// showed as a speck of that sky. Runtime/SkyCloudHorizon.cs mirrors this for the tests.
+float4 AgesSkyCloudFogOver(float4 cloud, float4 fog, float horizon)
+{
+    float coverage = saturate(1.0 - cloud.a);
+    float3 painted = cloud.rgb * fog.a + coverage * fog.rgb;
+    float keep = 1.0 - horizon * (1.0 - fog.a); // the share of the cloud's opacity still seen
+    return float4(lerp(painted, cloud.rgb * fog.a, horizon), 1.0 - coverage * keep);
+}
+
 #endif

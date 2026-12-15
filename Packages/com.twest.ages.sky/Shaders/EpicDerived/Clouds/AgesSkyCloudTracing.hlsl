@@ -229,18 +229,35 @@ float3 AgesSkyCloudApplyAerialPerspective(float3 luminance, float meanTransmitta
     return ap.rgb * coverage + ap.a * luminance;
 }
 
-float3 AgesSkyCloudApplyFog(float3 luminance, float meanTransmittance, float2 viewportPixel, float3 positionCR)
+float3 AgesSkyCloudApplyFog(float3 luminance, inout float meanTransmittance, float2 viewportPixel, float3 positionCR)
 {
     float4 fog = AgesSkyFogAtPosition(viewportPixel, positionCR, false); // pre-exposed
     float3 levelCR; // AGES: near the horizon, fade toward the fog of a level ray (cloudHorizonFadeDeg)
     float horizon = AgesSkyCloudHorizonWeight(positionCR, AgesSkyUp(), levelCR);
     if (horizon > 0.0)
         fog = lerp(fog, AgesSkyFogAtPosition(viewportPixel, levelCR, false), horizon);
-    float coverage = 1.0 - meanTransmittance;
-    return fog.rgb * AgesSkyOneOverPreExposure() * coverage + fog.a * luminance;
+    fog.rgb *= AgesSkyOneOverPreExposure();
+    float4 cloud = AgesSkyCloudFogOver(float4(luminance, meanTransmittance), fog, horizon);
+    meanTransmittance = cloud.a;
+    return cloud.rgb;
 }
 
 // ---- the ray march ----------------------------------------------------------------
+
+// AGES: the far end of the layer. A view ray whose layer entry is past
+// tracingStartMaxDistance traces no cloud at all, so from a high camera the cloud field
+// ended in a hard line just above the horizon, and the clouds just short of it are seen
+// so edge-on that each trace pixel spans kilometres of noise: a band of specks. Fade the
+// clouds out over the last half of the range instead (opacity and light together, so a
+// faded cloud leaves the sky behind it), and skip the march where nothing is left.
+// Runtime/SkyCloudHorizon.cs mirrors this for the tests.
+#define AGES_SKY_CLOUD_FAR_FADE_START 0.5
+
+float AgesSkyCloudFarFade(float entryDistance, float startMaxDistance)
+{
+    float fadeStart = startMaxDistance * AGES_SKY_CLOUD_FAR_FADE_START;
+    return startMaxDistance > 0.0 ? 1.0 - smoothstep(fadeStart, startMaxDistance, entryDistance) : 1.0;
+}
 
 struct AgesSkyCloudRay
 {
@@ -305,6 +322,9 @@ void AgesSkyCloudMarchBody(AgesSkyCloudRay ray, inout AgesSkyCloudRayResult resu
     tMax = max(0.0, tMax) * kmToWorld;
 
     if (tMax <= tMin || tMin > AgesSky.clouds.tracing.y)
+        return;
+    const float farFade = AgesSkyCloudFarFade(tMin, AgesSky.clouds.tracing.y);
+    if (farFade <= 0.0)
         return;
 
     // ---- the scene ----
@@ -610,6 +630,12 @@ void AgesSkyCloudMarchBody(AgesSkyCloudRay ray, inout AgesSkyCloudRayResult resu
             closestLuminance = AgesSkyCloudApplyFog(closestLuminance, closestMeanTransmittance,
                                                     ray.viewportPixel, position);
     }
+
+    // Fade the far end of the layer (light and opacity alike, after its haze and fog).
+    luminance *= farFade;
+    closestLuminance *= farFade;
+    meanTransmittance = 1.0 - farFade * (1.0 - meanTransmittance);
+    closestMeanTransmittance = 1.0 - farFade * (1.0 - closestMeanTransmittance);
 
     float grayTransmittance = meanTransmittance < stopTransmittance ? 0.0 : meanTransmittance;
     float closestGrayTransmittance = closestMeanTransmittance < stopTransmittance ? 0.0 : closestMeanTransmittance;

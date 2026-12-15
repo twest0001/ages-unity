@@ -101,8 +101,7 @@ float4 AgesSkyCloudLateFog(AgesSkyCloudSource source, float2 uv, float depthKm, 
     [loop] for (uint e = 0u; e < evaluations; ++e)
         fog += (e == 0u ? 1.0 - (evaluations == 2u ? horizon : 0.0) : horizon) *
                AgesSkyFogAtPosition(pixel, e == 0u ? positionCR : levelCR, false);
-    cloud.rgb = cloud.rgb * fog.a + coverage * fog.rgb;
-    return cloud;
+    return AgesSkyCloudFogOver(cloud, fog, horizon);
 }
 
 // AGES: the upsampling modes collect up to four cloud samples and the late fog runs once, in a loop.
