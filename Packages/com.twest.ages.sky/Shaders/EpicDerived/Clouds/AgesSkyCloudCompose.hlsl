@@ -324,7 +324,7 @@ float4 AgesSkyCloudComposePS(float4 position : SV_Position) : SV_Target0
     {
         float4 color = i == 0u ? samples.color0 : i == 1u ? samples.color1 : i == 2u ? samples.color2 : samples.color3;
         float3 at = i == 0u ? samples.at0 : i == 1u ? samples.at1 : i == 2u ? samples.at2 : samples.at3;
-        sum += AgesSkyCloudLateFog(source, at.xy, at.z, color);
+        sum += AgesSkyCloudLateFog(source, at.xy, at.z, color); // AGES-AXIS-OK: at is pixel position (xy) and depth (z), not a world axis
     }
     return sum * scale;
 }

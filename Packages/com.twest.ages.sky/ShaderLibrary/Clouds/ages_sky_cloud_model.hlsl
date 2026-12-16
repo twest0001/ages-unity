@@ -50,6 +50,18 @@ struct AgesSkyCloudMedium
     float conservativeDensity;  // 0 = certainly empty
 };
 
+// Local lowering (component AgesCloudLowering; all zero = off, the model is unchanged): a rotating wall cloud
+// that hangs below the layer around one point, drawn by this same model so it shares the layer's lighting,
+// shadows and wind.
+//   A: xyz centre (host units), w strength 0..1 (0 = off)
+//   B: x radius (host units), y lowered base altitude (km), z extended layer bottom (km), w extended layer thickness (km)
+//   C: x rotation phase (rad), y twist (rad, extra turn at the core), z inflow pull 0..1, w nominal layer base altitude (km)
+//   D: x nominal layer thickness (km), y glow (emissive luminance per metre at full lowering)
+float4 AgesSkyCloudLocalA;
+float4 AgesSkyCloudLocalB;
+float4 AgesSkyCloudLocalC;
+float4 AgesSkyCloudLocalD;
+
 AgesSkyCloudModelParams AgesSkyCloudParams()
 {
     float worldToMeters = AgesSkyWorldToMeters();
@@ -110,6 +122,36 @@ void AgesSkyCloudSampleBody(float3 positionCR, float heightFraction, AgesSkyClou
 
     float3 axisA, axisB;
     AgesSkyCloudGroundAxes(axisA, axisB);
+
+    // Local lowering: lower the base around the centre, fill it with cloud, and turn the noise about the axis.
+    float localW = 0.0;
+    if (AgesSkyCloudLocalA.w > 0.0)
+    {
+        float kmToWorld = AgesSkyKmToWorld();
+        float3 d = positionCR + AgesSkyCameraPosition() - AgesSkyCloudLocalA.xyz;
+        float2 dg = float2(dot(d, axisA), dot(d, axisB));
+        float r = length(dg);
+        float R = max(AgesSkyCloudLocalB.x, 1.0);
+        float edge = 1.0 - smoothstep(0.2 * R, R, r);
+        localW = AgesSkyCloudLocalA.w * edge;
+        float alt = AgesSkyCloudLocalB.z + heightFraction * AgesSkyCloudLocalB.w;     // km
+        float nomBase = AgesSkyCloudLocalC.w, nomTop = AgesSkyCloudLocalC.w + AgesSkyCloudLocalD.x;
+        float lip = pow(localW, 0.55);
+        float baseL = lerp(nomBase, min(AgesSkyCloudLocalB.y, nomBase), lip);
+        heightFraction = (alt - baseL) / max(nomTop - baseL, 1.0e-4);
+        // a lowered base is a firm underside, not the soft fade of the full layer
+        params.bottomSoftness = lerp(params.bottomSoftness, min(params.bottomSoftness, 0.03 / max(nomTop - baseL, 1.0e-4)), lip);
+        if (heightFraction <= 0.0 || heightFraction >= 1.0)
+            return;
+        // rotation and inflow: the noise turns about the axis (faster toward the core) and is drawn in toward it
+        float ang = AgesSkyCloudLocalC.x * localW + AgesSkyCloudLocalC.y * localW * localW;
+        float sn, cs;
+        sincos(ang, sn, cs);
+        float2 dr = float2(dg.x * cs - dg.y * sn, dg.x * sn + dg.y * cs) * (1.0 + AgesSkyCloudLocalC.z * localW);
+        samplePos += axisA * (dr.x - dg.x) + axisB * (dr.y - dg.y);
+    }
+    medium.ambientOcclusion = saturate(0.2 + 0.8 * heightFraction);
+
     float2 coverageUv = float2(dot(samplePos, axisA), dot(samplePos, axisB)) * params.coverageTiles;
     float coverageTexel =
         AGES_SKY_SAMPLE_LEVEL(AgesSkyCloudCoverageMap, AgesSkyLinearRepeatSampler, coverageUv, 0.0).r;
@@ -126,6 +168,7 @@ void AgesSkyCloudSampleBody(float3 positionCR, float heightFraction, AgesSkyClou
     float3 warp = float3(coverageTexel - 0.5, 0.5 - coverageTexelB, (coverageTexel - coverageTexelB) * 0.5) * 0.5;
 
     float coverage = saturate(params.coverage * coverageTexel * 1.5);
+    coverage = lerp(coverage, 1.0, saturate(localW * 1.2));   // the wall cloud is a solid mass
     // Anvils: raise the coverage near the top of the layer.
     float anvil = lerp(1.0, 0.5, params.anvilBias * AgesSkyCloudRemap(heightFraction, 0.6, 0.85));
     coverage = pow(max(coverage, 0.0), anvil);
@@ -151,7 +194,7 @@ void AgesSkyCloudSampleBody(float3 positionCR, float heightFraction, AgesSkyClou
     density = AgesSkyCloudRemap(density, params.erosion * detailShape, 1.0);
 
     medium.extinction = params.densityPerMeter * density;
-    medium.emissive = density > 0.0 ? params.emissive : float3(0.0, 0.0, 0.0);
+    medium.emissive = density > 0.0 ? params.emissive + float3(0.55, 0.68, 0.64) * (AgesSkyCloudLocalD.y * localW) : float3(0.0, 0.0, 0.0);   // D.y: glow of the lowered cloud (lightning, the funnel's own light)
     return;
 }
 

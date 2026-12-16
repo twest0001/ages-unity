@@ -150,6 +150,7 @@ namespace Ages.Sky.Rendering
         Texture ShadowMap(CommandBuffer cmd, SkyBindings b, PassData d, int light)
         {
             var cs = _shaders.cloudShadows;
+            Ages.Sky.Components.SkyCloudLocalState.Bind(cmd, cs);
             var map = d.gpu.Clouds.Shadows[light];
             var tracing = light == 0 ? d.clouds.shadow_map_tracing_size_0 : d.clouds.shadow_map_tracing_size_1;
             uint size = d.output.sizes.cloud_shadow_map[light];
@@ -199,6 +200,7 @@ namespace Ages.Sky.Rendering
         Texture SkyOcclusion(CommandBuffer cmd, SkyBindings b, PassData d)
         {
             var cs = _shaders.cloudShadows;
+            Ages.Sky.Components.SkyCloudLocalState.Bind(cmd, cs);
             var clouds = d.gpu.Clouds;
             uint size = Math.Max(d.output.sizes.cloud_sky_ao, 1u);
             SkyViewClouds.Ensure(ref clouds.SkyAo, size, size, "AgesSkyCloudSkyAo");
@@ -230,6 +232,7 @@ namespace Ages.Sky.Rendering
             SkyViewClouds.Ensure(ref clouds.TraceDepth, tw, th, "AgesSkyCloudTraceDepth");
 
             var cs = _shaders.cloudTrace;
+            Ages.Sky.Components.SkyCloudLocalState.Bind(cmd, cs);
             cmd.SetKeyword(cs, new LocalKeyword(cs, "AGES_SKY_FOG_MATCHES_VFOG"), matchFog);
             // Main views only: a coarse pass finds how far each screen tile is empty.
             bool skip = d.translucency &&
