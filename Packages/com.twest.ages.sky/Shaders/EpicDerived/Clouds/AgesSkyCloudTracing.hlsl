@@ -449,9 +449,46 @@ void AgesSkyCloudMarchBody(AgesSkyCloudRay ray, inout AgesSkyCloudRayResult resu
 #endif
 
     uint i = AgesSkyCloudSkipSteps(ray.startDistance, t, stepT);
+    // A view ray can cover tens of kilometres. Its usual first step may skip
+    // an entire low skirt. Refine only the interval crossing the local lowering,
+    // leaving the sample locations and optical depths of the distant layer intact.
+    uint localBegin = stepCount, localEnd = stepCount;
+    float localStep = stepT;
+    if (AgesSkyCloudLocalA.w > 0.0 && stepT > 0.008 * kmToWorld)
+    {
+        float3 delta = AgesSkyCloudLocalA.xyz - (AgesSkyCameraPosition() + ray.originCR);
+        float centre = dot(delta, ray.direction);
+        float3 lateral = delta - centre * ray.direction;
+        float radius = AgesSkyCloudLocalB.x;
+        float chord2 = radius * radius - dot(lateral, lateral);
+        if (chord2 > 0.0)
+        {
+            float halfChord = sqrt(chord2);
+            uint first = uint(clamp(floor((centre - halfChord - tMin) / stepT), 0.0, float(stepCount)));
+            uint last = uint(clamp(ceil((centre + halfChord - tMin) / stepT), 0.0, float(stepCount)));
+            if (last > first)
+            {
+                uint count = last - first;
+                float span = float(count) * stepT;
+                uint refined = min(count + 64u, uint(ceil(span / (0.008 * kmToWorld))));
+                localBegin = first;
+                localEnd = first + refined;
+                localStep = span / float(refined);
+                stepCount += refined - count;
+                i = min(i, first);
+            }
+        }
+    }
     t += i * stepT;
     [loop] while (i < stepCount)
     {
+        bool fine = i >= localBegin && i < localEnd;
+        float stride = fine ? localStep : stepT;
+        if (i == localBegin)
+            t = tMin + float(localBegin) * stepT + ray.stepOffset * localStep;
+        if (i == localEnd)
+            t += ray.stepOffset * (stepT - localStep);
+        dtMeters = stride * AgesSkyWorldToMeters();
         float3 samplePos = ray.originCR + t * ray.direction;
         bool contributesToClosest = t <= closestDistance;
 
@@ -461,15 +498,17 @@ void AgesSkyCloudMarchBody(AgesSkyCloudRay ray, inout AgesSkyCloudRayResult resu
 
         if (medium.conservativeDensity <= 0.0)
         {
-            i += uint(stepOnZeroDensity);
-            t += stepOnZeroDensity * stepT;
+            uint skip = fine ? 1u : uint(stepOnZeroDensity);
+            if (i < localBegin) skip = min(skip, localBegin - i);
+            i += skip;
+            t += float(skip) * stride;
             continue;
         }
         if (heightFraction <= 0.0 || heightFraction >= 1.0)
         {
             // Outside the layer the model is ignored whatever it returns.
             ++i;
-            t += stepT;
+            t += stride;
             continue;
         }
 
@@ -597,7 +636,7 @@ void AgesSkyCloudMarchBody(AgesSkyCloudRay ray, inout AgesSkyCloudRayResult resu
             break;
 
         ++i;
-        t += stepT;
+        t += stride;
     }
 
     // ---- aerial perspective, fog, outputs ----

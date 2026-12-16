@@ -132,23 +132,36 @@ void AgesSkyCloudSampleBody(float3 positionCR, float heightFraction, AgesSkyClou
         float2 dg = float2(dot(d, axisA), dot(d, axisB));
         float r = length(dg);
         float R = max(AgesSkyCloudLocalB.x, 1.0);
-        float edge = 1.0 - smoothstep(0.2 * R, R, r);
+        float u = saturate(r / R);
+        float edge = 1.0 - smoothstep(0.48, 1.0, u);
         localW = AgesSkyCloudLocalA.w * edge;
         float alt = AgesSkyCloudLocalB.z + heightFraction * AgesSkyCloudLocalB.w;     // km
-        float nomBase = AgesSkyCloudLocalC.w, nomTop = AgesSkyCloudLocalC.w + AgesSkyCloudLocalD.x;
-        float lip = pow(localW, 0.55);
-        float baseL = lerp(nomBase, min(AgesSkyCloudLocalB.y, nomBase), lip);
+        float nomBase = AgesSkyCloudLocalC.w, nomTop = nomBase + AgesSkyCloudLocalD.x;
+        float baseL = nomBase;
+        if (localW > 0.0)
+        {
+            // Rotate the layer's own noise. Blend displacement rather than phase so the
+            // outer annulus does not wind into ever tighter rings as the storm ages.
+            float ang = AgesSkyCloudLocalC.x + AgesSkyCloudLocalC.y * (1.0 - u) * (1.0 - u);
+            float sn, cs;
+            sincos(ang, sn, cs);
+            float2 dr = float2(dg.x * cs - dg.y * sn, dg.x * sn + dg.y * cs) * (1.0 + AgesSkyCloudLocalC.z * edge);
+            samplePos += (axisA * (dr.x - dg.x) + axisB * (dr.y - dg.y)) * localW;
+
+            // The low skirt rises with horizontal distance, independent of the height
+            // of the parent deck. A tall deck otherwise produces a vertical cylinder.
+            float drop = max(0.0, nomBase - AgesSkyCloudLocalB.y);
+            float radiusKm = R / kmToWorld;
+            float rise = radiusKm * (0.32 * u + 0.58 * u * u);
+            float billow = AGES_SKY_SAMPLE_LEVEL(AgesSkyCloudShapeNoise, AgesSkyLinearRepeatSampler,
+                                                 samplePos / R * 0.7, 0.0).r;
+            rise += radiusKm * (billow - 0.5) * 0.22 * smoothstep(0.0, 0.24, u);
+            baseL -= localW * (drop - clamp(rise, 0.0, drop));
+            params.bottomSoftness = lerp(params.bottomSoftness, min(params.bottomSoftness, 0.03 / max(nomTop - baseL, 1.0e-4)), localW);
+        }
         heightFraction = (alt - baseL) / max(nomTop - baseL, 1.0e-4);
-        // a lowered base is a firm underside, not the soft fade of the full layer
-        params.bottomSoftness = lerp(params.bottomSoftness, min(params.bottomSoftness, 0.03 / max(nomTop - baseL, 1.0e-4)), lip);
         if (heightFraction <= 0.0 || heightFraction >= 1.0)
             return;
-        // rotation and inflow: the noise turns about the axis (faster toward the core) and is drawn in toward it
-        float ang = AgesSkyCloudLocalC.x * localW + AgesSkyCloudLocalC.y * localW * localW;
-        float sn, cs;
-        sincos(ang, sn, cs);
-        float2 dr = float2(dg.x * cs - dg.y * sn, dg.x * sn + dg.y * cs) * (1.0 + AgesSkyCloudLocalC.z * localW);
-        samplePos += axisA * (dr.x - dg.x) + axisB * (dr.y - dg.y);
     }
     medium.ambientOcclusion = saturate(0.2 + 0.8 * heightFraction);
 
@@ -194,7 +207,7 @@ void AgesSkyCloudSampleBody(float3 positionCR, float heightFraction, AgesSkyClou
     density = AgesSkyCloudRemap(density, params.erosion * detailShape, 1.0);
 
     medium.extinction = params.densityPerMeter * density;
-    medium.emissive = density > 0.0 ? params.emissive + float3(0.55, 0.68, 0.64) * (AgesSkyCloudLocalD.y * localW) : float3(0.0, 0.0, 0.0);   // D.y: glow of the lowered cloud (lightning, the funnel's own light)
+    medium.emissive = density > 0.0 ? params.emissive + float3(0.55, 0.68, 0.64) * (AgesSkyCloudLocalD.y * localW * saturate(3.0 * density)) : float3(0.0, 0.0, 0.0);   // D.y: glow of the lowered cloud (lightning, the funnel's own light)
     return;
 }
 
