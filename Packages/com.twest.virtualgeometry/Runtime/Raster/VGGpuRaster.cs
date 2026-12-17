@@ -343,7 +343,10 @@ namespace VirtualGeometry.Raster
             builder.UseBuffer(ctx.SwClusters, AccessFlags.Read);
             builder.UseBuffer(ctx.HwClusters, AccessFlags.Read);
             builder.UseBuffer(ctx.VisBuffer, AccessFlags.Read);
-            builder.UseAllGlobalTextures(true); // shadow maps, reflection probes
+            // URP publishes the normals GBuffer as a global. Reading all globals aliases this pass's
+            // own render attachment. The deferred fragment reads only the main shadow map for GI.
+            var mainShadow = resources.mainShadowsTexture;
+            if (mainShadow.IsValid()) builder.UseTexture(mainShadow, AccessFlags.Read);
             builder.AllowPassCulling(false);
             builder.AllowGlobalStateModification(true);
             builder.SetRenderFunc((GBufferPassData d, RasterGraphContext c) =>
